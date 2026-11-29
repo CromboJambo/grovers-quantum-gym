@@ -477,10 +477,11 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
         rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
-      simp [h_dir_R, Function.update]
-      sorry
+      simp [h_dir_R, Function.update, rightTapeStack]
+      sorry 
     · -- stk 2 = leftTapeStack M (step M c)
-      sorry
+      simp [leftTapeStack]
+      sorry 
   · -- movingRight = false: dir = .L
     have h_dir_false : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = false := by
       cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
@@ -503,8 +504,10 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
         rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
+      simp [h_dir_false, Function.update, rightTapeStack]
       sorry
     · -- stk 2 = leftTapeStack M (step M c)
+      simp [leftTapeStack]
       sorry
 
 
