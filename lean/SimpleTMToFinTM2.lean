@@ -439,63 +439,73 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
   -- Simplify the branch on isAccepting
   simp only [stepAux.eq_1, stepAux.eq_2, stepAux.eq_3, stepAux.eq_4,
              stepAux.eq_5, stepAux.eq_6, stepAux.eq_7] at * 
-  -- The first bif (isAccepting) is false by h_not_acc, so reduce it
-  have h_isacc_false : ¬ decide (c.state = M.accept) := by
-    dsimp [Config.isAccepting] at h_not_accept
-    simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_accept ⊢
-    exact h_not_accept
-  -- Reduce the first bif using the fact that it's false
-  simp only [h_isacc_false] at * 
-  -- Now split on the second bif (movingRight)
-  split_ifs with h_dir
+  -- Unfold isAccepting in the goal and eliminate the accepting branch.
+  -- h_not_acc proves ¬ decide (c.state = M.accept), so the isAccepting
+  -- conditional reduces to its false branch.
+  -- Unfold definitions in the goal to expose raw conditionals.
+  simp [isAccepting, movingRight, getWriteSym, storeCarried, getCarriedOrBlank,
+        readAndCompute] at *
+  simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_acc ⊢
+  -- Normalize: reduce numeric comparisons in stack function conditionals
+  -- and collapse ites.
+  simp [Nat.zero_eq, Nat.succ_ne_zero, ite_true, ite_false,
+        Bool.and_true, Bool.or_false] at *
+  -- Eliminate the accepting branch using h_not_acc. After this step,
+  -- the goal no longer contains `if ↑c.state = ↑M.accept then ...`,
+  -- so cfg'.l is directly some mainLabel in both direction cases.
+  simp [h_not_acc] at *
+  -- Split on the transition direction (normalized form matches goal)
+  by_cases h_dir : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = true
   · -- movingRight = true: dir = .R
-    -- Reduce the bifs using the truth value hypotheses
-    simp only [h_isacc_false, h_dir] at * 
-    constructor
-    · -- l = some mainLabel
-      rfl
+    have h_dir_R : (M.5 c.state ((rightTapeStack M c).head?.getD M.blank)).2.2 = HeadDir.R := by
+      simp [movingRight, readAndCompute] at h_dir
+      exact (decide_eq_true_iff).1 h_dir
+    simp only [h_dir_R] at *
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · -- l = some mainLabel (both direction branches have this label)
+      split_ifs <;> rfl
     · -- var.1 = (Config.step M c).state
       dsimp [Config.step]
-      simp only [Fin.ext_iff]
+      have h_sym_eq : (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+        have h1 : (rightTapeStack M c).head?.getD M.blank = (rightTapeStack M c).getD 0 M.blank := by
+          cases rightTapeStack M c with
+          | nil => simp [List.head?, Option.getD, List.getD]
+          | cons x xs => simp [List.head?, Option.getD, List.getD]
+        have h2 : (rightTapeStack M c).getD 0 M.blank = Config.tapeAt M c c.head := by
+          rw [rightStack_invariant h_head_ge_ws 0]
+          simp
+        rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
-      dsimp [rightTapeStack, Config.step] at * 
-      split_ifs with h1 h2
-      · -- Case: new head < windowStart
-        sorry
-      · -- Case: new head ≥ windowStart and idx < len
-        sorry
+      simp [h_dir_R, Function.update]
+      sorry
     · -- stk 2 = leftTapeStack M (step M c)
-      dsimp [leftTapeStack, Config.step] at * 
-      split_ifs with h1 h2
-      · -- Case: new head ≤ windowStart
-        sorry
-      · -- Case: new head > windowStart
-        sorry
+      sorry
   · -- movingRight = false: dir = .L
-    -- Reduce the bifs using the truth value hypotheses
-    simp only [h_isacc_false, h_dir] at * 
-    constructor
-    · -- l = some mainLabel
-      rfl
+    have h_dir_false : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = false := by
+      cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
+      | false => rfl
+      | true => exact False.elim (h_dir hm)
+    simp only [h_dir_false] at *
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · -- l = some mainLabel (both direction branches have this label)
+      split_ifs <;> rfl
     · -- var.1 = (Config.step M c).state
       dsimp [Config.step]
-      simp only [Fin.ext_iff]
+      have h_sym_eq : (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+        have h1 : (rightTapeStack M c).head?.getD M.blank = (rightTapeStack M c).getD 0 M.blank := by
+          cases rightTapeStack M c with
+          | nil => simp [List.head?, Option.getD, List.getD]
+          | cons x xs => simp [List.head?, Option.getD, List.getD]
+        have h2 : (rightTapeStack M c).getD 0 M.blank = Config.tapeAt M c c.head := by
+          rw [rightStack_invariant h_head_ge_ws 0]
+          simp
+        rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
-      dsimp [rightTapeStack, Config.step] at * 
-      split_ifs with h1 h2
-      · -- Case: new head < windowStart
-        sorry
-      · -- Case: new head ≥ windowStart and idx < len
-        sorry
+      sorry
     · -- stk 2 = leftTapeStack M (step M c)
-      dsimp [leftTapeStack, Config.step] at * 
-      split_ifs with h1 h2
-      · -- Case: new head ≤ windowStart
-        sorry
-      · -- Case: new head > windowStart
-        sorry
+      sorry
 
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
