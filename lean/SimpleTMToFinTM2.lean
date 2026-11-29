@@ -479,7 +479,6 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
         rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
-      simp [h_dir_R, Function.update, rightTapeStack]
       sorry 
     · -- stk 2 = leftTapeStack M (step M c)
       simp [leftTapeStack]
