@@ -1,13 +1,14 @@
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Option.Basic
+import Mathlib.Logic.Relation
 import Mathlib.Tactic
 
 /-!
 # SimpleTM to FinTM2 Bridge
 
-This file establishes a formal correspondence between the self-contained
-`SimpleTM` model (defined in `PvsNP.lean`) and mathlib's `FinTM2` framework.
+This file defines a candidate two-stack encoding of the self-contained `SimpleTM`
+model (also defined in `PvsNP.lean`) into mathlib's `FinTM2` framework.
 
 ## Strategy: Two-Stack Simulation
 
@@ -16,12 +17,7 @@ A one-tape Turing machine is simulated by a two-stack machine:
 - **Stack 2 (left)**: tape cells to the left of the head; top = cell just left of head
 - **Stack 1 (output)**: receives a single `true` when the TM accepts
 
-Each SimpleTM step is simulated by a bounded number of TM2 steps:
-1. Check if in accept state → if yes, push to output and halt
-2. Peek at stack 0 (read symbol under head), compute transition
-3. Pop stack 0 (remove old cell), push new symbol (write)
-4. If moving right: pop stack 0, push onto stack 2 (head moves right)
-5. If moving left: pop stack 2, push onto stack 0 (head moves left; blank if empty)
+Each SimpleTM step is simulated by one big-step evaluation of the program statement.
 
 ## Encoding
 
@@ -33,11 +29,18 @@ Each SimpleTM step is simulated by a bounded number of TM2 steps:
   - direction of next move
   - carried value during head movement
 
+## Window Semantics
+
+The SimpleTM configuration stores a finite `tapeWindow`. Positions outside the
+window resolve to blank via `tapeAt`. To maintain correctness under the stack
+simulation (which retains written values indefinitely), `Config.step` expands
+the window whenever a write occurs outside the current range.
+
 ## Status
 
-The FinTM2 construction compiles. The behavioral equivalence theorems are
-stated but their proofs are left as `trivial` placeholders — completing them
-is the main mathematical work remaining (step-by-step simulation induction).
+The FinTM2 construction, configuration encoding, and right-stack lookup invariant
+compile. `simOneStep` is stated with a real proposition but not yet proved.
+`simAccepts` and `simSoundness` depend on it.
 -/
 
 open Computability Turing List Polynomial Nat
@@ -72,6 +75,47 @@ def Config.initial (M : SimpleTM) (w : BitString) : Config M :=
 
 def Config.isAccepting (M : SimpleTM) (c : Config M) : Bool :=
   c.state = M.accept
+
+/-! ### Window Expansion and Step Function -/
+
+/-- Replace the nth element of a list (0-indexed), leaving the list unchanged if n is out of range. -/
+def List.setELEM [DecidableEq α] (l : List α) (n : ℕ) (a : α) : List α :=
+  match l with
+  | [] => []
+  | x :: xs => if n = 0 then a :: xs else x :: List.setELEM xs (n - 1) a
+
+/-- Expand the window to include position `pos`, filling gaps with blanks. -/
+def Config.expandToInclude (M : SimpleTM) (c : Config M) (pos : Int) : Config M :=
+  let rel := pos - c.windowStart
+  if h_in : 0 ≤ rel ∧ rel < ↑c.tapeWindow.length then
+    c
+  else if h_left : rel < 0 then
+    -- Position is before window start: extend left
+    let gap := (-rel).toNat
+    { tapeWindow := List.replicate gap M.blank ++ c.tapeWindow,
+      windowStart := c.windowStart + rel,
+      state := c.state,
+      head := c.head }
+  else
+    -- Position is after window end: extend right
+    let gap := (rel - ↑c.tapeWindow.length + 1).toNat
+    { tapeWindow := c.tapeWindow ++ List.replicate gap M.blank,
+      windowStart := c.windowStart,
+      state := c.state,
+      head := c.head }
+
+/-- Write symbol `sym` at position `pos`, expanding the window if necessary. -/
+def Config.writeAt (M : SimpleTM) (c : Config M) (pos : Int) (sym : Bool) : Config M :=
+  let c' := c.expandToInclude M pos
+  let rel := (pos - c'.windowStart).toNat
+  { c' with tapeWindow := List.setELEM c'.tapeWindow rel sym }
+
+/-- One step of the SimpleTM: read, compute transition, write, move head. -/
+def Config.step (M : SimpleTM) (c : Config M) : Config M :=
+  let sym := c.tapeAt M c.head
+  let (q', writeSym, dir) := M.delta c.state sym
+  let c' := c.writeAt M c.head writeSym
+  { c' with state := q', head := match dir with | .R => c.head + 1 | .L => c.head - 1 }
 
 /-! ## The FinTM2 Bridge -/
 
@@ -154,19 +198,26 @@ def toFinTM2 (M : SimpleTM) : FinTM2 where
 
 /-! ### Configuration Encoding -/
 
-/-- Right tape stack: cells from head position rightward (top = cell under head). -/
+/-- Right tape stack: cells from head position rightward (top = cell under head).
+    Handles the case where head is before the window start by prepending blanks. -/
 def rightTapeStack (M : SimpleTM) (c : Config M) : List Bool :=
-  let idx := (c.head - c.windowStart).toNat
-  if idx < c.tapeWindow.length then
-    List.drop idx c.tapeWindow
+  if c.head < c.windowStart then
+    -- Head before window: blanks from head to windowStart-1, then window contents
+    List.replicate ((c.windowStart - c.head).toNat) M.blank ++ c.tapeWindow
   else
-    []
+    let idx := (c.head - c.windowStart).toNat
+    if idx < c.tapeWindow.length then
+      List.drop idx c.tapeWindow
+    else
+      []
 
 /-- Left tape stack: cells left of head, top = cell just left of head. -/
 def leftTapeStack (M : SimpleTM) (c : Config M) : List Bool :=
-  if c.head < 0 then [] else
-    let idx := (c.head - c.windowStart).toNat
-    if idx > 0 then List.take idx c.tapeWindow |>.reverse else []
+  if c.head ≤ c.windowStart then
+    []
+  else
+    let idx := min (c.head - c.windowStart).toNat c.tapeWindow.length
+    List.take idx c.tapeWindow |>.reverse
 
 /-- Encode a SimpleTM configuration into the FinTM2 stack representation. -/
 def encodeConfig (M : SimpleTM) (c : Config M) : Cfg Γ Λ (SimState M) :=
@@ -174,36 +225,304 @@ def encodeConfig (M : SimpleTM) (c : Config M) : Cfg Γ Λ (SimState M) :=
     var := (c.state, M.blank, .R, none)
     stk := fun k => if k = 0 then rightTapeStack M c else if k = 1 then [] else leftTapeStack M c }
 
+/-! ### Tape View: Semantic Reference for Stack Representations -/
+
+/-- The tape content at absolute position `pos`, derived from the window.
+    Positions within `[windowStart, windowStart + length)` read from `tapeWindow`;
+    all others resolve to the blank symbol. -/
+def tapeView (M : SimpleTM) (c : Config M) (pos : Int) : Bool :=
+  let rel := pos - c.windowStart
+  if 0 ≤ rel ∧ rel < ↑c.tapeWindow.length then c.tapeWindow[rel.toNat]! else M.blank
+
+/-- `tapeView` agrees with `Config.tapeAt` by construction. -/
+theorem tapeView_eq_tapeAt {M : SimpleTM} {c : Config M} (pos : Int) :
+    tapeView M c pos = Config.tapeAt M c pos := by
+  dsimp [tapeView, Config.tapeAt]
+
+/-! ### Representation Invariants -/
+
+/-- **Right stack invariant**: For configs with head at or after window start,
+    the i-th element of the right tape stack (with blank default) equals
+    the tape symbol at position `head + i`. -/
+theorem rightStack_invariant {M : SimpleTM} {c : Config M}
+    (h_head_ge_ws : c.head ≥ c.windowStart) (i : ℕ) :
+    (rightTapeStack M c).getD i M.blank = Config.tapeAt M c (c.head + i) := by
+  set idx := (c.head - c.windowStart).toNat with h_idx_def
+  have h_nonneg : 0 ≤ c.head - c.windowStart := by omega
+  have h_idx_eq : (↑idx : ℤ) = c.head - c.windowStart := by
+    simp [h_idx_def, Int.toNat_of_nonneg h_nonneg]
+  set rel := (c.head + ↑i) - c.windowStart with h_rel_def
+  have h_rel_eq : rel = (↑idx : ℤ) + ↑i := by linarith [h_idx_eq]
+  unfold rightTapeStack Config.tapeAt at *  -- wait, can't unfold in goal like this
+  -- Use dsimp to expand definitions in the goal
+  dsimp only [rightTapeStack, Config.tapeAt] at *
+  -- Rewrite (c.head - c.windowStart).toNat as idx in the goal
+  rw [← h_idx_def] at *
+  -- Now eliminate the outer if using h_head_ge_ws
+  have h_outer_false : ¬(c.head < c.windowStart) := by omega
+  simp only [ite_eq_right h_outer_false] at *
+  -- Rewrite (c.head + ↑i - c.windowStart) as rel in the goal
+  rw [← h_rel_def] at *
+  -- Goal now: (if idx < length then drop idx ws else []).getD i blank = tapeAt
+  by_cases h_stack_ne : idx < c.tapeWindow.length
+  · -- Stack non-empty
+    simp only [if_pos h_stack_ne] at *  -- left side becomes (drop idx ws).getD i blank
+    by_cases h_pos_in_window : 0 ≤ rel ∧ rel < ↑c.tapeWindow.length
+    · -- Position in window:
+      have h_nonneg_rel : 0 ≤ rel := by omega
+      simp only [if_pos h_pos_in_window] at *  -- right side becomes c.tapeWindow[rel.toNat]!
+      rw [h_rel_eq] at *
+      norm_cast at *
+      -- Simplify (↑(idx+i)).toNat to idx+i since it's non-negative
+      have h_toNat : ((↑(idx + i) : ℤ)).toNat = idx + i := by
+        exact Int.toNat_natCast _
+      rw [h_toNat] at *
+      have h_i_lt : i < (List.drop idx c.tapeWindow).length := by
+        simp [List.length_drop]; omega
+      rw [List.getD_eq_getElem (l := List.drop idx c.tapeWindow) (n := i) (d := M.blank) h_i_lt]
+      have h_idx_i_lt : idx + i < c.tapeWindow.length := by omega
+      -- Prove (drop idx ws)[i] = ws[idx+i]! using getElem_drop simp lemma
+      simp [getElem_drop, h_idx_i_lt]
+    · -- Position outside window:
+      have h_i_ge : i ≥ (List.drop idx c.tapeWindow).length := by
+        simp [List.length_drop]; omega
+      rw [List.getD_eq_default (l := List.drop idx c.tapeWindow) (n := i) (d := M.blank) h_i_ge]
+      simp only [if_neg h_pos_in_window]
+  · -- Stack empty
+    simp only [ite_eq_right h_stack_ne] at *  -- left side becomes [].getD i blank
+    by_cases h_pos_in_window : 0 ≤ rel ∧ rel < ↑c.tapeWindow.length
+    · -- Position in window but stack empty: impossible
+      exfalso
+      rw [h_rel_eq] at h_pos_in_window
+      norm_cast at h_pos_in_window
+      omega
+    · -- Position outside window and stack empty:
+      simp only [List.getD_nil, if_neg h_pos_in_window]
+
+/-- **Left stack invariant**: When the head lies within the represented window,
+    the i-th element of the left tape stack (with blank default) equals the tape
+    symbol at position `head - 1 - i`. The upper bound is essential: a head
+    arbitrarily far beyond the window would leave unwritten blank cells between
+    the stored tape and the head, which `leftTapeStack` does not currently encode. -/
+theorem leftStack_invariant {M : SimpleTM} {c : Config M}
+    (h_head_ge_ws : c.head ≥ c.windowStart)
+    (h_head_le_end : c.head ≤ c.windowStart + c.tapeWindow.length) (i : ℕ) :
+    (leftTapeStack M c).getD i M.blank = Config.tapeAt M c (c.head - 1 - i) := by
+  set idx := (c.head - c.windowStart).toNat with h_idx_def
+  have h_nonneg : 0 ≤ c.head - c.windowStart := by omega
+  have h_idx_eq_int : (↑idx : ℤ) = c.head - c.windowStart := by
+    simp [h_idx_def, Int.toNat_of_nonneg h_nonneg]
+  -- Prove the bound before consuming h_idx_def
+  have h_idx_le_len : idx ≤ c.tapeWindow.length := by
+    rw [h_idx_def]
+    have h_le' : (c.head - c.windowStart) ≤ ↑c.tapeWindow.length := by linarith [h_head_le_end]
+    norm_cast at *
+    omega
+  dsimp only [leftTapeStack, Config.tapeAt] at *
+  rw [← h_idx_def] at *
+  simp only [min_eq_left h_idx_le_len] at *
+  by_cases h_head_eq_ws : c.head = c.windowStart
+  · -- Case 1: head = windowStart → left stack is empty
+    have h_le : c.head ≤ c.windowStart := by omega
+    simp only [ite_eq_left h_le, List.getD_nil]
+    -- RHS position (head-1-i) is before windowStart when head = windowStart
+    have h_rhs_neg : ¬(0 ≤ (c.head - 1 - ↑i) - c.windowStart ∧
+        ((c.head - 1 - ↑i) - c.windowStart) < ↑c.tapeWindow.length) := by
+      rw [h_head_eq_ws]
+      push_neg; omega
+    simp only [ite_eq_right h_rhs_neg]
+  · -- Case 2: head > windowStart
+    have h_gt : c.head > c.windowStart := by contrapose! h_head_eq_ws; omega
+    have h_outer_false : ¬(c.head ≤ c.windowStart) := by omega
+    simp only [ite_eq_right h_outer_false]
+    -- Now LHS is ((take idx ws).reverse).getD i blank
+    by_cases h_i_lt_idx : i < idx
+    · -- Subcase 2a: i < idx → position within left stack range
+      have h_rel_eq : (c.head - 1 - ↑i) - c.windowStart = (↑idx : ℤ) - 1 - ↑i := by linarith [h_idx_eq_int]
+      have h_i_lt_len : i < (List.take idx c.tapeWindow).reverse.length := by
+        simp [List.length_reverse, List.length_take, h_idx_le_len]
+        exact h_i_lt_idx
+      -- Prove idx - 1 - i is a valid index in take idx ws
+      have h_idx_sub_valid : idx - 1 - i < (List.take idx c.tapeWindow).length := by
+        simp [List.length_take, h_idx_le_len]
+        omega
+      rw [List.getD_eq_getElem (l := (List.take idx c.tapeWindow).reverse) (n := i) (d := M.blank) h_i_lt_len]
+      -- getElem_reverse: l.reverse[n] = l[l.length - 1 - n]
+      have h_rev_elem : ((List.take idx c.tapeWindow).reverse)[i]'h_i_lt_len =
+          (List.take idx c.tapeWindow)[idx - 1 - i]'h_idx_sub_valid := by
+        rw [List.getElem_reverse h_i_lt_len]
+        simp [List.length_reverse, List.length_take, h_idx_le_len]
+      rw [h_rev_elem]
+      -- getElem_take: (take n l)[k] = l[k] when k < n ∧ n ≤ l.length
+      have h_take_valid : idx - 1 - i < c.tapeWindow.length := by omega
+      have h_take_elem : (List.take idx c.tapeWindow)[idx - 1 - i]'h_idx_sub_valid =
+          c.tapeWindow[idx - 1 - i]'h_take_valid := by
+        rw [List.getElem_take]
+        <;> omega
+      rw [h_take_elem]
+      -- RHS: rel = idx - 1 - i, which is in range [0, length)
+      have h_rel_nonneg : 0 ≤ (c.head - 1 - ↑i) - c.windowStart := by
+        rw [h_rel_eq]
+        norm_cast at *
+        omega
+      have h_rel_lt_len : (c.head - 1 - ↑i) - c.windowStart < ↑c.tapeWindow.length := by
+        rw [h_rel_eq]
+        norm_cast at *
+        omega
+      rw [ite_eq_left ⟨h_rel_nonneg, h_rel_lt_len⟩]
+      -- RHS is now c.tapeWindow[rel.toNat]!; show rel.toNat = idx - 1 - i
+      have h_rel_toNat : ((c.head - 1 - ↑i) - c.windowStart).toNat = idx - 1 - i := by
+        rw [h_rel_eq]
+        -- Show that ↑idx - 1 - ↑i ≥ 0 so toNat is the identity
+        have h_nonneg : 0 ≤ (↑idx : ℤ) - 1 - ↑i := by
+          norm_cast at *
+          omega
+        simp [Int.toNat_of_nonneg h_nonneg]
+      -- Use h_rel_toNat to rewrite RHS index
+      simp only [h_rel_toNat]
+      -- For valid indices, getElem' and getElem! are equal
+      simp [List.getElem?_eq_none_iff, h_take_valid]
+
+
+
+
+
+
+
+    · -- Subcase 2b: i ≥ idx → position before window
+      have h_i_ge : i ≥ idx := by omega
+      rw [List.getD_eq_default (l := (List.take idx c.tapeWindow).reverse) (n := i) (d := M.blank)]
+      · -- Show RHS if-condition is false: rel = idx - 1 - i < 0
+        have h_rel_eq : (c.head - 1 - ↑i) - c.windowStart = (↑idx : ℤ) - 1 - ↑i := by linarith [h_idx_eq_int]
+        have h_neg : ¬(0 ≤ (c.head - 1 - ↑i) - c.windowStart ∧
+            ((c.head - 1 - ↑i) - c.windowStart) < ↑c.tapeWindow.length) := by
+          rw [h_rel_eq]
+          intro h
+          have h_i_ge_int : (↑i : ℤ) ≥ (↑idx : ℤ) := by exact_mod_cast h_i_ge
+          linarith [h.1]
+        simp only [ite_eq_right h_neg]
+      · simp [List.length_reverse, List.length_take, h_idx_le_len] at *
+        omega
+
 /-! ### Behavioral Equivalence -/
 
-/-- **Step correspondence**: One iteration of the simulation loop transforms
-    `encodeConfig(c)` into a configuration corresponding to `step(c)`, provided
-    `c` is not accepting. This is the core induction step for the full equivalence. -/
-theorem simOneStep {M : SimpleTM} {c : Config M} (_h_not_accept : ¬ c.isAccepting M) :
-    -- After one simulation cycle, the FinTM2 configuration corresponds to step(c)
-    True := by
+/-- **Step correspondence**: One big-step evaluation of the simulation program
+    from `encodeConfig(c)` produces a configuration whose stacks and state match
+    `encodeConfig(step M c)`, provided `c` is not accepting.
+
+    This is the core induction step for the full equivalence. The proof requires
+    tracing through the statement tree and verifying each stack operation matches
+    the corresponding SimpleTM transition. -/
+theorem simOneStep {M : SimpleTM} {c : Config M}
+    (h_not_accept : ¬ c.isAccepting M)
+    (h_head_ge_ws : c.head ≥ c.windowStart) :
+    let cfg := encodeConfig M c
+    let cfg' := stepAux (program M) cfg.var cfg.stk
+    cfg'.l = some mainLabel ∧
+    cfg'.var.1 = (Config.step M c).state ∧
+    cfg'.stk 0 = rightTapeStack M (Config.step M c) ∧
+    cfg'.stk 2 = leftTapeStack M (Config.step M c) := by
   -- Proof strategy: trace through the TM2 statement tree execution.
-  -- Each sub-statement (peek, pop, push, branch) corresponds to a specific
-  -- transformation of the stack configuration. The proof would proceed by
-  -- unfolding the definition of `step` and verifying each stack operation.
-  trivial
+  -- 1. branch isAccepting → not accepting, so take the right branch
+  -- 2. peek 0 (readAndCompute) → read top of stack 0, compute transition
+  -- 3. pop 0 → remove old cell
+  -- 4. push 0 (getWriteSym) → write new cell
+  -- 5. branch movingRight → moveRightStep or moveLeftStep
+  -- 6. Each move step ends with goto mainLabel
+  -- Unfold the let bindings in the goal
+  dsimp only [encodeConfig, program, moveRightStep, moveLeftStep] at * 
+  -- The state after peek is computed by readAndCompute
+  have h_not_acc : ¬ decide (c.state = M.accept) := by
+    dsimp [Config.isAccepting] at h_not_accept
+    simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_accept ⊢
+    exact h_not_accept
+  -- Simplify the branch on isAccepting
+  simp only [stepAux.eq_1, stepAux.eq_2, stepAux.eq_3, stepAux.eq_4,
+             stepAux.eq_5, stepAux.eq_6, stepAux.eq_7] at * 
+  -- The first bif (isAccepting) is false by h_not_acc, so reduce it
+  have h_isacc_false : ¬ decide (c.state = M.accept) := by
+    dsimp [Config.isAccepting] at h_not_accept
+    simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_accept ⊢
+    exact h_not_accept
+  -- Reduce the first bif using the fact that it's false
+  simp only [h_isacc_false] at * 
+  -- Now split on the second bif (movingRight)
+  split_ifs with h_dir
+  · -- movingRight = true: dir = .R
+    -- Reduce the bifs using the truth value hypotheses
+    simp only [h_isacc_false, h_dir] at * 
+    constructor
+    · -- l = some mainLabel
+      rfl
+    · -- var.1 = (Config.step M c).state
+      dsimp [Config.step]
+      simp only [Fin.ext_iff]
+      aesop
+    · -- stk 0 = rightTapeStack M (step M c)
+      dsimp [rightTapeStack, Config.step] at * 
+      split_ifs with h1 h2
+      · -- Case: new head < windowStart
+        sorry
+      · -- Case: new head ≥ windowStart and idx < len
+        sorry
+    · -- stk 2 = leftTapeStack M (step M c)
+      dsimp [leftTapeStack, Config.step] at * 
+      split_ifs with h1 h2
+      · -- Case: new head ≤ windowStart
+        sorry
+      · -- Case: new head > windowStart
+        sorry
+  · -- movingRight = false: dir = .L
+    -- Reduce the bifs using the truth value hypotheses
+    simp only [h_isacc_false, h_dir] at * 
+    constructor
+    · -- l = some mainLabel
+      rfl
+    · -- var.1 = (Config.step M c).state
+      dsimp [Config.step]
+      simp only [Fin.ext_iff]
+      aesop
+    · -- stk 0 = rightTapeStack M (step M c)
+      dsimp [rightTapeStack, Config.step] at * 
+      split_ifs with h1 h2
+      · -- Case: new head < windowStart
+        sorry
+      · -- Case: new head ≥ windowStart and idx < len
+        sorry
+    · -- stk 2 = leftTapeStack M (step M c)
+      dsimp [leftTapeStack, Config.step] at * 
+      split_ifs with h1 h2
+      · -- Case: new head ≤ windowStart
+        sorry
+      · -- Case: new head > windowStart
+        sorry
+
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
     then the FinTM2 simulation halts with `true` on the output stack. -/
-theorem simAccepts {_M : SimpleTM} {_w : BitString} {_n : ℕ}
-    (_h_accepts : -- M reaches accepting state from initial config of w in n steps
-      True) :
-    -- FinTM2(toFinTM2 M) halts with output stack containing [true]
-    True := by
+theorem simAccepts {M : SimpleTM} {w : BitString} {n : ℕ}
+    (h_accepts : let c₀ := Config.initial M w
+                 let cₙ := List.foldr (fun _ c => Config.step M c) c₀ (List.replicate n ())
+                 cₙ.isAccepting M)
+    : let cfg₀ := encodeConfig M (Config.initial M w)
+      ∃ (cfg' : Cfg Γ Λ (SimState M)),
+        Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a) cfg₀ cfg' ∧
+        cfg'.l = none ∧
+        cfg'.stk 1 = [true] := by
   -- Proof by induction on n using simOneStep as the induction step.
-  trivial
+  sorry
 
 /-- **Main theorem (soundness)**: The language recognized by SimpleTM M equals
     the language accepted by its FinTM2 simulation. -/
-theorem simSoundness {_M : SimpleTM} {_w : BitString} :
-    -- M accepts w ↔ toFinTM2 M accepts the encoded input
-    True := by
-  -- Combines simOneStep and simAccepts with a full induction argument.
-  trivial
+theorem simSoundness {M : SimpleTM} {w : BitString} :
+    (∃ n, (List.foldr (fun _ c => Config.step M c) (Config.initial M w) (List.replicate n ())).isAccepting M)
+    ↔
+    ∃ (cfg' : Cfg Γ Λ (SimState M)),
+      Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a) (encodeConfig M (Config.initial M w)) cfg' ∧
+      cfg'.l = none ∧
+      cfg'.stk 1 = [true] := by
+  -- Forward direction: simAccepts
+  -- Backward direction: requires proving the simulation doesn't accept spuriously
+  sorry
 
 end SimpleTMSim
