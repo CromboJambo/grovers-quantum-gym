@@ -6,3 +6,8 @@ test-state-docs.db
 
 # Generated simulation data
 *.csv
+.cache/huggingface/
+
+# Lean scratch files
+*.lean.bak
+debug_goals.lean

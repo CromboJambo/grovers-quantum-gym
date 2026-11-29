@@ -26,3 +26,6 @@ name = "VPvsVNP"
 
 [[lean_lib]]
 name = "NumberTheoryRSA"
+
+[[lean_lib]]
+name = "SimpleTMToFinTM2"
