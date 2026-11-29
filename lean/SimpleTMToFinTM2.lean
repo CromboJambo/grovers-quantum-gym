@@ -406,13 +406,13 @@ theorem leftStack_invariant {M : SimpleTM} {c : Config M}
 
 /-! ### Behavioral Equivalence -/
 
-/-- **Step correspondence**: One big-step evaluation of the simulation program
-    from `encodeConfig(c)` produces a configuration whose stacks and state match
-    `encodeConfig(step M c)`, provided `c` is not accepting.
-
-    This is the core induction step for the full equivalence. The proof requires
-    tracing through the statement tree and verifying each stack operation matches
-    the corresponding SimpleTM transition. -/
+/-- When the head is within window bounds and the TM moves right, the right tape
+    stack of the stepped configuration equals the tail of the current right tape stack. -/
+theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
+    (h_in_bounds : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    (rightTapeStack M c).tail = rightTapeStack M (Config.step M c) := by
+  sorry
 theorem simOneStep {M : SimpleTM} {c : Config M}
     (h_not_accept : ¬ c.isAccepting M)
     (h_head_in_window : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length) :
@@ -479,6 +479,7 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
         rw [h1, h2]
       aesop
     · -- stk 0 = rightTapeStack M (step M c)
+      simp [Function.update] at *
       sorry 
     · -- stk 2 = leftTapeStack M (step M c)
       simp [leftTapeStack]
