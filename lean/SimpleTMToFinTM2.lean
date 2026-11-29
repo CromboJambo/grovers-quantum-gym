@@ -415,7 +415,7 @@ theorem leftStack_invariant {M : SimpleTM} {c : Config M}
     the corresponding SimpleTM transition. -/
 theorem simOneStep {M : SimpleTM} {c : Config M}
     (h_not_accept : ¬ c.isAccepting M)
-    (h_head_ge_ws : c.head ≥ c.windowStart) :
+    (h_head_in_window : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length) :
     let cfg := encodeConfig M c
     let cfg' := stepAux (program M) cfg.var cfg.stk
     cfg'.l = some mainLabel ∧
@@ -429,6 +429,8 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
   -- 4. push 0 (getWriteSym) → write new cell
   -- 5. branch movingRight → moveRightStep or moveLeftStep
   -- 6. Each move step ends with goto mainLabel
+  -- Extract the lower bound from the invariant
+  have h_head_ge_ws : c.head ≥ c.windowStart := h_head_in_window.1
   -- Unfold the let bindings in the goal
   dsimp only [encodeConfig, program, moveRightStep, moveLeftStep] at * 
   -- The state after peek is computed by readAndCompute
