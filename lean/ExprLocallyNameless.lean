@@ -425,4 +425,59 @@ theorem hsp_promise_stabilizer_form {e₀ : ExprLN α}
 
 end CosetStructure
 
+/-/ Phase 3d: Oracle model — f depends only on σ restricted to FV(e₀) -/
+
+section OracleModel
+
+variable {α : Type} [DecidableEq α]
+
+/-- The orbit function depends only on the action of σ on the free variables
+    of e₀. If two permutations agree on FV(e₀), they give the same orbit
+    function value. This is what makes f an efficient HSP oracle: the
+    effective input size is k = |FV(e₀)|, not n = |α|. -/
+theorem orbitFunction_respects_restriction {e₀ : ExprLN α} 
+    (σ τ : Equiv.Perm α) (h : ∀ x ∈ freeVars e₀, σ x = τ x) :
+    orbitFunction e₀ σ = orbitFunction e₀ τ := by
+  -- From HSP promise: f(σ) = f(τ) ↔ τ⁻¹*σ ∈ Stab(e₀)
+  rw [hsp_promise_stabilizer_form]
+  -- Stabilizer membership means fixing all FVs pointwise
+  rw [mem_stabilizer_iff_fixes_FVs]
+  intro x hx
+  have h₁ : σ x = τ x := h x hx
+  calc (τ.symm * σ) x 
+      = τ.symm (σ x) := rfl
+    _ = τ.symm (τ x) := by rw [h₁]
+    _ = x := by simp
+
+/-- For an expression with exactly one free variable x, the orbit function
+    determines where x is sent: f(σ) = f(τ) → σ(x) = τ(x). This is the
+    simplest nontrivial HSP instance — it encodes a "find the image" problem. -/
+theorem orbitFunction_determines_image {e₀ : ExprLN α} 
+    (x : α) (hx : freeVars e₀ = {x}) 
+    (σ τ : Equiv.Perm α) :
+    orbitFunction e₀ σ = orbitFunction e₀ τ → σ x = τ x := by
+  intro h_eq
+  -- f(σ) = f(τ) → τ⁻¹*σ ∈ Stab(e₀)
+  have h₁ : τ.symm * σ ∈ MulAction.stabilizer (Equiv.Perm α) e₀ := by
+    rw [hsp_promise_stabilizer_form] at h_eq
+    exact h_eq
+  -- Stabilizer membership means fixing all FVs, including x
+  have h₂ : ∀ y ∈ freeVars e₀, (τ.symm * σ) y = y := by
+    rw [mem_stabilizer_iff_fixes_FVs] at h₁
+    exact h₁
+  have h₃ : (τ.symm * σ) x = x := h₂ x (by rw [hx]; simp)
+  -- (τ⁻¹*σ)(x) = x means τ⁻¹(σ(x)) = x, so σ(x) = τ(x)
+  have h₄ : τ.symm (σ x) = x := by
+    calc τ.symm (σ x) 
+        = (τ.symm * σ) x := rfl
+      _ = x := h₃
+  -- Apply τ to both sides: σ(x) = τ(x)
+  have h₅ : σ x = τ x := by
+    calc σ x 
+        = τ (τ.symm (σ x)) := by simp
+      _ = τ x := by rw [h₄]
+  exact h₅
+
+end OracleModel
+
 end ExprLN
