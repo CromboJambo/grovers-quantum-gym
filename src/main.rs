@@ -12,7 +12,7 @@ const STATIONS: &[&str] = &[
     "eth", "navier_stokes", "riemann", "yang_mills", "von_neumann",
     "relativity", "rovelli", "kripke_platek", "shannon", "lemper_ziv",
     "positional_tracing", "matmul_exponent", "crypto_economics",
-    "quantum_circuit_complexity",
+    "quantum_circuit_complexity", "ring_lwe",
 ];
 
 #[derive(Parser)]
@@ -322,6 +322,11 @@ fn main() {
         shor_grover_exploration::quantum_circuit_complexity::show_quantum_circuit_complexity_station();
     }
 
+    // Ring-LWE Quantum Breakthrough (Dec 2026)
+    if should_run(&cli.station, "ring_lwe") {
+        shor_grover_exploration::ring_lwe::show_ring_lwe_station();
+    }
+
     if run_all {
         println!("\n=== EXPLORATION COMPLETE ===");
 
@@ -329,7 +334,8 @@ fn main() {
         println!("\n{}", "=".repeat(47));
         println!("  STATION REGISTRY \u{2014} versions & formalization status");
         println!("{}", "=".repeat(47));
-        let stations = [
+        
+let stations = [
             (&shor_grover_exploration::grover::STATION),
             (&shor_grover_exploration::shor::STATION),
             (&shor_grover_exploration::lovelace::STATION),
@@ -359,7 +365,8 @@ fn main() {
             (&shor_grover_exploration::matmul_exponent::STATION),
             (&shor_grover_exploration::crypto_economics::STATION),
             (&shor_grover_exploration::quantum_circuit_complexity::STATION),
-        ];
+        
+            (&shor_grover_exploration::ring_lwe::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }
