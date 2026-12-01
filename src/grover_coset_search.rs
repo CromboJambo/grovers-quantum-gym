@@ -21,8 +21,12 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 /// Station metadata for the quantum gym.
-pub const STATION: &str = "grover_coset_search";
-pub const VERSION: &str = "0.2.0";
+pub const STATION: crate::StationMeta = crate::StationMeta {
+    name: "grover_coset_search",
+    version: "0.2.0",
+    formalized: true,
+    notes: "Grover's algorithm on coset-structured code search with orbit-stabilizer verification (Dec 2026)",
+};
 
 // ============================================================================
 // PART 1: PERMUTATION GROUP (S_m)
@@ -571,7 +575,7 @@ impl fmt::Display for HspVerification {
 pub fn show_grover_coset_station() {
     println!("================================================================");
     println!(" GROVER'S ALGORITHM FOR COSET-STRUCTURED CODE SEARCH            ");
-    println!(" Station: {} v{}", STATION, VERSION);
+    println!(" Station: {}", STATION.display());
     println!("================================================================\n");
 
     let m = 4;  // identifiers per slot

@@ -47,6 +47,7 @@ pub mod matmul_exponent;
 pub mod shannon;
 pub mod grover;
 pub mod grover_coset_search;
+pub mod rust_refactoring_test;
 pub mod lovelace;
 pub mod navier_stokes;
 pub mod positional_tracing;
