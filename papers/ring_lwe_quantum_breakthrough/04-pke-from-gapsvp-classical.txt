@@ -1,0 +1,2965 @@
+Public-key encryption from GapSVP within Õ(n), classically:
+           an adaptive reduction to decision LWE
+         in dimension kn with exponential modulus
+                                             Anthropic
+                                         November 2026
+
+
+                                              Abstract
+          We give two classical reductions from GapSVP in rank n to decision LWE in
+      dimension kn, k ≤ nO(1) , with noise rate α ≥ n−O(1) and modulus q ≥ 2n/2 /α, for
+      the approximation factor Õ(k n α−1/k ) in place of Õ(n/α); the case k = 1 is due to
+      Peikert for search LWE and to Peikert, Regev and Stephens-Davidowitz for decision
+      LWE with an arbitrary modulus. Our reductions run in time nO(k) and nO(1) (log n)O(k) ,
+      times a polynomial in the input length. Consequently, Regev’s encryption scheme with
+      modulus 2n in dimension kn, with suitable parameters and negligible decryption error,
+      is IND-CPA secure against classical probabilistic polynomial-time algorithms, unless
+      such an algorithm solves GapSVP in infinitely many ranks n within n1+1/k+o(1) for
+      fixed k, or within n (log n)3/2+δ for δ > 0 and suitable k = Θ(log n/ log log n). For
+      public-key encryption, published polynomial-time reductions from GapSVP achieve
+      the factors Õ(n2 ) classically and Õ(n1.5 ) quantumly; finding reductions to LWE with
+      smaller factors is part of an open problem stated by Bennett. Combined with the
+      reductions of Brakerski, Langlois, Peikert, Regev and Stehlé, the second reduction shows
+      that, for c, δ > 0, decision LWE in a suitable dimension n′ = Θ(n      √ log n/ log′log n),
+                                                                               2
+
+      with efficiently computable noise rate n ≤ β < 1 and modulus 2 nn′ /β ≤ q ≤ 2n ,
+                                                  −c
+
+      including polynomial moduli, is classically at least as hard as√GapSVP in rank n
+      within n (log n)3/2+δ . The first reduction also applies, within Õ(k n α−1/k ), to the gap
+      problem for the minimum of det(U )1/ rk U over sublattices U ̸= 0 of a lattice.
+
+
+1     Introduction
+1.1   Main results
+By published polynomial-time reductions, public-key encryption can be based on the
+hardness of GapSVP within an approximation factor Õ(n1.5 ) for quantum algorithms
+[Reg09], and within Õ(n2 ) for classical ones [Pei09]; here Õ hides factors (log n)O(1) . In
+these papers, GapSVP in rank n within Õ(n/α) is reduced to the search version of learning
+                                                                                 √
+with errors (LWE) in dimension n with modulus q at noise rate α, for αq > 2 n [Reg09,
+Theorem 1.1] and for q ≥ 2n/2 [Pei09, Section 1.1], respectively; both reductions extend to
+the decision version, without algebraic restrictions on the modulus [PRSD17, Section 1.1].
+The encryption schemes require α ≈ n−1/2 for the polynomial moduli of [Reg09], and
+α ≈ n−1 for the exponential moduli of [Pei09]. Finding reductions to LWE with smaller
+approximation factors is part of [Ben23, Open Problem 4.1].
+
+Definition 1.1. (a) Let nd(U ) = det(U )1/ rk U be the normalized determinant of a lattice
+     U ̸= 0, where det(U ) is the volume of (span U )/U , the square root of the determinant
+     of the Gram matrix of a basis. Let the minimum normalized determinant ndmin (L)
+
+                                                  1
+      be the minimum of nd(U ) over the sublattices U ̸= 0, of all ranks, of a lattice L; it is
+      denoted by τ (L) in [Dad19, Definition 2.2].
+
+ (b) For γ ≥ 1, GapSVP in rank n within γ, that is, with approximation factor γ,
+     is the promise problem GapSVPγ , restricted to lattices of full rank as in [MR07,
+     Definition 2.2]: given a basis of a lattice L ⊂ Qn of rank n and a rational number
+     d > 0 such that λ1 (L) ≤ d or λ1 (L) > γd, decide which of the two holds; here λ1 (L)
+     is the first minimum of L, the least Euclidean norm of a nonzero vector of L. A
+     probabilistic algorithm solves this problem if its answer is correct with probability at
+     least 23 for every such input.
+
+  (c) LWEn′ ,m,q,α is the average-case decision version of LWE with rounded Gaussian errors,
+                                                                             ′
+      that is, the problem of distinguishing m pairs (a, ⟨a, s⟩ + e) ∈ Znq × Zq from m
+                                                   ′
+      independent uniform pairs. Here s ∈ Znq is common to all pairs; s, the vectors a
+      and the errors e are independent, s and the vectors a are uniform, and each error
+      is the integer nearest to a continuous    Gaussian of width αq, that is, with density
+      proportional to exp −πx2 /(αq)2 ; modulo q, the errors have the distribution Ψ̄α of
+                                        
+
+      [Reg09, Section 2]. The pairs (a, ⟨a, s⟩ + e) are LWE samples with secret s; the former
+      term also applies to such pairs if the secret is fixed or if the errors have another
+      distribution. The number n′ is the dimension, q the modulus and α the noise rate.
+
+ (d) A stateless oracle accepts or rejects each query with a probability that depends on
+     the query only; given the query, the answer is independent of the earlier answers and
+     of all other random choices. Its advantage on LWEn′ ,m,q,α is the absolute difference of
+     the probabilities with which it accepts m LWE samples as above and m uniform pairs.
+
+A probabilistic algorithm that is run with fresh randomness on each query is a stateless
+                                             √
+oracle. By Minkowski’s first theorem, λ1 (L)/ n ≤ ndmin (L) ≤ λ1 (L) for lattices of rank n;
+on ndmin , see Section 2.2.
+
+Theorem 1.2. For every c ≥ 1 there are a number C and a probabilistic algorithm with
+the following property. Let n ≥ 3, q ≥ 2 and k, m, p ≥ 1 be integers, and √ 0 < α < 1 with
+rational α2 , such that k, m, p, 1/α ≤ nc and αq ≥ 2n/2 ; put T0 = ln n + k ln ln n. Given
+these numbers, a basis of a lattice L ⊂ Qn of rank n, a rational d > 0 and a stateless oracle
+with advantage at least 1/p on LWEkn,m,q,α , the algorithm decides, with probability at least
+ 2
+ 3 , whether                                        √
+                    λ1 (L) ≤ d      or    λ1 (L) > C k n T0 (T0 /α)1/k d,
+                    C
+in time n (ln n)k        , times a polynomial in the bit length of the input.
+
+Theorem 1.3. For every c ≥ 1 there are a number C and a probabilistic algorithm     √ with
+the following property. Let the numbers be as in Theorem 1.2, but with T0 = ln n + k ln n.
+Given the same input and the same oracle, the algorithm decides, with probability at least 23 ,
+whether                                                √
+                ndmin (L) ≤ d     or     ndmin (L) > C kn T0 (T0 /α)1/k d,
+in time nCk , times a polynomial in the bit length of the input.
+
+Theorem 1.3 is proved by the first reduction (Section 6), and Theorem 1.2 by the second re-
+duction (Section 7). Theorem 1.3 implies Theorem 1.2 for bounded k. For all k, Theorem 1.3
+and the inequalities between λ1 and ndmin above give the assertion of Theorem 1.2 with the
+number T0 and the running time of Theorem 1.3. The second reduction decides whether
+                                                                          √
+λ1 (L) ≤ d or ndmin (L) > γd (Theorem 7.15), for a number γ such that n γ is at most
+
+                                                  2
+the approximation factor of Theorem 1.2; the promise ndmin (L) ≤ d is sufficient in place of
+λ1 (L) ≤ d if ndmin is multiplicative on tensor products of lattices, a question of Bost [BC13,
+Problem 1.3 and paragraph 1.7] (Remark 7.17). For k = 1, the approximation factors
+are those of the reductions to search LWE in [Pei09, CDLP13], up to logarithmic factors.
+Up to logarithmic factors, the case k = 1 of Theorem 1.2 is due to [Pei09] and [PRSD17,
+Section 1.1]; for suitable moduli with polynomially bounded prime factors, including powers
+of 2, it follows from [Pei09] and the search-to-decision reductions of [Pei09, Lemma 3.6] and
+[MP12, Theorem 3.1]. For discrete Gaussian errors, see [ABB+ 23, Theorems 5.2 and 5.3],
+where smaller moduli are also allowed, with a trade-off between the modulus and the running
+time. The problem in Theorem 1.3 is a gap version of the densest sublattice problem of
+[Dad19, Definition 4.1], a search problem, which asks for a sublattice U ̸= 0 of L with
+nd(U ) ≤ γ ndmin (L); for some γ = O(log n), such a sublattice is found by a probabilistic
+algorithm in time 2O(n) [Dad19, Theorem 2.3]. If 0 < ε ≤ 12 and ln(1/ε) ≤ (log n)O(1) ,
+then ndmin (L) is the reciprocal of the smoothing parameter ηε of the dual lattice, up to
+a factor (log n)O(1) (for ε = 12 , see [RSD24, Section 1]); so Theorem 1.3 also applies to
+the approximation of this parameter (Corollary 8.4). Up to logarithmic factors, the case
+k = 1 of Corollary 8.4, for search LWE and with the conditions on ε that are stated at
+the end of Section 8.3, is due to [CDLP13, Theorem 5.5]. If λ1 (L) ≤ d in Theorem 1.2, or
+ndmin (L) ≤ d in Theorem 1.3, the output is correct with probability at least 23 for every
+stateless oracle, without a hypothesis on its advantage; this is part (a) of Theorem 7.15 and
+of Theorem 6.3, respectively, which hold for general parameters (Remark 7.16).
+Corollary 1.4 (Encryption). Let c ≥ 1. For n ≥ 4 let q = 2n , let k = k(n) ≥ 1 be
+                                                         √
+an integer, m = (kn + 1) n + 2n and α = 1/(8 ⌈log2 n⌉ m), and consider the scheme of
+[Reg09, Section 5] in dimension kn with these parameters (Definition 8.1). Suppose that
+a probabilistic polynomial-time adversary has advantage at least n−c against its IND-CPA
+security, for infinitely many n. Then there are a number C and a probabilistic polynomial-
+time algorithm that solves the following problem for all but finitely many of these n.
+  (a) If k does not depend on n: GapSVP in rank n within C n1+1/k (ln n)1+2/k .
+
+ (b) If k is the largest integer with ⌈log2 n⌉k ≤ nc0 , for an integer c0 ≥ 1: GapSVP in
+     rank n within C n (ln n)3/2+1/c0 .
+The number C depends on c and on k or c0 only.
+The proof is in Section 8.1. For large n, the probability of a decryption error is at most
+             2
+2 e−π⌈log2 n⌉ , in both parts (Lemma 8.2(a)). For k ≥ 3, the first approximation factor is below
+the factor Õ(n1.5 ) of the quantum reduction; in the second part, k = Θ(log n/ log log n),
+and the factor is that for collision-resistant hash functions [MR07], up to logarithmic
+factors. Under hardness against classical algorithms of time 2εn , with a constant ε > 0, the
+factor Õ(n) for encryption is achieved in [ABB+ 23, Theorem 5.3]. Table 1.1 collects the
+approximation factors for encryption; see also Section 1.3. Together with the reductions of
+[BLP+ 13], Theorem 1.2 gives the following statement, which includes polynomial moduli
+(Corollary 8.3). Let c, δ > 0. There is a dimension n′ = Θ(n2 log n/√  log log n), which depends
+on n, c and δ, with the following property. Let n−c ≤ β < 1 and 2 nn′ /β ≤ q ′ ≤ 2n , where
+β 2 and q ′ can be computed from n in polynomial time. Then decision LWE with rounded
+Gaussian errors in dimension n′ , with noise rate β and modulus q ′ , is at least as hard as
+GapSVP in rank n within n (log n)3/2+δ . The reduction is carried out by a probabilistic
+polynomial-time oracle Turing machine.
+Remark 1.5 (The reverse Minkowski theorem). The proofs use the reverse Minkowski
+theorem (Fact 2.3) for lattices of rank at most n2 , in Lemmas 3.9 and 4.6. A reverse
+
+                                               3
+        Source             Reduction   Dimension       Modulus        Factor
+        [Reg09]            quantum     n               polynomial     Õ(n1.5 )
+        [Pei09]            classical   n               exponential    Õ(n2 )
+        Corollary 1.4(a)   classical   kn, k fixed     2n             C n1+1/k (ln n)1+2/k
+        Corollary 1.4(b)   classical   Θ log
+                                          n log n
+                                                       2n             C n (ln n)3/2+1/c0
+                                                   
+                                             log n
+
+
+Table 1.1: Approximation factors of polynomial-time reductions from GapSVP in rank n to breaking
+the IND-CPA security of public-key encryption. In the last two rows, C depends on k or c0 and on
+the exponent c in the lower bound n−c for the advantage of the adversary.
+
+                                             √
+Minkowski theorem with a bound of the order log r in place of 10 (ln r + 2), for lattices of
+rank r, is proved in [LRR26, Theorem 1.7]; as noted in [LRR26, p. 3], such a bound also
+follows from the method of [RSD24] and recent bounds for the mean
+                                                              √ width of convex bodies
+[Biz26, PP26]. With such a bound, ln n could be replaced by ln n in the number T0 of
+Theorems 1.2 and 1.3, and the exponent 32 + 1/c0 of Corollary 1.4 by 1 + 1/c0 .
+
+Limitations. For polynomial moduli,
+                                 √    the dimension n′ is n2+o(1) , as in [BLP+ 13], and the
+width of the errors is at least 2 nn′ = (n′ )3/4+o(1) ; in Theorems 1.2 and 1.3, the modulus
+is exponential because the discrete Gaussian samples are drawn with an LLL-reduced basis.
+In Corollary 1.4, public keys have about k 2 n4 bits. Stateful oracles and search problems on
+lattices, such as the shortest independent vectors problem, are not treated; for quantum
+reductions from such problems to LWE see [Ant26a, Theorem B] and [Ant26b, Theorem C].
+
+1.2   Outline of the proof
+                                                                            √
+We argue informally, and omit constant and logarithmic factors and powers of k, as well as
+small errors in distributions and probabilities. Let d = 1, Λ = L and K = Λ∗ , and let γ be
+the approximation factor of Theorem 1.3. The two cases of Theorem 1.3 are ndmin (Λ) ≤ 1
+and ndmin (Λ) > γ.
+
+The case k = 1
+For k = 1, our reduction is close to those of [Pei09, CDLP13], which use an oracle for
+search LWE; for decision oracles, see [PRSD17, Lemma 5.4]. The reduction of [Pei09] runs
+the Goldreich–Goldwasser protocol [GG00], and that of [CDLP13] the Gaussian Goldreich–
+Goldwasser protocol [CDLP13, Algorithm 1]; in both, an algorithm for bounded distance
+decoding, which uses the oracle for search LWE, takes the place of the prover ([Pei09,
+Section 1.3.2], [CDLP13, Section 1.1]). Our reduction chooses x ∈ Rn , draws a Gaussian
+vector X ∈ Rn of width 1 with mean x, and gives the oracle pairs
+
+                  y0 mod qK, ⟨X + v, y0 ⟩ + noise mod q ,
+                                                            
+                                                                     y0 ∼ DK,σ0 ,
+
+with one uniformly random v ∈ Λ/qΛ; here DK,σ0 is the discrete Gaussian distribution
+of width σ0 on K. Up to normalization, these are the pairs (12) in the proof of [Reg09,
+Lemma 3.11], for the target vector X + v, which is there assumed to be close to Λ. As
+⟨v, y0 ⟩ ∈ Z for v ∈ Λ, the distribution of the pairs depends on X modulo Λ only.
+
+   • If ndmin (Λ) ≤ 1, the class of X modulo Λ is uniformly distributed along a certain
+     subspace. Hence the acceptance probability of the oracle does not change if a vector
+     of this subspace is added to x.
+
+
+
+                                               4
+  • If ndmin (Λ) > γ and σ0 ≈ q/γ, then y0 mod qK is uniformly distributed, and the
+     pairs are LWE samples with secret v and with noise whose distribution depends on the
+                                               √
+     norm of X only; for small x, its width is n σ0 . The oracle distinguishes these pairs
+                                √
+     from uniform ones if αq ≈ n σ0 ; so, for x in any direction, its acceptance probability
+     changes as the norm of x grows.
+                                            √
+Thus the two cases are distinguished if α ≈ n/γ.
+
+Decreasing widths within one sample
+In the iterative step of [Reg09], a quantum algorithm uses an oracle for bounded distance
+decoding in Λ to produce narrower discrete Gaussian samples from K, and the step is
+repeated. We replace the second entry of a pair by a lattice vector: given y0 , let y1 ∈ K be
+a discrete Gaussian sample centered at X ⊤ y0 , for a Gaussian n × n matrix X of width r
+                                                                            √
+that is not given to the oracle; the width of this discrete Gaussian is σ1 ≈ n r σ0 , the order
+of magnitude of the entries of X ⊤ y0 . The oracle is given the classes of y0 and y1 modulo
+qK, multiplied by a uniformly random block upper triangular matrix over Zq with identity
+matrices as diagonal blocks; the distribution of this product depends on X modulo Λ ⊗ K
+only. Let Γ0 be a densest sublattice of Λ, that is, nd(Γ0 ) = ndmin (Λ). Then
+
+                      nd(Γ0 ⊗ K) = nd(Γ0 ) nd(K) = ndmin (Λ)/ nd(Λ).
+
+As nd(Λ) is computable, and greater than γ if ndmin (Λ) > γ, we may suppose that nd(Λ) > γ;
+then, by this formula, the width r ≈ 1/γ suffices to make the class of X modulo Λ ⊗ K
+                                                                                        √
+uniformly distributed along a subspace if ndmin (Λ) ≤ 1. For this r, σ1 /σ0 ≈ n/γ is
+small: y1 is a narrower discrete Gaussian sample from K. After k steps, the last of which
+is the step of the case k = 1, a sample (y0 , . . . , yk−1 , b) modulo q has kn + 1 entries, and
+      √                    √
+α ≈ ( n/γ)k , that is, γ ≈ n α−1/k .
+
+Hybrid distributions
+These samples are not LWE samples: for i ≥ 1, the class of yi modulo qK need not be close
+to uniform, and nothing is assumed about the behavior of the oracle on them. Therefore
+the reduction estimates the acceptance probabilities, as the reduction of [PRSD17] does for
+queries that are LWE samples. In a sample, block i is yi for i < k, and block k is b. Block i
+is uniform if yi mod qK is replaced by a uniform class, and Gaussian otherwise. The vector
+yi of a uniform block is not drawn, and yi+1 , . . . , yk−1 and b are distributed as if yi were a
+continuous Gaussian vector (Definitions 3.1 and 4.2). In hybrid i, for 0 ≤ i ≤ k + 1, the
+blocks below i are uniform and the others are Gaussian; the oracle distinguishes hybrids i
+and i + 1 if its acceptance probability changes when block i of hybrid i is made uniform.
+It distinguishes hybrids k and k + 1, because the samples of hybrid k are LWE samples,
+whose secret is, up to sign, the last column of the inverse of the block triangular matrix,
+without its last entry; and if ndmin (Λ) > γ, it does not distinguish hybrids 0 and 1, because
+y0 mod qK is uniformly distributed. Hence, in this case, there is an index ℓ such that it
+distinguishes hybrids ℓ and ℓ + 1, but not hybrids ℓ − 1 and ℓ. The reduction finds such an
+index, and compares acceptance probabilities for this index as follows.
+
+Two invariance properties
+All samples that are drawn for one call to the distinguisher of Definition 3.5 are formed
+from vectors y ∈ K k ⊕ R with density proportional to exp(−π y ⊤ Ω−1 y) for the same matrix
+Ω (Definition 3.1), a random Wishart matrix of which the reduction chooses only the scale
+
+                                               5
+matrix. Thus, given diagonal block ℓ − 1 of Ω, the matrix X = Ω−1 ℓ−1,ℓ−1 Ωℓ−1,ℓ of regression
+coefficients is a Gaussian matrix, independent of the Schur complement of this block in Ω
+(Lemma 2.8). Let x be its mean, which is chosen by the reduction, and let aG (x) and aU (x)
+be the acceptance probabilities if block ℓ − 1 is Gaussian or uniform, respectively, and the
+blocks below it are uniform.
+
+   • The function aU depends on x⊤ x only: if block ℓ − 1 is uniform, the part of y for the
+     blocks i ≥ ℓ is drawn with the corresponding principal submatrix of Ω in place of Ω,
+     and this submatrix is a Wishart matrix whose scale matrix depends on x through x⊤ x
+     only. Thus X ⊤ yℓ−1 acts as additional continuous Gaussian noise on yℓ (Lemma 4.4;
+     for k = 1, see Example 4.3).
+
+   • The function aG is an average of convolutions of (Λ ⊗ K)-periodic functions with
+     Gaussians (Lemma 4.5). Hence, if ndmin (Λ) ≤ 1, it is constant along a subspace
+     (Lemma 4.6).
+
+If the oracle does not distinguish hybrids ℓ − 1 and ℓ, the two functions are equal; if,
+moreover, ndmin (Λ) ≤ 1, it follows that the acceptance probability does not change if noise
+with covariance proportional to v ⊤ v is added to yℓ , for the matrices v of the subspace.
+Accordingly, the reduction adds noise to yℓ until, in every direction, additional noise changes
+the acceptance probability; the directions in which the noise has become almost uniform
+modulo q are removed, by passing to a sublattice of Λ, and the normalized determinant
+of this sublattice is compared with γ again. After this noise adjustment, the oracle still
+distinguishes hybrids ℓ and ℓ + 1 if ndmin (Λ) > γ (Proposition 5.6), and aG = aU is
+impossible if ndmin (Λ) ≤ 1. Then the two functions are compared. If they are equal, the
+reduction decides that ndmin (Λ) > γ. If they differ at a point x, the oracle distinguishes
+hybrids ℓ − 1 and ℓ for the mean x, and the reduction continues with ℓ − 1 in place of ℓ, or,
+for ℓ = 1, decides that ndmin (Λ) ≤ 1.
+
+The two reductions
+In the first reduction, aG and aU are compared at polynomially many points near 0, which
+determine their second derivatives at 0. The differences that have to be detected decrease
+by a factor nO(1) at each passage from ℓ to ℓ − 1; so the running time is nO(k) . In the second
+reduction, they decrease by a factor (log n)O(1) only, and the two cases are λ1 (Λ) ≤ 1 and
+ndmin (Λ) > γ. There, aG and aU are compared at single points, of large operator norm and
+large stable rank ∥x∥2F /∥x∥2 , and a subspace of small dimension is found near which every
+short vector of Λ lies; see the overview in Section 7.
+
+1.3    Related work
+The iterative step. The iterative step of [Reg09, Lemma 3.3] has a classical part, which solves
+bounded distance decoding in a lattice with an LWE oracle and discrete Gaussian samples
+from the dual lattice, and a quantum part, which uses an algorithm for bounded distance
+decoding to produce narrower discrete Gaussian samples. In [Pei09], the classical part is
+applied without iteration, to discrete Gaussian samples that are drawn with an LLL-reduced
+basis, whence the exponential modulus. By [CDLP13, Section 1.1 and Theorem 5.5], this
+argument approximates the smoothing parameter ηε of the dual lattice within a factor
+   √
+O( n/α); see Section 8.3 for the conditions on ε. In [Pei09, Section 1.2.2], iterative
+reductions “work by adaptively using their oracles to find shorter and shorter lattice
+vectors”, and a “key question that remains open is whether a classical, iterative reduction
+
+
+                                               6
+exists for LWE”. Our reductions use their oracle adaptively, and the widths decrease from
+block to block within one sample; the reductions are not iterative in this sense, because the
+oracle is not used to find short vectors.
+Moduli and dimensions. For polynomial moduli, [Pei09, Theorem 3.1] gives a classical
+reduction from a variant of GapSVP with an additional promise. By the reductions of
+[LM09], the factor Õ(n2 ) for GapSVP is also achieved by the encryption scheme of [Reg04],
+which is based on the unique shortest vector problem; see [Pei09, Section 1.2.1 and Figure 1].
+In [BLP+ 13], the modulus is traded for the dimension, while the noise rate grows by
+about the square root of the dimension, and polynomial moduli are achieved classically in
+dimension n2 . In Corollary 8.3, this growth changes the approximation factor by a power of
+log n only. The quadratic loss in the dimension is discussed in [BLP+ 13, Section 1]; it is
+also present in the reduction of [ALV24, Theorem 3] from bounded distance decoding to
+search LWE in dimension 5n2 . For prime moduli, including exponentially large ones, the
+recent search-to-decision reduction for LWE of [BTV26] preserves the number of samples.
+                                                                                          √
+By [JC25, Section 1.2], encryption can be based on the hardness of GapSVP within Õ( n)
+for quantum algorithms of time 2o(n) , with LWE at noise rates (log n)−O(1) .
+Hybrid arguments and estimation. In [BLP+ 13, Lemma 4.9], as in [GKPV10], the oracle is
+run on inputs in which a uniform matrix is replaced by LWE samples of a smaller dimension;
+an oracle that distinguishes the two kinds of inputs solves a variant of LWE in that dimension.
+Acceptance probabilities of a decision oracle are estimated in [PRSD17], as functions of
+the noise rate, also at noise rates for which no advantage is assumed; the queries there
+are LWE samples, and bounded distance decoding is reduced to the oracle hidden center
+problem [PRSD17, Definition 4.3 and proof of Lemma 5.4]. The addition of Gaussian noise
+to LWE samples, in search of a noise rate near which the acceptance probability decreases
+noticeably, is described in [PRSD17, Section 1.3] as a first attempt; the reduction there
+increases the errors multiplicatively instead. The noise adjustment of Section 5 also adds
+noise, until additional noise changes the acceptance probability. A similar alternation of
+noise additions and lattice reduction with removals, with stored gradients as in Section 7, is
+used in [Ant26a, Section 8].
+Complexity upper bounds for p GapSVP. There is a constant c > 0 such that the√promise
+problem GapSVP within c n/ log n lies in coAM [GG00], and GapSVP within c n lies in
+coNP [AR05].
+
+1.4    Model and organization
+In Theorems 1.2 and 1.3, an algorithm is a probabilistic oracle Turing machine. In Sections 3
+to 7 and in the proof of Corollary 8.3, the algorithms are described with real numbers and
+exact Gaussian samples, and Appendix A shows that rational approximations are sufficient.
+    Section 2 collects facts on lattices, Gaussians and Wishart matrices. Section 3 defines
+the hybrid distributions, the distinguisher and the parameters; Table 3.1 lists the stand-
+ing symbols. Section 4 proves the two invariance properties, and Section 5 treats the
+noise adjustment. Theorem 1.3 is proved in Section 6.2, and Theorem 1.2 in Section 7.4.
+Corollaries 1.4, 8.3 and 8.4 are proved in Section 8.
+
+
+2     Preliminaries
+2.1    Gaussians and lattices
+Vectors are columns, ∥·∥ is the Euclidean norm of a vector and the operator norm of a
+matrix, and ∥·∥F is the Frobenius norm. Positive semidefinite operators on a Euclidean
+
+                                              7
+space V are symmetric by definition; Σ ⪯ Σ′ means that Σ′ − Σ is positive semidefinite.
+This is the Loewner order; inequalities between operators that are expressed in words refer
+to it. The compression of a positive semidefinite operator Σ to a subspace V ′ is the operator
+prV ′ Σ|V ′ on V ′ , where prV ′ is the orthogonal projection.
+    For a positive definite operator Σ let ρ√Σ (x) = exp(−π x⊤ Σ−1 x). The Gaussian
+distribution D√Σ of squared width Σ has density det(Σ)−1/2 ρ√Σ ; its covariance is Σ/(2π),
+and for a positive semidefinite operator Σ that is not definite, D√Σ is the centered Gaussian
+distribution with this covariance. A continuous Gaussian (briefly, a Gaussian) of squared
+width Σ and with mean c is a random vector with distribution c + D√Σ ; it has width s if
+Σ = s2 I. A Gaussian that is specified by a width or a squared width, without a mean, has
+mean 0. A Gaussian matrix of width 1 has independent
+                                                   √         entries that are Gaussians of width
+1. If Σ = s2 I, we write s in place of the index Σ, here and below, as in ρs [MR07, GPV08].
+    If Σ ⪰ Σ1 , a vector with distribution D√Σ is the sum of independent vectors with
+distributions D√Σ1 and D√Σ−Σ1 . The statistical distance of two distributions is half their
+L1 distance.
+    For a closed subgroup K of V that is the sum of a lattice and a subspace, and spans V,
+and for a positive definite operator Σ on V, let DK,√Σ be the probability distribution on K
+whose density with respect to the Haar measure is proportional to ρ√Σ ; its squared width is
+Σ. If K is a lattice, this is the discrete Gaussian distribution on K of squared width Σ and
+with center 0. For a center c, the function ρ√Σ is replaced by y 7→ ρ√Σ (y − c); the center is
+0 unless another one is given. The dual L∗ of a lattice L consists of the vectors w ∈ span L
+with ⟨w, v⟩ ∈ Z for all v ∈ L, and a sublattice
+                                          √        U of L is primitive if U = L ∩ span U . For a
+lattice L of full rank in V, we write Σ ≥ ηε (L) if
+
+                                              exp(−π w⊤ Σw) ≤ ε;
+                               X
+                                  w∈L∗ \{0}
+
+for Σ = s2 I this means that s is at least the smoothing parameter ηε (L) of [MR07].
+                                                              √
+Fact 2.1 ([MR07, Lemma 4.1], [Reg09, Claim 3.8]). Let Σ ≥ ηε (L). For every c ∈ V,
+  w∈L ρ Σ (w + c) = (1 + ϑ) det(Σ)
+P       √                           1/2 / det L with |ϑ| ≤ ε. The class modulo L of a vector
+
+with distribution c + D√Σ is within statistical distance 12 ε of the uniform distribution on
+V/L.
+
+In these references, Σ = s2 I; the map Σ−1/2 reduces the general case to Σ = I.
+
+Fact 2.2 ([BLP+ 13, Lemma 2.3]). There is a probabilistic polynomial-time algorithm that,
+   p a basis of a lattice L of rank r whose Gram–Schmidt vectors have norms at most
+given
+1/ ln(2r + 4)/π, returns a sample from DL,1 .
+
+This algorithm computes with real numbers and draws exact samples from continuous
+Gaussian distributions, and the polynomial bound holds for its expected running time
+[BLP+ 13, Section 5]; for Turing machines, see Appendix A.4.
+    A basis with Gram–Schmidt norms β1 , . . . , βr is Siegel-reduced (briefly, reduced) if it
+is size-reduced, that is, its Gram–Schmidt coefficients are at most 12 in absolute value,
+and if it satisfies Siegel’s condition with the constant 12 : βi+1
+                                                               2   ≥ 12 βi2 for all i < r. Every
+LLL-reduced basis, with the parameter 4 , is reduced in this sense. Reduced bases can be
+                                           3
+
+computed in polynomial time, with respect to any Euclidean norm for which the given basis
+has a rational Gram matrix [LLL82, Proposition 1.26, Remark 1.38]. The reversed dual
+basis has Gram–Schmidt norms 1/βr , . . . , 1/β1 .
+
+
+
+
+                                                 8
+2.2    Normalized determinants and short vectors
+Let nd and ndmin be as in Definition 1.1. The minimum in the definition of ndmin (L) exists,
+because the determinant of a sublattice of rank i is the norm of a nonzero vector of the lattice
+   L; a sublattice at which it is attained is a densest sublattice of L. Its rank is not prescribed,
+Vi
+
+as in [Dad19, Definition 4.1], whereas in [DM13] this term refers to the sublattices of least
+determinant among those of a given rank. The number ln ndmin (L) is the minimal slope of
+the canonical polygon of L ([Gra84, Definitions 1.9 and 1.23, Discussion 1.16], following
+[Stu76]; see [Gra84, pp. 601 and 609]); in the sign convention of [BC13], − ln ndmin (L)
+is the maximal slope of L. The number 1/ ndmin (L∗ ) is the parameter ηdet (L) of [DR16,
+Definition 5.1].
+
+Fact 2.3 (Reverse Minkowski theorem, [RSD24, Theorem 1.2]). Let L ̸= 0 be a lattice of
+rank at most r, and 0 < ε ≤ 12 . Then s ≥ ηε (L) if
+                                                             q
+                           s ndmin (L∗ ) ≥ 10 (ln r + 2) +       ln(1/ε).
+
+As in the proof of [RSD24, Theorem 5.1], this statement follows from [RSD24, Theorem 1.2],
+which, applied to the lattice ndmin (L∗ )−1 L∗ , gives w∈L∗ \{0} exp(−πt2 ∥w∥2 ) ≤ 12 for t =
+                                                       P
+
+10 (ln r + 2)/ ndmin (L∗ ). As ∥w∥ ≥ ndmin (L∗ ), replacing t by s multiplies every term by at
+most exp −π(s2 − t2 ) ndmin (L∗ )2 ≤ ε.
+                                   
+                                       ′
+    For lattices L ⊂ Rr and L′ ⊂ Rr , L ⊗ L′ is the lattice generated by the matrices
+xy ⊤ with x ∈ L and y ∈ L′ , in the space of real r × r′ matrices with the Frobenius norm.
+The following facts are well known; we include the short proofs. A lattice Γ ̸= 0 with
+ndmin (Γ) = nd(Γ), such as a densest sublattice, is semistable [Gra84, Definition 1.20 and
+p. 610], and Lemma 2.4(c) says that its dual is semistable ([Gra84, Discussion 7.1], [RSD24,
+Proposition 2.5(i)]); in [RSD24], semistable lattices of determinant 1 are called stable.
+
+Lemma 2.4. Let L, L′ ̸= 0 be lattices, and r = rk L.
+            √
+ (a) λ1 (L)/ r ≤ ndmin (L) ≤ λ1 (L); and ndmin (P L) ≥ ndmin (L) for linear maps P with
+     P ⊤ P ⪰ I.
+
+ (b) nd(L ⊗ L′ ) = nd(L) nd(L′ ).
+
+ (c) Let Γ be a sublattice of L with nd(Γ) = ndmin (L). Then ndmin (Γ∗ ) ≥ 1/ nd(Γ).
+
+  (d) Let β1 , . . . , βr be the Gram–Schmidt norms of a basis of L. Then ndmin (L) ≥ mini βi ;
+      and if the basis is reduced, βi ≥ 2−(r−1)/4 ndmin (L) for all i.
+                                                              √
+Proof. (a) By Minkowski’s first theorem, λ1 (L) ≤ λ1 (U ) ≤ rk U nd(U ) for every sublattice
+U ̸= 0; and the determinant of a lattice of rank 1 is the norm of a generator. The map P
+does not decrease the determinant of any sublattice.
+    (b) The Gram matrix of the tensor products of the vectors of two bases is the Kronecker
+                                                                   ′
+product of the two Gram matrices; so det(L ⊗ L′ ) = det(L)rk L det(L′ )rk L .
+    (c) Let r′ = rk Γ, and let V be a primitive sublattice of Γ∗ of rank j ≥ 1. Then Γ ∩ V ⊥
+is a primitive sublattice of Γ of rank r′ − j whose dual is the projection of Γ∗ along V ; so
+
+                                  det V = det(Γ ∩ V ⊥ )/ det Γ.                               (2.1)
+
+As all sublattices of Γ have normalized determinants at least nd(Γ), this is at least
+      ′    ′
+nd(Γ)r −j−r = nd(Γ)−j . A sublattice that is not primitive has a larger determinant
+than the primitive one with the same span.
+
+
+                                                 9
+   (d) Let Li be generated by the first i basis vectors, and let U ̸= 0 be a sublattice of rank
+j. The groups (U ∩ Li )/(U ∩ Li−1 ) embed into Li /Li−1 ∼          = Z; so U has a basis u1 , . . . , uj
+and indices i1 < · · · < ij with ut ∈ Lit \ Lit −1 and u1 , . . . , ut−1 ∈ Lit −1 . The distance of ut
+from the span of Lit −1 is a positive integral multiple of βit ; so det U ≥ (mini βi )j . If the
+basis is reduced, det Li = l≤i βl ≤ 2i(i−1)/4 βii ; so ndmin (L) ≤ nd(Li ) ≤ 2(i−1)/4 βi .
+                             Q
+
+
+The following lemma is used in the proofs of Theorems 1.2 and 1.3, in the cases n = O(ln n +
+k ln ln n) and n = O(k ln n), respectively; it is deduced from [MV13] in Appendix A.1.
+
+Lemma 2.5 (Short vectors). There is a deterministic algorithm that, given a basis of a
+lattice L ⊂ Qn of rank n, computes a vector u ∈ L \ {0} with ∥u∥ ≤ 1.01 λ1 (L), in time
+2O(n) , times a polynomial in the bit length of the input.
+
+2.3     Schur complements and Wishart matrices
+Let V = V1 ⊕ V2 be the orthogonal sum of Euclidean spaces of dimensions r1 and r2 , and
+r = r1 +r2 . For a linear map X : V2 → V1 , the shear SX is the map (y1 , y2 ) 7→ (y1 , y2 +X ⊤ y1 )
+of V; so SX SX ′ = SX+X ′ . Every positive definite operator Ω on V, with blocks Ωij , has a
+unique block LDL⊤ decomposition
+                        ⊤
+      Ω = SX (A ⊕ Ω♭ ) SX ,        A = Ω11 ,    X = Ω−1
+                                                     11 Ω12 ,     Ω♭ = Ω22 − Ω21 Ω−1
+                                                                                  11 Ω12 .        (2.2)
+
+Here X is the matrix of regression coefficients of y2 on y1 for y ∼ D√Ω . If V =              i Vi has
+                                                                                            L
+                                                                                                   −1
+several summands, the Schur complement onto block i is the operator Schi (Ω) =              (Ω )ii
+                                                                                              −1
+
+on Vi , that is, the Schur complement in Ω of the compression of Ω to j̸=i Vj . It equals
+                                                                           L
+
+the Schur complement Ω♭ of (2.2) if Vi is taken for V2 and the sum of the other summands
+for V1 : for y ∼ D√Ω , it is the squared width of the conditional distribution of yi , given the
+other blocks. Hence, for w ∈ Vi ,
+
+                   w⊤ Schi (Ω) w = min (w + u)⊤ Ω (w + u) : u ∈                                   (2.3)
+                                          
+                                                                           j̸=i Vj
+                                                                         L
+                                                                                     .
+
+This formula and parts (a) and (b) of the next lemma are well known.
+
+Lemma 2.6 (Schur complements). Let V = i Vi be an orthogonal sum of Euclidean spaces,
+                                                   L
+
+and let Ω and Ω′ denote positive definite operators.
+
+ (a) If Ω ⪯ Ω′ , then Schi (Ω) ⪯ Schi (Ω′ ).
+
+ (b) If Ω′ is the compression of Ω to j Vj′ for subspaces Vj′ ⊆ Vj , then Schi (Ω′ ) is at
+                                               L
+
+     least the compression of Schi (Ω) to Vi′ in the Loewner order, with equality if Vj′ = Vj
+     for all j ̸= i.
+
+  (c) Let Ω0 be a positive definite operator on V≥2 = i≥2 Vi , e > 0, x : V2 → V1 a linear
+                                                            L
+
+      map, and X : V≥2 → V1 its extension by 0 on Vi for i > 2; let Ω = SX (e2 I ⊕ Ω0 )SX
+                                                                                        ⊤.
+
+      Then the compression of Ω to V≥2 is Ω0 + e X X, Schi (Ω) = Schi (Ω0 ) for i ≥ 2,
+                                                     2 ⊤
+                                               −1
+      and Sch1 (Ω) = e−2 I + x Sch2 (Ω0 )−1 x⊤     .
+
+Proof. (a) and (b) follow from (2.3). (c) The compression is read off from the definition
+of SX . Further, Ω−1 = S−X   ⊤ (e−2 I ⊕ Ω−1 ) S
+                                                −X , and S−X maps (y1 , y2 ) ∈ V1 ⊕ V≥2 to
+                                                          ⊤
+                                         0
+(y1 − Xy2 , y2 ). Thus the blocks of Ω with both indices at least 2 are those of Ω−1
+                                      −1
+                                                                                   0 , and
+                                      −1 ⊤                −1
+its first diagonal block is e I + XΩ0 X = e I + x (Ω0 )22 x .
+                             −2                  −2            ⊤
+
+
+
+
+                                                   10
+Definition 2.7 (Wishart matrices). For a positive definite operator H on V and an integer
+R ≥ r = dim V, WR (H) is the distribution of Ω = Z ⊤ Z, where Z is a matrix with R
+independent rows with distribution D√H ; it is the Wishart distribution with R degrees of
+freedom and covariance (scale) matrix H/(2π) in the sense of [Mui82, Definition 3.1.3].
+The following facts are classical [Mui82, Theorems 3.2.5 and 3.2.10]; part (c) is [DS01,
+Theorem II.13].
+Lemma 2.8 (Wishart matrices). Let Ω ∼ WR (H).
+ (a) E Ω E ⊤ ∼ WR (EHE ⊤ ) for every surjective linear map E.
+ (b) Let H = Sβ (H11 ⊕ H ♭ )Sβ⊤ and Ω = SX (A ⊕ Ω♭ )SX  ⊤ be the block LDL⊤ decompositions.
+
+     Then A ∼ WR (H11 ), Ω♭ ∼ WR−r1 (H ♭ ) and X = β + A−1/2 Ξ, where Ξ is a matrix
+     with r1 independent rows with distribution D√H ♭ ; and A, Ξ, Ω♭ are independent.
+                                                  √     √                        √
+                                                                 2 H and 2π Ω ⪰ ( R − √r −
+ (c) For t ≥ 0, each of the
+                         √  inequalities 2π Ω ⪯ (   R +   r + t)
+                                √                                                 2
+     t)2 H, the latter if R ≥ r + t, holds except with probability at most e−t /2 .
+Proof. (a) The rows of ZE ⊤ are independent with distribution D√EHE ⊤ .
+    (b) Write Z = (Z1 , Z2 ). Then Z2 = Z1 β + Y , where the rows of Y are independent
+with distribution D√H ♭ , and Y is independent of Z1 . Let Z1 = QA1/2 with A = Z1⊤ Z1 ;
+the columns of Q are orthonormal. Then X = A−1 Z1⊤ Z2 = β + A−1/2 Q⊤ Y and Ω♭ =
+Y ⊤ (I − QQ⊤ ) Y . The distribution of Y is invariant under left multiplication by orthogonal
+matrices. Hence, given Z1 , the matrices Q⊤ Y and (I − QQ⊤ ) Y are independent, the first
+has r1 independent rows with distribution D√H ♭ , and the second gives Ω♭ ∼ WR−r1 (H ♭ ).
+These distributions do not depend on Z1 .
+   √(c) We have Z√ = GH
+                          1/2 with a Gaussian matrix G of width 1, and the singular values
+                       √        √     √
+of 2π G lie in [ R − r − t, R + r + t], each bound failing with probability at most
+   2
+e−t /2 .
+
+2.4   Convolutions of bounded functions with a Gaussian
+The following standard lemma yields the bounds for the derivatives of the acceptance
+probabilities in Lemmas 4.8 and 4.9.
+Lemma 2.9. Let P : Rr → [−1, 1] be measurable, g ∈ Rr a Gaussian vector of width
+1, and u(x) = E P (x + g). The function u extends to an entire function on Cr with
+                   2
+|u(x + iy)| ≤ eπ∥y∥ for x, y ∈ Rr . Consequently, |∂vj u(x)| ≤ 24 j! ∥v∥j for all j ≥ 0 and
+x, v ∈ Rr .
+                                                                                              2
+Proof. We have u(x) = P (y ′ ) ρ(y ′ −x) dy ′ with ρ = ρ1 , and |ρ(y ′ −x−iy)| = ρ(y ′ −x) eπ∥y∥
+                        R
+
+for complex arguments. The last assertion follows from Cauchy’s estimate on the unit disk
+for ξ 7→ u(x + ξv), ∥v∥ = 1, because eπ < 24.
+
+
+3     Hybrid distributions and the distinguisher
+Throughout Sections 3 to 7, k, m, p ≥ 1 and n, q ≥ 2 are integers, 0 < α < 1 and αq ≥ 2n/2 ;
+an oracle is stateless (Definition 1.1); Λ ⊂ Rn is a lattice of rank n with a fixed basis
+v1 , . . . , vn , and K = Λ∗ . We speak of a yes instance if ndmin (Λ) ≤ 1, and of a no instance
+if ndmin (Λ) > γ for the number γ of Definition 3.7. The group Hom(Λ, Zq ) is identified with
+Znq by a 7→ (a(v1 ), . . . , a(vn )). The letter C denotes a positive absolute constant, which
+may be different at each occurrence; C1 is a sufficiently large absolute constant, fixed once
+and for all.
+
+                                              11
+3.1   Hybrid distributions
+A sample is obtained by reduction modulo q from a vector y with distribution DK k ⊕R,√Ω ,
+for a positive definite operator Ω. Informally, consider the conditional distribution of a
+block of y, given the other blocks. In the course of a reduction, this distribution becomes
+almost uniform modulo q in some directions; then only the restriction of the corresponding
+block of the sample to a primitive sublattice of Λ is determined by y.
+
+Definition 3.1 (Samples, hybrid distributions, re-randomization). (a) For 0 ≤ j ≤ k,
+     let Λ = (Λi )j≤i<k be a family of primitive sublattices Λi ̸= 0 of Λ. We put Vi = span Λi ,
+     fi = rk Λi and Ki = Λ∗i = prVi (K) for i < k, and Vk = R, Λk = Kk = Z, fk = 1;
+     further V≥j = i≥j Vi and K≥j = Kj ⊕ · · · ⊕ Kk−1 ⊕ R, and likewise V>j = i>j Vi ,
+                     L                                                                L
+
+     which is 0 for j = k, and K>j = Kj+1 ⊕ · · · ⊕ Kk−1 ⊕ R for j < k.
+
+ (b) A sample is a row vector (a0 , . . . , ak−1 , b) with blocks ai ∈ Hom(Λ, Zq ) and b ∈ R/qZ;
+     block i is ai for i < k, and block k is b. For a positive definite operator Ω on V≥j ,
+     the hybrid distribution Rj (Λ, Ω) is the distribution of the sample that is obtained as
+     follows. Draw y = (yj , . . . , yk ) ∼ DK≥j ,√Ω . Given y, the blocks are independent, and
+
+       (i) for i < j, the block ai is uniformly distributed in Hom(Λ, Zq );
+       (ii) for j ≤ i < k, the block ai is uniformly distributed among the homomorphisms
+            whose restriction to Λi is v 7→ ⟨yi , v⟩ mod q;
+      (iii) b = yk mod q.
+
+      For j = k, the family Λ is empty and Ω is a number; we write Rk (Ω). The hybrid
+      distribution Rk+1 is the uniform distribution on the set of all samples.
+
+ (c) Let U be the group of matrices of size kn+1 over Zq that are block upper triangular for
+     the block sizes (n, . . . , n, 1), with identity matrices as diagonal blocks. To re-randomize
+     a list of samples is to multiply all of them from the right by one uniformly random
+     element of U.
+   In Rj (Λ, Ω), the blocks i ≥ j are Gaussian, and the blocks i < j are uniform.
+
+As Λi is primitive, every homomorphism Λi → Zq extends to Λ, and the number of extensions
+does not depend on the homomorphism. The product of a sample with an element of U
+is a sample, because the entry b is multiplied by 1 only, and the term added to it, the
+product of (a0 , . . . , ak−1 ) with a column vector over Zq , lies in Zq ⊂ R/qZ. Let rd : R → Z,
+ξ 7→ ⌊ξ + 12 ⌋, be rounding to the nearest integer; the induced map R/qZ → Zq is denoted
+by the same symbol, and it commutes with the addition of elements of Zq . For k = 1,
+re-randomization is the randomization of the secret in the proof of [Reg09, Lemma 4.1].
+
+Lemma 3.2 (Re-randomization). (a) For a possibly random list of samples (ϱl )l and a
+   fixed E ∈ U, the lists (ϱl E)l and (ϱl )l have the same distribution after re-randomization.
+
+ (b) If m independent samples with distribution Rk (Ω), Ω > 0, are re-randomized, and rd
+     is applied to their last entries, the result is distributed as the m LWE samples of the
+     problem LWEkn,m,q,√Ω/q ; uniform samples yield uniform pairs.
+
+Proof. (a) If U is uniformly distributed in the group U, so is EU . (b) Write the element of
+U as a unitriangular matrix U0 of size kn, bordered by a last column u, which is uniform
+and independent of U0 . A sample (a, b) becomes (aU0 , au + rd(b)), and au = ⟨aU0 , U0−1 u⟩.
+For given U0 , the vectors aU0 and the vector U0−1 u are uniform and independent.
+
+
+                                               12
+Lemma 3.3 (Periodicity). Let j ≤ l < i ≤ k, let z ∈ Λl ⊗ Ki , and let Sz be the shear
+yi 7→ yi + z ⊤ yl of V≥j . There is a matrix E ∈ U such that, for all Ω, the sample ϱE has
+distribution Rj (Λ, Sz ΩSz⊤ ) if ϱ has distribution Rj (Λ, Ω).
+
+Proof. Write z = c wc χ⊤      c with wc ∈ Λl and χc ∈ Ki ; so z yl =
+                                                               ⊤
+                                                                        c ⟨wc , yl ⟩ χc , where
+                    P                                                        P
+
+⟨wc , yl ⟩ ∈ Z for yl ∈ Kl . Hence Sz and its inverse S−z map K≥j to itself, and the image
+of DK≥j ,√Ω under Sz is DK ,√S ΩS ⊤ . Let i < k. The homomorphism ⟨χc , ·⟩ : Λi → Z
+                               ≥j    z    z
+extends to a homomorphism χ̂c : Λ → Z, because Λi is primitive. The map that replaces
+the block ai of a sample by ai + c al (wc ) χ̂c is multiplication by an element E of U with
+                                     P
+
+one block off the diagonal, at the position (l, i). If the sample has been formed from y,
+then al (wc ) = ⟨yl , wc ⟩ mod q; so, given y and the other blocks, the new block is uniformly
+distributed among the homomorphisms whose restriction to Λi is v 7→ ⟨yi + z ⊤ yl , v⟩ mod q.
+For i = k, the same holds with b + c al (wc ) χc in place of b.
+                                        P
+
+
+The next lemma extends the fact that a discrete Gaussian sample is almost uniform
+modulo a sublattice of full rank whose smoothing parameter is at most the width [GPV08,
+Corollary 2.8].
+
+Lemma 3.4 (Restriction to a sublattice). Let 0 ≤ j ≤ k and 0 < ε ≤ 12 , let Λ = (Λi )j≤i<k
+be a family of primitive sublattices as in Definition 3.1, and let Ω be a positive definite
+operator on V≥j . Let Λ′ be a primitive sublattice of Λj , possibly 0, with span V ′ , let V ′′
+be the orthogonal complement of V ′ in Vj , and let Σ′′ be the inverse of the compression of
+Ω−1 to V ′′ . Suppose that
+
+                                                  exp −π w⊤ Σ′′ w/q 2 ≤ ε.                   (3.1)
+                          X                                         
+                             w∈prV ′′ (Λj )\{0}
+
+Then Rj (Λ, Ω) is within statistical distance 4ε of the hybrid distribution in which Λj is
+replaced by Λ′ , and Ω by its compression to V ′ ⊕V>j ; if Λ′ = 0, this is the hybrid distribution
+Rj+1 for (Λi )i>j and the compression of Ω to V>j .
+
+Proof. Let j < k. Let ϖ be the orthogonal projection of V≥j along V ′′ , let Ω′ be the
+compression, and K ′′ = Kj ∩ V ′′ . The lattice K ′′ consists of the elements of Kj that vanish
+on Λ′ ; it has full rank in V ′′ , and its dual is prV ′′ (Λj ). As Λ′ is primitive, ϖ(K≥j ) =
+Λ′∗ ⊕ K>j , and the fibers of ϖ on K≥j are cosets of K ′′ . The Gaussian function factors:
+ρ√Ω (y) = ρ√Ω′ (ϖy) ρ√Σ′′ (y ′′ − c), where y ′′ is the component of y in V ′′ , and c depends
+                         √                          √
+on ϖy only. By (3.1), Σ′′ ≥ ηε (qK ′′ ), and so Σ′′ ≥ ηε (K ′′ ). By Fact 2.1, the Gaussian
+mass of a fiber of ϖ, that is, the sum of ρ√Ω over it, is ρ√Ω′ (ϖy) times a constant times a
+number in [1 − ε, 1 + ε]; so ϖy is within statistical distance 2ε of DϖK≥j ,√Ω′ . In the same
+way, given ϖy, the class of y modulo qK ′′ is within statistical distance 2ε of the uniform
+distribution on the fiber modulo qK ′′ .
+    Suppose that this class is uniformly distributed. The homomorphisms v 7→ ⟨w, v⟩ mod q
+for w ∈ K ′′ are all homomorphisms Λj → Zq that vanish on Λ′ , because Λj /Λ′ is free; and
+w yields 0 if and only if w ∈ qK ′′ . Hence the homomorphism v 7→ ⟨yj , v⟩ mod q on Λj is
+uniformly distributed among the extensions of its restriction to Λ′ , and so is the block aj
+among the homomorphisms with this restriction; this is the second hybrid distribution.
+    For j = k and Λ′ = Z, the two hybrid distributions coincide. For j = k and Λ′ = 0,
+where V ′′ = R and Σ′′ = Ω, the class of yk ∼ D√Ω modulo qZ is within statistical distance
+2 ε of the uniform distribution, by Fact 2.1.
+1
+
+
+
+
+                                                    13
+3.2    A distinguisher for unknown bounded noise rate
+The oracle is assumed to have an advantage at the noise rate α only. As usual ([BLP+ 13,
+Lemma 2.15]; for the search problem, [Reg09, Lemma 3.7]), it is converted into a procedure
+that has an advantage at all smaller noise rates (Lemma 3.6). A query is a list of m samples
+whose last entries lie in Zq .
+
+Definition 3.5 (The distinguisher). Let c∗ = 4mp, r∗ = 32 p2 ⌈log2 (16(c∗ + 2))⌉ and
+m∗ = (c∗ + 1) r∗ m. Given m∗ samples, the distinguisher proceeds as follows.
+
+   1. It arranges the samples in lists of m samples, r∗ lists for each number c ∈ {0, . . . , c∗ }.
+
+   2. To the last entry of every
+                            p sample of a list for c, it adds an independent continuous
+      Gaussian of width αq c/c∗ ; it re-randomizes each list, independently of the others,
+      and applies rd to the last entries.
+
+   3. It calls the oracle on the queries so obtained, and on r∗ uniform queries. Let µ̂c and
+      µ̂u be the fractions of the queries for c, and of the uniform queries, that the oracle
+      accepts.
+
+   4. It accepts if maxc |µ̂c − µ̂u | ≥ 1/(2p).
+
+For a hybrid distribution R let acc(R) be the probability that the distinguisher accepts m∗
+independent samples with distribution R.
+
+Here m∗ ≤ C(mp)4 . As adding noise to the last entries commutes with multiplication by
+elements of U, and as the lists are re-randomized, Lemma 3.2(a) and Lemma 3.3 give
+
+           |acc(R) − acc(R′ )| ≤ m∗ ε′ ,          acc Rj (Λ, Sz ΩSz⊤ ) = acc Rj (Λ, Ω) ,     (3.2)
+                                                                                     
+
+
+if the hybrid distributions R and R′ are within statistical distance ε′ , and for z as in
+Lemma 3.3.
+
+Lemma 3.6 (Uniform samples and LWE samples). We have acc(Rk+1 ) ≤ 81 . If the oracle
+has advantage at least 1/p on LWEkn,m,q,α , then acc(Rk (Ω)) ≥ 78 for all 0 < Ω ≤ α2 q 2 .
+
+Proof. By Hoeffding’s inequality [Hoe63], each of the c∗ + 2 fractions deviates from its
+expectation by at least 1/(8p) with probability at most 2 exp(−r∗ /(32p2 )) ≤ 1/(8(c∗ + 2)).
+Suppose that none does. For uniform samples, all fractions have the same expectation;
+so they differ by less than 1/(4p). For samples with distribution Rk (Ω), choose c with
+Ω′ := Ω+α2 q 2 c/c∗ ∈ α2 q 2 (1− c1∗ ), α2 q 2 . By Lemma 3.2(b), the queries for c consist of LWE
+                                            √                      ⊗m is at least Ω′ /(α2 q 2 ) m/2
+samples with rounded noise of width Ω′ . The density of Dαq
+                                                                                                
+                 ⊗m
+times that of D√  Ω′
+                     at every point; so the two distributions are within statistical distance
+1 − (1 − c1∗ )m/2 ≤ m/c∗ = 1/(4p). Hence the expectations of µ̂c and µ̂u differ by at least
+3/(4p), and the fractions by at least 1/(2p).
+
+Lemma 3.6 and (3.2) hold without the condition αq ≥ 2n/2 .
+
+3.3    Parameters
+Definition 3.7 (Parameters). Let M be the least power of 2 with M ≥ C1 nk log2 (4/α),
+and let ε be a power of 2 with 0 < ε ≤ 1/M . Throughout, we suppose that
+
+                                       n ≥ C1 log2 (m∗ /ε).                          (Large rank)
+
+                                                   14
+Let T , s, α̂ and g be the powers of 2 with
+                                                                       q
+                T1 ≤ T < 2T1 for T1 = 20 (⌈log2 n⌉ + 1) + ⌈log2 (8m∗ /ε)⌉,
+             √          √                         8T s 1/k          8T s 1/k
+            3 kn ≤ s < 6 kn,    1
+                                2 α < α̂ ≤ α,        √       ≤ g < 2    √        ,
+                                                   α̂ n               α̂ n
+and put                                                           √
+                    R = 11kn,           κ = 1/s2 ,       F = 3qT / n,        γ = 8T sg.
+The number γ is the approximation factor of Theorems 6.3 and 7.15. The widths are
+                    α̂ q                 ek
+             ek =        ,     ek−1 =        ,       ei−1 = g ei   (1 ≤ i < k),    σi = s ei ;
+                     s                  8T s
+and γi = γ for i < k, γk = 1.
+
+The number ε is used as an upper bound for statistical distances and estimation errors, and
+powers of M as upper bounds for numbers that are polynomial in n, k and log(1/α). The
+squared width Ω of the samples is a Wishart matrix with R degrees of freedom; a Wishart
+matrix with distribution WR (e2i I) is at most σi2 I with high probability (see the proof of
+Lemma 4.6), and κ = (ei /σi )2 . The number F is the lower bound for ndmin (L′′ ) in the
+hypothesis of Lemma 3.9. The number T is at least the right-hand side of the inequality in
+Fact 2.3 for r = n2 and for ε/(8m∗ ) in place of ε, and the relation ei γi = 8T σi−1 is used in
+Lemma 4.6. For the values of ε in (7.5) and (6.1), and if k, m, p, 1/α ≤ nc , the number T is
+at most a constant, which depends on c only, times the number T0 of Theorem 1.2 and of
+Theorem 1.3, respectively; see the proofs of these theorems. As C1 is large, (Large rank)
+and ε ≤ 1/M give
+
+        √                     ε2                        1            11            √  T 1/k
+  T ≤       n,   e−n/2 ≤         ,   R ≤ M,      κ≥       ,   κR ≤      ,   γ ≤ C T kn        . (3.3)
+                             8m∗                        M            9                 α
+By the definitions, σk = α̂q ≤ αq and
+                                                                 8qT
+                              ei γi = 8T σi−1
+                                         (1 ≤ i ≤ k),    e0 γ ≥ √ ,
+                                                                   n
+                                                     √                                  (3.4)
+                                           F       36 kn
+                        ei γi ≥ ek and           ≤        (0 ≤ i ≤ k).
+                                          e i γi     α
+                                                                √
+Indeed, ei γ = ek g k−i for i < k, and g ≥ 1 because s ≥ n; so ei γi ≥ ek , e0 γ ≥
+                  √                                    √
+(α̂q/s) · 8T s/(α̂ n), and F/ek ≤ 3s/α̂ because T ≤ n.
+    Table 3.1 lists the standing symbols of Sections 3 to 7; the thresholds θℓ and the value
+of ε are different in the two reductions.
+
+3.4     Averages over Wishart matrices
+Definition 3.8 (Acceptance probability for a scale matrix). For 0 ≤ j ≤ k, a family Λ of
+primitive sublattices as in Definition 3.1 and a positive definite operator H on V≥j , let
+
+                  aj (Λ, H) = EΩ∼WR (H) acc Rj (Λ, Ω) ,              ak+1 = acc(Rk+1 ).
+                                                              
+
+
+Thus all samples in one call to the distinguisher have the same squared width Ω, which
+is drawn independently for each call; the reduction chooses only the operator H. As
+R ≥ dim V≥j , the operator Ω is singular with probability 0; for singular positive semidefinite
+operators Ω, we put acc(Rj (Λ, Ω)) = 0. For j ≤ i ≤ k, Lemma 2.8(b) shows that
+
+                                                       15
+Symbol                    Meaning                                                  Defined in
+nd, ndmin                 normalized determinant, minimum normalized               Definition 1.1
+                          determinant
+DK,√Σ , D√Σ , WR (H)      distribution on K with density proportional to ρ√Σ ,     Sections 2.1 and 2.3
+                          Gaussian and Wishart distributions
+SX , Schi                 shear, Schur complement onto block i                     Section 2.3
+Λ, K                      lattice of rank n, and its dual                          Section 3
+Λ, Λi , Vi , fi , Ki      primitive sublattices for the blocks, their spans,       Definition 3.1
+                          ranks and duals
+Rj (Λ, Ω), U              hybrid distribution, group of block upper                Definition 3.1
+                          unitriangular matrices
+m∗ , acc                  number of samples in one call to the distinguisher,      Definition 3.5
+                          its acceptance probability
+M, ε                      number whose powers bound polynomial quantities,         Definition 3.7
+                          bound for errors
+T, F                      bound from Fact 2.3, lower bound for ndmin (L′′ ) in     Definition 3.7
+                          Lemma 3.9
+R, s, κ                   degrees of freedom, ratio σi /ei , number 1/s2           Definition 3.7
+g, γ, γi                  ratio ei−1 /ei for i < k, approximation factor, γ or 1   Definition 3.7
+α̂, ei , σi               largest power of 2 at most α, widths                     Definition 3.7
+aj (Λ, H)                 acceptance probability for Ω ∼ WR (H)                    Definition 3.8
+ℓ, H, N , f , Φ           index, positive definite operator, Schur complement      Definition 4.1
+                          Schℓ (H), rank fℓ and approximate square root of N
+                          in a state
+e, σ, H[x]                widths eℓ−1 and σℓ−1 , operator H extended to            Definition 4.2
+                          block ℓ − 1
+aG , aU , B, B∞           acceptance probabilities of a state                      Definition 4.2
+A, M                      Wishart matrix for block ℓ − 1, lattice under whose      Lemma 4.5
+                          translations ϕG is invariant
+Θ                         derivative of B at 0                                     Lemma 4.9
+θ, τ , ω, δ               threshold of the noise adjustment, bound for             (5.2)
+                          eigenvalues, bound for tr ∆ in a noise addition, step
+                          size
+θℓ                        threshold for the index ℓ                                (6.1), (7.5)
+J, P                      number of nonzero nodes, set of points of                Section 6.2
+                          comparison
+h                         the integer ⌈log2 (200 nk/α)⌉                            (7.1)
+F                         subspace of Rf such that the matrices uz ⊤ , z ∈ F,      Lemma 7.2
+                          are ε-almost periods of aG for multiples u of short
+                          vectors
+X , t, d1 , d2 , b∗ , Ψ   space of n × f matrices, parameters of the               Section 7.2
+                          dichotomy
+Υ, A                      positive semidefinite operator on Rn , span of its       Lemma 7.5
+                          eigenvectors for large eigenvalues
+nsmall (P )               number of singular values of P less than 212h            Definition 7.8
+W , η = ηℓ                ratio θℓ /θℓ−1 , threshold 2θℓ−1                         (7.5)
+Q                         operator formed from the approximate gradients gj        Algorithm 7.11
+
+                                    Table 3.1: Standing notation.
+
+
+
+                                                  16
+Schi (Ω) ∼ WR′ (Schi (H)), where R′ is R minus the sum of the dimensions of the other
+                                                √
+blocks; so R′ ≥ 9n, and, by Lemma 2.8(c) for t = n,
+                          n
+            Schi (Ω) ⪰      Schi (H),           except with probability at most e−n/2 .           (3.5)
+                         2π
+Lemma 3.9 (Restriction to a sublattice, for scale matrices). Let 0 ≤ j ≤ k, let H be
+a positive definite operator on V≥j and N = Schj (H); let Λ′ ̸= Λj , V ′ and V ′′ be as in
+Lemma 3.4, let N ′′ be the inverse of the compression of N −1 to V ′′ , and let L′′ be the lattice
+prV ′′ (Λj ) with the norm w 7→ (w⊤ N ′′ w)1/2 . Let Λ′ and H ′ arise from Λ and H by replacing
+Λj by Λ′ , and H by its compression to V ′ ⊕ V>j . If ndmin (L′′ ) ≥ F , then
+
+                                  |aj (Λ, H) − aj (Λ′ , H ′ )| ≤ ε;
+
+if Λ′ = 0, the  number aj (Λ′ , H ′ ) stands for ak+1 if j = k, and otherwise for
+aj+1 (Λi )i>j , H >j , where H >j is the compression of H to V>j .
+
+Proof. Let Ω ∼ WR (H), and suppose that the inequality of (3.5) holds for i = j. The
+operator Σ′′ of Lemma 3.4 is the Schur complement p     in Schj (Ω) onto the block V ′′ , for
+Vj = V ′ ⊕ V ′′ ; so Σ′′ ⪰ 2π N ′′ , by Lemma 2.6(a). As n/(2π) F/q ≥ T , Fact 2.3 shows
+                            n
+
+that (3.1) holds with ε/(8m∗ ) in place of ε. The compression of Ω has distribution WR (H ′ )
+(Lemma 2.8(a)). Thus the difference is at most m∗ · 4 ε/(8m∗ ) + e−n/2 ≤ ε, by Lemma 3.4
+and (3.2).
+
+
+4    Two invariance properties
+A state (Definition 4.1) specifies hybrid distributions in which the blocks i ≥ ℓ are Gaussian.
+In this section, the hybrid distributions in which block ℓ − 1 is Gaussian as well are compared
+with those in which it is uniform.
+
+Definition 4.1 (States). A state consists of an index 1 ≤ ℓ ≤ k, a family Λ = (Λi )ℓ≤i<k of
+primitive sublattices as in Definition 3.1, a positive definite operator H on V≥ℓ with
+
+                   Schi (H) ⪰ 12 e2i I     on Vi         (ℓ ≤ i ≤ k),                   (Schur bound)
+
+and, with f = fℓ and N = Schℓ (H), an approximate square root of N , that is, an invertible
+linear map Φ : Rf → Vℓ with 0.99 N ⪯ ΦΦ⊤ ⪯ N . We denote a state by (ℓ, Λ, H), omitting
+Φ from the notation.
+
+Definition 4.2 (Acceptance probabilities of a state). For a state, we write e = eℓ−1 and
+σ = σℓ−1 . For a real n × f matrix x and for a positive semidefinite operator ∆ on Rf , let
+
+       H[x] = Sx̂ (e2 In ⊕ H) Sx̂⊤       on Rn ⊕ V≥ℓ ,         where x̂ = σ −1 x Φ⊤ : Vℓ → Rn ,
+
+
+            aG (x) = aℓ−1 (Λ, Λ), H[x] ,                     aU (x) = aℓ Λ, H[x]≥ℓ ,
+                                                                                   
+
+            B(∆) = aℓ Λ, H + Φ∆Φ⊤ ,                            B∞ = aℓ+1 (Λi )i>ℓ , H >ℓ .
+                                                                                        
+
+
+Here Sx̂ is the shear yℓ 7→ yℓ + x̂⊤ yℓ−1 , H[x]≥ℓ and H >ℓ are compressions to V≥ℓ and to
+V>ℓ , and Φ∆Φ⊤ is added to diagonal block ℓ; for ℓ = k, B∞ = ak+1 . The advantage of the
+state is the number |B(0) − B∞ |, the advantage of the distinguisher between the hybrid
+distributions Rℓ and Rℓ+1 , with Ω drawn as in Definition 3.8.
+
+
+                                                    17
+                             Blocks i < ℓ − 1       Block ℓ − 1         Block ℓ    Blocks i > ℓ
+             a (x)
+              G
+                             uniform                Gaussian            Gaussian   Gaussian
+             aU (x), B(∆)    uniform                uniform             Gaussian   Gaussian
+             B∞              uniform                uniform             uniform    Gaussian
+
+       Table 4.1: Gaussian and uniform blocks in the acceptance probabilities of a state.
+
+
+In aG , block ℓ − 1 is Gaussian, with Λℓ−1 = Λ; in aU , it is uniform. The number B(0) − B∞
+is the change of the acceptance probability when block ℓ is made uniform; see Table 4.1.
+The matrix x describes the shear Sx̂ in coordinates in which N is approximately the identity;
+one may take Φ = N 1/2 , with Vℓ identified with Rf . We have 0.99 I ⪯ Φ⊤ N −1 Φ ⪯ I.
+Example 4.3 (The last block). Let ℓ = k. Then Λ is empty, f = 1, H = N and Φ are
+numbers with 0.99 H ≤ Φ2 ≤ H, and x is a vector in Rn . For a number ∆ ≥ 0, B(∆) is the
+expectation of acc(Rk (Ω)) over Ω ∼ WR (H + Φ2 ∆); re-randomized√ and rounded samples
+with distribution Rk (Ω) are LWE samples with noise of width Ω (Lemma 3.2(b)). The
+number B∞ is the acceptance probability for uniform samples.
+    Let, moreover, k = 1, and let Ω = SX (A ⊕ Ω♭ )SX⊤ be the block LDL⊤ decomposition of
+
+Ω ∼ WR (H[x]), an operator on Rn ⊕ R. For (y0 , y1 ) ∼ DK⊕R,√Ω , we have y0 ∼ DK,√A , and
+y1 is the sum of ⟨X, y0 ⟩ and an independent Gaussian of squared width Ω♭ . The samples in
+aG (x) are (y0 mod qK, y1 mod q); after re-randomization, they are pairs as in Section 1.2
+for k = 1. The samples in aU (x) consist of a uniform class modulo qK and of the class
+modulo q of an independent Gaussian of squared width X ⊤ AX + Ω♭ .
+
+Lemma 4.4 (Dependence on x⊤ x). For every state and all x we have
+
+                                                                                                  e2
+aU (x) = B(κ x⊤ x),         Schi (H[x]) = Schi (H)           (i ≥ ℓ),       Schℓ−1 (H[x]) ⪰             I.
+                                                                                              1 + κ∥x∥2
+
+For every positive semidefinite operator ∆ on Rf , the operator H + Φ∆Φ⊤ satisfies
+(Schur bound), its Schur complement onto block ℓ is N + Φ∆Φ⊤ , and B∞ does not change
+if H is replaced by this operator.
+
+Proof. By Lemma 2.6(c), H[x]≥ℓ = H + e2 x̂⊤ x̂, and e2 x̂⊤ x̂ = (e/σ)2 Φx⊤ xΦ⊤ ,
+where (e/σ)2 = κ. By the same lemma, Schℓ−1 (H[x])−1 = e−2 I + x̂N −1 x̂⊤ =
+e−2 (I + κ x Φ⊤ N −1 Φ x⊤ ). A positive semidefinite operator that is added to diagonal block
+ℓ is added to the Schur complement onto this block; it does not decrease the other Schur
+complements, by Lemma 2.6(a), and it does not change H >ℓ .
+
+Lemma 4.5 (Gaussian convolutions and periodicity). For every state there are measurable
+functions ϕG and ϕU with values in [0, 1], and independent random variables A, G and ζ,
+where A ∼ WR (e2 In ) and G is a Gaussian n × f matrix of width 1, such that, for all x,
+
+        aG (x) = E ϕG x + σA−1/2 G; A, ζ ,                   aU (x) = E ϕU x + σA−1/2 G; A, ζ ,
+                                                                                                 
+
+
+and such that ϕG (· ; A, ζ) is invariant under translations by the lattice
+
+                      M = σ Λ ⊗ Φ−1 Kℓ = σ z (Φ⊤ )−1 : z ∈ Λ ⊗ Kℓ .
+                                                    
+
+
+Proof. The block LDL⊤ decomposition of the operator H[x], for V1 = Rn and V2 = V≥ℓ , is
+the factorization of H[x] in Definition 4.2. By Lemma 2.8(b), Ω ∼ WR (H[x]) has the block
+LDL⊤ decomposition SX (A ⊕ Ω♭ )SX    ⊤ with independent A ∼ W (e2 I), Ω♭ ∼ W
+                                                              R              R−n (H) and
+
+
+                                                        18
+Ξ, and X = [ x̂ | 0 ] + A−1/2 Ξ; the rows of Ξ have distribution D√H . Split Ξ = [ Ξℓ | Ξ> ]
+into the columns that correspond to Vℓ and to V>ℓ . As N is the squared width of the
+conditional distribution of a row of Ξℓ , given the corresponding row of Ξ> , and as N ⪰ ΦΦ⊤ ,
+we have Ξℓ = Ξ> β + G Φ⊤ + G′ with a fixed matrix β, a Gaussian matrix G of width 1
+and a matrix G′ whose rows have distribution D√N −ΦΦ⊤ , such that Ξ> , G and G′ are
+independent. Hence the columns of X that correspond to Vℓ are
+
+                     Xℓ = σ −1 x + σA−1/2 G Φ⊤ + A−1/2 (Ξ> β + G′ ).
+                                              
+
+
+Let ζ = (Ξ> , G′ , Ω♭ ), and let ϕG and ϕU be the numbers acc(Rℓ−1 ((Λ, Λ), Ω)) and
+acc(Rℓ (Λ, Ω≥ℓ )), where Ω≥ℓ is the compression of Ω to V≥ℓ , as functions of x + σA−1/2 G,
+of A and of ζ. By Lemma 2.8(a), Ω≥ℓ ∼ WR (H[x]≥ℓ ). A translation of the first argument
+by σz (Φ⊤ )−1 adds z to Xℓ , that is, it replaces Ω by Sz ΩSz⊤ ; apply (3.2).
+
+Thus, for every state, the matrix of regression coefficients in the coordinates x contains the
+Gaussian summand σA−1/2 G. Given A, the squared width of this summand is at least I if
+A ⪯ σ 2 I.
+
+Lemma 4.6 (Almost periods). Consider a state, and let Γ ̸= 0 be a sublattice of M with
+ndmin (Γ∗ ) ≥ T . Then |aG (x + v) − aG (x)| ≤ ε for all x and all v ∈ span Γ; that is, every
+v ∈ span Γ is an ε-almost period of aG . There is such a lattice Γ if ndmin (Λ) ≤ 1 and
+nd(Λℓ ) ≥ γℓ .
+
+Proof. Let E = span Γ. The rank of Γ is at most n2 ; so ηε/(8m∗ ) (Γ) ≤ 1, by Fact 2.3. By
+                       √            √       √
+Lemma 2.8(c) for t = n, and as ( R + 2 n)2 ≤ 2πs2 , we have A ⪯ s2 e2 I = σ 2 I, except
+with probability at most e−n/2 . In this case, given A, the matrix σA−1/2 G is Gaussian of
+squared width σ 2 A−1 ⊗ I ⪰ I; so it is the sum of a Gaussian matrix G1 of width 1 and an
+independent Gaussian matrix. Given A, ζ, this second matrix, and the component of G1
+that is orthogonal to E, the class modulo Γ of the component of x + v + σA−1/2 G in E is
+within statistical distance ε/(16m∗ ) of the uniform distribution on E/Γ, for all x and all
+v ∈ E, by Fact 2.1. As ϕG is invariant under Γ, the first assertion follows from Lemma 4.5,
+with the bound ε/(8m∗ ) + e−n/2 ≤ ε.
+   Let ndmin (Λ) ≤ 1 and nd(Λℓ ) ≥ γℓ , and let Γ0 be a densest sublattice of Λ; so nd(Γ0 ) ≤ 1.
+By (Schur bound), det(ΦΦ⊤ )1/(2f ) ≥ 0.7 eℓ ; so Lemma 2.4(b) and (3.4) give
+                                                      σ                   1.43 σ    1.43  1
+    ndmin (M) ≤ σ nd(Γ0 ) nd(Φ−1 Kℓ ) ≤                               ≤           =      < .
+                                           det(ΦΦ⊤ )1/(2f ) nd(Λℓ )        e ℓ γℓ   8T    T
+
+For a densest sublattice Γ of M, Lemma 2.4(c) gives ndmin (Γ∗ ) ≥ 1/ nd(Γ) > T .
+
+Lemma 4.7 (Block 0). If ndmin (Λ) > γ, every state with index ℓ = 1 satisfies |aG (x) −
+aU (x)| ≤ ε for all x with κ∥x∥2 ≤ 1.
+
+Proof. We apply Lemma 3.9 to the operator H[x], for j = 0, Λ0 = Λ and Λ′ = 0;
+then the two acceptance probabilities are aG (x) and aU√(x). By Lemma 4.4, the operator
+N ′′ = Sch0 (H[x]) is at least 21 e20 I; so ndmin (L′′ ) ≥ e0 γ/ 2 ≥ F , by (3.4).
+
+Lemma 4.8 (Analyticity). Let a be one of the functions aG and aU of a state, and let x
+and v be n × f matrices with ∥v∥F = 1. The function ξ 7→ a(x + ξv) extends to a function
+that is holomorphic on a neighborhood of the strip |ℑξ| ≤ 1 and has absolute value at most 2
+on this strip. Consequently, |∂vj a(x)| ≤ 2 j! for all j ≥ 0. Moreover, a is twice continuously
+differentiable on the space of n × f matrices.
+
+
+                                              19
+Proof. Fix A and ζ. By Lemma 2.9, applied to Y 7→ ϕG (σA−1/2 Y ; A, ζ), the function
+ξ 7→ EG ϕG (x + ξv + σA−1/2 G; A,  ζ) extends to an entire function whose absolute value is at
+most exp π (ℑξ) σ tr(v Av) , and the same holds for ϕU . Here tr(v ⊤ Av) is the sum of
+                   2  −2   ⊤
+                                 
+
+the squared norms of R independent vectors with distribution D√e2 v⊤ v . For w ∼ D√Σ and
+c ≥ 0 with c tr Σ < 1 we have E exp(πc∥w∥2 ) = det(I − c Σ)−1/2 ≤ (1 − c tr Σ)−1/2 . Thus
+the expectation over A of the bound is at most   (1 − κ(ℑξ)2 )−R/2 as long as κ(ℑξ)2 < 1; for
+|ℑξ| ≤ 1, this is at most exp 21 κR/(1 − κ) ≤ 2, because κ ≤ 19 and κR ≤ 11   9 . The bound
+                                            
+
+for ∂vj a(x) follows from Cauchy’s estimate on the unit disk.
+    In the same way, x 7→ EG ϕG (x+σA−1/2 G; A, ζ) extends to an entire function on the space
+of complex n × f matrices, whose absolute value at x + iy is at most exp π σ −2 tr(y ⊤ Ay) ≤
+                                                                                          
+
+exp(π σ −2 tr A) if ∥y∥F < 1, and the same holds for ϕU . As tr A is the sum of the squared
+norms of R independent vectors in Rn with distribution De , and as κn ≤ 1/(9k) < 1, the
+expectation of this bound is at most (1 − κn)−R/2 . Hence a extends to a holomorphic
+function on the set of matrices x + iy with ∥y∥F < 1; this gives the last assertion.
+
+Lemma 4.9 (First-order expansion of B). For every state there is a symmetric operator Θ
+on Rf such that
+
+              |B(∆) − B(0) − tr(Θ∆)| ≤ R2 (tr ∆)2         for all ∆ ⪰ 0 on Rf .
+
+Proof. Let the rows of Z = (Zℓ , Z> ) have distribution D√H+Φ∆Φ⊤ , where Zℓ consists of the
+columns that correspond to Vℓ . The regression of Zℓ on Z> has coefficients β that do not
+depend on ∆, and the conditional distribution of a row of Zℓ , given Z> , has squared width
+N + Φ∆Φ⊤ . Hence Zℓ = Z> β + (G + G′ ∆1/2 ) Φ⊤ + G′′ with Gaussian R × f matrices G and
+G′ of width 1 and a matrix G′′ whose rows have distribution D√N −ΦΦ⊤ , such that G, G′ , G′′
+and Z> are independent. Let P (Y ) be the expectation over Z> and G′′ of acc(Rℓ (Λ, Z ⊤ Z))
+for Zℓ = Z> β + Y Φ⊤ + G′′ , and u(Y ) = EG P (Y + G); then B(∆) = E u(G′ ∆1/2 ). By
+Taylor’s formula for u along the segment from 0 to Y = G′ ∆1/2 , in which the terms of
+orders 1 and 3 have expectation 0 by symmetry, and by Lemma 2.9,
+
+                   B(∆) = u(0) + 12 E ∂Y2 u(0) + ϑ,      |ϑ| ≤ 24 E∥Y ∥4F .
+
+The entries of Y satisfy E Yrc Yr′ c′ = δrr′ ∆cc′ /(2π); so the second term is tr(Θ∆) for
+Θcc′ = 4π
+        1 P
+            r ∂rc ∂rc′ u(0). Finally, (2π) E∥Y ∥F = (R tr ∆) + 2R tr ∆ ≤ (R + 2R) (tr ∆) ,
+                                          2     4           2         2    2            2
+
+and 24 (1 + 2/R) ≤ 4π , because R ≥ 22.
+                         2
+
+
+By Lemmas 4.4 and 4.9, aU (x) = B(0) + κ tr(Θ x⊤ x) + O(∥x∥4F ); so, as aU is twice
+continuously differentiable (Lemma 4.8),
+                                            ⊤
+               2 Hess a (0)(v, v) = κ tr(Θ v v)       for all n × f matrices v.          (4.1)
+               1       U
+
+
+If Θ is definite, the right-hand side of (4.1) vanishes only for v = 0, whereas, on a yes
+instance with nd(Λℓ ) ≥ γℓ , aG is almost constant along span Γ for the lattice Γ of Lemma 4.6.
+Both reductions use these two properties of aU and aG .
+
+
+5    Noise adjustment
+To use the two invariance properties, we need a state at which the operator Θ of Lemma 4.9
+is definite. Algorithm 5.5 returns such a state, or yes. Noise is added in directions z
+in which |z ⊤ Θz| is small; if block ℓ is almost uniform modulo q in some directions, Λℓ is
+replaced by a sublattice. On a no instance, these operations change B(0) only slightly
+
+                                              20
+and do not change B∞ , and their number is bounded by means of det(N ) det(Λℓ )2 . The
+alternation of rank-one updates of the Gram matrix and lattice reduction with removals,
+in which the determinant bounds the number of updates, occurs in [vHN10, Algorithms 2
+and 3, Definition 4, Theorem 3].
+
+5.1    Estimation of acceptance probabilities
+Definition 5.1 (A condition on bases). Let Λ = (Λi )j≤i<k and H be as in Definition 3.8.
+For j ≤ i < k, we consider the following condition, for H, on a basis of Λi : its Gram–Schmidt
+norms with respect to the norm w 7→ (w⊤ Schi (H) w)1/2 are at least 2−n/4−1 ei γ.
+
+A Gram–Schmidt norm is a distance from a subspace; so it does not decrease if the norm with
+respect to which it is taken is replaced by a larger one, and the condition of Definition 5.1
+on a basis of Λi is preserved by all changes of H that do not decrease the Schur complement
+onto block i. If Schi (H) ⪰ 21 e2i I, it is enough that the Euclidean Gram–Schmidt norms of
+the basis are at least 2−n/4 γ.
+
+Lemma 5.2 (Gram–Schmidt norms of the dual bases). Let bases of the lattices Λi , j ≤ i < k,
+be given that satisfy the condition of Definition 5.1 for H, and let Ω be a positive definite
+operator on V≥j with Schi (Ω) ⪰ 2π  n
+                                       Schi (H) for j ≤ i < k. Let K′ = j≤i<k Ki , with
+                                                                           L
+
+the basis that is the concatenation of the reversed dual bases of these bases, and let Ω′ be
+the compression of Ω to the span of K′ . With respect to the norm v 7→ (v ⊤ Ω′−1 v)1/2 , the
+Gram–Schmidt norms of the basis of K′ are at most 2−n/8 .
+
+Proof. We have Schi (Ω′ ) ⪰ Schi (Ω), by Lemma 2.6(b). The lattice Ki with the norm
+v 7→ (v ⊤ Schi (H)−1 v)1/2 is isometric to the dual of Λi with the norm of Definition 5.1; so
+the reversed dual basis of the given basis has Gram–Schmidt norms at most 2n/4+1 /(ei γ)
+with respect to this norm. The Gram–Schmidt norm of a vector of the basis of Ki , as a vector
+of the basis of K′ , is at most its distance from the span of the preceding vectors of the basis
+of Ki , in the norm v 7→ (v ⊤ Ω′−1 v)1/2 ; on Vi , the square of this normpis v ⊤ Schi (Ω′ )−1 v ≤
+(2π/n) v ⊤ Schi (H)−1 v. Hence
+                            √     the Gram–Schmidt norms √    are at most 2π/n 2n/4+1 /ek , by
+(3.4). As ek ≥ 2n/2−1 /(6 kn), they are at most 24 2πk 2−n/4 ≤ 2−n/8 , by (Large rank)
+and because k ≤ 1/ε.
+
+Definition 5.3 (Estimation). Let bases of the lattices Λi , j ≤ i < k, be given that satisfy
+the condition of Definition 5.1 for H. To estimate aj (Λ, H) is to repeat the following
+steps ε−3 times, with fresh random choices, and to return the fraction of the repetitions in
+which the distinguisher accepts. Draw Ω ∼ WR (H); if it does not satisfy the hypothesis of
+Lemma 5.2, it is rejected: the repetition ends, and counts as one in which the distinguisher
+does not accept. Otherwise draw m∗ independent samples with distribution Rj (Λ, Ω), and
+run the distinguisher on them.
+
+Integrating ρ√Ω over yk , we see that, for y ∼ DK≥j ,√Ω , the vector y ′ = (yi )i<k has
+distribution DK′ ,√Ω′ , and that yk is Gaussian, given y ′ . Thus the samples can be drawn
+by the algorithm of Fact 2.2, applied to the lattice Ω′−1/2 K′ and the basis of Lemma 5.2;
+its hypothesis holds because ln(2kn + 4) ≤ 2n/4 , by (Large rank) and k ≤ 1/ε. By (3.5)
+and (3.3), the probability that Ω is rejected is at most k e−n/2 ≤ ε. Hence, by Hoeffding’s
+inequality, the estimate â satisfies
+
+              |â − aj (Λ, H)| ≤ 2ε,     except with probability at most 2 e−2/ε .          (5.1)
+
+That is, the estimate is 2ε-accurate, except with this probability.
+
+                                               21
+5.2   The noise adjustment algorithm
+Definition 5.4 (Operations on a state). There are three operations on a state (ℓ, Λ, H);
+after each of them, an approximate square root Φ of the operator N of the new state is
+chosen.
+  • Noise addition, by a positive semidefinite operator ∆ on Rf : replace H by H + Φ∆Φ⊤ .
+
+  • Restriction, to a primitive sublattice Λ′ ̸= 0 of Λℓ : replace Λℓ by Λ′ , and H by its
+    compression to span Λ′ ⊕ V>ℓ .
+
+  • Descent, at an n × f matrix x with κ∥x∥2 ≤ 1, if ℓ ≥ 2: pass to the index ℓ − 1, to
+    the family (Λ, Λ) and to the operator H[x].
+By Lemma 4.4, a noise addition leads to a state whose Schur complement onto block ℓ is
+N + Φ∆Φ⊤ , and whose number B(0) is the number B(∆) of the original state. A restriction
+replaces N by its compression, and it preserves (Schur bound), by Lemma 2.6(b). Neither
+of them changes H >ℓ ; so neither changes B∞ . By Lemma 4.4, a descent leads to a state,
+and its numbers B(0) and B∞ are the numbers aG (x) and aU (x) of the original state.
+    Algorithm 5.5 has as a further input a threshold 0 < θ ≤ 21 , a power of 2; put
+
+   τ = θM −4 ,      ω = θM −6 ,       δ = θM −8 ;       we suppose that ε ≤ θ2 M −14 .         (5.2)
+
+Algorithm 5.5 (Noise adjustment). Input: a state with index ℓ, bases of the lattices Λi ,
+ℓ < i < k, that satisfy the condition of Definition 5.1 for H, and a threshold θ. Output: a
+state with the same index, or yes. Carry out at most M 9 /θ rounds of the following steps;
+if no round returns an output, return yes.
+  1. Restriction. Compute a basis b1 , . . . , bf of Λℓ that is reduced with respect to the norm
+     w 7→ (w⊤ N w)1/2 , with Gram–Schmidt norms β1 , . . . , βf . Let j0 ≥ 0 be the least index
+     with βi ≥ F for all i > j0 . If j0 = 0, return yes. If j0 < f , restrict to the sublattice
+     generated by b1 , . . . , bj0 .
+
+  2. Gram–Schmidt norms. If ℓ < k, and if one of the numbers β1 , . . . , βj0 is less than
+     2−n/4−1 eℓ γ, return yes. From now on, Λℓ is given by the basis b1 , . . . , bj0 .
+
+  3. Estimation. Now f = j0 , and H, N , Φ are those of the state after step 1. Let u1 , . . . , uf
+     be the standard basis of Rf . Estimate B(0) = aℓ (Λ, H) and B(δzz ⊤ ) for the vectors
+     z = ui and z = ui + uj , i < j; let B̂ be the estimates, and ψ̂(z) = (B̂(δzz ⊤ ) − B̂(0))/δ.
+     Let Θ̂ be the symmetric matrix with entries
+
+                 Θ̂ii = ψ̂(ui ),   Θ̂ij = 12 ψ̂(ui + uj ) − ψ̂(ui ) − ψ̂(uj )       (i < j).
+                                                                                
+
+
+  4. Termination or noise addition. If all eigenvalues of Θ̂ are at least τ , or all are at most
+     −τ , return the state. Otherwise let z ̸= 0 be a vector with |z ⊤ Θ̂z| ≤ 1.1 τ ∥z∥2 , and
+     perform the noise addition by c zz ⊤ , where c is the power of 2 with 12 ω < c∥z∥2 ≤ ω.
+In step 4, such a vector exists: an eigenvector for an eigenvalue in [−τ, τ ], or a linear
+combination of two eigenvectors for eigenvalues of different signs.
+Proposition 5.6 (Noise adjustment). Suppose that all estimates are 2ε-accurate.
+ (a) If Algorithm 5.5 returns a state, the operator Θ of this state satisfies Θ ⪰ 43 τ I or
+     Θ ⪯ − 34 τ I, and, if ℓ < k, the basis of Λℓ satisfies the condition of Definition 5.1 for
+     H.
+
+                                               22
+ (b) Let ndmin (Λ) > γ. Consider a sequence of runs of Algorithm 5.5 with the same
+     threshold θ and of noise additions by arbitrary positive semidefinite operators, each
+     applied to the state produced by the preceding one. Then the runs perform fewer than
+     M 9 /θ noise additions in all; their noise additions and restrictions change B(0) by
+     less than 14 θ in all; and a run returns a state if |B(0) − B∞ | > ε throughout this run.
+
+Proof. Step 1: the estimate of Θ. By Lemma 4.9, and as all estimates have errors at most
+2ε, the number ψ̂(z) differs from z ⊤ Θz by at most R2 δ∥z∥4 + 4ε/δ ≤ 8 θM −6 . Thus the
+entries of Θ̂ − Θ are at most 12 θM −6 in absolute value, and ∥Θ̂ − Θ∥ ≤ 14 τ . This proves
+the first assertion of part (a); the second one holds by step 2 of Algorithm 5.5, because a
+restriction in step 1 replaces N by its compression to the span of b1 , . . . , bj0 , and so does
+not change β1 , . . . , βj0 . The bound for ∥Θ̂ − Θ∥ also shows that |z ⊤ Θz| ≤ 1.35 τ ∥z∥2 at a
+noise addition in step 4 of Algorithm 5.5; so, by Lemma 4.9, such a noise addition changes
+B(0) by at most 1.35 ωτ + M 2 ω 2 = 2.35 ωτ .
+Step 2: a restriction changes B(0) by at most ε; and if j0 = 0, then |B(0) − B∞ | ≤ ε. Let
+Λ′ be generated by b1 , . . . , bj0 , and let V ′ , V ′′ , N ′′ and L′′ be as in Lemma 3.9, for j = ℓ.
+By (2.3), w⊤ N ′′ w is the square of the distance of w from V ′ in the norm of step 1 of
+Algorithm 5.5. Hence the images of bj0 +1 , . . . , bf form a basis of L′′ with Gram–Schmidt
+norms βi ≥ F , i > j0 , and ndmin (L′′ ) ≥ F by Lemma 2.4(d); Lemma 3.9 gives both claims.
+Step 3: the number of noise additions, if ndmin (Λ) > γ. Let ϕ =                    i≤f ln βi =
+                                                                                            2
+                                                                                     P
+
+ln det(N ) det(Λℓ )2 . By the matrix determinant lemma, a noise addition in step 4 increases
+                    
+
+ϕ by ln(1 + c z ⊤ Φ⊤ N −1 Φz) ≥ ln(1 + 0.49 ω) ≥ 0.4 ω, and no noise addition decreases
+                                                                                      √ it. By
+(Schur bound), and as nd(Λℓ ) ≥ ndmin (Λ) > γ for ℓ < k, we have ϕ ≥ 2f ln(eℓ γℓ / 2) at all
+times. When a noise addition in step 4 is performed, step 1 of the same round has produced
+a basis with βf < F ; so βi2 ≤ 2f −i F 2 and ϕ ≤ 2f ln F + 12 f 2 ln 2. Hence, by (3.4), as long
+                                                           √
+as Λℓ does not change, there are at most 1 + 2n ln(51 kn/α) + n2 /(0.4 ω) such noise
+                                                                           
+
+additions. Each restriction decreases the rank; so the total number of such noise additions
+is at most n times this bound, which is less than M 3 /ω = M 9 /θ.
+Step 4: part (b). By Steps 1 to 3 of this proof, the noise additions and the restrictions of the
+runs change B(0) by at most 2.35 τ M 3 + n ε < 14 θ in all. Step 2 of Algorithm 5.5 does not
+                                                                  √
+return yes: by (Schur bound) and Lemma 2.4, βi ≥ 2−n/4 (eℓ / 2) ndmin (Λ) > 2−n/4−1 eℓ γ
+for ℓ < k. If |B(0) − B∞ | > ε throughout a run, then j0 ̸= 0 by Step 2 of this proof. Every
+round that returns no output ends with a noise addition; so one of the rounds of the run
+returns a state.
+
+
+6     The first reduction
+The first reduction starts with a state with index k and passes to states with lower indices.
+At a state with index ℓ and advantage at least a threshold θℓ , it runs Algorithm 5.5, and
+then compares aG and aU at polynomially many points near 0. If they differ sufficiently at
+a point, the reduction descends at this point to a state with index ℓ − 1 and advantage at
+least θℓ−1 ; if they are close at all these points, their second derivatives at 0 are close, which
+is impossible on a yes instance, and the output is no.
+
+6.1    Numerical differentiation
+The next lemma approximates the derivative ψ ′ (0) of a holomorphic function ψ by a
+linear combination of values of ψ. The nodes δ0 , . . . , δJ at which ψ is evaluated are
+concentrated near 0; this keeps the coefficients bounded by a polynomial in J, while the
+
+
+                                                 23
+error is exponentially small in J. Thus a bound ε′ for the values of a function ψ at the
+J + 1 nodes gives a bound of the order J 2 ε′ for
+                                               √ ψ (0), up to this1 error,
+                                                      ′
+                                                                       √ whereas√a difference
+quotient would give a bound of the order ε . For ψ(ξ) = 2 a( ξ) + a(− ξ) with a
+                                                   ′
+                                                                                      
+
+holomorphic function a, so that ψ ′ (0) = 12 a′′ (0), the linear combination is the well-known
+central difference formula of order 2J for the second derivative, with step size 1/(2J); we
+include a proof.
+
+Lemma 6.1 (Numerical differentiation). Let J ≥ 1 be an integer, and put
+
+               i2                                           8J 2     (J!)2
+       δi =          (0 ≤ i ≤ J),           νi = (−1)i+1         ·                       (1 ≤ i ≤ J).
+              4J 2                                           i2 (J − i)! (J + i)!
+
+Then i |νi | ≤ 14 J 2 . Let c > 0, and let ψ be a holomorphic function on the disk |ξ| < 21 ,
+      P
+
+with real values at real numbers and with |ψ| ≤ c. Then
+                                       XJ
+                          ψ ′ (0) −            νi ψ(δi ) − ψ(0)       ≤ 4 e2 J e−2J c.
+                                                                  
+                                         i=1
+
+Proof. We have (J!)2 /((J − i)! (J + i)!) ≤ 1 and 8 i i−2 ≤ 8π 2 /6 < 14; this gives the first
+                                                               P
+
+assertion. Let w(ξ) = Ji=0 (ξ − δi ), and let P be the polynomial of degree at most J with
+                           Q
+
+P (δi ) = ψ(δi ) for all i. By the Lagrange interpolation formula, the coefficient of ψ(δi ) in
+P ′ (0) is −w′ (0)/(δi w′ (δi )) for i ≥ 1. Here w′ (0) = (−1)J (4J 2 )−J (J!)2 and
+
+              (4J 2 )J w′ (δi ) = i2           (i − j)(i + j) = 12 (−1)J−i (J − i)! (J + i)!;
+                                        Y
+
+                                       1≤j≤J
+                                        j̸=i
+
+so this coefficient is νi . For ψ = 1 we have P ′ = 0; so the coefficient of ψ(0) is − i νi , and
+                                                                                                  P
+
+the sum in the assertion is P ′ (0).
+    Let c′ = (ψ ′ (0) − P ′ (0))/w′ (0). The real function u = ψ − P − c′ w on [0, 14 ] vanishes
+at the J + 1 numbers δi , and u′ (0) = 0. By Rolle’s theorem, u′ has a zero between
+any two consecutive numbers δi ; together with 0, these are J + 1 zeros of u′ . Hence
+u(J+1) = ψ (J+1) − (J + 1)! c′ has a zero ξ0 ∈ [0, 14 ]. By Cauchy’s estimate on the disks around
+ξ0 with radii less than 14 , |c′ | ≤ 4J+1 c. Finally, |w′ (0)| = (J!)2 /(4J 2 )J ≤ e2 J e−2J 4−J ,
+                 √
+because J! ≤ e J (J/e)J .
+
+6.2   The algorithm and the proof of Theorem 1.3
+In this section, the error parameter, the thresholds and the number of nonzero nodes are
+
+              ε = M −22k ,       θℓ = 12 M −11(k−ℓ)         (0 ≤ ℓ ≤ k),        J = log2 (1/ε).         (6.1)
+
+Thus ε ≤ θ12 M −14 , as (5.2) requires, and J ≤ n by (Large rank). For f ≤ n, let (ul )l≤nf
+be the matrix units of size n × f , and let P consist of 0 and of the matrices ± 2J i
+                                                                                      u with
+1 ≤ i ≤ J and u = ul or u = ul + ul′ , l < l . All elements of P have operator norms at most
+                                            ′
+
+1.
+
+Algorithm 6.2 (The first reduction). Input: the numbers k, m, p, n, q, α, a basis of a lattice
+L ⊂ Rn of rank n, and d > 0.
+
+   1. Let Λ = d−1 L, with a reduced basis. If one of its Gram–Schmidt norms is less than
+      2−n/4 γ, output yes. Let ℓ = k, let Λ be empty, H = (e2k ), and choose an approximate
+      square root Φ of N = H.
+
+
+                                                       24
+   2. Run Algorithm 5.5 on the state (ℓ, Λ, H) with threshold θℓ . If the result is yes, output
+      yes; otherwise replace the state by the result. If ℓ < k and nd(Λℓ ) ≤ γ, output yes.
+
+   3. Estimate aG (x) and aU (x) for all x ∈ P. If the two estimates differ by at least 2θℓ−1
+      for some x: if ℓ = 1, output yes; otherwise perform the descent at such an x, and go
+      to step 2.
+
+   4. Output no.
+
+Theorem 6.3 (The first reduction). Suppose that (Large rank) holds for ε = M −22k .
+Algorithm 6.2 computes at most 1/ε estimates.
+
+  (a) If ndmin (L) ≤ d, it outputs yes with probability at least 0.9.
+
+ (b) If ndmin (L) > γd, and if the oracle has advantage at least 1/p on LWEkn,m,q,α , it
+     outputs no with probability at least 0.9.
+
+Proof. Invariants. At all times, (ℓ, Λ, H) is a state. All estimates are computed with
+bases that satisfy the condition of Definition 5.1: for block ℓ − 1 and H[x], by step 1 and
+(Schur bound) for H[x]; for block ℓ, by step 2 of each round of Algorithm 5.5; and the
+condition is preserved afterward, because no operation decreases the Schur complement
+onto a block i after the basis of Λi has last been found to satisfy it (Lemmas 2.6 and 4.4).
+The number of estimates. Step 2 is carried out at most k times. A round of Algorithm 5.5
+computes at most n2 + 1 estimates, and step 3 at most 2 (2Jn4 + 1). Hence there are at
+most k (2n2 M 9 /θ1 + 5n5 ) ≤ 1/ε estimates, and by (5.1) all of them are 2ε-accurate with
+probability at least 0.9. We assume this from now on.
+Part (a). Let ndmin (Λ) ≤ 1, and suppose that step 4 is reached. Then Algorithm 5.5 has
+returned the state, and nd(Λℓ ) ≥ γℓ . By Proposition 5.6(a), Θ ⪰ 34 τ I or Θ ⪯ − 34 τ I for
+τ = θℓ M −4 ; and Lemma 4.6 provides a lattice Γ. Let v ∈ span Γ with ∥v∥F = 1. By (4.1),
+
+                     | 12 Hess aU (0)(v, v)| = κ |tr(Θ v ⊤ v)| ≥ 34 κτ ≥ 34 θℓ M −5 .                 (6.2)
+
+    For an n × f matrix u with 0 < ∥u∥2F ≤ 2, and for a = aG or a = aU , let
+
+                                 ψa,u (ξ) = 12 a( ξ u) + a(− ξ u) .
+                                                  p              p      
+
+
+By Lemma  √ 4.8, the function ξ 7→ a(ξ u) extends to a holomorphic function on the disk
+                                   ′        ′
+
+|ξ | < 1/ 2 with absolute value at most 2, and the even part of this function is a power series
+  ′
+
+in ξ ′2 with real coefficients. Hence ψa,u is the restriction of a function that is holomorphic
+on the disk |ξ| < 12 , has real values at real numbers and has absolute value at most 2 on this
+disk, and ψa,u′ (0) = 1 Hess a(0)(u, u). Further, 4 e2 J e−2J c ≤ ε for c ≤ 4, because J ≤ n
+                        2
+and e−2J ≤ ε2 . As aG is constant up to ε on span Γ, Lemma 6.1 for ψaG ,v gives
+
+                             | 12 Hess aG (0)(v, v)| ≤ 14 J 2 ε + ε ≤ M 3 ε.                          (6.3)
+
+      Let E be the bilinear form 12 Hess aG (0) − 21 Hess aU (0). As step 4 is reached, |aG (x) −
+aU (x)| < 2θℓ−1 + 4ε ≤ 3θℓ−1 for all x ∈ P. Thus, for u = ul and u = ul + ul′ , Lemma 6.1
+for ψaG ,u − ψaU ,u gives |E(u, u)| ≤ 14 J 2 · 6 θℓ−1 + ε ≤ 85 J 2 θℓ−1 . As 2 E(ul , ul′ ) = E(ul +
+ul′ , ul + ul′ ) − E(ul , ul ) − E(ul′ , ul′ ), all entries of E are at most 128 J 2 θℓ−1 in absolute value,
+and
+                   |E(v, v)| ≤ nf · 128 J 2 θℓ−1 ≤ 128 n4 θℓ−1 ≤ M 5 θℓ−1 = θℓ M −6 .
+This contradicts (6.2) and (6.3), because M 3 ε + θℓ M −6 < 34 θℓ M −5 .
+
+                                                    25
+Part (b). We have ndmin (Λ) > γ. Step 1 does not output yes, by Lemma 2.4(d). We claim
+that the state has advantage at least θℓ at the beginning of every run of step 2. For the
+first run, Ω ∼ WR (e2k ) is a number with Ω ≤ s2 e2k ≤ α2 q 2 , except with probability at most
+e−n/2 (Lemma 2.8(c)); so B(0) ≥ 87 − ε and B∞ = ak+1 ≤ 18 , by Lemma 3.6.
+     Suppose that the claim holds for some run of this step. By Proposition 5.6(b), B(0)
+changes by less than 14 θℓ during the run of Algorithm 5.5; so |B(0) − B∞ | > ε throughout,
+and this run returns a state. As nd(Λℓ ) ≥ ndmin (Λ) for ℓ < k, step 2 does not output
+yes. If the estimates of step 3 differ by at least 2θℓ−1 at a point x, then |aG (x) − aU (x)| ≥
+2θℓ−1 − 4ε ≥ θℓ−1 . For ℓ = 1 this is impossible, by Lemma 4.7. For ℓ ≥ 2, the numbers B(0)
+and B∞ of the state after the descent are aG (x) and aU (x); so the claim holds for the next
+run of step 2. Hence no step outputs yes, and for ℓ = 1 at the latest, step 4 is reached.
+
+Proof of Theorem 1.3. The constants in this proof depend on c. We have M ≤ nC , and
+so log2 (m∗ /ε)√≤ Ck ln n for ε = M −22k . If (Large rank) holds, we apply Theorem 6.3:
+T ≤ C(ln n + k ln n) = C T0 , so that γ is at most the approximation factor of Theorem 1.3,
+by (3.3), and the number of estimates, the number of repetitions in each of them, and
+m∗ are at most nCk ; on the running time, see Appendix A. Otherwise n ≤ Ck ln n, and
+a vector u ∈ L \ {0} with ∥u∥ ≤ 1.01 λ1 (L) is computed in time 2O(n) ≤ nCk by the
+algorithm of [MV13] (Lemma 2.5); the output is yes if and only if ∥u∥2 ≤ 1.1 n d2 . This is
+                        √
+correct, because λ1 (L)/ n ≤ ndmin (L) ≤ λ1 (L) and because the approximation factor of
+                                √
+Theorem 1.3 is greater than 1.1 n for a suitable C.
+
+Remark 6.4 (The ratio of the thresholds). The following heuristic argument indicates why
+the thresholds decrease by a polynomial factor. Let Λ have one short vector u, and let the
+projection of Λ along u have a large first minimum. Then the subspace span Γ of Lemma 4.6
+consists of matrices uw⊤ : in a suitable basis, aG is almost independent of one of the n rows
+of x, that is, of the mean of one row of the matrix of regression coefficients. Consider the
+answers that an oracle that solves LWE gives when block ℓ − 1 is uniform. An oracle that
+can determine the other n − 1 rows of the matrix of regression coefficients can give the same
+answers when this block is Gaussian, up to an error in the squared width of the noise; this
+                                                                         √
+error is a symmetric operator of rank at most 2 and of relative size 1/ n in the Frobenius
+norm. This suggests that a reduction that detects only those differences between aG and
+aU that are at least θℓ divided by a polylogarithmic factor has to reduce the number of
+directions on which the acceptance probability depends. In the second reduction, restarts
+with the image of Λ under a symmetric operator P ⪰ I serve this purpose.
+
+
+7     The second reduction
+At each descent, the thresholds of Algorithm 6.2 decrease by a factor that is polynomial
+in n; hence its running time is nO(k) . In the second reduction, the thresholds decrease by
+a polylogarithmic factor only. This reduction compares aG and aU at single points x, of
+large operator norm and large stable rank ∥x∥2F /∥x∥2 , finds subspaces of small dimension to
+which the short vectors of Λ are close, and restarts with the images of Λ under symmetric
+operators P ⪰ I.
+Informal overview. At a state with index ℓ and advantage at least θ, the reduction first runs
+Algorithm 5.5. Then it looks for a matrix x of operator norm about s/8 and of large stable
+rank.
+
+    • If aG and aU differ at 0 or at x by θ divided by a polylogarithmic factor, the reduction
+      descends to the index ℓ − 1.
+
+
+                                              26
+   • Otherwise, if aG (x) is close to aG (0), then aU (x) is close to aU (0). Hence the noise
+     addition by κ x⊤ x changes B(0) only slightly. It increases the Schur complement N
+     by a constant factor in many directions, whereas det N is bounded as long as the
+     advantage of the state is large; so the number of such noise additions is polylogarithmic.
+
+   • Otherwise a gradient of aG at a point of the segment from 0 to x, with a large
+     component along x, is computed approximately and stored, and later matrices x are
+     required to have small inner products with the stored gradients. If Λ has a short
+     vector u, then aG is almost constant along the matrices uz ⊤ , for z in a subspace of
+     large dimension; so these matrices always satisfy this requirement.
+If no matrix x of large stable rank satisfies these requirements, the matrices that satisfy
+them are close to A ⊗ Rf for a subspace A of Rn of small dimension, and a short vector u
+is close to A. If this excludes the existence of a short vector (Lemma 7.5(b)), in particular
+if A = 0, the output is no. Otherwise Λ is replaced by P Λ for a symmetric operator P ⪰ I
+that multiplies the norms of the vectors of A⊥ by at least 32 , and the reduction starts again:
+the norm of a short vector increases only slightly, and on a no instance the number of
+those singular values of the product of these operators that are less than a given polynomial
+bound decreases geometrically.
+    Throughout this section, let
+                                                                     4F
+ h = ⌈log2 (200 nk/α)⌉,        so that    h ≥ 8,    2h ≥ n    and          ≤ 2h   (0 ≤ i ≤ k); (7.1)
+                                                                     ei γi
+see (3.4). The ratios of consecutive thresholds of this section are powers of h, up to constant
+factors.
+
+7.1    States with definite Θ
+At a state that Algorithm 5.5 returns, det N is bounded from above (Lemma 7.1); if,
+moreover, nd(Λℓ ) ≥ γℓ , short vectors of Λ give directions along which aG is almost constant
+(Lemma 7.2).
+Lemma 7.1 (States with definite Θ). Let τ > 0 and ε ≤ τ 2 /(32M 2 ), and consider a state
+with Θ ⪰ 43 τ I or Θ ⪯ − 43 τ I. Then ndmin N −1/2 Kℓ > 1/F , and hence
+                                                               √
+                                                                 2F
+                      det(N )  1/(2f )
+                                       nd(Λℓ ) < F,  nd(Λℓ ) <      .
+                                                                eℓ
+
+Proof. Suppose that ndmin (N −1/2 Kℓ ) ≤ 1/F . Let Γ′ be a sublattice of Kℓ such that
+Γ = N −1/2 Γ′ is a densest sublattice of N −1/2 Kℓ . The sublattice Γ′ is primitive, because
+a proper sublattice of finite index of a lattice has a larger normalized determinant than
+this lattice. Let V ′′ = span Γ′ , let V ′ be the orthogonal complement of V ′′ in Vℓ , and
+Λ′ = Λℓ ∩ V ′ ; so Λ′ is a primitive sublattice of Λℓ with span V ′ , and Kℓ ∩ V ′′ = Γ′ . Let N ′′
+and L′′ be as in Lemma 3.9, for j = ℓ. The lattice Γ is isometric to Γ′ with the norm given by
+the compression of N −1 to V ′′ ; so the dual prV ′′ (Λℓ ) of Γ′ , with the norm w 7→ (w⊤ N ′′ w)1/2 ,
+is isometric to Γ∗ . By Lemma 2.4(c), ndmin (L′′ ) = ndmin (Γ∗ ) ≥ F ; and this number does
+not decrease if N is replaced by a larger operator in the Loewner order.
+     Let z ∈ Rf be a unit vector with Φz ∈ V ′′ , and ξ ≥ 0. By Lemma 3.9, the number
+B(ξzz ⊤ ) differs by at most ε from the acceptance probability for Λ′ in place of Λℓ and for
+the compression of the operator H + ξ Φzz ⊤ Φ⊤ to V ′ ⊕ V>ℓ . This compression does not
+depend on ξ. Thus |B(ξzz ⊤ ) − B(0)| ≤ 2 ε. By Lemma 4.9 for ξ = τ /(4R2 ), it follows that
+|z ⊤ Θz| ≤ 8R2 ε/τ + 14 τ ≤ 12 τ , which contradicts the hypothesis.
+
+                                                   27
+   The number nd(N −1/2                    −1/(2f ) / nd(Λ ) is at least nd
+                          √ Kℓ ) = det(N )                                 min (N
+                                                                                  −1/2 K ) > 1/F ,
+                                                          ℓ                             ℓ
+and det(N ) 1/(2f ) ≥ eℓ / 2 by (Schur bound).
+Lemma 7.2 (A subspace of almost periods). Consider a state with ndmin (N −1/2 Kℓ ) > 1/F
+and nd(Λℓ ) ≥ γℓ . There is a subspace F of Rf of dimension greater than f /h such that
+                                    |aG (x + uz ⊤ ) − aG (x)| ≤ ε
+for all x, all z ∈ F, all u0 ∈ Λ with 0 < ∥u0 ∥ ≤ 2, and all u ∈ Ru0 .
+Proof. Let K ′ = Φ−1 Kℓ and c = 1/(2T σ). As in the proof of Lemma 4.6, nd(K ′ ) ≤
+1.43/(eℓ γℓ ) = 1.43/(8T σ) < 12 c. As (ΦΦ⊤ )−1 ⪰ N −1 , the determinant of a sublattice of
+K ′ is at least that of the corresponding sublattice of N −1/2 Kℓ ; so ndmin (K ′ ) > 1/F . For
+a sublattice D′ of K ′ let ϕ(D′ ) = ln det D′ − rk D′ · ln c, with ϕ(0) = 0. As only finitely
+many sublattices have a determinant below a given bound, ϕ attains its minimum at a
+sublattice D; let r be its rank; the point (r, ln det D) lies on the canonical polygon of K ′
+[Stu76, Gra84]. We have
+                  −r ln(cF ) ≤ ϕ(D) ≤ ϕ(K ′ ) = f ln nd(K ′ )/c < −f ln 2.
+                                                                    
+
+As cF = 4F/(eℓ γℓ ) ≤ 2h , it follows that r > f /h. Let V be a primitive sublattice of D∗ of
+rank j ≥ 1. By (2.1), det V = det(D ∩ V ⊥ )/ det D; and ϕ(D ∩ V ⊥ ) ≥ ϕ(D) says that this
+is at least c−j . Hence ndmin (D∗ ) ≥ 1/c = 2T σ.
+    Let F = span D, and u0 ∈ Λ with 0 < ∥u0 ∥ ≤ 2. The lattice Γ = σ u0 ⊗ D is a sublattice
+of the lattice M of Lemma 4.5, and it is isometric to σ∥u0 ∥ D; so ndmin (Γ∗ ) ≥ 2T σ/(2σ) = T .
+Apply Lemma 4.6.
+
+7.2    Linear algebra
+In Algorithm 7.11, the operator Q of Proposition 7.3 is a multiple of a sum of operators
+gj gj⊤ , for approximate gradients gj of aG , regarded as vectors. Proposition 7.3 distinguishes
+two cases. In the first, a Gaussian matrix has, with constant probability, large stable rank
+and small inner products with the gradients (Lemma 7.4). In the second, there is a subspace
+A of small dimension with the following property: if uz ⊤ has small inner products with
+the gradients for all z in a subspace of large dimension, then u is close to A (Lemma 7.5).
+Lemma 7.6 is used to bound the number of updates of Q, Lemma 7.7 the number of noise
+additions in step 5 of Algorithm 7.11, and Lemma 7.9 the number of restarts. The proof of
+Lemma 7.6 is the elliptical potential argument [AYPS11, Lemmas 10 and 11].
+     In this subsection, let 1 ≤ f ≤ n be integers, h ≥ 8 any integer with 2h ≥ n, and let
+X = Rn ⊗ Rf be the space of real n × f matrices, with the Frobenius inner product. Put
+                                                                d2              f d1
+      t = 16 h,      d1 = ⌈f /h⌉,       d2 = ⌈d1 /2⌉,      b∗ =    ,     Ψ=             .    (7.2)
+                                                                t2             200 h t2
+For a positive semidefinite operator Σ on X , let tr1 Σ be its partial trace over Rn , an operator
+on Rf , and tr2 Σ its partial trace over Rf , an operator on Rn : for Σ = vec(E) vec(E)⊤ ,
+where vec(E) is the column vector of the entries of E ∈ X , listed row by row, tr1 Σ = E ⊤ E
+and tr2 Σ = EE ⊤ ; and tr(Z tr1 Σ) = tr (I ⊗ Z) Σ for symmetric operators Z on Rf . In
+products with operators on X , an element v of X stands for the column vector vec(v): thus
+v ⊤ Qv = vec(v)⊤ Q vec(v). Likewise, the products vv ⊤ in Lemma 7.4 and gj gj⊤ stand for
+the operators vec(v) vec(v)⊤ and vec(gj ) vec(gj )⊤ on X ; all other products of an element
+of X with the transpose of such an element, such as E ⊤ E, EE ⊤ and x⊤ x, are products
+of matrices. The norms ∥v∥ and ∥v∥F are the operator norm and the Frobenius norm of
+the matrix v. For u ∈ Rn and z ∈ Rf , u ⊗ z is the matrix uz ⊤ . The positive part of a
+symmetric operator Y is denoted by Y+ .
+
+                                                 28
+Proposition 7.3 (Dichotomy). For every positive semidefinite operator Q on X , at least
+one of the following holds.
+
+(Primal) There is a positive semidefinite operator Σ on X with Σ ⪯ I, tr1 Σ ⪯ 2f I and
+     tr (I − Q) Σ ≥ 12 Ψ.
+
+(Dual) There is a positive semidefinite operator Z on Rf with f tr Z +tr (I −Q−I ⊗Z)+ ≤
+                                                                                              
+
+     Ψ.
+
+Proof. We use the projected subgradient method, which also computes Z or Σ. Let          √ Z be
+the set of positive semidefinite
+                      √          operators Z on R  f with ∥Z∥ ≤ 2n, let l ≥ (8 n2 f /Ψ)2
+                                                                   F
+be an integer, c = 2/ f l and Z1 = 0. For i = 1, . . . , l, let Yi = I − Q − I ⊗ Zi , let Pi be a
+positive semidefinite operator with
+
+                                       and       tr(Yi Pi ) ≥ tr (Yi )+ − 41 Ψ               (7.3)
+                                                                       
+                        Pi ⪯ I
+
+(for instance the orthogonal projection onto the span of the eigenvectors of Yi with positive
+eigenvalues), let ∆i = f I − tr1 Pi , and let Z√i+1 be the point of Z that is closest to Zi − c∆i .
+    As 0 ⪯ tr1 Pi ⪯ n I, we have ∥∆i ∥F ≤ n f . For Z ∈ Z, ∥Zi+1 −Z∥2F ≤ ∥Zi −c∆i −Z∥2F ;
+summing over i, we get
+                                                                            √
+           1X                         ∥Z∥2F     c n2 f   2n2 cn2 f      2n2 f
+                  tr (Zi − Z) ∆i ≤          +                +       = √         ≤ 14 Ψ.
+                                
+                                                       ≤
+           l    i                      2cl        2       cl      2          l
+
+Suppose that no Zi satisfies (Dual). Then Ψ < f tr Zi + tr((Yi )+ ) ≤ tr (I − Q)Pi +
+                                                                                               
+
+tr(Zi ∆i ) + 14 Ψ for all i. With Σ = 1l i Pi , it follows that
+                                        P
+
+
+                 2 Ψ ≤ tr (I − Q) Σ        + tr Z (f I − tr1 Σ)        for all Z ∈ Z.
+                 1
+                                                                
+
+
+For Z = 0 this is the last condition of (Primal). If tr1 Σ had an eigenvalue greater than
+2f , with a unit eigenvector z, the right-hand side for Z = 2n zz ⊤ would be less than
+nf − 2nf < 0.
+
+Lemma 7.4 (Random matrices of large stable rank). Let Σ be as in (Primal), and let
+v ∈ X be a centered Gaussian random matrix with E vv ⊤ = Σ. With probability at least 30
+                                                                                      1
+                                                                                         ,
+
+                    ∥v∥2F ≥ 21 tr Σ,         v ⊤ Qv ≤ 24 tr Σ,       ∥v∥2 ≤ 40 f h.          (7.4)
+
+Every v with these properties satisfies v ⊤ Qv ≤ 48∥v∥2F and ∥v∥2F ≥ f ∥v∥2 /(107 h5 ).
+
+Proof. We have E∥v∥2F = tr Σ and E∥v∥4F = (tr Σ)2 + 2 tr Σ2 ≤ 3(tr Σ)2 . By the Cauchy–
+Schwarz inequality, a random variable Y ≥ 0 satisfies 12 E Y ≤ E[Y 1Y ≥EY /2 ] ≤ (E Y 2 Pr[Y ≥
+2 E Y ])
+1       1/2 (the Paley–Zygmund inequality); so the first inequality of (7.4) holds with
+
+probability at least 12
+                      1
+                        . As E v ⊤ Qv = tr(QΣ) ≤ tr Σ, the second one fails with probability
+at most 24 1
+             , by Markov’s inequality. Write Σ = j λj vec(Ej ) vec(Ej )⊤ with orthonormal
+                                                 P
+
+Ej ∈ X ; then v = j ξj λj Ej with independent standard normal variables ξj . We
+                       P    p
+
+have j λj Ej⊤ Ej = tr1 Σ ⪯ 2f I and j λj Ej Ej⊤ = tr2 Σ ⪯ tr2 I = f I. By [Tro12,
+       P                                   P
+
+Corollary 4.2], Pr[∥v∥2 > 40f h] ≤ (n + f ) e−10h ≤ e−9h . The last assertions follow from
+tr Σ ≥ tr((I − Q)Σ) ≥ 21 Ψ and
+
+                            ∥v∥2F     Ψ           d1        f
+                                  ≥         =            ≥ 7 5.
+                            ∥v∥ 2   160 f h   32000 h t
+                                                     2 2  10 h
+
+
+
+                                                   29
+Lemma 7.5 (The case (Dual)). Let Z be as in (Dual), Y = (I − Q − I ⊗ Z)+ , Υ = tr2 Y
+and P = I + (I − b−1
+                  ∗ Υ)+ , a symmetric operator on R .
+                                                   n
+
+
+ (a) Let A be the span of the eigenvectors of Υ with eigenvalues greater than 12 b∗ . Then
+     dim A ≤ f /(50h), P ⪰ I, and ∥P w∥ ≥ 32 ∥w∥ for w ∈ A⊥ .
+
+ (b) Let û ∈ Rn be a unit vector, and F a subspace of Rf of dimension at least d1 such that
+     v ⊤ Qv ≤ 1/(2t2 ) for all unit vectors v ∈ û ⊗ F. Then ∥Υ∥ ≥ b∗ and ∥P û∥2 ≤ 1 + 12/t2 .
+
+Proof. (a) As tr Υ = tr Y ≤ Ψ, we have dim A ≤ 2Ψ/b∗ = f d1 /(100 h d2 ) ≤ f /(50h). The
+other assertions are clear.
+     (b) The compression of Z to F has at most 2t2 tr Z ≤ 2t2 Ψ/f = d1 /(100h) ≤ 21 d1
+eigenvalues greater than 1/(2t2 ). Thus there are orthonormal vectors z1 , . . . , zd2 ∈ F with
+zj⊤ Zzj ≤ 1/(2t2 ). For vj = û ⊗ zj it follows that vj⊤ Y vj ≥ vj⊤ (I − Q − I ⊗ Z) vj ≥ 1 − 1/t2 .
+As 0 ⪯ Y ⪯ I, we have (I − Y )2 ⪯ I − Y and Y 2 ⪯ Y ; so ∥vj − Y vj ∥F ≤ 1/t. Let a be a
+unit vector in the span E of the eigenvectors of Υ with eigenvalues less than b∗ . Then
+                                                  1                         1/2   1
+⟨a, û⟩ = ⟨a ⊗ zj , vj ⟩ ≤ ⟨Y (a ⊗ zj ), vj ⟩ +     ≤ (a ⊗ zj )⊤ Y (a ⊗ zj )     +          (1 ≤ j ≤ d2 ).
+                                                  t                                t
+As j (a ⊗ zj )⊤ Y (a ⊗ zj ) ≤ a⊤ Υa ≤ b∗ = d2 /t2 , one of these square roots is at most 1/t;
+   P
+
+so ⟨a, û⟩ ≤ 2/t. Hence the component of û in E has norm at most 2/t < 1; in particular,
+E ̸= Rn , that is, ∥Υ∥ ≥ b∗ . The operator P is the identity on E ⊥ , and ∥P w∥ ≤ 2∥w∥ for
+w ∈ E; so ∥P û∥2 ≤ 1 + 3 (2/t)2 .
+
+Lemma 7.6 (Number of updates). Let 0 < η ≤ 1, s ≥ 1 and c = η 2 /(4f s2 ). Let
+g1 , . . . , gr ∈ X with ∥gi ∥F ≤ 3, let Qi = c−1 l≤i gl gl⊤ , and let x1 , . . . , xr ∈ X with
+                                                 P
+
+                           s
+                    ∥xi ∥ ≤ ,         x⊤
+                                       i Qi−1 xi ≤ 48∥xi ∥F ,
+                                                          2
+                                                                     |⟨gi , xi ⟩| ≥ 21 η.
+                           8
+Then r ≤ 2nf log2 (20/c).
+
+Proof. We have ∥xi ∥2F ≤ f ∥xi ∥2 ≤ f s2 /64. By the Cauchy–Schwarz inequality, gi⊤ (I +
+Qi−1 )−1 gi ≥ ⟨gi , xi ⟩2 / x⊤
+                             i (I + Qi−1 ) xi ≥ 16 η /(49f s ) ≥ c. Hence, by the matrix deter-
+                                                    2       2
+
+minant lemma, det(I + Qi ) ≥ 2 det(I + Qi−1 ). As tr Qr ≤ 9r/c, the arithmetic–geometric
+mean inequality, applied to the eigenvalues of I + Qr , gives 2r ≤ (1 + 9r/(nf c))nf . For
+ξ = r/(nf ) this says that 2ξ ≤ 1 + 9ξ/c ≤ (10/c) (1 + ξ) ≤ (20/c) 2ξ/2 , because c ≤ 1 and
+1 + ξ ≤ 2 · 2ξ/2 .
+
+Lemma 7.7 (A potential function). Let c ≥ 1. For a symmetric operator N̄ ⪰ I on a
+Euclidean space of dimension f , let ϕc (N̄ ) = ln det(I + c N̄ −1 ).
+
+ (a) 0 ≤ ϕc (N̄ ) ≤ f ln(1 + c).
+
+ (b) The number ϕc (N̄ ) does not increase if N̄ is replaced by a larger operator in the
+     Loewner order, or by its compression to a subspace.
+
+  (c) Let D be a positive semidefinite operator with ∥D∥ ≤ 64     1
+                                                                     , and let l be the number of
+                                                         1/2 (I +D)    1/2 ≤ ϕ (N̄ )−0.49 tr D −
+                                                                          
+      eigenvalues of N̄ that are at least c. Then ϕ c N̄            N̄         c
+       1
+           
+      64 l   .
+
+Proof. (a) and the first assertion of (b) are clear. Let N̄1 be the compression of N̄ to
+a subspace V1 . As y ⊤ N̄ −1 y = maxw (2w⊤ y − w⊤ N̄ w), restricting w to V1 shows that
+N̄ −1 ⪰ N̄1−1 ⊕ 0; so det(I + cN̄ −1 ) ≥ det(I + cN̄1−1 ).
+
+                                                      30
+    (c) Let Ñ = N̄ 1/2 (I + D)N̄ 1/2 and ∆ = N̄ −1 − Ñ −1 = N̄ −1/2 D(I + D)−1 N̄ −1/2 ⪰
+64    −1/2 D N̄ −1/2 , and let E = I + cN̄ −1 . As − ln det(I − Y ) ≥ tr Y for positive semidefinite
+65 N̄
+operators Y ≺ I,
+
+         ϕc (N̄ ) − ϕc (Ñ ) = − ln det I − c E −1/2 ∆E −1/2 ≥ c tr(E −1 ∆) ≥ 65
+                                                                              64
+                                                                                 tr(ΠD),
+                                                            
+
+
+where Π = c N̄ −1/2 E −1 N̄ −1/2 = (I + N̄ /c)−1 . Thus Π ⪰ 12 (I − P ) for the orthogonal
+projection P , of rank l, onto the span of the eigenvectors of N̄ for the eigenvalues that are
+at least c; and tr(ΠD) ≥ 12 tr D − tr(P D) ≥ 12 tr D − 64        1
+                                                                   l . The claim follows, because
+32
+65  ≥ 0.49,  and  because  ϕ c ( Ñ ) ≤ ϕ c ( N̄ ) by part (b), which  gives the claim in the case
+tr D < 64 l.
+        1
+
+
+Definition 7.8 (Number of small singular values). For an invertible linear map P of Rn ,
+let nsmall (P ) be the number of singular values of P that are less than 212h .
+
+Lemma 7.9 (Singular values of products). Let P = Pr · · · P1 with symmetric operators
+Pi ⪰ I on Rn , and let A1 , . . . , Ar be subspaces with ∥Pi w∥ ≥ 32 ∥w∥ for w ∈ A⊥        i . Then
+P ⊤ P ⪰ I, and nsmall (Pr · · · P1 ) ≤ nsmall (Pr−1 · · · P1 ). If r ≥ 21h, and if dim Ai ≤ a for the
+last 21h indices i, then nsmall (P ) ≤ 21 h a.
+
+Proof. We have ∥Pi w∥ ≥ ∥w∥ for all w; hence P ⊤ P ⪰ I, and, by the Courant–Fischer
+theorem, no singular value decreases if a product is multiplied by Pi from the left. Let r ≥
+21h, let P ′ = Pr−21h · · · P1 , and let E be the space of vectors w with Pi−1 · · · Pr−21h+1 P ′ w ∈
+A⊥ i for r − 21h < i ≤ r. Its codimension is at most 21 h a. For w ∈ E, ∥P w∥ ≥
+( 2 ) ∥P ′ w∥ ≥ 212h ∥w∥. Hence, by the Courant–Fischer theorem, at most 21 h a singular
+  3 21h
+
+values of P are less than 212h .
+
+7.3    The algorithm for one index ℓ
+In the rest of this section, h is the number defined in (7.1), and t, d1 , d2 , b∗ and Ψ are as in
+(7.2) for f = fℓ . Let C2 be a sufficiently large absolute constant, let W be the least power
+of 2 with W ≥ C2 h12 , and put
+
+  θℓ = 12 W −(k−ℓ)    (0 ≤ ℓ ≤ k),       η = ηℓ = 2 θℓ−1 = 2 θℓ /W,        ε = M −20 W −2k . (7.5)
+
+Thus ε ≤ ηℓ2 M −20 and ε ≤ θℓ2 M −14 for all ℓ ≥ 1.
+Remark 7.10 (Noise addition by κ x⊤ x). Algorithm 7.11 performs noise additions by κ x⊤ x
+for n × f matrices x with κ∥x∥2 ≤ 64
+                                   1
+                                     . By Lemma 4.4, such a noise addition replaces the
+number B(0) = aU (0) by aU (x).
+
+Algorithm 7.11 (The algorithm for one index ℓ). Input: a state with index ℓ, bases of
+the lattices Λi , ℓ < i < k, that satisfy the condition of Definition 5.1 for H, and a basis of
+Λ whose Gram–Schmidt norms are at least 2−n/4 γ. Output: yes, no, restart(P ) for a
+symmetric operator P on Rn , or descend with a state with index ℓ − 1.
+
+   1. Noise adjustment. Run Algorithm 5.5 with threshold θℓ . If the result is yes, return
+      yes; otherwise replace the state by the result. If ℓ < k and nd(Λℓ ) ≤ γ, return yes.
+      Let Q = 0, an operator on X .
+
+   2. Dichotomy. Find Z as in (Dual) or Σ as in (Primal) for Q (Proposition 7.3). In the
+      first case, let Υ and P be as in Lemma 7.5; return no if ∥Υ∥ < b∗ , and restart(P )
+      otherwise.
+
+
+                                                 31
+   3. Sampling of x. Draw independent matrices v as in Lemma 7.4, at most 60 log2 (1/ε)
+      of them, until (7.4) holds. If this does not happen, return yes. Let x be a multiple of
+      v with s/9 ≤ ∥x∥ ≤ s/8.
+
+   4. Comparison. Estimate aG (0), aU (0), aG (x) and aU (x). If, for x′ = 0 or for x′ = x, the
+      estimates of aG (x′ ) and aU (x′ ) differ by at least η: return yes if ℓ = 1, and descend
+      with the result of the descent at such an x′ otherwise.
+
+   5. Noise addition. If the estimates of aG (x) and aG (0) differ by less than η: perform the
+      noise addition by κ x⊤ x; if this was the (W/32)-th noise addition in this step during
+      the current run of the algorithm, return yes; otherwise go to step 1.
+
+   6. Update of Q. Let j∗ = M 3 /η, δ ′ = ηM −3 , and let (ul ) be the matrix units of X .
+                                                                       −                    ±
+       (i) For 0 ≤ j ≤ j∗ , let gj ∈ X have the coordinates (â+
+                                                               j,l − âj,l )/(2δ ), where âj,l are
+                                                                                ′
+
+           the estimates of aG (j/j∗ ) x ± δ ′ ul .
+                                                 
+
+       (ii) If there is no j with |⟨gj , x⟩| ≥ 21 η, return yes. Otherwise choose such a j, and
+            replace Q by Q + (4f s2 /η 2 ) gj gj⊤ .
+      (iii) If this was the M 3 -th update of Q since step 1 was last carried out, return yes;
+            otherwise go to step 2.
+
+All matrices x′ at which aG is estimated satisfy κ∥x′ ∥2 ≤ 1; so the given basis of Λ satisfies
+the condition of Definition 5.1 for H[x′ ] and i = ℓ − 1, by Lemma 4.4 and the remarks after
+that definition.
+
+Lemma 7.12 (Finite-difference gradients). Suppose that the estimates in step 6 of Algo-
+rithm 7.11 are 2ε-accurate.
+
+ (a) ∥gj − ∇aG ((j/j∗ ) x)∥F ≤ 12 ηM −4 and ∥gj ∥F ≤ 3 for all j.
+
+ (b) If |aG (x) − aG (0)| ≥ η − 4ε, there is a j with |⟨gj , x⟩| ≥ 12 η.
+
+Proof. (a) By Taylor’s formula, Lemma 4.8 and (5.1), a coordinate of gj −∇aG ((j/j∗ ) x) is at
+most 2 δ ′2 + 2ε/δ ′ in absolute value; so the norm is at most n (2η 2 M −6 + 2εM 3 /η) ≤ 12 ηM −4 .
+By Lemma 4.8, ∥∇aG ∥F ≤ 2.
+    (b) Let µ(ξ) = aG (ξx); so |µ′′ | ≤ 4∥x∥2F ≤ M 2 . By the mean value theorem, there is
+a ξ ∈ [0, 1] with |µ′ (ξ)| ≥ η − 4ε, and so a j with |µ′ (j/j∗ )| ≥ η − 4ε − M 2 /j∗ ≥ 34 η. By
+part (a), |⟨gj , x⟩ − µ′ (j/j∗ )| ≤ 21 ηM −4 ∥x∥F ≤ 14 η.
+
+Proposition 7.13 (Outputs of the algorithm for one index ℓ). Suppose that all estimates
+are 2ε-accurate.
+
+ (a) Let λ1 (Λ) ≤ 2. Then Algorithm 7.11 does not return no; and if it returns restart(P ),
+     then ∥P u∥2 ≤ (1 + 12/t2 )∥u∥2 for all u ∈ Λ with 0 < ∥u∥ ≤ 2.
+
+ (b) Suppose that step 3 of Algorithm 7.11 never returns yes. Let Λ = P Λ(0) for a linear
+     map P with P ⊤ P ⪰ I and a lattice Λ(0) with ndmin (Λ(0) ) > γ, and let the input state
+     have advantage at least θℓ . Then Algorithm 7.11 returns no, or descend with a
+     state of advantage at least θℓ−1 , or restart(P ′ ); in the last case, the subspace A of
+     Lemma 7.5 satisfies 1 ≤ dim A ≤ nsmall (P )/(45h).
+
+
+
+
+                                                32
+Proof. The states returned by Algorithm 5.5. Steps 2 to 6 are carried out at a state that
+Algorithm 5.5 has returned, with nd(Λℓ ) ≥ γℓ . By Proposition 5.6(a), Θ ⪰ 34 τ I or
+Θ ⪯ − 34 τ I for τ = θℓ M −4 ; and ε ≤ θℓ2 M −14 = τ 2 M −6 . Hence, by Lemma 7.1 and (7.1),
+                                                   √                           √
+           −1/2         1           2N 1/(2f )     2F              nd(Λℓ )     2F
+ ndmin (N       Kℓ ) > ,        det 2            <        ≤2 ,h
+                                                                             <       ≤ 2h . (7.6)
+                       F              eℓ           e  γ
+                                                     ℓ ℓ               γ ℓ     eℓ γℓ
+
+All approximate gradients that contribute to Q are computed at the same state, because
+each noise addition in step 5 is followed by step 1, which resets Q.
+Part (a). Suppose that the algorithm returns no or restart(P ). By Lemma 7.2, there is
+a subspace F of Rf of dimension at least d1 such that aG is constant up to ε along the
+lines in the directions v = ûz ⊤ , where û = u/∥u∥ for a vector u ∈ Λ with 0 < ∥u∥ ≤ 2, and
+z ∈ F is a unit vector. Let x′ be an n × f matrix, and µ(ξ) = aG (x′ + ξv). As |µ′′ | ≤ 4, we
+                  √       √                      √
+have |µ′ (0)| ≤ ε/ ε + 2 ε; so |⟨v, ∇aG ⟩| ≤ 3 ε ≤ 14 ηM −4 everywhere. By Lemma 7.12(a),
+|⟨v, gj ⟩| ≤ ηM −4 for all gj that contribute to Q; as there are fewer than M 3 of them,
+
+                                           4f s2 2 −8   1   1
+                          v ⊤ Qv ≤ M 3 ·        · η M ≤ 3 ≤ 2.
+                                            η 2        M   2t
+
+Thus Lemma 7.5(b) gives ∥Υ∥ ≥ b∗ and ∥P û∥2 ≤ 1 + 12/t2 .
+Part (b): the change of B(0). By Lemma 2.4(a), ndmin (Λ) > γ. No noise addition and no
+restriction changes B∞ . At a noise addition in step 5, the estimates of aG and aU differ
+by less than η at 0 and at x, and so do those of aG (0) and aG (x); so B(0) changes by
+|aU (x) − aU (0)| < 3η + 12ε ≤ 4η. There are at most W/32 such noise additions; so they
+change B(0) by at most 18 W η = 14 θℓ in all, and the runs of Algorithm 5.5 change it by less
+than 14 θℓ (Proposition 5.6(b)). Hence |B(0) − B∞ | ≥ 21 θℓ > ε throughout, and every run of
+Algorithm 5.5 returns a state. Step 1 does not return yes, because nd(Λℓ ) ≥ ndmin (Λ) for
+ℓ < k.
+Part (b): the number of noise additions in step 5. Let N̄ = 2N/e2ℓ ; so N̄ ⪰ I, by
+(Schur bound). Let χ = 109 h5 and c = 24hχ . By Lemma 7.7(b), ϕc (N̄ ) does not in-
+crease at a noise addition or at a restriction. The noise addition by κ x⊤ x in step 5 replaces
+N̄ by N̄ 1/2 (I + D′ )N̄ 1/2 for D′ = κ N −1/2 Φx⊤ xΦ⊤ N −1/2 , where ∥D′ ∥ ≤ κ∥x∥2 ≤ 64
+                                                                                       1
+                                                                                         and
+
+                                                                0.99   f    f
+               tr D′ = κ tr(x Φ⊤ N −1 Φ x⊤ ) ≥ 0.99 κ ∥x∥2F ≥        · 7 5 ≥ ,
+                                                                 81 10 h    χ
+
+by Lemma 7.4. By (7.6), ln det N̄ < 2f h ln 2 when such a noise addition is performed;
+as all eigenvalues of N̄ are at least 1, at most (2f h ln 2)/ ln c = f /(2χ) of them are at
+least c. Hence, by Lemma 7.7(c), this noise addition decreases ϕc (N̄ ) by at least 0.48 f /χ.
+As ϕc (N̄ ) ≤ f ln(1 + c) ≤ 3hf χ, it multiplies ϕc (N̄ ) by at most 1 − 0.16/(hχ2 ). At the
+beginning, ϕc (N̄ ) ≤ 3hnχ; and before each such noise addition, ϕc (N̄ ) ≥ 0.48/χ. Thus the
+number of noise additions in step 5 is at most 1 + (hχ2 /0.16) ln(7hnχ2 ) ≤ Ch12 , which is
+less than W/32 because C2 is large.
+Part (b): the outputs. By Lemma 7.12, step 6 finds an index j. By Lemmas 7.4, 7.6
+and 7.12, the number of updates of Q between two consecutive runs of step 1 is at most
+2n2 log2 (80 ns2 /η 2 ) < M 3 ; here log2 (1/η 2 ) ≤ M by (Large rank). Hence Algorithm 7.11
+does not return yes in steps 1, 3, 5 and 6. If the condition of step 4 holds for x′ , then
+|aG (x′ ) − aU (x′ )| ≥ η − 4ε ≥ θℓ−1 , and, for ℓ ≥ 2, aG (x′ ) and aU (x′ ) are the numbers B(0)
+and B∞ of the state that is returned. For ℓ = 1, this condition does not hold, by Lemma 4.7.
+    Suppose that the algorithm returns restart(P ′ ). Then ∥Υ∥ ≥ b∗ ; so 1 ≤ dim A ≤
+f /(50h), by Lemma 7.5(a). In particular f > 1, so that ℓ < k. Let U = P −1 Λℓ , a sublattice
+
+                                               33
+of Λ(0) of rank f . Then det(Λℓ )2 = det(U )2 det(G) for the compression G of P ⊤ P to the
+span of U . By Cauchy’s interlacing theorem, at most nsmall (P ) eigenvalues of G are less
+than 224h , and all are at least 1. Thus nd(Λℓ ) > γ 212h(f −nsmall (P ))/f . As nd(Λℓ ) < 2h γ by
+(7.6), we get f − nsmall (P ) < f /12, and dim A ≤ f /(50h) ≤ nsmall (P )/(45h).
+
+7.4    The algorithm and the proof of Theorem 1.2
+The second reduction runs Algorithm 7.11 for decreasing indices ℓ, and starts again with
+ℓ = k after each restart.
+
+Algorithm 7.14 (The second reduction). Input: the numbers k, m, p, n, q, α, a basis of a
+lattice L ⊂ Rn of rank n, and d > 0. Let Λ = d−1 L. Carry out up to 24h2 + 1 iterations of
+the following steps; then output yes.
+
+   1. Compute a reduced basis of Λ. If one of its Gram–Schmidt norms is less than 2−n/4 γ,
+      output yes. Let ℓ = k, let Λ be empty, H = (e2k ), and choose an approximate square
+      root Φ of N = H.
+
+   2. Run Algorithm 7.11 on the state (ℓ, Λ, H) and the basis of step 1. If it returns yes
+      or no, output this result. If it returns descend, replace the state by the one that it
+      returns, and repeat this step. If it returns restart(P ), replace Λ by P Λ; this ends
+      the iteration.
+
+Theorem 7.15 (The second reduction). Suppose that (Large rank) holds for
+ε = M −20 W −2k . In a run of Algorithm 7.14, at most 1/ε estimates are computed,
+and each step of Algorithms 5.5, 7.11 and 7.14 is carried out at most 1/ε times.
+
+  (a) If λ1 (L) ≤ d, it outputs yes with probability at least 0.9.
+
+ (b) If ndmin (L) > γd, and if the oracle has advantage at least 1/p on LWEkn,m,q,α , it
+     outputs no with probability at least 0.8.
+
+Proof. Invariants and the number of estimates. As in the proof of Theorem 6.3, (ℓ, Λ, H) is
+a state at all times, and all estimates are computed with bases that satisfy the condition
+of Definition 5.1: all matrices x′ at which aG or aU is estimated satisfy κ∥x′ ∥2 ≤ 1; use
+Lemma 4.4. The index ℓ decreases whenever Algorithm 7.11 returns descend; so each
+of the 24h2 + 1 iterations contains at most k runs of Algorithm 7.11. Such a run carries
+out step 1 at most W times, and step 2 at most M 3 times after each run of step 1. A run
+of Algorithm 5.5 computes at most M 11 /θℓ estimates, and a run of steps 4 to 6 at most
+4 + 2n2 (j∗ + 1) ≤ M 5 /ηℓ . Hence there are at most 25h2 k W (2M 11 W k−1 + M 8 W k ) ≤ 1/ε
+estimates, because h, k ≤ M . By the same counts, and as a run of Algorithm 5.5 has at
+most M 9 /θℓ rounds, each step of Algorithms 5.5, 7.11 and 7.14 is carried out at most 1/ε
+times. By (5.1), all estimates are 2ε-accurate with probability at least 0.9. We assume this
+from now on.
+Part (a). Let u0 be a shortest nonzero vector of d−1 L; so ∥u0 ∥ ≤ 1. Let ui be its image in
+the lattice Λ of iteration i + 1. If ∥ui ∥ ≤ 2, then no run of Algorithm 7.11 in this iteration
+returns no, and ∥ui+1 ∥2 ≤ (1 + 12/t2 )∥ui ∥2 after a restart, by Proposition 7.13(a). As
+t = 16h and i ≤ 24h2 , it follows by induction that ∥ui ∥2 ≤ e24·12/256 < 4 for all i. Therefore
+the reduction never outputs no.
+Part (b). A run of step 3 of Algorithm 7.11 returns yes with probability at most
+(29/30)60 log2 (1/ε) ≤ ε2 ; so, with probability at least 0.9, none does. We assume this.
+Let Λ(0) = d−1 L; so ndmin (Λ(0) ) > γ. At all times, Λ = P Λ(0) for a product P as in
+
+                                               34
+Lemma 7.9, with the subspaces Ai of Lemma 7.5; so P ⊤ P ⪰ I and ndmin (Λ) > γ. Step 1 of
+Algorithm 7.14 does not output yes, by Lemma 2.4(d). The state of step 1 has advantage
+at least 34 − ε ≥ θk , as in the proof of Theorem 6.3(b). By Proposition 7.13(b) and
+induction, every run of Algorithm 7.11 returns no, or descend with a state that satisfies
+the hypothesis of that proposition, or restart with 1 ≤ dim A ≤ nsmall (P )/(45h); and a
+run with ℓ = 1 does not return descend. Thus each iteration ends with the output no
+or with a restart. By Lemma 7.9, nsmall never increases, and 21h consecutive restarts
+multiply it by at most 21h/(45h) < 12 . At the beginning, nsmall ≤ n < 2h+1 . It follows that
+nsmall = 0 after 21h(h + 1) ≤ 24h2 restarts, and then no restart is possible. Hence one of
+the 24h2 + 1 iterations ends with the output no.
+
+Proof of Theorem 1.2. The constants in this proof depend on c. We have M ≤ nC and
+h ≤ C ln n, and so log2 (m∗ /ε) ≤ C(ln n + k√ln ln n) for ε = M −20 W −2k . If (Large rank)
+                                                                        √
+holds, we apply Theorem 7.15: T ≤ C(ln n + k ln ln n) = C T0 , so that n γ is at most the
+                                                              √
+approximation factor of Theorem 1.2, by (3.3), and λ1 (L) > n γd implies ndmin (L) > γd.
+The number of steps carried out, the number of repetitions in each estimate, and m∗ are at
+most (n(ln n)k )C ; on the running time, see Appendix A. Otherwise n ≤ C(ln n + k ln ln n),
+and a vector u ∈ L \ {0} with ∥u∥ ≤ 1.01 λ1 (L) is computed in time 2O(n) ≤ (n(ln n)k )C by
+the algorithm of [MV13] (Lemma 2.5); the algorithm decides that λ1 (L) ≤ d if and only if
+∥u∥2 ≤ 1.1 d2 . This is correct, because the approximation factor of Theorem 1.2 is greater
+than 1.1 for a suitable C.
+
+Remark 7.16 (General parameters). Theorems 6.3 and 7.15 need no conditions other   than
+(Large rank) and those at the beginning of Section 3. With λ = k ln nk ln(4/α) + ln(mp)
+                                                                              
+
+for the first reduction, and
+
+                       λ = ln nk ln(4/α) + k ln log2 (4nk/α) + ln(mp)
+                                           
+
+
+for the second one, the proofs show that Theorems 1.2 and 1.3 hold
+                                                                √ without the condition
+k, m, p, 1/α ≤ n , with an absolute constant C, with T0 = ln n + λ, and with running time
+                c
+
+at most eCλ times a polynomial in the bit length of the input.
+Remark 7.17 (Densest sublattices). In Theorem 7.15, the promise λ1 (L) ≤ d provides
+the vector u0 of Lemma 7.2, and its images after the restarts. Suppose that ndmin is
+multiplicative on tensor products of lattices, that is, ndmin (U ⊗ U ′ ) = ndmin (U ) ndmin (U ′ )
+for all lattices U, U ′ ̸= 0; Bost asked whether this holds, and more generally whether its
+analogue holds over every number field [BC13, Problem 1.3 and paragraph 1.7]. Then a
+densest sublattice Γ0 of the current lattice Λ, with nd(Γ0 ) = ndmin (Λ) ≤ 2, can be used in
+place of u0 . In the proof of Lemma 7.2, let Γ = σ Γ0 ⊗D; the dual of this lattice is σ −1 Γ∗0 ⊗D∗ ,
+and ndmin (Γ∗0 ) ≥ 12 by Lemma 2.4(c); so ndmin (Γ∗ ) = σ −1 ndmin (Γ∗0 ) ndmin (D∗ ) ≥ T . Thus,
+as in the proof of Proposition 7.13(a), Lemma 7.5(b) applies to all unit vectors of span Γ0 ,
+and nd(P Γ0 )2 ≤ (1 + 12/t2 ) nd(Γ0 )2 for the operator P of a restart, so that a restart
+multiplies ndmin (Λ)2 by at most 1 + 12/t2 . Hence, under this assumption, the promise
+ndmin (L) ≤ d is sufficient.
+
+
+8    Consequences
+We apply Theorem 1.2 to Regev’s encryption scheme and to LWE with polynomial moduli,
+and Theorem 1.3 to the smoothing parameter.
+
+
+
+
+                                                35
+8.1    Regev’s encryption scheme
+Definition 8.1 (Regev’s scheme and IND-CPA adversaries). Let n′ , m ≥ 1 and q ≥ 2 be
+integers, and α > 0. The scheme of [Reg09, Section 5] in dimension n′ , with the parameters
+m, q and α, is the following.
+                                                   ′
+   • The secret key is a uniform vector s ∈ Znq .
+   • The public key consists of m LWE samples (ai , bi ) = (ai , ⟨ai , s⟩ + rd(ei )), as in the
+     problem LWEn′ ,m,q,α ; here the ei are independent continuous Gaussians of width αq.
+   • An encryption of a bit µ is the ciphertext        i∈S ai , µ⌊q/2⌋ +                for a uniformly
+                                                       P                   P        
+                                                                           i∈S bi
+     random subset S of {1, . . . , m}.
+   • A pair (a, b) is decrypted to 0 if b − ⟨a, s⟩ is closer to 0 than to ⌊q/2⌋ modulo q, and
+     to 1 otherwise.
+An adversary is a probabilistic algorithm that accepts or rejects pairs consisting of a public
+key and a ciphertext. Its advantage (in the sense of IND-CPA security) is the absolute
+difference of the probabilities, for µ = 0 and for µ = 1, with which it accepts a random
+public key together with an encryption of µ under this key.
+This is the notion used in the proof of [Reg09, Lemma 5.4]; the messages are single bits. If
+acceptance and rejection are read as the guesses 1 and 0 of a uniformly random bit µ, the
+advantage is twice the absolute difference of 12 and the probability that the guess is correct.
+The next lemma is the analysis of [Reg09, Section 5] for our parameters; its proof follows
+those of [Reg09, Lemmas 5.1 and 5.4].
+Lemma 8.2 (From an adversary to an oracle). Let k ≥ 1 and n ≥ 2 be integers, l = ⌈log2 n⌉,
+                                                             √
+let q be an integer, m = ⌈(kn + 1) log2 q⌉ + 2n and α = 1/(8l m); suppose that q ≥ 8m.
+Consider the scheme for n′ = kn, m, q and α.
+  (a) For each bit µ, an encryption of µ is decrypted to µ, except with probability at most
+            2
+      2 e−πl .
+ (b) Let 1 ≤ p ≤ 2n−2 , and consider an adversary with advantage at least 1/p. The
+     following procedure is a stateless oracle with advantage at least 1/(4p) on LWEkn,m,q,α :
+     regard the m pairs as a public key, encrypt a uniformly random bit µ, run the adversary
+     on the key and the ciphertext, and accept if and only if either it accepts and µ = 1, or
+     it rejects and µ = 0.
+Proof. (a) For an encryption (a, b) of µ we have b − ⟨a, s⟩ = µ⌊q/2⌋ + z with z = i∈S rd(ei ).
+                                                                                           P
+                                                                  √
+Given S, the number i∈S ei is a Gaussian of width at most αq m = q/(8l); so its absolute
+                        P
+                                                               2
+value is less than q/8, except with probability at most 2 e−πl . Then |z| < q/8 + m/2 ≤ 16  3
+                                                                                              q,
+and hence 2|z| < ⌊q/2⌋. Modulo q, the number µ⌊q/2⌋ + z is at distance |z| from µ⌊q/2⌋,
+and at distance at least ⌊q/2⌋ − |z| > |z| from (1 − µ)⌊q/2⌋.
+     (b) Let pµ be the probability that the adversary accepts a public key together with an
+encryption of µ. On the m LWE samples of the problem LWEkn,m,q,α , which are distributed
+as a public key, the procedure accepts with probability 12 p1 + 12 (1 − p0 ), which differs
+from 12 by 12 |p1 − p0 | ≥ 1/(2p). Let the m pairs be uniform. By a special case of the
+leftover hash lemma [Reg09, Claim 5.3], for the group Zkn+1    q    , the expectation over the
+pairs of the statistical distance of i∈S (ai , bi ) from the uniform distribution is at most
+                                      P
+
+(q kn+1 /2m )1/2 ≤ 2−n . Thus, for both values of µ, the pairs together with the ciphertext are
+within statistical distance 2−n of the pairs together with an independent uniform element;
+hence the procedure accepts with a probability that differs from 12 by at most 2−n . Its
+advantage is at least 1/(2p) − 2−n ≥ 1/(4p).
+
+                                              36
+Proof of Corollary 1.4. The constants C in this proof depend on c and on k or c0 only. We
+may suppose that c is an integer, and that n is so large that αq ≥ 2n/2 , q ≥ 8m and
+nc ≤ 2n−2 . We apply Theorem 1.2, with ⌈4nc ⌉ in place of p, to the oracle of Lemma 8.2;
+here k, m, 1/α and ⌈4nc ⌉ are bounded by a power of n.
+    In part (a), k is fixed; so T0 ≤ C ln n and 1/α ≤ Cn ln n. In part (b), let l = ⌈log2 n⌉;
+then (ln n)k ≤ lk ≤ nc0 , and the running time is polynomial in n. As k ≤ c0 (log2 n)/ log2 l,
+we have k ln ln n ≤ C ln n, T0 ≤ C ln n and T0 /α ≤ Cn(ln n)3 . As lk+1           √      , we have
+                                                                                    > nc0√
+n 1/k ≤l (1/c0 )(1+1/k) , and l 1/k is bounded; so (T0 /α) 1/k ≤ C(ln n)1/c0 , and k ≤ C ln n.
+
+By Lemma 8.2, part (a) of Corollary 1.4 also follows from Theorem 1.3. A public key
+consists of m = kn2 + 3n pairs of (kn + 1) n bits each, about k 2 n4 bits in all.
+
+8.2    Polynomial moduli
+The reductions of [BLP+ 13] are described with real numbers and exact Gaussian samples.
+The algorithm of Corollary 8.3 runs the Turing machine of Theorem 1.2; each query of
+this machine is answered by means of random maps, which do not depend on the lattice,
+and of calls to the given oracle. In these maps, rational approximations are sufficient, by
+Lemma A.5. Up to a division by the modulus, the LWE samples in [BLP+ 13, Section 2.3] are
+pairs whose noise is not rounded; the reductions of that paper that we use are transformation
+reductions: they apply a random map to their input, and run the given algorithm on the
+result.
+
+Corollary 8.3 (Polynomial moduli). Let c > 0 and c′ ≥ 0 be real numbers and c0 ≥ 1 an
+integer. For n ≥ 4 let k be the largest integer with ⌈log2 n⌉k ≤ nc0 , and let n′ = (kn + 3) n;
+                                                       ′
+for all sufficiently large n, let q ′ ≤ 2n and√m′ ≤ nc be positive integers and β a number
+with rational β 2 , n−c ≤ β < 1 and βq ′ ≥ 2 nn′ , such that q ′ , m′ and β 2 can be computed
+from n in polynomial time. There is a probabilistic polynomial-time oracle Turing machine
+                                                                                              ′
+that, for all sufficiently large n and for every stateless oracle with advantage at least n−c
+on LWEn′ ,m′ ,q′ ,β , solves GapSVP in rank n within
+
+                                     C n (ln n)3/2+(1+c)/c0 ,
+
+with a constant C that depends on c, c′ and c0 only.
+                            √                    ′
+Proof. Let q = 2n , α = β/ 20n′ , and let p = n⌈c ⌉ . Let m∗ be the number of Definition 3.5
+for m′ in place of m, and m = n′ +m∗ . We may suppose that n is large; so αq ≥ 2n/2 ≥ 16 m2 .
+The oracles. Consider the distinguisher of Definition 3.5 for the given oracle, and with kn + 3,
+                                                                                       ′
+m′ , q ′ , β in place of k, m, q, α. Samples (a, ⟨a, s⟩ + e) with a fixed vector s ∈ Zn , uniform
+           ′
+a ∈ Znq′ and Gaussians e of width β ′ q ′ , for a number 0 < β ′ ≤ β, arise from samples with
+distribution Rkn+3 (β ′2 q ′2 ) by multiplication by an element of U; so, by Lemma 3.6 and its
+proof, the distinguisher accepts them with probability at least 78 , and uniform samples with
+probability at most 18 . For i = 1, 2, 3, the oracle Oi , given m pairs in Zkn q × Zq , proceeds
+as follows, with real numbers and exact samples, and rejects if the random map in step 2
+aborts.
+
+   1. Add independent uniform elements of [− 21 , 12 ) to their last entries.
+
+   2. Apply the random map of the i-th reduction of [BLP+ 13, Theorem 4.1], for m samples,
+      the dimensions kn and n′ , the modulus q, the noise rate α and the parameters
+      ε = δ = 2−n there.
+
+
+
+                                               37
+   3. Apply the random√ map of [BLP 13, Corollary 3.2], for m nsamples,
+                                   +                                    the moduli q ≥ q ′ ,
+                                                                ′
+      the noise rates 10n′ α and β, uniform secrets in {0, 1} and ε = 2−n there;√ this
+      is the map
+               √ of [BLP 13, Lemma 3.5] for the identity matrix G, with B = n and
+                         +                                                          ′
+
+      r = β/(2 n ) there.
+                  ′
+
+
+   4. Run the distinguisher on the first m∗ of the samples so obtained; the map rd, which
+      commutes with the addition of elements of Zq′ , is applied before the re-randomization.
+The two statements apply, because αq ≥ 2n/2 , 10n′ α2 = 12 β 2 , β 2 q ′2 ≥ 4nn′ , 2n′ (1 + 2n ) ≤
+25n/4 and m ≥ n′ = (kn + 1) log2 q + 2 log2 2n . For these numbers, the inequality in the
+hypothesis of [BLP+ 13, Corollary 3.2] is equivalent to the lower bound for r in [BLP+ 13,
+Lemma 3.5], and the upper bound for the square of the noise rate in that lemma is
+10n′ α2 +2r2 n′ = β 2 . Hence, for some i, steps 2 to 4 of Oi distinguish m samples (a, ⟨a, s⟩+e),
+with uniform a, a uniform s common to all samples, and Gaussians e of width αq, from
+uniform samples with advantage at least
+
+                         −n                                             1
+               4 − 14 m 2
+               3
+                            − 2−n (3m) − 41
+                                         2 2
+                                             −n
+                                                − 2−kn−1                  − 26 · 2−n .
+                                 
+                                                                   ≥
+                                                                       4m
+Let u be uniform in [− 12 , 12 ) and independent of e. On each interval [j − 21 , j + 12 ), j ∈ Z, the
+density of rd(e) + u is the mean of the density of e over this interval; so the two differ in L1
+by at most the total variation 2/(αq) of the latter, and rd(e) + u is within statistical distance
+2−n/2 of e. Hence this Oi has advantage at least 1/(4m)−26·2−n −m 2−n/2 ≥ 1/(8m)+2·2−n
+on LWEkn,m,q,α .
+Rational approximations. Fix i and the m pairs that are given to Oi . The map in step 2
+chooses uniform residues modulo q, 2 and m; from these, the condition for aborting and
+the integer matrices in the proofs of [BLP+ 13, Lemma 4.3 and Claim 4.6] are computed in
+polynomial time. Given these choices, steps 1 to 3, the addition of noise in step 4 and rd
+are of the form in Lemma A.5, with a bit length b that is polynomial in n, for the following
+reasons.
+   • Residue classes are represented by real numbers, and reduced by the maps x 7→
+     x − N ⌊x/N ⌋. Given the choices, the maps of [BLP+ 13, Lemma 3.5 and Section 4]
+     consist of affine maps with rational coefficients, additions of continuous Gaussians and
+     of uniform numbers, and samples from discrete Gaussian distributions.
+                                                                                          ′
+   • If y has the discrete Gaussian distribution of width s on a coset q −1 Zn − x, the
+     coordinates of q (x + y) are independent, with distributions DZ,qs,qxj (Appendix A.4);
+                                                                  √                √
+     the same holds for q ′ . The widths that occur on Z are αq, 5 αq and rq ′ ≥ n; all
+     are at least 1.
+
+   • The proof of [BLP+ 13, Lemma 4.7] uses a Gaussian vector of squared width α2 (4 I −
+     U ′ U ′⊤ ), where U ′ consists of all columns but the first of the matrix in the proof of
+     [BLP+ 13, Claim 4.6]. Let V be the matrix of the absolute values of the entries of U ′ .
+     Then Σ = 4 I − U ′ U ′⊤ − V V ⊤ is a diagonal matrix with entries in {0, 2, 4}, and the
+     vector is V g + g ′ for independent Gaussians g of width α and g ′ of squared width α2 Σ.
+     Thus the squares of all widths are rational multiples of β 2 .
+Independent uniform residues modulo N , for step 2, for a re-randomization or for a uniform
+query, are given by numbers ⌊N u⌋ with independent uniform numbers u ∈ [0, 1); this
+is also of the form in Lemma A.5. Thus the queries to the given oracle are formed by
+computations with integers and by at most E = 2 (c∗ + 2) r∗ + 9 computations of this
+form, where (c∗ + 2) r∗ is the number of queries of the distinguisher. Let Ôi proceed as Oi ,
+
+                                                 38
+except that each computation of this form is carried out by the machine of Lemma A.5 for
+t = n + E. For every input, the distribution of the list of queries (or of the abort) changes
+by at most E 2−n−E ≤ 2−n in statistical distance, and so does the acceptance probability.
+Hence some Ôi has advantage at least 1/(8m), and each Ôi is a stateless oracle that is
+carried out in polynomial time by a probabilistic Turing machine with access to the given
+oracle.
+The algorithm. Given a basis of a lattice L ⊂ Qn of rank n and a rational number d > 0,
+we run the algorithm of Theorem 1.2, with 8m in place of p, 41 times with each of the
+three oracles Ôi , and decide that λ1 (L) ≤ d if and only if, for every i, a majority of the
+runs with Ôi decide so. The probability that a majority of 41 independent runs err is at
+most e−41/18 < 91 if each errs with probability at most 13 [Hoe63], as is the case for all three
+oracles if λ1 (L) ≤ d, by Theorem 7.15(a), and for an oracle Ôi with advantage at least
+1/(8m) if λ1 (L)/d exceeds the approximation factor of Theorem 1.2. Thus the algorithm
+errs with probability at most 3 e−41/18 < 13 . The running time and the approximation factor
+are bounded as in the proof of Corollary 1.4, with 1/α ≤ Cn1+c (ln n)C ; here the constants
+C depend on c, c′ and c0 only.
+
+For c, δ > 0 and an integer c0 > (1 + c)/δ, Corollary 8.3 gives the statement on polynomial
+moduli in Section 1.1, for the dimension n′ = (kn + 3) n = Θ(n2 log n/ log log n); the
+approximation factor n (log n)3/2+δ is (n′ )1/2+o(1) . For polynomial moduli, the result of
+[BLP+ 13] is stated with its approximation factor in [GINX16,
+                                                      √         Theorem 6.2]: decision
+                                                                                 √       LWE in
+                                                                                         √
+dimension n′ with a modulus q ′ and a noise
+                                        √   rate β  ≈   10n
+                                                        √
+                                                            ′ α such that βq ′ ≥   n ′ ω( log n′ )
+
+is at least as hard as GapSVP in rank n′ within Õ( n′ /α), that is, within Õ(n′ /β).
+
+8.3    The smoothing parameter
+                                                    √
+Corollary 8.4 (Smoothing parameter). Let γ = C kn T0 (T0 /α)1/k be the approximation
+factor of Theorem 1.3, and 0 < ε ≤ 21 . Under the hypotheses of Theorem 1.3 on the
+parameters and on the oracle, there is a probabilistic algorithm, with access to the oracle
+and with the same bound for the running time, that, given a basis of a lattice L′ ⊂ Qn of
+rank n and a rational s > 0, decides with probability at least 32 whether
+                                                                       q
+               ηε (L′ ) ≤ s           ηε (L′ ) > 2 γ 10 (ln n + 2) +   ln(1/ε) s.
+                                                                               
+                               or
+
+The proof uses an upper and a lower bound for ηε (L′ ) ndmin (L′ )∗ ; for ε = 12 , such bounds,
+                                                                       
+
+10 (ln n + 2) and 23 , are given in [RSD24, Section 1].
+
+Proof. Let L = (L′ )∗ . By Fact 2.3, ηε (L′ ) ndmin (L) ≤ 10 (ln n+2)+ ln(1/ε). Conversely, let
+                                                                       p
+
+U be a densest sublattice of L, of rank j, and s′ = ηε (L′ ); by the Poisson summation formula,
+           −j
+ s′ nd(U )     < w∈U exp(−πs′2 ∥w∥2 ) ≤ 1 + ε, so that ndmin (L) > 1/((1 + ε) s′ ) ≥ 2/(3s′ ).
+                P
+
+Thus the algorithm of Theorem 1.3, for L and a rational number d with 1/(2γs) ≤ d ≤
+2/(3γs), decides the problem: in the first case of the corollary, ndmin (L) > 2/(3s) ≥ γd,
+and in the second case, ndmin (L) < 1/(2γs) ≤ d.
+
+The problem in Corollary 8.4 is the promise problem GapSPPε of [CDLP13,     Section 1], for
+the lattice s L and the approximation factor 2 γ 10 (ln n + 2) + ln(1/ε) . For k = 1
+              −1  ′
+                                                                      p      
+                                                                               √
+and search LWE, [CDLP13, Theorem 5.5] gives the approximation factor O( n/α), for
+negligible ε in the first and inverse-polynomial ε in the second condition.
+
+
+
+
+                                               39
+A     Implementation on Turing machines
+In Sections 3 to 7, the algorithms compute with real numbers and draw exact Gaussian
+samples, as in [Reg09, Pei09]; so do the oracles Oi in the proof of Corollary 8.3. In this
+appendix, a machine is a probabilistic oracle Turing machine with a tape of independent
+uniform random bits and a tape for queries; a call to the oracle is one step. Integers are
+written in binary and rational numbers as fractions, and α is given by the rational number
+α2 ; the bit length of the input is its number of bits.
+
+Proposition A.1 (Implementation). There are probabilistic oracle Turing machines, in
+place of Algorithms 6.2 and 7.14, for which the assertions of Theorems 6.3 and 7.15 hold
+for L ⊂ Qn and rational d, and whose running time is polynomial in m∗ , 1/ε and the bit
+length of the input.
+
+Let n∗ be the sum of m∗ , 1/ε and the bit length of the input. By (Large rank) and the
+definition of ε, the numbers n, k, R, M , 1/θ1 and, in Section 7, h and W are at most a
+power of n∗ . The numbers r∗ , M , ε, T , s, α̂, g, J, h, W and the condition (Large rank),
+for integers C1 and C2 , are determined by comparisons of rational numbers, as ε is a power
+of 2; for instance, g is the least power of 2 with g 2k α̂2 n ≥ (8T s)2 , and M the least one
+with 4M ≥ (16/α2 )C1 nk . The widths are products of q and powers of 2, and F 2 = 9q 2 T 2 /n.
+The precision ν is the value at n∗ of a fixed polynomial of sufficiently large degree.
+
+A.1    Rational linear algebra
+Sums, products, inverses and determinants of rational matrices can be computed in poly-
+nomial time [Sch86, Section 3.3], and so can the LDL⊤ decompositions A = U ⊤ diag(δl ) U
+of positive definite matrices, with upper unitriangular U ; here δl is the square of the l-th
+Gram–Schmidt norm of the standard basis with respect to the norm c 7→ (c⊤ Ac)1/2 . Re-
+placing δl by the square of a rational number, one gets a rational matrix E = U ⊤ diag(rl )
+such that EE ⊤ approximates A from below, up to a relative error of at most 2−ν . The
+conditions A ⪰ 0 and A ≻ 0 can be decided exactly, by Gaussian elimination.
+     A symmetric matrix A of size r is diagonalized approximately by Jacobi’s method: the
+Jacobi rotation that annihilates an off-diagonal entry of largest absolute value multiplies
+the sum of the squares of the off-diagonal entries by at most 1 − 2/(r(r − 1)); so O(r2 (ν +
+ln(1 + ∥A∥))) rotations are sufficient, and if the rotations and the matrices are rounded to
+multiples of 2−2ν , the total error is of the order of the sum of the rounding errors, because
+orthogonal maps preserve norms. This gives an approximately orthogonal matrix V such
+that V ⊤ AV is diagonal up to errors of at most 2−ν/8 , if ln(1 + ∥A∥) is at most a power of
+n∗ . It provides approximations of the eigenvalues, of the positive semidefinite square root
+(because ∥S − S ′ ∥2 ≤ ∥S 2 − S ′2 ∥ for positive semidefinite matrices S and S ′ ), and of the
+positive part, which is the closest positive semidefinite matrix in the Frobenius norm and is
+therefore a 1-Lipschitz function of the matrix in this norm.
+     A reduced basis with respect to a rational positive definite quadratic form can be
+computed in polynomial time [LLL82, Proposition 1.26, Remark 1.38]. Let b1 , . . . , bf be
+such a basis, with Gram–Schmidt norms βi . Then, as is well known, ∥bi ∥2 ≤ βi2 + 14 l<i βl2 ≤
+                                                                                     P
+
+2i−1 βi2 ; and for linearly independent vectors x1 , . . . , xf of the lattice,
+
+                                  ∥bi ∥ ≤ 2(f −1)/2 maxj ∥xj ∥,                          (A.1)
+
+because some xj is not contained in the span of b1 , . . . , bi−1 , so that ∥xj ∥ ≥ minl≥i βl ≥
+2−(f −i)/2 βi .
+
+
+                                               40
+Proof of Lemma 2.5. Let b1 , . . . , bn be a reduced basis of L, with Gram–Schmidt norms βi ,
+and let l be the largest index with βl ≤ β1 . A vector of L that is not in the lattice L′ generated
+by b1 , . . . , bl has norm greater than β1 = ∥b1 ∥; so λ1 (L) = λ1 (L′ ). Let G be the Gram matrix
+of b1 , . . . , bl , divided by β12 . As 2−i ≤ βi2 /β12 ≤ 2l−i for i ≤ l, the entries of G are at most 2l in
+                                         2                                                2                2
+absolute value and det G ≥ 2−l ; so the least eigenvalue of G is at least 2−l (l 2l )1−l ≥ 2−3l .
+Let E be a matrix as above with (1 − 10−4 ) G ⪯ EE ⊤ ⪯ G, and round the entries of E ⊤ to
+                         2
+multiples of 2−5n −10 . Let E0 be the result; then 0.999 (c⊤ Gc)1/2 ≤ ∥E0 c∥ ≤ 1.001 (c⊤ Gc)1/2
+for all c ∈ Rl . The algorithm of [MV13] computes a shortest nonzero vector of the lattice
+generated by the columns of E0 , whose entries have bit lengths that are polynomial in n, in
+time 2O(n) . Its coefficients give a vector u ∈ L′ with ∥u∥ ≤ 1.001        0.999 λ1 (L).
+
+
+A.2     Representation of states
+Representation. A machine stores Λ by the matrix B of a reduced basis; it stores each
+lattice Λi , i < k, of a state by the first fi columns of BUi for a matrix Ui ∈ GLn (Z). In
+this appendix, sans-serif letters denote matrices with respect to these bases: H is the Gram
+matrix with respect to the inner product given by H, and, if the columns of Bℓ are the
+basis vectors of Λℓ , N = Schℓ (H) = B⊤  ℓ N Bℓ is the Gram matrix with respect to the inner
+product given by N . An approximate square root Φ is given by the matrix S = B⊤        ℓ Φ with
+0.99 N ⪯ SS⊤ ⪯ N.
+    The entries of S, and those of the vectors z and of the matrices x with which the
+algorithms add noise or descend, are chosen as multiples of 2−ν , with 12 ≤ ∥z∥ ≤ 2; in
+Section 6, the entries of x are multiples of 1/(2J). For S this is possible, because the least
+eigenvalue of N ⪰ 12 e2ℓ B⊤
+                          ℓ Bℓ exceeds 2
+                                         −ν/8 . Indeed, e ≥ e /γ by (3.4), where e ≥ 2 (see
+                                                         ℓ    k                      k
+the proof of Lemma 5.2) and ln γ is at most a power of n∗ by (3.3); and Bk = (1). For
+ℓ < k, the first steps of Algorithms 6.2 and 7.14 ensure that the Gram–Schmidt norms
+of the basis of Λ are at least 2−n/4 γ ≥ 2−n/4 ; so det(B⊤           −n2 /2 , by Lemma 2.4(d),
+                                                           ℓ Bℓ ) ≥ 2
+and the least eigenvalue of B⊤ ℓ Bℓ is at least this number divided by (1 + tr(Bℓ Bℓ )) . The
+                                                                                   ⊤     n
+
+logarithms of this trace and of ∥H∥ are at most a power of n∗ that does not depend on ν;
+see the paragraph on bit lengths below.
+Operations. The operations are carried out exactly. A noise addition by ∆ adds S∆S⊤ to
+diagonal block ℓ. A restriction deletes rows and columns, after a change of basis by a matrix
+in GLf (Z). A descent at x adds κ Sx⊤ x S⊤ to diagonal block ℓ, and adjoins block ℓ − 1, with
+Uℓ−1 = I, the diagonal block e2 B⊤ B, the block (e/s) B⊤ x S⊤ at the position (ℓ − 1, ℓ), and
+zero blocks at the other positions (ℓ − 1, i). Hence, as long as Λ does not change, all entries
+of H have a common denominator of polynomial bit length, which is fixed in advance.
+Bit lengths. As vℓ⊤ N vℓ ≤ v ⊤ Hv for v ∈ V≥ℓ with component vℓ in Vℓ , by (2.3), a noise
+addition by ∆ multiplies ∥H∥ by at most 1+∥∆∥ ≤ 2; a restriction does not increase it; and a
+descent replaces it by at most 2∥H∥+e2 . Replacing the basis of Λℓ by a basis that is reduced
+with respect to the norm ∥w∥N = (w⊤ N w)1/2 multiplies the largest number ∥bi ∥N by at most
+2n/2 , by (A.1), and 12 e2ℓ ∥w∥2 ≤ ∥w∥2N ≤ ∥H∥∥w∥2 ; so each operation increases the logarithm
+of the largest Euclidean norm of a basis vector by at most 12 n + 1 + ln(1 + ∥H∥1/2 /eℓ ). As
+the number of operations is at most a power of 1/ε, the logarithms of ∥H∥ and of the norms
+of the basis vectors are at most a power of n∗ , for all answers of the oracle, if this holds for
+the basis of Λ. Hence all entries of H and of the matrices Ui = B−1 (BUi ) have polynomial
+bit lengths; the columns of Ui that a restriction has removed from the basis of Λi remain
+unchanged.
+
+
+
+
+                                                    41
+A.3    Steps of the algorithms
+In the algorithms, the conditions that involve roots are equivalent to βi2 ≥ F 2 , βi4 <
+2−n−4 (eℓ γ)4 , βi4 < 2−n γ 4 and det(B⊤
+                                       ℓ Bℓ ) ≤ γ ; these are comparisons of rational numbers,
+                                                 2f
+
+and Θ̂ ⪰ τ I is decided exactly. If the eigenvalues of Θ̂ are neither all at least τ nor
+all at most −τ , there is a unit vector z with |z ⊤ Θ̂z| ≤ τ , namely an eigenvector or a
+linear combination of two eigenvectors; as τ exceeds 2−ν/8 , an approximate diagonalization
+provides a rational vector with |z ⊤ Θ̂z| ≤ 1.1 τ ∥z∥2 . In Section 7, the machine proceeds as
+follows.
+  • Dichotomy. The entries of Q have a common denominator of polynomial bit length,
+    and ∥Q∥ is at most a power of n∗ , because the coordinates of gj are at most 1/(2δ ′ ). Let
+    j ′ ≥ 1 be the least integer such that l = f j ′2 is at least four times the lower bound for
+    l in the proof of Proposition 7.3, and c = 2/(f j ′ ); then, in exact arithmetic, the mean
+    of the numbers tr((Zi − Z)∆i ) is at most 18 Ψ. The machine computes the operators Pi
+    and Zi up to errors of at most 2−ν/8 , rounded such that 0 ⪯ Pi ⪯ I and Zi ⪰ 0 hold
+    exactly; the point of Z that is closest to a symmetric operator Z is Z+ , divided by
+    max{1, ∥Z+ ∥F /(2n)}. It returns Zi if an approximation of f tr Zi +tr((Yi )+ ) is at most
+    0.99 Ψ, and otherwise Σ = 1l i Pi after l iterations. The error of this approximation,
+                                   P
+
+    and the increase of the bound 18 Ψ that is due to the rounding, are at most a power
+    of n∗ times 2−ν/8 , and hence at most 0.01 Ψ each. As 0.98 − 14 − 81 − 0.01 > 12 , the
+    output satisfies (Dual) or (Primal).
+  • Sampling of x. It draws v = Σ̂ξ, where Σ̂ is an approximation of Σ1/2 and ξ is a
+    vector of independent rounded Gaussians √    whose variance is 1 up to an error of at
+    most 2−ν/8 (Lemma A.2 for a width near 2π), both with entries in 2−⌊ν/4⌋ Z, and
+    checks (7.4) exactly. The vector v satisfies (7.4) with probability at least 30
+                                                                                 1
+                                                                                    , as the
+    proof of Lemma 7.4 gives 0.49 /3 − 1/23.7 − e
+                                   2                 −9h > 0.037 if the constants in (7.4)
+    are changed by at most one percent. Let x = cv for a number c ∈ 2−⌊ν/4⌋ Z such that
+    s/9 ≤ ∥x∥ ≤ s/8.
+  • The case (Dual). It computes an approximation Υ̂ of Υ, returns no if ∥Υ̂∥ < 0.9 b∗
+    up to an error of at most 2−ν/8 , and otherwise restart(P̂ ) for a symmetric matrix P̂
+    with entries in 2−ν Z, P̂ ⪰ P and ∥P̂ − P ∥ ≤ ε. As A⊥ is invariant under P , we have
+    ∥P̂ w∥ ∥w∥ ≥ w⊤ P̂ w ≥ w⊤ P w ≥ 23 ∥w∥2 for w ∈ A⊥ . In Lemma 7.5(b), the bound for
+    ∥P û∥2 is replaced by ∥P̂ û∥2 ≤ (1 + ε)2 (1 + 12/t2 ), because ∥P û∥ ≥ 1; so the bound
+    for ∥ui ∥2 in the proof of Theorem 7.15 is still less than 4. In Proposition 7.13(b),
+    ∥Υ∥ ≥ 0.8 b∗ > 12 b∗ at a restart.
+                                                                                       2
+After at most 24h2 restarts, the norms of the columns of B are at most 2n/2 324h times
+those at the beginning, by (A.1), and the least common denominator of the entries of B
+                                   2
+has been multiplied by at most 224h ν ; so the entries of B have polynomial bit lengths.
+
+A.4    Sampling
+For s > 0 and c ∈ R, let DZ,s,c be the distribution on Z with probabilities proportional
+to ρs (v − c) = exp(−π(v − c)2 /s2 ); here, as in [GPV08], the index s is the width. By the
+Poisson summation formula,
+                                                                2
+                        ρs (v − c) = (1 + ϑ) s with |ϑ| ≤ 3 e−πs      for s ≥ 1.           (A.2)
+              X
+                  v∈Z
+
+For rational s2 ≥ 1 and c, a sample from DZ,s,c can be drawn up to a statistical distance of
+at most 2−ν/8 in time polynomial in ν and the bit lengths of s2 and c [GPV08, Section 4.1]:
+
+                                              42
+for an integer s′ with s ≤ s′ ≤ 2s, draw an integer v with |v − c| ≤ νs′ uniformly, accept it
+with a probability that approximates ρs (v − c), and repeat this until an integer is accepted;
+each trial succeeds with probability at least 1/(6ν), and if none of ν 3 trials succeeds, return
+⌊c⌋. A uniform element of Zq can be drawn up to a statistical distance of at most 2−ν/8 as
+the residue of a uniform integer of ⌈log2 q⌉ + ν bits. For an integer P ≥ 1, let ⌊y⌉P be the
+multiple of 2−P that is nearest to y; matrices are rounded entry by entry.
+Lemma A.2 (Rounded Gaussians). Let P ≥ 1 be an integer and w ≥ 1, and let ξ be a
+continuous Gaussian of width w. The distribution of ⌊ξ⌉P is within statistical distance 4−P
+of that of 2−P v with v ∼ DZ,2P w,0 .
+
+Proof. Divide by w, and let y ′ = 2−P /w. For y ∈ y ′ Z, the probability that the rounded
+Gaussian of width 1 is y is
+            Z y′ /2                                      Z y′ /2
+                                    2             ′2                                               ′2
+   ρ1 (y)              e−π(2yu+u ) du ≥ ρ1 (y) e−πy /4              cosh(2πyu) du ≥ y ′ ρ1 (y) e−πy /4 ,
+             −y ′ /2                                      −y ′ /2
+
+and y∈y′ Z ρ1 (y) ≥ 1/y ′ , by the Poisson summation formula. Thus the first distribution is
+    P
+                             ′2
+at every point at least e−πy /4 times the second one, and they are within statistical distance
+         ′2
+1 − e−πy /4 ≤ y ′2 .
+
+Lemma A.3 (Klein’s sampler, [Kle00, GPV08]). Let A = U ⊤ diag(δl ) U be a positive definite
+rational matrix of size r, with upper unitriangular U and δl ≤ 1, such that 7 r e−π/ maxl δl ≤ 1.
+Draw cl ∼ DZ,δ−1/2 ,t for l = r, . . . , 1 in turn, where tl = − j>l Ulj cj . The distribution
+                                                                P
+                       l    l
+
+of c is within statistical distance 7 r e−π/ maxl δl of the distribution on Zr with probabilities
+proportional to exp(−π c⊤ Ac).
+Proof. As c⊤ Ac =           l δl (cl − tl ) , the probability of c is exp(−π c Ac) divided by
+                                           2                                      ⊤
+                                P
+                                     −1/2
+      v∈Z ρsl (v − tl ) with sl = δl      , and by (A.2) the factors of the product are the numbers
+Q P
+  l
+sl up to factors in [1 − ζ, 1 + ζ] with ζ = 3 e−π/ maxl δl ; so the two distributions are within
+statistical distance 1 − ((1 − ζ)/(1 + ζ))r ≤ 2rζ.
+
+Lemma A.4 (Perturbation bounds). (a) Let K be the sum of a lattice and a subspace,
+   which together span a Euclidean space of dimension r, and suppose that K is closed;
+   let 0 ≤ δ ≤ 14 , and let Ω and Ω̂ be positive definite operators on this space with
+   (1 − δ) Ω ⪯ Ω̂ ⪯ (1 + δ) Ω. Then DK,√Ω and D √ are within statistical distance 2rδ.
+                                                               K,     Ω̂
+
+ (b) Let k ≥ 1 and n ≥ 2 be integers, G a Gaussian matrix of width 1 p   with R = 11kn
+     rows and r ≤ kn + 1 columns, P ≥ 1 an integer, 0 < ζ < 1 and δ = r R/ζ 2−P ≤ 14 .
+     Except with probability at most ζ, we have (1 − δ) G⊤ G ⪯ ⌊G⌉⊤
+                                                                  P ⌊G⌉P ⪯ (1 + δ) G G.
+                                                                                    ⊤
+
+
+For lattices, the inequality ρ√c Ω (K) ≤ cr/2 ρ√Ω (K), c ≥ 1, in the proof of part (a) is due to
+Banaszczyk [Ban93, Lemma 1.4(i)]; see [Reg09, Lemma 2.4].
+
+Proof. (a) Write ρ√Ω (K) for the Gaussian mass of K, that is, the integral of ρ√Ω over K
+with respect to a Haar measure. For c ≥ 1 we have ρ√c Ω (K) ≤ cr/2 ρ√Ω (K): the integration
+over the subspace contributes the factor c1/2 for each of its dimensions, and for a lattice K,
+ρ√c Ω (K) = det(c Ω)1/2 det(K)−1 w∈K∗ exp(−πc w⊤ Ωw). Let Ω1 ⪯ Ω2 ⪯ c Ω1 . As ρ√Ω2 ≥
+                                 P
+
+ρ√Ω1 at every point, the density of DK,√Ω2 is at least ρ√Ω1 (K)/ρ√Ω2 (K) ≥ c−r/2 times that
+of DK,√Ω1 ; so the two distributions are within statistical distance 1 − c−r/2 ≤ 12 r (c − 1).
+Apply this to Ω1 = (1 − δ) Ω with Ω2 = Ω, where c = 1/(1 − δ) ≤ 1 + 43 δ, and with Ω2 = Ω̂,
+where c = (1 + δ)/(1 − δ) ≤ 1 + 38 δ.
+
+                                                   43
+    (b) By Lemma 2.8(b), the Schur complement in G⊤ G onto a coordinate is a sum of
+R−r+1 squares of independent Gaussians of width 1; so each diagonal entry of (G⊤ G)−1 has
+expectation 2π/(R−r−1) ≤ 2π/(9n), and ∥(G⊤ G)−1 ∥ ≤ 2πr/(9nζ), except with probability
+at most ζ. Write G = OA1/2 with A = G⊤ G, where the columns of O are orthonormal, and
+let E = (⌊G⌉P √− G) A−1/2 . Then ⌊G⌉⊤
+                                    P ⌊G⌉P p= A1/2 (I + O⊤ E + E ⊤ O + E ⊤ E) A1/2 . As
+∥⌊G⌉P − G∥ ≤ Rr 2−P −1 , we have ∥E∥ ≤ 12 2π/(9n) δ, and 2∥E∥ + ∥E∥2 ≤ δ because
+n ≥ 2 and δ ≤ 14 .
+
+A.5     Implementation of the estimation
+A machine estimates aj (Λ, H) as in Definition 5.3, with the following changes; let r =
+  j≤i<k fi .
+P
+
+
+  (a) Instead of Ω, it forms the rational Gram matrix O = EĜ⊤ ĜE⊤ , where E is a rational
+      matrix with (1 − 2−ν ) H ⪯ EE⊤ ⪯ H, and the entries of Ĝ, a matrix with R rows, are
+      drawn as 2−ν v with v ∼ DZ,2ν ,0 .
+
+  (b) Let O′ be the submatrix of O for the blocks i < k. The machine rejects O if it is
+      singular, if Schk (O) < 1, or if the Gram–Schmidt norms of the standard basis with
+      respect to the inner product given by O′−1 , in the order of Lemma 5.2, are not all at
+      most 21−n/8 (that is, if δl4 > 28−n for some l in the decomposition of O′−1 ).
+
+  (c) A sample of a list for c in the distinguisher is formed as follows.
+
+        (i) The machine draws y′ = (yj , . . . , yk−1 ) ∈ Zr by the procedure of Lemma A.3 for
+            A = O′−1 , with the indices in this order.
+       (ii) For j ≤ i < k, the block is the homomorphism whose values on the columns of
+            BUi are the entries of yi , followed by independent uniform elements of Zq .
+      (iii) The last entry of the sample, before re-randomization, is the integer nearest to
+            Ok O′−1 y′ +2−ν v, where Ok is the last row of O without its last entry, v ∼ DZ,2ν w,0
+            and w2 = Schk (O) + α2 q 2 c/c∗ .
+
+The remaining uniform elements of Zq , for the uniform blocks, the re-randomization and
+the uniform queries, are drawn as above.
+
+Proof of Proposition A.1. By Appendices A.1 to A.4, all steps are carried out in the required
+time, and the proofs of Theorems 6.3 and 7.15 remain valid for the approximations made
+there. It remains to show that the expectation of the outcome of a repetition still differs by
+at most ε from aj (Λ, H), so that (5.1) holds.
+The samples. In the coordinates given by the bases, K≥j is Zr ⊕ R, the vector yi consists of
+the values of ⟨yi , ·⟩ on the basis of Λi , and, given y′ , the entry yk is Gaussian with mean
+Ok O′−1 y′ and squared width Schk (O). As rd commutes with the addition of elements of Zq ,
+it may be applied before the re-randomization. Hence, for a matrix O that is not rejected,
+the distribution of a sample formed in step (c) differs, in statistical distance, from that of the
+corresponding sample in Definition 3.5 by at most the sum of the error bound of Lemma A.3,
+where π/ maxl δl ≥ 2n/4−1 , of the errors of the sampling procedures of Appendix A.4, each
+at most 2−ν/8 , and of the error due to the rounding of the Gaussian ξ of width w ≥ 1,
+which is bounded as follows: the nearest integer to y + ξ differs from that to y + ⌊ξ⌉ν only
+if y + ξ lies within distance 2−ν of Z + 12 , which has probability at most 22−ν , because the
+density of the class of y + ξ modulo Z is at most 2, by (A.2); and Lemma A.2 applies. By
+(Large rank), 7r exp(−2n/4−1 ) ≤ ε2 /m∗ .
+
+
+                                               44
+The Wishart matrix. The distribution of EG⊤ GE⊤ , with a Gaussian matrix G of width 1,
+is within statistical distance R (r + 1) 2−ν of WR (H), because the density of the Gaussian
+distribution of squared width H is at every point at least (1 − 2−ν )(r+1)/2 times that for
+EE⊤ . By Lemma A.2, Ĝ is within statistical distance 2−ν/8 of ⌊G⌉ν . By Lemma A.4(b) for
+P = ν and ζ = 2−ν/4 , E⌊G⌉⊤   ν ⌊G⌉ν E lies between (1 − δ) EG GE and (1 + δ) EG GE for
+                                      ⊤                        ⊤    ⊤              ⊤    ⊤
+
+a number δ ≤ 2−ν/8 , except with probability at most 2−ν/8 ; then the hybrid distributions
+for the two matrices are within statistical distance 2−ν/8 , by Lemma A.4(a). If, moreover,
+the inequalities of (3.5) hold with EG⊤ GE⊤ and EE⊤ in place of Ω and H, the Schur
+complements of the rounded matrix are at least 14 · 2π
+                                                     n
+                                                        Schi (H); so, by Lemma 5.2 applied to
+four times the rounded matrix, and because Schk (H) ≥ 12 e2k ≥ 2, the rounded matrix is not
+rejected. Here the bound for Schk (H) holds for every operator H for which Algorithms 6.2
+and 7.14 compute an estimate, by (Schur bound) and Lemma 4.4.
+The total error. Adding these errors, with the errors for a single sample multiplied by m∗ ,
+we get a total of at most 2k e−n/2 + ε2 + 2−ν/16 ≤ ε, where the last term bounds the sum of
+the multiples of numbers that are at most 2−ν/8 .
+
+A.6     Affine maps, integer parts and samples
+The following lemma is used in the proof of Corollary 8.3.
+
+Lemma A.5 (Rational approximation of random maps). There is a machine with the
+following property. Let z0 = 0 ∈ R, and let z1 , . . . , zr , r ≥ 1, be random real vectors such
+that, given z0 , . . . , zl−1 , the entries of zl are independent, and each of them is distributed as
+the result of a given one of the following operations, for the value x at zl−1 of a given affine
+function with rational coefficients:
+
+  (a) return x;
+
+ (b) return x + ξ, for a continuous Gaussian ξ of width w ≥ 0 with rational w2 ;
+
+  (c) return x + u, for a uniform number u ∈ [0, 1);
+
+ (d) return ⌊x⌋;
+
+  (e) return a sample from DZ,s,x , for a width s ≥ 1 with rational s2 .
+
+Given an integer t ≥ 1 and the list of these functions and operations, with the numbers w2
+and s2 , the machine returns, in time polynomial in t and the bit length b of the list, a vector
+whose distribution is within statistical distance 2−t of that of the vector ⌊zr ⌋ of the integer
+parts of the entries of zr .
+
+Proof. The number r and the numbers of entries of the vectors zl are at most b, the sum of
+the absolute values of the coefficients of an affine function is at most 4b , s ≤ 2b , and w = 0
+or 2−b ≤ w ≤ 2b . Let the precision ν be defined with b + t in place of n∗ .
+The machine. The machine computes with rational numbers, exactly; it replaces ξ by 2−ν v
+with v ∼ DZ,2ν w,0 if w > 0, and u by a uniform multiple of 2−ν in [0, 1), draws the discrete
+Gaussian samples as in Appendix A.4, and returns the integer parts. From zl−1 to zl , the
+logarithms of a common denominator and of a bound for the absolute values of the entries
+increase by O(ν + b); so the running time is polynomial.
+An estimate along lines. Fix a set S of integer vectors, and let gl (y) be the probability
+that ⌊zr ⌋ ∈ S if zl+1 , . . . , zr are formed from zl = y. Let ζ0 = 2b (b + t), let ψ : R → R be
+                                                                      2
+measurable with |ψ(ζ) − ζ| ≤ 2−ν for all ζ, and let Y = 2C(b+t) with a sufficiently large
+
+
+                                                 45
+absolute constant C. We claim that, for 1 ≤ l ≤ r, all y, and all y ′ with entries at most 4bl
+in absolute value,
+                    Z ζ0
+                           gl (y + ζy ′ ) − gl y + ψ(ζ) y ′ dζ ≤ Y (b+2)(r−l+1) 2−ν .            (A.3)
+                                                        
+                     −ζ0
+
+For real numbers a and x, the set of all ζ ∈ [−ζ0 , ζ0 ] with ⌊x + aζ⌋ ̸= ⌊x + aψ(ζ)⌋ is covered
+by at most 2|a|(ζ0 + 1) + 1 intervals of length 21−ν ; this gives (A.3) for l = r.
+    Let l < r, and let (A.3) hold for l + 1. Given zl = y + ζy ′ , the affine function for the
+j-th entry of zl+1 has a value xj + aj ζ with |aj | ≤ 4b(l+1) . Put a′j = aj for the operations
+(a) to (c), and a′j = 0 for (d) and (e). Let µj,ζ be the distribution of this entry minus a′j ζ,
+and δj (ζ) the statistical distance of µj,ζ and µj,ψ(ζ) . There is a measure µ̄j of total mass at
+most Y with µj,ζ ≤ µ̄j for |ζ| ≤ ζ0 , and the integral of δj over [−ζ0 , ζ0 ] is at most Y 2−ν ,
+for the following reasons.
+   • For (a) to (c), the distribution µj,ζ does not depend on ζ.
+   • For (d), take the counting measure on the set of values of ⌊xj + aj ζ⌋ for |ζ| ≤ ζ0 , and
+     use the covering by intervals.
+                                                               2
+   • For (e), DZ,s,c gives probability at most e−πi/s to an integer at distance at least
+     i + 12 from c, for i ≥ 0. Further, DZ,s,c and DZ,s,c′ are within statistical distance
+     10|c − c′ |, because the derivative in c of the logarithm of the probability    of an integer
+     v is 2πs−2 (v − E v ′ ) for v ′ ∼ DZ,s,c , and E exp π(v ′ − c)2 /(2s2 ) ≤ 2 by (A.2).
+                                                                             
+
+With the vector a′ = (a′j )j , the integrand in (A.3) is at most
+                Z
+                     gl+1 (η + ζa′ ) − gl+1 η + ψ(ζ) a′ d          j µ̄j (η) +   j δj (ζ),
+                                                             N                 P
+
+
+and, by Fubini’s theorem, its integral is at most Y b Y (b+2)(r−l) + bY 2−ν ≤
+                                                                                             
+
+Y (b+2)(r−l+1) 2−ν .
+The total error. We replace the at most b2 operations by those of the machine, one at a
+time, in the order l = 1, . . . , r. At a replacement in zl , the number x is rational; fix it and
+the other entries of zl , and let y ′ be the standard unit vector for the entry that is replaced.
+The probability that ⌊zr ⌋ ∈ S does not change for (a), for (d) and for (b) with w = 0,
+and it changes by at most 2−ν/8 for (e). For (c), it changes by at most Y (b+2)b 2−ν , by
+(A.3) for ψ(ζ) = 2−ν ⌊2ν ζ⌋. For (b) with w > 0, the density of ξ is at most 2b , and |ξ| ≤ ζ0
+                                                2
+except with probability at most 2 e−π(b+t) ; so, by (A.3), replacing ξ by ⌊ξ⌉ν changes the
+                                                        2
+probability by at most 2b Y (b+2)b 2−ν + 2 e−π(b+t) ; by Lemma A.2 for 2b ξ and        P = ν − b,
+the remaining change is at most 4       b−ν +2  −ν/8 . As log2 Y (b+2)b = O (b + t) , the sum of
+                                                                                   4
+                                                                                     
+
+these changes is at most 2−t .
+
+
+References
+[ABB+ 23] D. Aggarwal, H. Bennett, Z. Brakerski, A. Golovnev, R. Kumar, Z. Li, S. Pe-
+          ters, N. Stephens-Davidowitz, and V. Vaikuntanathan. Lattice problems be-
+          yond polynomial time. In STOC, pages 1516–1526, 2023. Numbering as in
+          arXiv:2211.11693.
+[ALV24]     D. Aggarwal, J. M. Leong, and A. Veliche. Worst-case to average-case hardness
+            of LWE: an alternative perspective. In TCC, pages 308–336, 2024. Numbering
+            as in the full version, ePrint 2024/603.
+
+                                                   46
+[Ant26a]   Anthropic. A converse of the dual attack, and a quantum equivalence of SIVP
+           and LWE at small noise rates. Preprint, November 2026. https://github.com/
+           anthropics/formal-math.
+
+[Ant26b]   Anthropic. Approximate search SVP reduces to SIS and SIVP and, quan-
+           tumly, to LWE and GapSVP. Preprint, November 2026. https://github.com/
+           anthropics/formal-math.
+
+[AR05]     D. Aharonov and O. Regev. Lattice problems in NP ∩ coNP. J. ACM, 52:749–765,
+           2005.
+
+[AYPS11] Y. Abbasi-Yadkori, D. Pál, and C. Szepesvári. Improved algorithms for linear
+         stochastic bandits. In NIPS, pages 2312–2320, 2011. Numbering as in the
+         authors’ version with appendices, https://sites.ualberta.ca/~szepesva/
+         papers/linear-bandits-NeurIPS2011.pdf.
+
+[Ban93]    W. Banaszczyk. New bounds in some transference theorems in the geometry of
+           numbers. Math. Ann., 296:625–635, 1993.
+
+[BC13]     J.-B. Bost and H. Chen. Concerning the semistability of tensor products in
+           Arakelov geometry. J. Math. Pures Appl., 99:436–488, 2013. Numbering as in
+           arXiv:1203.0216.
+
+[Ben23]    H. Bennett. The complexity of the shortest vector problem. ACM SIGACT
+           News, 54(1):37–61, 2023. Numbering as in ECCC TR22-170, Revision 1.
+
+[Biz26]    P. Bizeul. Optimal M M ∗ bounds for convex bodies. arXiv:2607.29458v2, 2026.
+
+[BLP+ 13] Z. Brakerski, A. Langlois, C. Peikert, O. Regev, and D. Stehlé. Classical
+          hardness of learning with errors. In STOC, pages 575–584, 2013. Numbering as
+          in arXiv:1306.0281.
+
+[BTV26]    A. Bogdanov, K. Z. Tan, and P. N. Vasudevan. Sample-preserving search-to-
+           decision reduction for noisy linear equations over large moduli. ePrint 2026/2425,
+           2026.
+
+[CDLP13] K.-M. Chung, D. Dadush, F.-H. Liu, and C. Peikert. On the lattice smooth-
+         ing parameter problem. In CCC, pages 230–241, 2013. Numbering as in
+         arXiv:1412.7979.
+
+[Dad19]    D. Dadush. On approximating the covering radius and finding dense lattice
+           subspaces. In STOC, pages 1021–1026, 2019. Numbering as in the long version,
+           https://homepages.cwi.nl/~dadush/papers/voronoi-slice.pdf.
+
+[DM13]     D. Dadush and D. Micciancio. Algorithms for the densest sub-lattice problem.
+           In SODA, pages 1103–1122, 2013.
+
+[DR16]     D. Dadush and O. Regev. Towards strong reverse Minkowski-type inequalities
+           for lattices. In FOCS, pages 447–456, 2016. Numbering as in the full version,
+           arXiv:1606.06913.
+
+[DS01]     K. R. Davidson and S. J. Szarek. Local operator theory, random matrices and
+           Banach spaces. In Handbook of the Geometry of Banach Spaces, Vol. I, pages
+           317–366. North-Holland, 2001.
+
+
+                                            47
+[GG00]     O. Goldreich and S. Goldwasser. On the limits of nonapproximability of lattice
+           problems. J. Comput. System Sci., 60:540–563, 2000.
+
+[GINX16] N. Gama, M. Izabachène, P. Q. Nguyen, and X. Xie. Structural lattice reduction:
+         generalized worst-case to average-case reductions and homomorphic cryptosys-
+         tems. In EUROCRYPT, pages 528–558, 2016. Numbering as in ePrint 2014/283.
+
+[GKPV10] S. Goldwasser, Y. T. Kalai, C. Peikert, and V. Vaikuntanathan. Robustness of
+         the learning with errors assumption. In ICS, pages 230–240, 2010.
+
+[GPV08]    C. Gentry, C. Peikert, and V. Vaikuntanathan. Trapdoors for hard lattices and
+           new cryptographic constructions. In STOC, pages 197–206, 2008. Numbering
+           as in ePrint 2007/432.
+
+[Gra84]    D. R. Grayson. Reduction theory using semistability. Comment. Math. Helv.,
+           59:600–634, 1984.
+
+[Hoe63]    W. Hoeffding. Probability inequalities for sums of bounded random variables.
+           J. Amer. Statist. Assoc., 58:13–30, 1963.
+
+[JC25]     L. Ji and Y. Chen. Public-key encryption and injective trapdoor functions from
+           LWE with large noise rate. ePrint 2025/1429, 2025.
+
+[Kle00]    P. N. Klein. Finding the closest lattice vector when it’s unusually close. In
+           SODA, pages 937–941, 2000.
+
+[LLL82]    A. K. Lenstra, H. W. Lenstra Jr., and L. Lovász. Factoring polynomials with
+           rational coefficients. Math. Ann., 261:515–534, 1982.
+
+[LM09]     V. Lyubashevsky and D. Micciancio. On bounded distance decoding, unique
+           shortest vectors, and the minimum distance problem. In CRYPTO, pages
+           577–594, 2009.
+
+[LRR26]    B. Letwin, V. Reis, and T. Rothvoss. Strongly log-concave measures and lattices.
+           arXiv:2610.29238v2, 2026.
+
+[MP12]     D. Micciancio and C. Peikert. Trapdoors for lattices: simpler, tighter,
+           faster, smaller. In EUROCRYPT, pages 700–718, 2012. Numbering as in
+           ePrint 2011/501.
+
+[MR07]     D. Micciancio and O. Regev. Worst-case to average-case reductions based on
+           Gaussian measures. SIAM J. Comput., 37:267–302, 2007.
+
+[Mui82]    R. J. Muirhead. Aspects of multivariate statistical theory. Wiley, 1982.
+
+[MV13]     D. Micciancio and P. Voulgaris. A deterministic single exponential time algorithm
+           for most lattice problems based on Voronoi cell computations. SIAM J. Comput.,
+           42:1364–1391, 2013.
+
+[Pei09]    C. Peikert. Public-key cryptosystems from the worst-case shortest vector problem.
+           In STOC, pages 333–342, 2009. Numbering as in the full version of September
+           1, 2009.
+
+[PP26]     G. Paouris and R. Pathak. Optimal mean width and metric entropy estimates
+           for convex bodies. arXiv:2607.29522v2, 2026.
+
+
+                                            48
+[PRSD17] C. Peikert, O. Regev, and N. Stephens-Davidowitz. Pseudorandomness of Ring-
+         LWE for any ring and modulus. In STOC, pages 461–473, 2017. Numbering as
+         in ePrint 2017/258.
+
+[Reg04]   O. Regev. New lattice-based cryptographic constructions. J. ACM, 51:899–942,
+          2004.
+
+[Reg09]   O. Regev. On lattices, learning with errors, random linear codes, and cryptogra-
+          phy. J. ACM, 56:34:1–34:40, 2009. Numbering as in arXiv:2401.03703.
+
+[RSD24]   O. Regev and N. Stephens-Davidowitz. A reverse Minkowski theorem. Ann. of
+          Math., 199:1–49, 2024. Numbering as in arXiv:1611.05979.
+
+[Sch86]   A. Schrijver. Theory of linear and integer programming. Wiley, 1986.
+
+[Stu76]   U. Stuhler. Eine Bemerkung zur Reduktionstheorie quadratischer Formen. Arch.
+          Math., 27:604–610, 1976.
+
+[Tro12]   J. A. Tropp. User-friendly tail bounds for sums of random matrices. Found.
+          Comput. Math., 12:389–434, 2012.
+
+[vHN10]   M. van Hoeij and A. Novocin. Gradual sub-lattice reduction and a new complexity
+          for factoring polynomials. In LATIN, pages 539–553, 2010. Numbering as in
+          arXiv:1002.0739.
+
+
+
+
+                                          49
+

@@ -56,7 +56,7 @@ that are either interesting or not.
 | Matrix Multiplication Exponent | 1969-2026 | Naive O(n³) vs Strassen O(n^2.807) benchmarks; the ω ≤ 9/4 breakthrough (OpenAI Math Family 107, Lean-verified Nov 2026); theory vs practice gap for LLM inference GEMMs |
 | Quantum Circuit Complexity | 2026 | Parity NOT in QAC⁰ (Family 274), exact quantum factoring (Family 279), quartic R(f)/Q(f) separation (Family 284); where quantum helps and where it fundamentally cannot |
 | Cryptographic Economics | Nov 2026 | Negative value of obscurity in the post-P world: L_N[1/3] complexity gap, RSA vs ECC, impairment testing when hardness assumptions fail |
-| Ring-LWE Quantum Breakthrough | Dec 2026 | Quasi-polynomial quantum algorithms for structured lattice problems (RingLWE/ModuleLWE over power-of-two cyclotomic rings) — breaks NIST PQC ML-KEM/Dilithium assumptions; complexity landscape and connection to Shor's structure-exploitation pattern |
+| Ring-LWE Quantum Breakthrough | Dec 2026 | Quasi-polynomial quantum algorithms for structured lattice problems (RingLWE/ModuleLWE over power-of-two cyclotomic rings) — breaks NIST PQC ML-KEM/Dilithium assumptions; complexity landscape and connection to Shor's structure-exploitation pattern; references Anthropic's 4 Lean-formalized papers (papers/ring_lwe_quantum_breakthrough/) |
 
 
 ## Riemann Hypothesis Station — The Layers
@@ -81,6 +81,19 @@ We started with a question about resolution: how much detail can you recover fro
 
 **References.** Alpöge's Lean-formalized proof of RH + GRH is in `papers/riemann_hypothesis/`. Our computational experiments are the anchor bolts below that summit — not a replacement for the proof, but a way to feel what the theorem is actually saying about the zeros.
 
+
+## Ring-LWE Quantum Breakthrough — The Structure Is the Key
+
+December 2026. Anthropic's research Claude model discovered quasi-polynomial-time quantum algorithms for RingLWE and ModuleLWE over power-of-two cyclotomic rings — the exact algebraic structure that makes NIST's PQC standards (ML-KEM, ML-DSA) efficient. All four papers are Lean-formalized with 132 main theorems verified by independent comparators.
+
+**The pattern.** This is Shor's insight applied to lattices: algebraic structure that gives efficiency also gives quantum algorithms a handle. Kyber multiplies in cyclotomic rings for speed — that same ring multiplication is what the quantum sampler exploits to find hidden subgroups and recover keys. Structure is both the strength and the weakness.
+
+**What breaks (asymptotically):** ML-KEM (FIPS 203), ML-DSA (FIPS 204), any scheme on structured lattices over cyclotomic rings.
+**What survives:** Generic LWE (no ring structure), code-based crypto, hash-based signatures.
+
+**The galactic caveat.** These are asymptotic bounds — not practical for current parameter sets. But Shor was "impractical" when published too. The structural insight is the breakthrough; engineering follows.
+
+**References.** The four Anthropic papers (PDFs + text) are in `papers/ring_lwe_quantum_breakthrough/`. Scott Aaronson's announcement ("Now It Can Be Told") is referenced there with key points extracted. Full formalization: <https://github.com/anthropics/formal-math/tree/main/lattices>.
 
 ## Running
 

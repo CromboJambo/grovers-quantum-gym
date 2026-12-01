@@ -1,0 +1,25 @@
+Scott Aaronson — "Now It Can Be Told"
+Date: 2026-11-30
+URL: https://scottaaronson.blog/?p=10405
+
+Key points from the post:
+- Anthropic is releasing a paper entitled "Quasi-Polynomial Quantum Algorithms for
+  Integral Lattices and Module Lattices of Small Rank Over Power-of-Two Cyclotomic Rings"
+- Charles Hoskinson (cryptographer briefed on the breakthrough) tweeted a hash of
+  the paper title as a way to signal it was coming
+- The result: quasi-polynomial (npolylog(n)) time quantum algorithms for RingLWE and
+  ModuleLWE over power-of-two cyclotomic rings — the exact structure used by NIST's
+  standardized PQC schemes (ML-KEM/Crystals-Kyber, ML-DSA/Dilithium)
+- Discovered by AI (Anthropic's internal research Claude model)
+- The algorithms are "galactic": asymptotic bounds, not practical for current parameter sets
+  but structurally devastating — the lock is broken in principle
+
+Aaronson's framing: This is the quantum analog of Shor's breakthrough. Shor showed
+that algebraic structure (abelian group periodicity) can be exploited by quantum
+algorithms to break RSA/ECC in polynomial time. The RingLWE result shows that ring
+structure in lattices can similarly be exploited, albeit at quasi-polynomial rather
+than polynomial cost.
+
+Implication: Post-quantum cryptography based on structured lattices (Kyber, Dilithium)
+is not quantum-safe in the asymptotic sense. What survives: generic LWE (no ring structure),
+code-based crypto (McEliece, etc.), hash-based signatures (SPHINCS+).

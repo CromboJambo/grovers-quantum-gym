@@ -1,0 +1,387 @@
+                                                  A PROOF OF THE LETZTER–MORRISON CONJECTURE ON
+                                                                REDUCED MULTISETS
+
+                                                                             WENKAI YANG AND CHUHAN LEI
+
+
+                                                   Abstract. A finite multiset over an abelian group is reduced if every proper submultiset has
+                                                   fewer distinct subsequence sums. Letzter and Morrison introduced reduced multisets in 2023
+                                                   to study zero-sum cycles in complete digraphs. For a prime p, let hp (2) be the maximum
+                                                   size of a reduced multiset over Cp2 . Letzter and Morrison [7] established the lower bound
+                                                   hp (2) ≥ 2p − 2 and conjectured that hp (2) ≤ 2p + c for some absolute constant c. In this
+
+
+
+
+arXiv:2611.37002v1 [math.CO] 27 Nov 2026
+                                                   paper, we use two different methods to prove that hp (2) = 2p − 2 for every prime p, and
+                                                   formed this construction.
+
+
+
+
+                                                                                      1. Introduction
+                                             Let G be a finite abelian group. We regard a finite multiset over G as an unordered sequence.
+                                           For such a sequence S, let Σ0 (S) denote the set of all subsequence sums, including the empty
+                                           sum. Following Letzter and Morrison [7], we call S reduced if
+                                                                          Σ0 (Sa−1 ) ⊊ Σ0 (S)        for every a | S,                             (1.1)
+                                           where a | S means that S = aT for some sequence T , in which case Sa−1 = T . For a prime
+                                           p, let Cp denote the cyclic group of order p. For each integer k ≥ 1, let hp (k) denote the
+                                           maximum length of a reduced sequence over Cpk .
+                                              The additive invariant hp (k) also arises in the study of zero-sum cycles in complete digraphs.
+                                           Alon and Krivelevich [1] studied how many vertices a complete digraph with arc weights
+                                           in a cyclic group must have to guarantee a directed cycle of total weight zero. Mészáros
+                                           and Steiner [12] obtained bounds for finite abelian groups. For weights in Cpk , Letzter and
+                                           Morrison [7, Lemma 4.1] used hp (10k) to bound the required number of vertices. Their bound
+                                           on hp (k) is related to the problem of covering Cpk by subsequence sums of a multiset union of
+                                           bases, studied by Jaeger, Linial, Payan and Tarsi [6] and by Alon, Linial and Meshulam [2].
+                                           Arsovski [3] studied related questions for generating sets of finite abelian groups.
+                                              Letzter and Morrison [7, Theorem 2.1] proved that hp (k) ≤ k(p − 1)(1 + log2 k). For k = 2
+                                           and p ≥ 7, they proved the sharper bound [7, Lemma 5.2]
+                                                                                             5
+                                                                                   hp (2) < (p − 1).
+                                                                                             2
+                                              Furthermore, they proposed the following conjecture.
+                                           Conjecture 1.1. [7, Conjecture 5.3] There exists an absolute constant c such that for every
+                                           prime p,
+                                                                                hp (2) ≤ 2p + c.
+                                             In this paper, we prove the following theorem.
+                                           Theorem 1.2. For every prime p,
+                                                                                        hp (2) = 2p − 2.
+                                             Theorem 1.2 settles the conjecture of Letzter and Morrison with the best possible constant
+                                           c = −2. The invariant hp (2) is closely related to the additive basis problem for Cp2 , which
+                                           has been studied extensively [8, 9, 13]. For every regular sequence S = g1 · · · g2p−1 over Cp2 ,
+                                           Theorem 3.1 shows that Σ0 (Sgi−1 ) = Cp2 for at least p indices i. By Corollary 3.3, if S is a finite
+
+                                             Keywords. subsequence sums, reduced multisets, additive bases, additive combinatorics.
+                                                                                                1
+2                                 WENKAI YANG AND CHUHAN LEI
+
+sequence over Cp2 and Z | S satisfies 0 ∤ Z and |Z| ≤ p − 1, then there exists a subsequence R
+with Z | R | S, |R| ≤ 2p − 2 and Σ0 (R) = Σ0 (S).
+   In Section 2 we establish basic properties of reduced sequences and prove that every reduced
+sequence is regular. Section 3 contains the proofs of Theorems 1.2 and 3.1 and Corollary 3.3.
+Section 4 contains an alternative proof of the upper bound.
+
+                                        2. Preliminaries
+    All groups are finite abelian groups with additive notation. A sequence over G has the form
+                                                           Y
+                                   S = g1 · . . . · gℓ =         g vg (S) ,
+                                                           g∈G
+
+where vg (S) is the multiplicity of g in S and |S| = ℓ is the length of S. The product SR
+denotes concatenation, and 1 denotes the empty sequence. We identify each a ∈ G with the
+sequence of length one consisting of a.
+    A sequence U is a subsequence of S, denoted by U | S, if vg (U ) ≤ vg (S) for every g ∈ G.
+If U | S, then SU −1 denotes the unique sequence such that S = U (SU −1 ). In particular,
+vg (SU −1 ) = vg (S) − vg (U ) for every g ∈ G.
+    For S = g1 · . . . · gℓ , let
+                       σ(S) = g1 + · · · + gℓ ,      Σ0 (S) = {σ(U ) : U | S}.
+We use the convention σ(1) = 0, so Σ0 (1) = {0}. Let Σ(S) = {σ(T ) : 1 ̸= T | S} be the set of
+nonempty subsequence sums. Thus Σ0 (S) = Σ(S) ∪ {0} and Σ(1) = ∅.
+  For subsets B, D ⊆ G and x ∈ G, let B +D = {b+d : b ∈ B, d ∈ D}, B +x = {b+x : b ∈ B},
+and x − B = {x − b : b ∈ B}. For sequences S, R over G and x ∈ G, we have
+                                 Σ0 (SR) = Σ0 (S) + Σ0 (R),
+                                                                                              (2.1)
+                                 Σ0 (Sx) = Σ0 (S) ∪ (Σ0 (S) + x).
+  For a subgroup H ≤ G, let SH = g∈H g vg (S) . The sequence S is called regular if
+                                             Q
+
+|SH | ≤ |H| − 1 for every proper subgroup H < G [14]. A sequence S is an additive basis of
+G if Σ(S) = G. Let c0 (G) denote the smallest integer ℓ such that every regular sequence S
+over G with |S| ≥ ℓ is an additive basis [4, 15]. In particular, an additive basis must have a
+nonempty zero-sum subsequence.
+  Lemma 2.1(1) is due to Letzter and Morrison [7, Observation 2.2(i), (iii)].
+Lemma 2.1. Let G be a finite abelian group and let S be a sequence over G.
+  (1) If S is reduced and T | S, then 0 ∤ S and T is reduced.
+  (2) If S is reduced, then |Σ0 (S)| ≥ |S| + 1.
+  (3) We have
+                                   Σ0 (S) = σ(S) − Σ0 (S).                                    (2.2)
+      Moreover, σ(S) − (G \ Σ0 (S)) = G \ Σ0 (S).
+Proof. (1) If S = 0R for some sequence R, then Σ0 (S) = Σ0 (R), contrary to (1.1) with a = 0.
+Thus 0 ∤ S.
+  Assume to the contrary that T is not reduced. Then there exists a | T such that Σ0 (T a−1 ) =
+Σ0 (T ). Let R = ST −1 , so that S = T R and Sa−1 = (T a−1 )R. By (2.1),
+                  Σ0 (Sa−1 ) = Σ0 (T a−1 ) + Σ0 (R) = Σ0 (T ) + Σ0 (R) = Σ0 (S).
+Since a | S and S is reduced, we have Σ0 (Sa−1 ) ⊊ Σ0 (S), a contradiction.
+  (2) If S = 1, then |Σ0 (S)| = 1 = |S| + 1. Otherwise, let S = g1 · . . . · gℓ , where ℓ = |S| ≥ 1.
+For 0 ≤ i ≤ ℓ, let Si = ij=1 gj , with S0 = 1. By (1), each Si is reduced since Si | S. For
+                         Q
+
+1 ≤ i ≤ ℓ, we have Si−1 = Si gi−1 and hence Σ0 (Si−1 ) ⊊ Σ0 (Si ). Since |Σ0 (S0 )| = 1, it follows
+that |Σ0 (S)| ≥ 1 + ℓ = |S| + 1.
+  (3) For every T | S, the complementary subsequence ST −1 satisfies σ(ST −1 ) = σ(S) − σ(T ).
+The map T 7→ ST −1 is its own inverse on the subsequences of S, so (2.2) follows. By (2.2),
+          A PROOF OF THE LETZTER–MORRISON CONJECTURE ON REDUCED MULTISETS                          3
+
+the bijection x 7→ σ(S) − x of G maps Σ0 (S) onto itself and hence also maps G \ Σ0 (S) onto
+itself.                                                                                   □
+Lemma 2.2. Let G be a finite abelian group and let S be a reduced sequence over G. Then S
+is regular. More precisely,
+                        |SH | ≤ |H| − 1    for every subgroup H ≤ G.
+                       2
+In particular, if G = Cp for a prime p, then |SH | ≤ p − 1 for every subgroup H of order p.
+Proof. For every subgroup H ≤ G, Lemma 2.1(1) shows that SH is reduced since SH | S. By
+Lemma 2.1(2) and Σ0 (SH ) ⊆ H,
+                                   |SH | + 1 ≤ |Σ0 (SH )| ≤ |H|.
+Thus |SH | ≤ |H| − 1 for all H ≤ G, so S is regular. If |H| = p, then |SH | ≤ p − 1.              □
+  Peng [13] proved that c0 (Cp2 ) = 2p − 1 for every prime p (see also [4, p. 266]). The proof of
+Theorem 1.2 uses Peng’s covering theorem [13, Theorem 2] in the following form, stated by
+Matomäki [11, Lemma 14].
+Theorem 2.3. [13] Let p be a prime, let G = Cp2 , and let S be a sequence over G with
+|S| = 2p − 1 and 0 ∤ S. If |SH | ≤ p for every subgroup H of order p, then Σ0 (S) = G.
+
+                               3. Proof of the main theorem
+   Throughout this section, p is a prime and G = Cp2 . For odd p and x ∈ G, let x/2 = p+1
+                                                                                       2 x.
+                         p+1 
+Since px = 0, we have 2 2 x = (p + 1)x = x. Thus multiplication by (p + 1)/2 is the inverse
+of multiplication by 2, and x/2 is the unique y ∈ G such that 2y = x.
+Theorem 3.1. Let p be a prime and let S = g1 · · · g2p−1 be a regular sequence over G = Cp2 .
+If p = 2, then Σ0 (Sgi−1 ) = G for every i. If p is odd, then either Σ0 (Sa−1 ) = G for every
+a | S, or there exists u | S such that
+                    Σ0 (Sa−1 ) ̸= G   ⇐⇒      a ∈ {u, −u}       for every a | S.
+In particular, at least p indices i satisfy Σ0 (Sgi−1 ) = G, and this bound is sharp for every odd
+prime p.
+Proof. Since S is regular, 0 ∤ S and, for every subgroup H of order p,
+                                           |SH | ≤ p − 1.                                      (3.1)
+If p = 2, let e1 , e2 be a basis of G. By (3.1), S = e1 e2 (e1 + e2 ) is squarefree. For every a | S,
+the two elements of Sa−1 form a basis of G, so Σ0 (Sa−1 ) = G. We now assume that p is odd.
+By (3.1) and Theorem 2.3, Σ0 (S) = G.
+   We first show that |Σ0 (S) \ Σ0 (Sa−1 )| ≤ 1 for every a | S, following the argument of
+Matomäki [11, Lemma 15]. Assume to the contrary that there exists a | S such that |Σ0 (S) \
+Σ0 (Sa−1 )| ≥ 2. Then there exist distinct u, v ∈ Σ0 (S) \ Σ0 (Sa−1 ). Since 0 ∤ S and u − v ̸= 0,
+we have 0 ∤ Sa−1 · (u − v) and |Sa−1 · (u − v)| = 2p − 1. For every subgroup H of order p, we
+have |(Sa−1 )H | ≤ |SH | and |(u − v)H | ≤ 1, so by (3.1),
+                 |(Sa−1 · (u − v))H | = |(Sa−1 )H | + |(u − v)H | ≤ |SH | + 1 ≤ p.
+By Theorem 2.3, Σ0 (Sa−1 · (u − v)) = G. Since u ∈
+                                                 / Σ0 (Sa−1 ) and u − (u − v) = v ∈
+                                                                                  / Σ0 (Sa−1 ),
+equation (2.1) implies
+                   / Σ0 (Sa−1 ) ∪ Σ0 (Sa−1 ) + (u − v) = Σ0 (Sa−1 · (u − v)),
+                                                            
+                  u∈
+a contradiction.
+   If a | S and Σ0 (Sa−1 ) ̸= G, let ma be the unique element of G \ Σ0 (Sa−1 ). By Lemma 2.1(3)
+for Sa−1 , the map x 7→ σ(Sa−1 ) − x maps {ma } onto itself. Hence σ(S) − a − ma = ma , and
+therefore
+                             σ(S) − a
+                     ma =                 whenever a | S and Σ0 (Sa−1 ) ̸= G.              (3.2)
+                                2
+4                                 WENKAI YANG AND CHUHAN LEI
+
+   We next show that if a, b | S and both Σ0 (Sa−1 ) and Σ0 (Sb−1 ) differ from G, then
+b ∈ {a, −a}. Assume to the contrary that there exist such a, b with b ∈   / {a, −a}. Since a ̸= b,
+                               −1 −1
+we have ab | S. Let T = Sa b and c = σ(T )/2 = (σ(S) − a − b)/2. By (3.2), (2.1) and
+Sa−1 = T b, we have
+                              ma = c + b/2 ∈/ Σ0 (T ) ∪ (Σ0 (T ) + b).
+Thus c + b/2 = ma ∈  / Σ0 (T ) and c − b/2 = ma − b ∈ / Σ0 (T ), since ma ∈
+                                                                          / Σ0 (T ) + b. Similarly,
+using Sb−1 = T a, we obtain c + a/2 = mb ∈    / Σ0 (T ) and c − a/2 = mb − a ∈    / Σ0 (T ). Since
+Σ0 (S) = G, it follows that
+                      {c + a/2, c − a/2, c + b/2, c − b/2} ⊆ Σ0 (S) \ Σ0 (T ).                   (3.3)
+These four elements are distinct because p is odd, a, b ̸= 0, and a ∈
+                                                                    / {b, −b}.
+  For x = (a + b)/2 and y = (a − b)/2, we show that Σ0 (T xy) = G. Since b ∈         / {a, −a},
+we have x, y ̸= 0, so 0 ∤ T xy and |T xy| = |T | + 2 = 2p − 1. If ⟨a⟩ = ⟨b⟩, then a, b, x, y all
+belong to this subgroup and are nonzero. Thus |(T xy)H | = |SH | for every subgroup H of
+order p, since distinct subgroups of order p intersect only in {0}. If ⟨a⟩ ̸= ⟨b⟩, no subgroup
+H of order p contains both x and y, since it would also contain a = x + y and b = x − y. In
+this case |(T xy)H | ≤ |TH | + 1 ≤ |SH | + 1 ≤ p by (3.1). Thus in both cases Σ0 (T xy) = G by
+Theorem 2.3.
+  We show that mb ∈   / Σ0 (T xy). Since mb = c + a/2, the definitions of x and y imply
+                                mb = c + a/2,            mb − x = c − b/2,
+                            mb − y = c + b/2,       mb − x − y = c − a/2.
+By (3.3), {mb , mb −x, mb −y, mb −x−y}∩Σ0 (T ) = ∅. By (2.1), Σ0 (T xy) = Σ0 (T )+{0, x, y, x+
+y}. Thus mb ∈  / Σ0 (T xy), although Σ0 (T xy) = G, a contradiction.
+   If Σ0 (Sa−1 ) = G for every a | S, then all 2p−1 indices satisfy Σ0 (Sgi−1 ) = G. Otherwise there
+exists u | S such that Σ0 (Su−1 ) ̸= G, and every a | S with Σ0 (Sa−1 ) ̸= G belongs to {u, −u}.
+If (−u) | S, let V = Su−1 (−u)−1 . By (2.1), Σ0 (S(−u)−1 ) = Σ0 (V u) = u + Σ0 (V (−u)) =
+u + Σ0 (Su−1 ) ̸= G. Thus Σ0 (Sa−1 ) ̸= G if and only if a ∈ {u, −u} for a | S. By (3.1),
+vu (S) + v−u (S) ≤ |S⟨u⟩ | ≤ p − 1, so at least (2p − 1) − (p − 1) = p indices satisfy Σ0 (Sgi−1 ) = G.
+   For sharpness, let e1 , e2 be a basis of G and let H = ⟨e1 ⟩. Following Martin, Peilloux and
+Wong [10, Examples 4.2 and 4.4] in dimension two, let
+                                    p−1
+                                                           W = e1p−1 Z.
+                                    Y
+                               Z=         (je1 + e2 ),                                           (3.4)
+                                    j=0
+
+For 0 ≤ i, j < p, the inclusion ie1 + e2 ∈ ⟨je1 + e2 ⟩ implies i = j by comparison of the two
+coordinates. Thus the p elements of Z generate distinct subgroups of order p, all different
+from H, so W is regular and |W | = 2p − 1. For every U | Z, the second coordinate of σ(U )
+is |U | modulo p. Thus σ(U ) ∈ H only for U = 1 or U = Z, and σ(Z) = p(p−1)      2  e1 + pe2 = 0
+                                       −1
+since p is odd. It follows that Σ0 (W e1 ) ∩ H = {je1 : 0 ≤ j ≤ p − 2}, so −e1 ∈    / Σ0 (W e−11 ).
+                                                −1
+For every b | Z, the sums of subsequences of Zb of lengths 0, . . . , p − 1 represent all cosets of
+H. Since Σ0 (e1p−1 ) = H, we have Σ0 (W b−1 ) = H + Σ0 (Zb−1 ) = G. Thus the p elements of Z
+are precisely the b | W for which Σ0 (W b−1 ) = G.                                               □
+Proof of Theorem 1.2. Lower bound. Let e1 , e2 be a basis of G, and let S0 = e1p−1 e2p−1 . Since
+G = ⟨e1 ⟩ ⊕ ⟨e2 ⟩, we have
+                           Σ0 (S0 ) = {ie1 + je2 : 0 ≤ i, j ≤ p − 1} = G,
+                                                              p−2 p−1
+and the two coefficients are unique modulo p. For S0 e−1
+                                                       1 = e1 e2 , the first coefficient ranges
+from 0 to p − 2, so −e1 ∈ Σ0 (S0 ) \ Σ0 (S0 e−1                                       −1
+                                             1 ). Similarly, −e2 ∈ Σ0 (S0 ) \ Σ0 (S0 e2 ). Thus S0
+is reduced and hp (2) ≥ |S0 | = 2p − 2.
+   Upper bound. Assume to the contrary that S is a reduced sequence over G of length 2p−1. By
+Lemma 2.2, S is regular. By Theorem 3.1, there exists a | S such that Σ0 (Sa−1 ) = G = Σ0 (S),
+contrary to (1.1). Hence no reduced sequence over G has length 2p − 1.
+         A PROOF OF THE LETZTER–MORRISON CONJECTURE ON REDUCED MULTISETS                        5
+
+  It follows that hp (2) ≤ 2p − 2. Indeed, for any sequence S over G with |S| ≥ 2p − 1, there
+exists T | S with |T | = 2p − 1. Since no sequence of length 2p − 1 is reduced, Lemma 2.1(1)
+implies that S is not reduced. Together with hp (2) ≥ 2p − 2, this proves hp (2) = 2p − 2. □
+
+Remark 3.2. The upper bound hp (2) ≤ 2p − 1 also follows from Lemma 2.2 and Peng’s result
+c0 (G) = 2p − 1. Assume to the contrary that S is a reduced sequence over G with |S| ≥ 2p.
+For any a | S, the sequence Sa−1 is reduced by Lemma 2.1(1) and regular by Lemma 2.2.
+Since |Sa−1 | = |S| − 1 ≥ 2p − 1 = c0 (G), the definition of c0 (G) implies Σ(Sa−1 ) = G. Hence
+Σ0 (Sa−1 ) = Σ0 (S) = G, whereas (1.1) requires Σ0 (Sa−1 ) ⊊ Σ0 (S), a contradiction. Together
+with the lower bound in the proof of Theorem 1.2, this yields 2p − 2 ≤ hp (2) ≤ 2p − 1.
+
+Corollary 3.3. Let p be a prime, let S be a finite sequence over Cp2 , and let Z | S with 0 ∤ Z
+and |Z| ≤ p − 1. There exists a subsequence R such that
+
+                       Z | R | S,     |R| ≤ 2p − 2,      Σ0 (R) = Σ0 (S).
+
+The bound on |R| is sharp even for Z = 1, and the bound |Z| ≤ p − 1 is sharp for every prime
+p.
+
+Proof. Since S has finitely many subsequences and satisfies Z | S, there exists a subsequence
+R | S of minimum length subject to Z | R and Σ0 (R) = Σ0 (S). If 0 | R, then 0 ∤ Z implies
+Z | R0−1 , and Σ0 (R0−1 ) = Σ0 (R), contrary to the minimality of |R|. Thus 0 ∤ R.
+   Assume to the contrary that |R| ≥ 2p − 1. Then there exists T = g1 · · · g2p−1 | R. We
+show that at least p indices i satisfy Σ0 (T gi−1 ) = Σ0 (T ). If T is regular, this follows from
+Theorem 3.1, since Σ0 (T gi−1 ) = G implies Σ0 (T ) = G. If T is not regular, then 0 ∤ T implies
+|TH | ≥ p for some subgroup H of order p. For every a | TH , the sequence TH a−1 contains at
+least p − 1 nonzero elements of H, so Σ0 (TH a−1 ) = H. Indeed, if ∅ ̸= B ⊊ H and h ∈ H \ {0},
+then B + h ̸= B since ⟨h⟩ = H. Thus |B ∪ (B + h)| ≥ |B| + 1 whenever ∅ ̸= B ⊊ H. Since
+Σ0 (1) = {0} and |H| = p, successive use of (2.1) shows that the subsequence sums of any
+p − 1 nonzero elements of H cover H. By (2.1), Σ0 (T a−1 ) = H + Σ0 (T TH−1 ) = Σ0 (T ) for every
+a | TH . This accounts for at least |TH | ≥ p indices.
+   Let V be the subsequence of T consisting of the gi for which Σ0 (T gi−1 ) = Σ0 (T ). Since
+|V | ≥ p > |Z|, there exists a ∈ G with va (V ) > va (Z). Then V | R implies a | RZ −1 , so
+Z | Ra−1 . By (2.1),
+
+                    Σ0 (Ra−1 ) = Σ0 (T a−1 ) + Σ0 (RT −1 ) = Σ0 (R) = Σ0 (S).
+
+Since |Ra−1 | = |R| − 1, this contradicts the minimality of |R|. Hence |R| ≤ 2p − 2.
+   For Z = 1, the reduced sequence S0 = e1p−1 e2p−1 in the proof of Theorem 1.2 shows that
+|R| ≤ 2p − 2 is sharp. Indeed, for any proper subsequence R | S0 , there exists a | S0 R−1 , so
+Σ0 (R) ⊆ Σ0 (S0 a−1 ) ⊊ Σ0 (S0 ).
+   To see that |Z| ≤ p − 1 is sharp for odd p, let S = W and let Z be as in (3.4), so |Z| = p.
+If Z | R | W and R ̸= W , then R | W e−1              −1 = e p−1 . Thus −e ∈
+                                        1 , since W Z       1              1 / Σ0 (R), although
+Σ0 (W ) = G. For p = 2, let e1 , e2 be a basis of G and let S = e21 e2 and Z = e21 . If Z | R | S
+and |R| ≤ 2, then R = Z and Σ0 (R) = ⟨e1 ⟩ ̸= G = Σ0 (S).                                       □
+
+
+                    4. A group algebra proof of the upper bound
+   Let p be a prime and let G = Cp2 . We prove hp (2) ≤ 2p − 2 using the group algebra
+Fp [G]. For a sequence U over G, let Σ(U ) be the set of nonempty subsequence sums and let
+Σ0 (U ) = Σ(U ) ∪ {0}. For a subgroup H ≤ G, let UH denote the subsequence of all elements
+of U in H. Let 1 denote the empty sequence, and for V | U let U V −1 denote the sequence
+determined by U = V (U V −1 ). Recall that U is reduced if Σ0 (U a−1 ) ⊊ Σ0 (U ) for every a | U .
+The maximum length of such a sequence over G is hp (2).
+6                                 WENKAI YANG AND CHUHAN LEI
+
+  The group algebra Fp [G] has basis {X g : g ∈ G}, with X 0 = 1 and X g X h = X g+h . For
+U = u1 · · · uℓ , let
+                                         ℓ
+                                         Y
+                               Π(U ) =         (1 − X ui ),    Π(1) = 1.
+                                         i=1
+Lemma 4.1(1) follows from Gao, Peng and Zhong [5, Lemmas 3.1 and 3.10(1)–(3)], since
+the Davenport constant of Cp2 is D(Cp2 ) = 2p − 1. Lemma 4.1(2) is Peng’s nonvanishing
+theorem [13, Theorem 1] in the form stated in [5, Lemma 3.11].
+Lemma 4.1. Let p be a prime and let U be a sequence of nonzero elements of G = Cp2 .
+    (1) If Π(U ) ̸= 0, then |U | ≤ 2p − 2. If, in addition, either |U | = 2p − 2 or X g Π(U ) = Π(U )
+        for every g ∈ G, then G \ {0} ⊆ Σ(U ).
+    (2) Suppose that p ≤ |U | ≤ 2p − 2 and |UH | ≤ p − 1 for every subgroup H of order p. If at
+        most 2p − 1 − |U | subgroups of order p satisfy UH ̸= 1, then Π(U ) ̸= 0.
+Proof of the upper bound in Theorem 1.2. Assume to the contrary that W is a reduced se-
+quence over G with |W | ≥ 2p − 1, and let S | W have length 2p − 1. Every subsequence
+U | W is reduced. Indeed, if Σ0 (U a−1 ) = Σ0 (U ) for some a | U , then Σ0 (W a−1 ) =
+Σ0 (U a−1 ) + Σ0 (W U −1 ) = Σ0 (W ), contrary to the definition of a reduced sequence. In
+particular, 0 ∤ S, since Σ0 (0) = Σ0 (1). For each subgroup H of order p, let SH = b1 · · · bm .
+For 1 ≤ j ≤ m, the subsequence b1 · · · bj is reduced, so Σ0 (b1 · · · bj−1 ) ⊊ Σ0 (b1 · · · bj ). Since
+Σ0 (1) = {0} and Σ0 (SH ) ⊆ H, we have |SH | + 1 = m + 1 ≤ |Σ0 (SH )| ≤ p.
+   We construct a subsequence T | S with Π(T ) ̸= 0 by the method used in the proof
+of [5, Theorem 3.12]. Let H1 , . . . , Ht be the subgroups of order p such that SHi ̸= 1, and let
+ai | SHi for 1 ≤ i ≤ t. Since 0 ∤ S and distinct subgroups of order p intersect only in {0}, we
+have a1 · · · at | S. Let T = S(a1 · · · at )−1 . If |T | ≥ p, then p ≤ |T | = 2p − 1 − t ≤ 2p − 2, and
+|TH | ≤ |SH | ≤ p − 1 for every subgroup H of order p. At most t = 2p − 1 − |T | such subgroups
+satisfy TH ̸= 1, so Π(T ) ̸= 0 by Lemma 4.1(2).
+   Suppose that |T | < p. Each u | T belongs to exactly one subgroup of order p, namely ⟨u⟩.
+Since G has (p2 −1)/(p−1) = p+1 > |T | subgroups of order p, there exists a subgroup H of order
+p such that TH = 1. Let ē generate G/H and let z = 1−X ē in Fp [G/H]. Since z p = 1−X pē = 0
+and X ē = 1 − z generates Fp [G/H], the homomorphism Fp [Z]/(Z p ) → Fp [G/H] defined by
+Z 7→ z is surjective. Both algebras have dimension p, so Z 7→ z induces an isomorphism. Let
+φ : Fp [G] → Fp [G/H] be the homomorphism defined by φ(X g ) = X g+H for g ∈ G. For every
+u | T , we have u ∈  / H, so u + H = jē for some 1 ≤ j < p and φ(1 − X u ) = 1 − (1 − z)j . The
+polynomial (1 − (1 − Z)j )/Z has constant coefficient j ̸= 0 in Fp , so it is relatively prime to
+Z p and its residue class modulo Z p is a unit. Under the isomorphism Z 7→ z, it follows that
+1 − (1 − z)j is z times a unit in Fp [G/H]. Hence φ(Π(T )) = z |T | v for some unit v ∈ Fp [G/H].
+Since |T | < p, we have z |T | ̸= 0, and therefore Π(T ) ̸= 0.
+   Since Π(T ) ̸= 0, there exists a subsequence R | S of maximum length subject to T | R and
+Π(R) ̸= 0. By Lemma 4.1(1), |R| ≤ 2p − 2, and G \ {0} ⊆ Σ(R) if |R| = 2p − 2. If |R| ≤ 2p − 3,
+then SR−1 | a1 · · · at and |SR−1 | ≥ 2. Thus there exist i ̸= j such that ai aj | SR−1 , and the
+maximality of |R| implies
+               (1 − X ai )Π(R) = Π(Rai ) = 0,            (1 − X aj )Π(R) = Π(Raj ) = 0.
+Since ⟨ai ⟩ = Hi ̸= Hj = ⟨aj ⟩, the elements ai , aj generate G. The equalities X ai Π(R) =
+X aj Π(R) = Π(R) therefore imply X g Π(R) = Π(R) for every g ∈ G. It follows from
+Lemma 4.1(1) that G \ {0} ⊆ Σ(R).
+  In both cases Σ0 (R) = Σ(R) ∪ {0} = G. Since |R| < |S|, there exists a | SR−1 , so R | Sa−1
+and
+                          G = Σ0 (R) ⊆ Σ0 (Sa−1 ) ⊆ Σ0 (S) ⊆ G.
+Thus Σ0 (Sa−1 ) = Σ0 (S) although S is reduced, a contradiction. It follows that hp (2) ≤
+2p − 2.                                                                                 □
+            A PROOF OF THE LETZTER–MORRISON CONJECTURE ON REDUCED MULTISETS                                   7
+
+                                          Acknowledgements
+  This work was supported by the National Natural Science Foundation of China (Grant No.
+12371335 and 12671389).
+
+              Declaration of generative AI and AI-assisted technologies
+   The authors used a large language model during the preparation of this manuscript for
+assistance with mathematical exploration, checking arguments, organization and language
+editing. The authors are responsible for the mathematical statements, proofs, references and
+final text.
+
+                                                References
+1.   N. Alon, M. Krivelevich, Divisible subdivisions, J. Graph Theory, 98 (2021), 623–629.
+2.   N. Alon, N. Linial, R. Meshulam, Additive bases of vector spaces over prime fields, J. Combin. Theory Ser.
+     A, 57 (1991), 203–210.
+3.   B. Arsovski, Additive bases via Fourier analysis, Combin. Probab. Comput., 30 (2021), 930–941.
+4.   W. Gao, D. Han, G. Qian, Y. Qu, H. Zhang, On additive bases II, Acta Arith., 168 (2015), 247–267.
+5.   W. Gao, J. Peng, Q. Zhong, A quantitative aspect of non-unique factorizations: the Narkiewicz constants
+     III, Acta Arith., 158 (2013), 271–285.
+6.   F. Jaeger, N. Linial, C. Payan, M. Tarsi, Group connectivity of graphs—a nonhomogeneous analogue of
+     nowhere-zero flow properties, J. Combin. Theory Ser. B, 56 (1992), 165–182.
+7.   S. Letzter, N. Morrison, Directed cycles with zero weight in Zkp , J. Combin. Theory Ser. B, 168 (2024),
+     192–207.
+8.   H. B. Mann, J. E. Olson, Sums of sets in the elementary abelian group of type (p, p), J. Combin. Theory, 2
+     (1967), 275–284.
+9.   H. B. Mann, Y. F. Wou, An addition theorem for the elementary Abelian group of type (p, p), Monatsh.
+     Math., 102 (1986), 273–308.
+10. G. Martin, A. Peilloux, E. B. Wong, Lower bounds for sumsets of multisets in Z2p , Integers, 13 (2013), A72.
+11. K. Matomäki, On sumsets of multisets in Zm
+                                             p , Electron. J. Combin., 20(3) (2013), P30.
+
+12. T. Mészáros, R. Steiner, Zero sum cycles in complete digraphs, European J. Combin., 98 (2021), 103399.
+13. C. Peng, Addition theorems in elementary Abelian groups, I, J. Number Theory, 27(1) (1987), 46–57.
+14. J. Peng, Y. Qu, Y. Li, Inverse problems associated with subsequence sums in Cp ⊕ Cp , Front. Math. China,
+    15 (2020), 985–1000.
+15. Y. Qu, Y. Li, Q. Wang, X. Zhao, A note on additive bases of abelian groups of rank 2, Graphs Combin.,
+    41(1) (2025), Paper No. 24.
+
+     Center for Combinatorics, Nankai University, Tianjin 300071, P.R. China
+     Email address: 9820250116@nankai.edu.cn
+
+     School of Mathematical Sciences, Tiangong University, Tianjin 300387, P.R. China
+     Email address: 863100953@qq.com
+

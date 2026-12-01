@@ -23,12 +23,14 @@
 //!   6. Key size implications for standardized PQC schemes
 //!   7. What survives: generic LWE, code-based crypto
 //!
-//! Primary sources:
+//! Primary sources (PDFs + text in papers/ring_lwe_quantum_breakthrough/):
+//!   - Anthropic, "Galactic quasi-polynomial quantum algorithms for integral
+//!     and module lattices" (Nov 2026) — the main breakthrough paper.
+//!     132 theorems Lean-formalized with independent comparators.
 //!   - Aaronson, S. "Now It Can Be Told" (Dec 2026)
 //!     https://scottaaronson.blog/?p=10405
-//!   - Anthropic paper (pending publication): quasi-polynomial quantum
-//!     algorithms for integral lattices and module lattices of small rank
-//!     over power-of-two cyclotomic rings
+//!   - Anthropic formal-math lattices repo:
+//!     https://github.com/anthropics/formal-math/tree/main/lattices
 //!   - NIST PQC Standards: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA)
 
 pub const STATION: crate::StationMeta = crate::StationMeta {

@@ -1,0 +1,772 @@
+                                             KITAOKA’S CONJECTURE ON UNIVERSAL QUADRATIC FORMS IS TRUE
+
+                                                      VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+                                                   Abstract. We prove√that the√only totally
+                                                                                          √ real number fields admitting a universal classical ternary
+                                                   quadratic form are Q( 2), Q( 3), and Q( 5), settling a conjecture by Kitaoka from the early 1990s.
+
+
+
+
+                                                                                          1. Introduction
+                                              In 1770, Lagrange proved that every positive integer is a sum of four squares, i.e., that the quadratic
+
+
+
+
+arXiv:2611.37744v1 [math.NT] 27 Nov 2026
+                                           form x2 + y 2 + z 2 + w2 is universal. On the other hand, no positive definite ternary quadratic form
+                                           over Z is universal, already for local reasons.
+                                              Over number fields, however, ternary quadratic forms can be universal. To be precise, let K be
+                                                                                                                  +
+                                           a totally real number field with ring of integers OK , and let OK        be the set of totally positive ele-
+                                           ments of OK , i.e.,   of the elements   that are positive in every real embedding  of K. A quadratic form
+                                                                P                                                                  +
+                                           Q(x1 , . . . , xr ) = 1≤i≤j≤r aij xi xj with aij ∈ OK is positive definite if Q(x) ∈ OK   for every nonzero
+                                           x ∈ OK r , and classical if a ∈ 2O for all i ̸= j, i.e., if its Gram matrix has entries in O . A positive
+                                                                        ij       K                                                        K
+                                                                                                                              +
+                                           definite quadratic form is universal over K if√it represents every element of OK     . In 1941, Maaß [Maa]
+                                           proved that x2 + y 2 + z 2 is universal over Q( 5). In the early 1990s, Kitaoka formulated the following
+                                           conjecture.
+                                           Conjecture 1.1 (Kitaoka’s Conjecture). There exist only finitely many totally real number fields
+                                           admitting a universal classical ternary quadratic form.
+                                              For more than thirty years, Kitaoka’s Conjecture has been the main open problem on universal
+                                           quadratic
+                                              √      forms
+                                                     √     over number
+                                                                 √       fields. In 1996, Chan–Kim–Raghavan [CKR, Theorem 1.1] proved that
+                                           Q( 2), Q( 3), and Q( 5) are the only real quadratic fields with a universal classical ternary quadratic
+                                           form, and they determined all such forms up to isometry, namely
+                                                        √                     √                    √                      √
+                                                     Q( 2) : x2 + y 2 + (2 + 2)z 2 , x2 + (2 + 2)y 2 + 2yz + (2 − 2)z 2 ,
+                                                                        √
+                                                              x2 + (2 ± 2)y 2 + 2yz + 3z 2 ,
+                                           (1.1)        √                     √                    √
+                                                     Q( 3) : x2 + y 2 + (2 + 3)z 2 , x2 + (2 + 3)(y 2 + z 2 ),
+                                                        √                                                    √                             √
+                                                     Q( 5) : x2 + y 2 + z 2 , x2 + y 2 + 2z 2 , x2 + y 2 + 5+2 5 z 2 , x2 + 2y 2 + 2yz + 5±2 5 z 2 .
+                                             Further partial results include the following:
+                                               • If the degree [K : Q] is odd, then no ternary quadratic form is universal over K [EK, Lemma 3].
+                                               • For every d, only finitely many totally real number fields of degree d admit a universal ternary
+                                                  quadratic form [KY1, Theorem 3]. For classical forms, this was proven earlier by B. M. Kim
+                                                  in an unpublished manuscript.
+                                               • No totally real number field of degree 4 admits a universal classical ternary form [KK, Theorem
+                                                  1.1], which generalizes the case of biquadratic fields [KTZ].                                  √
+                                               • If 2 is unramified in K and K admits a universal classical ternary form, then K = Q( 5)
+                                                  [KKK, Theorem 1.1].
+                                                                                          −1               2πi/k , with a universal classical ternary
+                                               • The only real√cyclotomic
+                                                                       √ fields Q(ζ  √k +ζk ), where ζk = e
+                                                  form are Q( 2), Q( 3), and Q( 5) [Kra, Theorem 1], extending the case when k is a prime
+                                                  or a power of 2 [KY2, Theorem 1.4].
+                                             We prove Kitaoka’s Conjecture in the following explicit form.
+                                           Theorem 1.2. Let K be a totally
+                                                                       √ real √
+                                                                              number field.
+                                                                                        √ Some classical ternary quadratic form is universal
+                                           over K if and only if K = Q( 2), Q( 3), or Q( 5).
+                                              2020 Mathematics Subject Classification. 11E12, 11E20, 11E25, 11R80.
+                                              Key words and phrases. universal quadratic form, ternary quadratic form, quadratic lattice, Kitaoka’s Conjecture,
+                                           totally real number field, indecomposable element.
+                                                                                                    1
+2             VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+   In particular, (1.1) is the complete list of universal classical ternary forms over all totally real
+number fields. The “if” direction is due to Chan–Kim–Raghavan [CKR], and the “only if” direction
+was conjectured by Kramer–Krásenský [KK, Conjecture 1.2]. Their conjecture also covers classical
+ternary lattices that are not free, i.e., that do not correspond to quadratic forms (see Section 2). In
+this generality, we also prove the statement for fields in which some totally positive unit is not the
+square of a unit (Corollary 6.4).
+   Kitaoka’s Conjecture is part of the broader study of universal quadratic forms and their minimal
+ranks. Over Z, universal forms are completely characterized by the celebrated 15- and 290-Theorems of
+Conway–Schneeberger and Bhargava–Hanke [BH, Bha]. Over every totally real number field, universal
+forms exist by the asymptotic local-global principle of Hsia–Kitaoka–Kneser [HKK], but their ranks
+can be large. Kala–Yatsyna–Żmija [KYZ] showed that for every r, the real quadratic fields with a
+universal form of rank at most r have density 0 (see also [BK1, BK2, Kal1]), and some similar but
+weaker results hold in higher degrees [Kal2, KT, Man, Yat]. Among real quadratic fields, Kim–Kim–
+Park [KKP] proved that only finitely many admit a universal form of rank at most 7, while B. M. Kim
+[Kim1] showed that infinitely many admit one of rank 8. Over fields of higher degree, the analogous
+questions for small ranks remain wide open. For related results and further background, see, e.g., [CO,
+HHX, XZ] and the surveys [Kal3, Kim2].
+                                                                          √
+   Our approach is inspired by Siegel’s proof [Sie1] that Q and Q( 5) are the only totally real number
+                                         +
+fields over which every element of OK      is a sum of squares (see [Kal3, Theorem 8.1] for an overview). In
+modern terms, his argument amounts to showing that these are the only fields in which all indecom-
+                                                    +
+posables are squares, where an element α ∈ OK          is indecomposable if it cannot be written as α = β + γ
+                +                                                                                        +
+with β, γ ∈ OK . To this end, he chose a suitable subfield F ⊊ K and considered the elements of OK         \F
+of minimal trace, which we call F -minimal. These elements are indecomposable (Lemma 3.4(a)), and
+so they are squares if all indecomposables are.
+   Our proof reduces Theorem 1.2 to statements about indecomposables, some of which, such as
+Theorem 6.3 and Corollary 5.5, may be of independent interest. By [KKK, Theorem 1.1], we may
+assume that 2 is ramified in K. We will distinguish two cases, according to whether the group U + of
+totally positive units of OK equals the group U 2 of squares of units.
+   If U + ̸= U 2 , then [KKK, Proposition 2.5 and Theorem 3.1(d)] show that a universal classical ternary
+form can exist only when every indecomposable is a square or a half-square, i.e., of √          the form x2√or
+x2 /2 with x ∈ OK . In Section 6, we will prove that this property forces K = Q, Q( 3), or Q( 5)
+(Theorem 6.3).
+   If U + = U 2 , let Q be a universal classical ternary quadratic form over K. As Q represents 1, we have
+Q∼ = ⟨1⟩ ⊥ Q0 for a binary form Q0 . In Section 4, we will use a representation of the determinant of Q0
+by Q to write Q0 = ℓ2 + R, where ℓ is an integral linear form and R is a positive semidefinite binary
+form whose determinant is a square. Then R represents every nonsquare indecomposable α, and αR(v)
+is a sum of two integral squares for every v ∈ OK      2 . Using these representations and a representation of
+
+3 by Q, we will establish two properties: all nonunit indecomposables lie in a single dyadic prime, and
+twice every indecomposable is a sum of two integral √         squares. In Section 5, we will prove that among
+               +        2
+fields with U = U in which    √ 2 is ramified, only Q( 2) has      √ these properties (Proposition 5.4), and
+we will also deduce √ 2that Q(   2) is the only  field  containing   2 in which every indecomposable has the
+        2
+form x or (2 + 2)x with x ∈ OK (Corollary 5.5).
+   The analogue of Kitaoka’s Conjecture for nonclassical quadratic forms, i.e., without the condition
+aij ∈ 2OK , remains open, although only finitely many real quadratic fields admit such a universal
+ternary form [KKP], in fact at most 13 [KKP+].
+                                        √ √ Krásenský–Scharlau     announced nonclassical universal
+                                                            −1
+ternary forms over the quartic fields Q( 2, 5) and Q(ζ20 + ζ20 ), and so Theorem 1.2 does not extend
+to nonclassical forms.
+   Hotta [Hot1, Hot2] has announced a proof of Theorem 1.2 by a different method, assuming the
+generalized Riemann hypothesis for Dedekind zeta functions, whereas our proof is much shorter and
+unconditional.
+Acknowledgments
+   We thank the members of the UFOCLAN research group for many enjoyable and helpful discus-
+sions over the past ten years, especially Jakub Krásenský and Robin Visser for comments on drafts
+of this manuscript. This work was conducted while S.D.K. was visiting the Technological Innovation,
+                    KITAOKA’S CONJECTURE ON UNIVERSAL QUADRATIC FORMS IS TRUE                                     3
+
+
+Entrepreneurship, and Strategic Management (TIES) Group at the MIT Sloan School of Management;
+he greatly appreciates their hospitality. V.K., M.O., and P.Y. were supported by Czech Science Foun-
+dation (GAČR) grant 26-20514S, and P.Y. by Charles University programme PRIMUS/24/SCI/010.
+
+Use of generative AI
+   An initial proof and draft were produced with the assistance of Claude (Anthropic), building on
+unpublished ideas of the authors and the works cited here. Further refinements of the argument were
+explored with GPT-6.2 Astra (OpenAI). We thank Mira Dot (OpenAI) for helpful research assistance,
+particularly in optimizing the determinant argument, and for many conversations about alternative
+readings of the proof.
+
+                                               2. Preliminaries
+   Throughout this paper, K is a totally real number field of degree d with embeddings σ1 , . . . , σd : K ,→
+R, so that the conjugates ofQ     α ∈ K are σ1 (α), . . . , σP
+                                                             d (α). We write N and Tr for the norm and trace
+from K to Q, i.e., N(α) = i σi (α) and Tr(α) = i σi (α). For α, β ∈ K, we say that α is totally
+greater than β, and write α ≻ β or β ≺ α, if σi (α) > σi (β) for all i. We write α ⪰ β or β ⪯ α if
+α ≻ β or α = β. An element α ∈ K is totally positive if α ≻ 0, and the signature of α ∈ K × is
+sgn(α) = (sgn σ1 (α), . . . , sgn σd (α)) ∈ {±1}d .
+   Let O = OK be the ring of integers of K, and let O+ be the set of totally positive elements of O.
+We denote by U = O× the group of units, by U + = U ∩ O+ its subgroup of totally positive units,
+and by U 2 = {u2 : u ∈ U } its subgroup of squares. For a totally real number field F , we similarly
+write OF , UF , UF+ , and UF2 for the corresponding objects of F , while the notation without a subscript
+always refers to K.
+   For a nonzero prime ideal P of O, we denote by vP the P-adic valuation on K, normalized so that
+vP (K × ) = Z. If P lies above
+                             √     2, we call P a dyadic √   prime and denote by eP = vP (2) its ramification
+                                               ±2
+index. We put φ = (1 + 5)/2, so that φ = (3 ± 5)/2.
+   An element of O is a square if it equals x2 with x ∈ O, and a half-square if it equals x2 /2 with
+x ∈ O. Since O is integrally closed, the condition x ∈ O can be relaxed to x ∈ K.
+                                                                                            P
+   A quadratic form over O of rank r is a homogeneous polynomial Q(x1 , . . . , xr ) = 1≤i≤j≤r aij xi xj
+with aij ∈ O. Its Gram matrix is the symmetric matrix G with diagonal entries aii and off-diagonal
+entries aij /2, so that Q(x) = xT Gx.
+   A quadratic lattice over O is a pair (L, Q) consisting of a finitely generated torsion-free O-module
+L and a map Q : L → O such that
+    (1) Q(αv) = α2 Q(v) for all α ∈ O and v ∈ L, and
+    (2) the map B : L × L → K defined by B(u, v) = 21 (Q(u + v) − Q(u) − Q(v)) is bilinear.
+We will call a quadratic lattice (L, Q) simply a lattice and often denote it just by L. The rank of L is
+its rank as an O-module, and L is binary if its rank is 2 and ternary if its rank is 3. Furthermore, a
+lattice L is positive definite if Q(v) ∈ O+ for all nonzero v ∈ L, positive semidefinite if Q(v) ∈ O+ ∪{0}
+for all v ∈ L, and classical if B(u, v) ∈ O for all u, v ∈ L. A lattice L represents α ∈ O if Q(v) = α
+for some v ∈ L, and L is universal if it represents every element of O+ . We extend Q and B to the
+K-vector space L ⊗ K = L ⊗O K, which we call the quadratic space of L.
+    Two lattices (L, Q) and (L′ , Q′ ) are isometric, written L ∼          = L′ , if there is an O-linear bijection
+ι : L → L with Q (ι(v)) = Q(v) for all v ∈ L. The orthogonal sum L ⊥ L′ is the O-module L ⊕ L′
+            ′         ′
+
+with the quadratic map (v, v ′ ) 7→ Q(v) + Q′ (v ′ ).
+    A lattice is free if it is a free O-module. A quadratic form Q of rank r corresponds to the free lattice
+(Or , Q), and this gives a bijection between quadratic forms up to invertible linear changes of variables
+over O and free lattices up to isometry. Accordingly, we apply the notions defined for lattices also
+to quadratic forms. For example, Q is classical if and only if its Gram matrix has entries         P in2 O, i.e.,
+aij ∈ 2O for all i ̸= j. Given α1 , . . . , αn ∈ O+ , ⟨α1 , . . . , αn ⟩ denotes the diagonal form    αi xi . Unless
+stated otherwise, all quadratic forms over O and all lattices in this paper are classical and positive
+definite.
+  An element α ∈ O+ is indecomposable if it cannot be written as α = β + γ with β, γ ∈ O+ ; it is
+decomposable otherwise.
+4             VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+Lemma 2.1. Let α, β ∈ O+ . Then N(α + β)1/d ≥ N(α)1/d + N(β)1/d , and Tr(α) ≥ d N(α)1/d ≥ d,
+with Tr(α) = d only for α = 1. In particular, every α ∈ O+ with N(α) < 2d is indecomposable.
+Proof. The inequality for the norm is well known (see, e.g., [OMe2, 3.1]), and it shows that every
+decomposable element of O+ has norm at least 2d . The inequality for the trace follows from the
+AM-GM inequality and the fact that N(α) ≥ 1.                                                    □
+   The group sgn(U ) of signatures of units has index |U + /U 2 | in {±1}d (see, e.g., [KKK, Lemma
+3.10(a)]). In particular, if U + = U 2 , then there are units of all signatures.
+
+                            3. Small elements and indecomposables
+  In this section we collect a number of results on indecomposables that will be useful in our later
+arguments; these results do not involve quadratic forms directly.
+  The following lemma follows from a basic result on the Schur–Siegel–Smyth trace problem [Sie2,
+Theorem III] (see also, e.g., [KKK, Lemma 2.2]).
+Lemma 3.1. If w ∈ O and 0 ⪯ w ⪯ 3, then w ∈ {0, 1, 2, 3, φ2 , φ−2 }.
+   We next give a criterion for deducing the indecomposability of Y from that of Y 2 /A when A is a
+totally positive divisor of 2.
+Lemma 3.2. Let Y ∈ O+ be such that Y 2 /A is an indecomposable element of O for some A ∈ O+
+with 2/A ∈ O. Then Y is indecomposable.
+Proof. If Y = β + γ with β, γ ∈ O+ , then
+                                       Y2     β2 + γ2     2
+                                            =          + βγ.
+                                        A        A       A
+The second summand is integral because 2/A is, the first is integral as the difference of two elements
+of O, and both are totally positive. This contradicts the indecomposability of Y 2 /A.              □
+  We next show that a prime ideal containing all nonsquare indecomposables contains all nonunit
+indecomposables.
+Lemma 3.3. Assume that U + = U 2 , and assume there exists a prime ideal P of O that contains
+every indecomposable that is not a square. Then every indecomposable that does not lie in P is a unit.
+                                                                                               k
+             / P be a nonunit indecomposable. As U + = U 2 , [KK, Lemma 3.5] gives α = µβ 2 with
+Proof. Let α ∈
+      +
+µ ∈ U , k ≥ 0, and an indecomposable β that is not a square. By our assumption, β ∈ P, and hence
+α ∈ P, a contradiction.                                                                       □
+
+  As in Siegel’s proof [Sie1], we will consider elements of minimal trace outside a subfield of K, and
+more generally outside an additive subgroup of K. For an additive subgroup S of K with 1 ∈ S and
+O ̸⊂ S, we put
+                                    qS = min{Tr(x) : x ∈ O+ \ S}.
+Here O+ \ S is nonempty, as β + m ∈ O+ \ S for β ∈ O \ S and all sufficiently large m ∈ Z. An element
+x ∈ O+ \ S is S-minimal if Tr(x) = qS .
+Lemma 3.4. Let S be an additive subgroup of K with 1 ∈ S and O ̸⊂ S. Then:
+  (a) Every S-minimal element is indecomposable.
+  (b) Every decomposable x ∈ O+ \S satisfies Tr(x) ≥ qS +d, and if Tr(x) = qS +d, then x−1 ∈ O+ .
+Proof. (a) In a decomposition x = β + γ of an S-minimal element x, one summand lies outside S, as
+S is an additive group, and it has smaller trace.
+  (b) As S is an additive group, we can write x = y + z with y, z ∈ O+ and y ∈    / S. Then Tr(x) =
+Tr(y) + Tr(z) ≥ qS + d by Lemma 2.1, and equality forces Tr(z) = d, so z = 1 and x − 1 = y ∈ O+ . □
+    Next, we will consider S-minimal elements that are squares or half-squares.
+Lemma 3.5. Let S be an additive subgroup of K with 1 ∈ S and O ̸⊂ S, and let y ∈ O and A ∈ {1, 2}
+be such that x = y 2 /A is S-minimal. Then the elements z± = x ± y + 1 are totally positive and are
+not units, and at least one of them lies in S or is indecomposable.
+                  KITAOKA’S CONJECTURE ON UNIVERSAL QUADRATIC FORMS IS TRUE                             5
+
+
+Proof. As x ∈ / S and Z ⊂ S, we have x ∈   / Z, so y ∈ / Z, and hence no conjugate of y is rational.
+For A = 1, every conjugate of z± = (y ± 12 )2 + 34 is at least 3/4, and for A = 2, every conjugate of
+z± = ((y ± 1)2 + 1)/2 is greater than 1/2. So |σ(z± − 1)| < σ(z± ) for every embedding σ, and hence
+| N(z± − 1)| < N(z± ). If z+ or z− were a unit, it would therefore be 1, so y(y ± A) = 0 and y ∈ Z, a
+contradiction.
+   Suppose that z+ , z− ∈
+                        / S and that both are decomposable. Then Tr(z± ) ≥ qS + d by Lemma 3.4(b),
+while Tr(z+ ) + Tr(z− ) = 2 Tr(x) + 2d = 2(qS + d). So Tr(z± ) = qS + d, and Lemma 3.4(b) gives
+x ± y = z± − 1 ≻ 0. Multiplying, we get x(x − A) = x2 − y 2 ≻ 0, so x ≻ A ≥ 1, and x = (x − 1) + 1 is
+decomposable, contrary to Lemma 3.4(a).                                                            □
+  For a dyadic prime P with eP ≥ 2, we have 2 ∈ P2 , so squaring is an additive map on O/P2 , and
+the set
+                       SP = {a ∈ O : a ≡ w2 (mod P2 ) for some w ∈ O}
+is an additive subgroup of O that contains 1 and P2 . Moreover,
+(3.1)                                        SP ∩ P = P2 ,
+since if a ∈ P and a ≡ w2 (mod P2 ) with w ∈ O, then w ∈ P, and so a ∈ P2 . In particular, SP ̸= O.
+Also, if r, s ∈ O satisfy r2 + s2 ∈ P, then r2 + s2 ∈ P2 by (3.1), as r2 + s2 ≡ (r + s)2 (mod P2 ).
+Lemma 3.6. Let P be a dyadic prime with eP ≥ 2, and assume that there is an additive subgroup G
+of O/P2 with 1 ∈
+               / G that contains the residue modulo P2 of every indecomposable that is not a square.
+Then no SP -minimal element has the form y 2 /2 with y ∈ P2 .
+Proof. Suppose that x = y 2 /2 is SP -minimal with y ∈ P2 . As x ∈  / SP and 1, y ∈ SP , the elements
+x ± y + 1 do not lie in SP . So one of them, say z, is indecomposable by Lemma 3.5 with A = 2. As
+x, z ∈
+     / SP , neither x nor z is a square, and x is indecomposable by Lemma 3.4(a). So the residues of x
+and z modulo P2 lie in G, and hence so does the residue of z − x = 1 ± y, which is 1, as y ∈ P2 . This
+contradicts 1 ∈/ G.                                                                                 □
+   When there are units of all signatures, we can also find indecomposables by minimizing the norm
+instead of the trace.
+Lemma 3.7. Assume that U + = U 2 . Then:
+  (a) If M ⊂ O is a nonempty set with M ∩ 2O = ∅, M + 2O ⊂ M, and U M ⊂ M, then M ∩ O+
+      is nonempty, and every element of M ∩ O+ of minimal norm is indecomposable.
+  (b) If P is a dyadic prime with eP ≥ 2, then there is an indecomposable γ ∈ O+ with vP (γ) = 1
+      such that N(γ) ≤ N(γ ′ ) for all γ ′ ∈ O+ with vP (γ ′ ) = 1.
+Proof. (a) For β ∈ M and all sufficiently large m ∈ Z, we have β + 2m ∈ M ∩ O+ . Let γ ∈ M ∩ O+
+be of minimal norm, and suppose that γ = β1 + β2 with β1 , β2 ∈ O+ . Then β1 − β2 = γ − 2β2 ∈ M,
+so β1 − β2 ̸= 0. As |σ(β1 − β2 )| < σ(γ) for every embedding σ, we get | N(β1 − β2 )| < N(γ). As
+U + = U 2 , there is η ∈ U with η(β1 − β2 ) ≻ 0. Then η(β1 − β2 ) ∈ M ∩ O+ has smaller norm than γ,
+a contradiction.
+   (b) The set M = P \ P2 of elements of O of valuation 1 at P is nonempty, and it satisfies the
+assumptions of (a), as 2O ⊂ P2 .                                                                 □
+
+                         4. Universal forms and sums of two squares
+   In this section we will derive properties of K’s indecomposables from the hypothesized existence of
+a universal classical ternary form. If there is such a form Q, we denote by L the corresponding free
+lattice over O.
+   As L represents 1, there must be u0 ∈ L with Q(u0 ) = 1, and as L is classical, we have L = Ou0 ⊥ M
+for the binary lattice M = {w ∈ L : B(u0 , w) = 0} (see, e.g., [OMe1, 82:15]). Since the Steinitz class
+is additive and L is free, M must be free as well. Given this freeness, a global basis of M will yield an
+O-valued alternating form [ · , · ] and a totally positive determinant ∆ ∈ O to which we can apply the
+universality hypothesis.
+   We denote by Q0 and B the quadratic map and the bilinear form of M , and also their extensions to
+the quadratic space V = M ⊗K. We fix a basis b1 , b2 of the O-module M , and for vectors v = v1 b1 +v2 b2
+6              VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+and w = w1 b1 + w2 b2 in V , we put [v, w]= v1 w2 − v2 w1 . For a quadratic form H on V with bilinear
+form BH , we put det H = det BH (bi , bj ) i,j , and then
+
+(4.1)                 H(v)H(w) − BH (v, w)2 = (det H)[v, w]2            for all v, w ∈ V.
+  Now, the determinant ∆ = det Q0 lies in O+ . As L is universal, we thus have c ∈ O and f ∈ M
+such that
+                                       ∆ = c2 + Q0 (f ).
+We fix those values and put
+                          ℓ(v) = [v, f ],    R = Q 0 − ℓ2 ,       ω(v, w) = c [v, w].
+In the rest of the section, we will use the following hypothesis:
+    (L) There is a free universal classical ternary lattice L over O, and M , Q0 , B, V , [ · , · ], ∆, c, f ,
+        ℓ, R, and ω are as above.
+Lemma 4.1. Assume (L). Then the form R is classical and positive semidefinite, and det R = c2 .
+More precisely, we have
+(4.2)                         ∆R(v) = c2 Q0 (v) + B(v, f )2       for all v ∈ V ,
+and also
+(4.3)                    R(v)R(w) = BR (v, w)2 + ω(v, w)2           for all v, w ∈ V .
+If c ̸= 0, then R is positive definite.
+Proof. Since ℓ(M ) ⊂ O and BR (v, w) = B(v, w) − ℓ(v)ℓ(w), the form R is classical. Applying (4.1)
+with H = Q0 and w = f gives
+                                     ∆ℓ(v)2 = Q0 (v)Q0 (f ) − B(v, f )2 ;
+subtracting this identity from ∆Q0 (v) gives (4.2). In particular, R(v) ⪰ 0 for every v ∈ V , with
+R(v) ≻ 0 for v ̸= 0 if c ̸= 0.
+  It remains to compute the determinant. If f = 0, then R = Q0 and det R = ∆ = c2 . Otherwise, we
+choose v ∈ V with [f, v] ̸= 0. Since ℓ(f ) = 0, applying (4.1) first to R and then to Q0 gives
+                                  (det R)[f, v]2 = Q0 (f )R(v) − B(f, v)2
+                                                 = ∆[f, v]2 − Q0 (f )[v, f ]2
+                                                 = c2 [f, v]2 .
+
+Thus det R = c2 , and (4.3) follows from (4.1) for R.                                                       □
+
+   The identity (4.3) in Lemma 4.1 shows that multiplying two integral values of R gives a sum
+of two integral squares. We next show that one of these values may be any prescribed nonsquare
+indecomposable.
+Lemma 4.2. Assume (L), and let α be an indecomposable that is not a square. Then there is e ∈ M
+with ℓ(e) = 0 and Q0 (e) = R(e) = α, and every such e satisfies
+(4.4)                          αR(v) = B(e, v)2 + ω(e, v)2        for all v ∈ V.
+Proof. As L is universal, there are X ∈ O and e ∈ M with α = X 2 + Q0 (e) = X 2 + ℓ(e)2 + R(e). The
+three summands lie in O, and each of them is zero or totally positive. As α is indecomposable and not
+a square, we get X = ℓ(e) = 0, and so Q0 (e) = R(e) = α. For every such e, we have BR (e, v) = B(e, v)
+for v ∈ V , and so (4.3) for the vectors e and v gives (4.4).                                       □
+
+    We will first use Lemma 4.2 for an indecomposable of valuation 1 at a dyadic prime.
+Proposition 4.3. Assume (L) and that U + = U 2 , and let P be a dyadic prime with eP ≥ 2. Then:
+    (a) We have R(v) ∈ P for all v ∈ M , and every indecomposable that is not a square lies in P.
+    (b) Every indecomposable that does not lie in P is a unit, and P is the only dyadic prime of K.
+                   KITAOKA’S CONJECTURE ON UNIVERSAL QUADRATIC FORMS IS TRUE                               7
+
+
+Proof. (a) Let γ be as in Lemma 3.7(b). As vP (γ) = 1, the element γ is not a square, so Lemma
+4.2 gives e′ ∈ M such that γR(v) = B(e′ , v)2 + ω(e′ , v)2 for v ∈ M , where B(e′ , v), ω(e′ , v) ∈ O. As
+γ ∈ P, this sum of two squares lies in P, and hence in P2 (see (3.1)). Since vP (γ) = 1, it follows that
+R(v) ∈ P. Finally, if α is an indecomposable that is not a square, then α = R(e) ∈ P for e as in
+Lemma 4.2.
+   (b) By (a) and Lemma 3.3, every indecomposable that does not lie in P is a unit. Suppose that K
+has a dyadic prime P′ ̸= P. Then the set M = P′ \ P is nonempty, and it satisfies the assumptions of
+Lemma 3.7(a), as 2O ⊂ P ∩ P′ . So Lemma 3.7(a) gives a nonunit indecomposable in M, which does
+not lie in P, a contradiction.                                                                         □
+Proposition 4.4. Assume (L), that U + = U 2 , and that 2 is ramified in K. Then 2α is a sum of two
+squares of elements of O for every indecomposable α.
+Proof. If an indecomposable α is a square, then 2α = α + α is a sum of two squares. So let α be an
+indecomposable that is not a square, and let P be a dyadic prime with eP ≥ 2. By Lemma 4.2, choose
+e ∈ M with ℓ(e) = 0 and R(e) = α. We will write 2α as a sum of two squares by representing 3 by
+                                                       +
+L, and in one case    √ also 3a for a suitable a ∈ O . The√element 3 is not a square in K. Otherwise K
+contains F = Q( 3), whose totally positive unit 2 + 3 is not a square in F , and [EMP, Theorem
+2.1] gives |U + /U 2 | ≥ |UF+ /UF2 | ≥ 2, contrary to U + = U 2 .
+    As L is universal, there are X ∈ O and g ∈ M with 3 = X 2 + Q0 (g) = X 2 + ℓ(g)2 + R(g), and g ̸= 0,
+as 3 is not a square. As 0 ⪯ R(g) ⪯ 3, Lemma 3.1 gives R(g) ∈ {0, 1, 2, 3, φ2 , φ−2 }. By Proposition
+4.3(a), we also have R(g) ∈ P, and so R(g) ∈ {0, 2}.
+    Case R(g) = 2. Taking v = g in (4.4), we get 2α = B(e, g)2 + ω(e, g)2 , with both B(e, g) and ω(e, g)
+in O.
+    Case R(g) = 0. We will first show that there are a ∈ O+ with vP (a) = 1 and an O-linear map
+t : M → O such that R(v) = a t(v)2 for all v ∈ M . As g ̸= 0 and R(g) = 0, we have c = 0 by Lemma
+4.1. So Q0 (f ) = ∆ and ω = 0, and (4.2) gives R(v) = B(v, f )2 /∆ for v ∈ V . Let γ be as in Lemma
+3.7(b). As vP (γ) = 1, the element γ is not a square. By Lemma 4.2, choose e′ ∈ M with ℓ(e′ ) = 0 and
+R(e′ ) = γ. Since ω = 0, equation (4.4) gives γR(v) = B(e′ , v)2 for all v ∈ V .
+    If ℓ(g) = [g, f ] is a unit, then g and f form a basis of M . As R(g) = 0, we have B(g, f ) = 0, so
+R(Y g + Zf ) = Z 2 R(f ) for Y, Z ∈ O, and we take a = R(f ) = Q0 (f ) = ∆ and t(Y g + Zf ) = Z. Then
+γ = R(e′ ) = a t(e′ )2 , so vP (a) = 1 − 2vP (t(e′ )) is odd and at most 1, and hence vP (a) = 1.
+    If ℓ(g) is not a unit, then 3 = X 2 + ℓ(g)2 and 0 ⪯ ℓ(g)2 ⪯ 3, so Lemma 3.1 gives√ℓ(g)2 ∈ {0, 2, 3}.
+As 3 is not a square, X and ℓ(g) are√nonzero, so ℓ(g)2 ≺ 3, and hence ℓ(g)2 = 2. So 2 = ±ℓ(g) ∈ K.
+    As U + = √  U 2 , some associate of 2 is totally positive, and so we can choose a nonunit π ∈ O+
+that divides 2 such that N(π) is minimal among all such elements. √          By the minimality of N(π), the
+element π is irreducible, and hence it is not a square. As N(π) ≤ | N( 2)| = 2d/2 < 2d , the element π
+is indecomposable by Lemma 2.1. By Lemma 4.2, π and every indecomposable β that is not a square
+are values of R, so π∆ and β∆ are squares in K, and hence so is πβ. As πβ ∈ O, we get πβ = y 2 with
+y ∈ O. Hence every indecomposable β has the form β = y 2 /D with D ∈ {1, π} and y ∈ O.
+    Let us show that every indecomposable β satisfies vp (β) = 0 for every prime ideal p of O with
+2∈ / p. Write β = y 2 /D as above, and choose η ∈ U with ηy ≻ 0. As (ηy)2 /D = η 2 β is indecomposable
+and 2/D ∈ O, the element ηy is indecomposable by Lemma 3.2 with A = D, and vp (ηy) = vp (β)/2.
+Repeating this, we see that vp (β) is divisible by every power of 2, and so vp (β) = 0.
+    As P is the only dyadic prime by Proposition 4.3(b), we must have (γ) = P. Thus we may take
+a = γ and t(v) = B(e′ , v)/γ. Indeed, vP (a) = 1, and Proposition 4.3(a) gives R(v) ∈ P = (γ) for every
+v ∈ M . Thus t(v)2 = R(v)/γ ∈ O, so t(v) ∈ O.
+  In either subcase, we now have R = a t2 with vP (a) = 1. As L is universal, there are r ∈ O and
+w ∈ M with 3a = r2 + Q0 (w) = r2 + ℓ(w)2 + a t(w)2 . Putting s = ℓ(w) and z = t(w), we get
+                                a(3 − z 2 ) = r2 + s2     with r, s, z ∈ O,
+and 0 ⪯ z 2 ⪯ 3. As a ∈ P, we have r2 + s2 ∈ P, so r2 + s2 ∈ P2 (see (3.1)). Since vP (a) = 1, this
+gives z 2 ≡ 3 ≡ 1 (mod P).
+    Among the possible values 0, 1, 2, 3, φ2 , φ−2 of z 2 given by Lemma 3.1, the values 0 and 2 lie in P, 3
+is not a square in K, and φ±2 are roots of T 2 − 3T + 1, which has no root congruent to 1 modulo P. So
+                                                                                             2          2
+z 2 = 1, and hence 2a = r2 + s2 . Since α = R(e) = a t(e)2 , we conclude that 2α = r t(e) + s t(e) ,
+as desired.                                                                                               □
+8              VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+Remark 4.5. Note that in this section, we used the universality of L only to represent 1, every inde-
+composable that is not a square, the element ∆, and, in the proof of Proposition 4.4, the elements 3
+and 3a.
+
+                                        5. Fields with ramified 2
+                                                                                                   √
+  In this section we will show that among the fields with U + = U 2 in which 2 is ramified, only Q( 2)
+has the properties of the indecomposables established in Propositions 4.3 and 4.4. We will first prove
+that these properties force eP = 2.
+Lemma 5.1. Let P be a dyadic prime with eP ≥ 2, and assume that every indecomposable α that is
+not a square lies in P and that 2α is a sum of two squares of elements of O for every such α. Then
+eP = 2.
+Proof. Suppose that eP ≥ 3, and let x be SP -minimal. It is indecomposable by Lemma 3.4(a), and
+it is not a square, as x ∈/ SP . By our assumption, 2x = r2 + s2 with r, s ∈ O. Put y = r + s. As
+y = 2x+2rs ∈ 2O ⊂ P , we have y ∈ P2 . Hence s ≡ −r (mod P2 ), and so rs ≡ −r2 ≡ r2 (mod P2 ),
+  2                      3
+
+as 2 ∈ P2 . So rs ∈ SP , and the elements x ± rs = (r ± s)2 /2 do not lie in SP . In particular, they are
+nonzero, and so they lie in O+ \ SP . As Tr(x + rs) + Tr(x − rs) = 2 Tr(x) = 2qSP , both of them are
+SP -minimal. So x + rs = y 2 /2 is SP -minimal with y ∈ P2 . By our assumption, Lemma 3.6 applies
+with G = P/P2 , and it gives a contradiction.                                                          □
+  For the remainder of the section, we will use the following hypothesis on K:
+ (Dy) U + = U 2 , 2α is a sum of two squares of elements of O for every indecomposable α, and there
+        is a dyadic prime P of K with eP ≥ 2 that contains every nonunit indecomposable.
+              √                              √               √
+Note that Q( 2) satisfies (Dy) with √  P  =    2 O,  as  1 +  2 has norm −1, √ the indecomposables
+                                                                                           √        are
+precisely the elements of U 2 ∪ (2 + 2)U 2 (see, e.g., [KK, §2.1]), and 2(2 + 2) = 1 + (1 + 2)2 . Under
+(Dy), we fix such a dyadic prime P. As U + = U 2 , every indecomposable that is not a square lies in
+P, and every indecomposable that does not lie in P is the square of a unit.
+                                     √
+Lemma 5.2. Assume (Dy). Then 2 ∈ K.
+Proof. By Lemma 5.1, we have vP (2) = eP = 2. Let γ be as in Lemma 3.7(b). By (Dy), we have
+2γ = r2 + s2 with r, s ∈ O. As (r + s)2 = 2γ + 2rs ∈ P, we have r ≡ s (mod P). If r, s ∈ P,
+then vP (2γ) = 3 < 4 ≤ vP (2rs), so vP ((r + s)2 ) = 3, which is impossible. Hence r, s ∈                 / P, so
+vP (2rs) = 2 < 3 = vP (2γ), and vP ((r ± s)2 ) = vP (2γ ± 2rs) = 2, i.e., vP (r ± s) = 1.
+   Put h± = (r ± s)2 /2 = γ ± rs. Then h± ∈ O+ and vP (h± ) = 0. As U + = U 2 , there are η± ∈ U with
+η± (r ± s) ≻ 0.
+   Since vP (η± (r ± s)) = 1, the minimality of N(γ) means that | N(r ± s)| ≥ N(γ), i.e., N(h± ) ≥
+                                                                      2
+N(γ)2 /2d . On the other hand, h+ h− = γ 2 −r2 s2 = (r2 −s2 )/2 , and |σ(r2 −s2 )| < σ(r2 +s2 ) = 2σ(γ)
+for every embedding σ, as r, s ̸= 0. Hence N(h+ ) N(h− ) < N(γ)2 , and so N(h± ) < 2d . By Lemma 2.1,
+h+ and h− are indecomposable, and√as they do not lie in P, they are squares of units by (Dy). So
+(r + s)2 = 2u2 for some u ∈ U , and 2 = ±(r + s)/u ∈ K.                                                          □
+                            √                                           √
+   To prove that K = Q( 2), we will apply Lemma 3.5 to a Q( 2)-minimal element that is a square.
+The following lemma shows that such an element exists.
+                                               √                                                √
+Lemma 5.3. Assume (Dy) and K ̸= Q( 2). Then there is y ∈ O such that y 2 is Q( 2)-minimal.
+                      √
+Proof. Put F = Q( 2), which is a subfield of K by Lemma 5.2. Let x be F -minimal. If x is a square,
+there is nothing to prove, so assume that it is not. It√is indecomposable by          √ Lemma′23.4(a), so (Dy)
+                2   2                          ′                         ′
+gives 2x = r + s with r, s ∈ O. Put r = (r + s)/ 2 and s = (r − s)/ 2. As r = x + rs and
+s′2 = x − rs lie in O, we have r′ , s′ ∈ O, and r′2 + s′2 = r2 + s2 = 2x. If r2 , s2 ∈/ F , then r2 , s2 ∈ O+ \ F ,
+and as Tr(r ) + Tr(s ) = 2 Tr(x) = 2qF , the square r is F -minimal. Similarly, if r′2 , s′2 ∈
+              2        2                                     2                                       / F , then r′2
+is F -minimal.
+   Otherwise, after swapping r and s if necessary, which replaces s′ by −s′ , and then         √ replacing    s by
+−s if necessary, which swaps      r ′ and s′ , we may assume that r 2 , r ′2 ∈ F . As s =        2 r ′ − r, we get
+                              √
+x = (r2 + s2 )/2 = r2 + r′2 − 2 rr′ . As x ∈  / F , this gives rr′ ∈          (rr′ )2 ∈ F . Thus rr′ has relative
+                                                                   / F , while√
+trace 0 in the quadratic extension F (rr′ )/F , and hence Tr(rr′ ) = Tr( 2 rr′ ) = 0. Therefore y = r + r′
+satisfies y 2 = r2 + r′2 + 2rr′ ∈
+                                / F and Tr(y 2 ) = Tr(r2 + r′2 ) = Tr(x), i.e., y 2 is F -minimal.               □
+                   KITAOKA’S CONJECTURE ON UNIVERSAL QUADRATIC FORMS IS TRUE                                 9
+                                                  √
+Proposition 5.4. Assume (Dy). Then K = Q( 2).
+                                √
+Proof. By Lemma 5.2, F = Q( 2) is a subfield of K. Suppose that K ̸= F , and let y be as in Lemma
+5.3, so that x√= y 2 is F -minimal and y ∈
+                                         / F . By Lemma 3.5 with S = F , applied
+                                                                          √      to x = y 2 with A = 1
+and to x = ( 2 y)2 /2 with A = 2, the four elements y√2 ± y + 1 and y 2 ± 2 y + 1 are totally positive
+
+and are not units, and there are b ∈ {±1} and c ∈ {± 2} such that each of
+                                  zb = y 2 + by + 1,      zc = y 2 + cy + 1
+lies in F or is indecomposable. By (Dy), each of zb , zc that does not lie in F lies in P. As zb −zc =√(b−c)y
+with b ̸= c and y ∈  / F , the elements zb and zc do not both lie in F . Moreover, b − c ∈ {±1 ± 2} is a
+unit, so every prime ideal containing zb and zc contains y, and hence also zb − y 2 − by = 1. So zb and
+zc do not both lie in P. Hence one of them, say z, lies in P and not in F , and the other one, say z ′ ,
+lies in F and not in P.
+    As z ∈ P and z − 1 ∈ yO, we have y ∈         / P. So x = y 2 , which is indecomposable by Lemma
+3.4(a), does not lie in P, and it is a unit by (Dy). Write z ′ = y 2 + ky + 1 with k ∈ {b, c}, and
+put u = z ′ − 1 = y 2 + ky ∈ O ∩ F = OF . As y ∈           / F ,√the minimal polynomial of y over     √ F is
+T 2 + kT − u, so u = − NF (y)/F (y) is a unit of OF . As OF / 2 OF ∼     = F2 , we get u ≡ 1 (mod 2 OF ),
+                   √
+so z ′ = u + 1 ∈ 2 OF ⊂ P, a contradiction.                                                                 □
+                                   √                                                         2
+                                                                                                        √ 2
+Corollary 5.5. Assume that     √     2 ∈ K and that every indecomposable has the form x or (2 + 2)x
+with x ∈ O. Then K = Q( 2).
+                         √
+Proof. Put λ = 2 + 2, and let P be a dyadic prime of K. Every u ∈ U + is indecomposable by
+Lemma    2.1, and it does not have the          2                                                  +     2
+√                                      √ form λx
+                                              √ , as λ is not a unit, so it is a square. Hence U = U . As
+   2 ∈ K, we have eP ≥ 2 and λ = 2 (1 + 2) ∈ P. So every indecomposable that is not a square lies
+in P, and by Lemma 3.3,     √ every indecomposable that does not lie in P is a unit. Finally, 2x2 √  = x2 + x2
+          2      2
+                                 2
+and 2λx = x + (1 + 2)x for x ∈ O. So (Dy) holds, and Proposition 5.4 gives K = Q( 2). □
+
+                           6. Square and half-square indecomposables
+   In this section we will determine the fields in which every indecomposable is a square or a half-
+square. We will use the following hypothesis on K:
+  (Sq) K ̸= Q, and every indecomposable element of O+ is a square or a half-square.
+We will first show that under (Sq) every indecomposable is a unit (Proposition 6.2).
+Lemma 6.1. Assume (Sq). Then |U + /U 2 | ≤ 2. If |U + /U 2 | = 2 and ε ∈ U + \ U 2 , then:
+  (a) There is h ∈ O with h2 = 2ε, and eP is even for every dyadic prime P.
+  (b) Every indecomposable element of O+ has the form x2 or εx2 with x ∈ O.
+Proof. Every u ∈ U + is indecomposable by Lemma 2.1, so u or 2u is a square by (Sq). If u, u′ ∈ U +
+satisfy 2u = x2 and 2u′ = x′2 with x, x′ ∈ O, then uu′ = (xx′ /2)2 , so u′ ∈ uU 2 . Hence U + consists of
+at most 2 classes modulo U 2 .
+   Now suppose that |U + /U 2 | = 2, and let ε ∈ U + \ U 2 . Then ε is not a square, so 2ε = h2 for some
+h ∈ O by the previous paragraph. As (h)2 = (2), we have eP = 2vP (h) for every dyadic prime P, which
+proves (a). If x ∈ O and x2 /2 ∈ O, then x2 /2 = ε(x/h)2 , where x/h ∈ O as (x/h)2 = ε−1 x2 /2 ∈ O.
+So every half-square is ε times a square, and (b) follows from (Sq).                                   □
+Proposition 6.2. Assume (Sq). Then every indecomposable is a unit.
+Proof. We will begin by showing that every indecomposable α can be written as α = ur2 with u ∈ U +
+and r ∈ O such that ηr ≻ 0 for some η ∈ U . By Lemma 6.1, we have either U + = U 2 or |U + /U 2 | = 2.
+    Case U + = U 2 . Let us show that 2 is unramified in K. Otherwise, let P be a dyadic prime with
+eP ≥ 2, and let γ be as in Lemma 3.7(b). As vP (γ) = 1, the element γ is not a square, so γ = y 2 /2 with
+y ∈ O, and 1 = 2vP (y) − eP shows that eP is odd, and hence eP ≥ 3. Similarly, every indecomposable
+α that is not a square has the form α = y 2 /2 with y ∈ O, so vP (α) = 2vP (y) − eP is odd, and hence
+α ∈ P, and 2α = y 2 + 02 . So Lemma 5.1 gives eP = 2, a contradiction.
+    So eP = 1 for every dyadic prime P. If an indecomposable α were a half-square, α = y 2 /2 with
+y ∈ O, then vP (α) = 2vP (y) − 1 ≥ 0 would give vP (y) ≥ 1 and vP (α) ≥ 1 for every dyadic prime P.
+So α/2 ∈ O+ , and α = α/2 + α/2 would be decomposable. Hence every indecomposable is a square
+r2 , and we can take u = 1, as there are units of all signatures.
+10            VÍTĚZSLAV KALA, SCOTT DUKE KOMINERS, MARTÍ OLLER, AND PAVLO YATSYNA
+
+
+   Case |U + /U 2 | = 2. Let ε and h be as in Lemma 6.1. Let us first show that eP = 2 for every dyadic
+prime P. As eP is even by Lemma 6.1(a), it suffices to exclude eP ≥ 4. Suppose that eP ≥ 4, and let
+x be SP -minimal. Then x is indecomposable by Lemma 3.4(a), and it is not a square, as x ∈     / SP . So
+x = εr2 = (hr)2 /2 with r ∈ O by Lemma 6.1(b), and hr ∈ P2 , as vP (h) = eP /2 ≥ 2. Also by Lemma
+6.1(b), the residue modulo P2 of every indecomposable that is not a square lies in
+                                       G = {εt2 mod P2 : t ∈ O},
+which is an additive subgroup of O/P2 , as squaring is additive on O/P2 . Moreover, 1 ∈     / G, since
+if εt2 ≡ 1 (mod P2 ) with t ∈ O, then t ∈    / P, so there is t′ ∈ O with tt′ ≡ 1 (mod P2 ), and
+x = εr2 ≡ (t′ r)2 (mod P2 ) would lie in SP . So Lemma 3.6 applies, and it contradicts x = (hr)2 /2
+with hr ∈ P2 . Hence eP = 2 and vP (h) = 1 for every dyadic prime P.
+   Next, no unit has the same signature as h. Otherwise, there is η ∈ U with ηh ≻ 0, and ηh is
+indecomposable by Lemma 2.1, as N(ηh) = | N(h)| = 2d/2 < 2d . But vP (ηh) = 1 is odd for every
+dyadic prime P, contrary to Lemma 6.1(b).
+   Now let α be an indecomposable. By Lemma 6.1(b), we have α = εj r2 with j ∈ {0, 1} and r ∈ O.
+Suppose now that no unit has the same signature as r, so that the signatures of h and r both lie
+outside the subgroup of unit signatures. As the signatures of units form a subgroup of index 2 in
+{±1}d (see Section 2), the signature of hr then lies in this subgroup, so there is η ∈ U with ηhr ≻ 0.
+As (ηhr)2 /h2 = η 2 ε−j α is indecomposable and 2/h2 = ε−1 ∈ O, the element ηhr is indecomposable
+by Lemma 3.2 with A = h2 . So for every dyadic prime P, the valuation vP (ηhr) = 1 + vP (r) is even
+by Lemma 6.1(b), and hence vP (α) = 2vP (r) ≥ 2 = eP . Then α/2 ∈ O+ , and α is decomposable, a
+contradiction. So we can take u = εj .
+   Finally, suppose that there is a nonunit indecomposable, and let α = ur2 be such an indecomposable
+of minimal norm, with u, r, and η as above. As (ηr)2 = η 2 u−1 α is indecomposable, ηr is indecomposable
+by Lemma 3.2 with A = 1. But ηr is not a unit, and N(ηr) = N(α)1/2 < N(α), a contradiction.           □
+                                                                                                 √
+Theorem
+   √         6.3. Every indecomposable is a square or a half-square if and only if K = Q, Q( 3), or
+Q( 5).
+Proof. The “if” part is a direct check using the description of indecomposables in real quadratic
+                                                                                              √ fields
+by Dress–Scharlau [DS, Theorem 2]. Indeed, over√Q the only indecomposable is 1, over Q(      √ 5) the
+indecomposables are squares of units, and over
+                                             √   Q(   3) they
+                                                         √    are the powers of the unit 2 +  3, whose
+odd powers are half-squares because 2(2 + 3) = (1 + 3)2 .
+   Conversely, suppose that every indecomposable is a square or a half-square and that K ̸= Q, i.e.,
+that (Sq) holds. By Proposition 6.2, every indecomposable   √ is a unit. We
+                                                                          √ will apply Lemma 3.5 to
+F -minimal elements, first for F = Q and then for F = Q( 3) or F = Q( 5).
+   For a subfield F ⊊ K, let x be F -minimal. Then x is indecomposable by Lemma 3.4(a), so it is a
+unit, and x = y 2 /A with A ∈ {1, 2} and y ∈ O. By Lemma 3.5 with S = F , one of x ± y + 1 lies in F ,
+as these elements are not units. Replacing y by −y if necessary, we may assume that u = x + y lies
+in F . As x ∈
+            / F , we have y ∈/ F , and y 2 = Ax = A(u − y) shows that T 2 + AT − Au is the minimal
+polynomial of y over F . Hence
+(6.1)                     NF (y)/F (x) = u2     and      TrF (y)/F (x) = 2u + A.
+In particular, u is a unit of OF , and u ≻ −A/4, as the discriminant A2 + 4Au is totally positive. More-
+over, for every η ∈ UF+ , we have ηx ∈ O+ \F , so Tr(x) ≤ Tr(ηx), where Tr(ηx) = [K:F    ]                
+                                                                                       2 TrF/Q η(2u+A)
+by (6.1).
+   For √F = Q, we get u = 1, √  as u = ±1 and u > −A/4 ≥ −1/2. So y is a root of T 2 + AT − A, and
+hence 5√∈ K if √   A = 1, and 3 ∈ K if A = 2.                               √ √
+   Next,
+       √    3 and
+              √     5 do  not both √lie in K. Otherwise, the  element ξ = φ(   3+ 5) is totally positive,
+                                                                                                   √ √as
+φ and 3 + 5 have the sign of 5 at every embedding. As φ is a unit, the norm of ξ from Q( 3, 5)
+           √    √ √        √ 2
+to Q is ( 5 + 3)( 5 − 3) = 4, so N(ξ) = 4d/4 < 2d . So ξ is a nonunit indecomposable by Lemma
+2.1, a contradiction.
+                          √           √
+   Let F be the field Q( 3) or Q( 5) that is contained in K, and suppose that F ̸= K. We choose x,
+y, A, and u as above for this F . If u is totally negative, then NF/Q (u) = 1, so u has a conjugate at most
+−1, contrary to u ≻ −A/4. If u is neither totally positive nor totally negative, then NF/Q (u) = −1,
+            √                            √                                 √
+so F = Q( 5), as every unit of Q( 3) has norm 1. The units of Q( 5) of norm −1 are ±φn with
+                                              REFERENCES                                                11
+
+
+odd n ∈ Z, and the conjugate of φn is −φ−n . As u ≻ −1/2, we get u = φn or u = −φ−n with an
+odd n ≥ 3. Put η = φ−2 in the first case and η = φ2 in the second case. Since φ−2 − 1 = −φ−1 and
+φ2 − 1 = φ, the element (η − 1)(2u + A) equals −2φn−1 − Aφ−1 in the first case and −2φ1−n + Aφ
+in the second case. As TrF/Q (φ) = 1, TrF/Q (φ−1 ) = −1, and φ1−n is the conjugate of φn−1 , we get in
+both cases
+                            [K : F ]                       [K : F ]
+                                                                       A − 2 TrF/Q (φn−1 ) < 0,
+                                                                                          
+        Tr(ηx) − Tr(x) =             TrF/Q (η − 1)(2u + A) =
+                               2                                 2
+as TrF/Q (φn−1               2
+               ) ≥ TrF/Q (φ ) = 3. This contradicts the minimality of Tr(x).
+   Thus u is totally positive, and so NF/Q (u) = 1 and TrF/Q (u−1 ) = TrF/Q (u). Taking η = u−1 , we get
+                      [K : F ]                                        [K : F ]
+                               TrF/Q (2u + A) − TrF/Q (2 + Au−1 ) =
+                                                                                                      
+  Tr(x) − Tr(x/u) =                                                              (2 − A) TrF/Q (u) − 2 .
+                         2                                                   2
+We will now show that we may assume that u = 1. If A = 1, the minimality of Tr(x) gives TrF/Q (u) ≤ 2,
+so Tr(u) ≤ d, and hence u = 1 by Lemma 2.1. If A = 2, then x/u is also F -minimal. If moreover
+u = µ2 with µ ∈ UF , then Lemma 3.5 for x/u = (y/µ)2 /2 shows as above that x/u ± y/µ ∈ F for
+one of the signs. As x/u = 1 − y/u and y ∈           √ gives ±1/µ
+                                             / F , this              = 1/u, so u = √±µ, and hence u = 1.
+                                                                 +     2 for F = Q( 5). Then u is an odd
+Otherwise u is√not the square√of a unit, so
+                                         √   F  =  Q(   3), as U F = UF
+power of 2 + 3, and 2(2 + 3) = (1 + 3)2 shows that 2u is a square in F . So x/u = y 2 /(2u) is an
+F -minimal square of an element of O, and applying the A = 1 case to this new element gives u = 1
+for its associated parameter.                                                          √
+   So we   may  assume that  u =  1. Then   y  is a root  of T 2 + AT − A, so y ∈ Q( 5) if A = 1, and
+        √                                                           √        √
+y ∈ Q( 3) if A = 2. As y ∈  / F and K does not contain both 3 and 5, this is impossible. Hence
+K = F.                                                                                                   □
+  We can now resolve the case U + ̸= U 2 , even for lattices that need not be free.
+                           +    2
+            √ Assume that U ̸= U and that some classical ternary lattice over O is universal.
+Corollary 6.4.
+Then K = Q( 3).
+Proof. A universal ternary lattice can exist only if |U + /U 2 | ≤ 2; see, e.g., [KKK, Proposition 2.5]
+(which does not assume freeness). So |U + /U 2 | = 2, and [KKK, Theorem 3.1(d)] (which also does not
+assume freeness) shows that
+                        √ every √   indecomposable element of O+ √is a square or a half-square. By
+Theorem 6.3, K = Q, Q( 3), or Q( 5), and of these fields only Q( 3) has U + ̸= U 2 .                 □
+   We are now ready to prove our main theorem.
+                                  √        √            √
+Proof of Theorem 1.2. Each of Q( 2), Q( 3), and Q( 5) admits a universal classical ternary form
+by [CKR, Theorem 1.1]. Conversely,
+                                 √ assume that some classical ternary form is universal over √ K. If 2
+is unramified in K, then K = Q( 5) by [KKK, Theorem 1.1], and if U + ̸= U 2 , then K = Q( 3) by
+Corollary 6.4. So assume that U + = U 2 and that 2 is ramified in K, and let P be a dyadic prime with
+eP ≥ 2. Hypothesis (L) holds for the free lattice L corresponding to our form. By Proposition 4.3(b),
+every indecomposable that does not lie in P is a unit, and by Proposition 4.4, 2α √ is a sum of two
+squares of elements of O for every indecomposable α. So (Dy) holds, and K = Q( 2) by Proposition
+5.4.                                                                                                □
+
+                                              References
+[BH]      M. Bhargava, J. Hanke, Universal quadratic forms and the 290-theorem, preprint.
+[Bha]     M. Bhargava, On the Conway–Schneeberger fifteen theorem, Contemp. Math. 272, Amer.
+          Math. Soc., Providence, RI, 2000, 27–37.
+[BK1]     V. Blomer, V. Kala, Number fields without n-ary universal quadratic forms, Math. Proc.
+          Cambridge Philos. Soc. 159 (2015), 239–252.
+[BK2]     V. Blomer, V. Kala, On the rank of universal quadratic forms over real quadratic fields,
+          Doc. Math. 23 (2018), 15–34.
+[CKR]     W. K. Chan, M.-H. Kim, S. Raghavan, Ternary universal integral quadratic forms over real
+          quadratic fields, Japan. J. Math. 22 (1996), 263–273.
+[CO]      W. K. Chan, B.-K. Oh, Can we recover an integral quadratic form by representing all its
+          subforms?, Adv. Math. 433 (2023), Paper No. 109317, 20 pp.
+12                                          REFERENCES
+
+
+[DS]   A. Dress, R. Scharlau, Indecomposable totally positive numbers in real quadratic orders, J.
+       Number Theory 14 (1982), 292–306.
+[EK]   A. G. Earnest, A. Khosravani, Universal positive quaternary quadratic lattices over totally
+       real number fields, Mathematika 44 (1997), 342–347.
+[EMP]  H. M. Edgar, R. A. Mollin, B. L. Peterson, Class groups, totally positive units, and squares,
+       Proc. Amer. Math. Soc. 98 (1986), 33–37.
+[HHX]  Z. He, Y. Hu, F. Xu, On indefinite k-universal integral quadratic forms over number fields,
+       Math. Z. 304 (2023), Paper No. 20, 26 pp.
+[HKK]  J. S. Hsia, Y. Kitaoka, M. Kneser, Representations of positive definite quadratic forms, J.
+       Reine Angew. Math. 301 (1978), 132–141.
+[Hot1] K. Z.-U. L. Hotta, Kitaoka’s
+                                  √    conjecture and universal ternary lattices, Part I: A degree
+       bound and the case of Q( 10), DOI:10.13140/RG.2.2.21318.02883.
+[Hot2] K. Z.-U. L. Hotta, Kitaoka’s conjecture and universal ternary lattices, Part II: The optimal
+       degree bound for classical ternary forms, DOI:10.13140/RG.2.2.31928.30721.
+[Kal1] V. Kala, Universal quadratic forms and elements of small norm in real quadratic fields, Bull.
+       Aust. Math. Soc. 94 (2016), 7–14.
+[Kal2] V. Kala, Number fields without universal quadratic forms of small rank exist in most degrees,
+       Math. Proc. Cambridge Philos. Soc. 174 (2023), 225–231.
+[Kal3] V. Kala, Universal quadratic forms and indecomposables in number fields: a survey, Com-
+       mun. Math. 31 (2023), 81–114.
+[Kim1] B. M. Kim, Universal octonary diagonal forms over some real quadratic fields, Comment.
+       Math. Helv. 75 (2000), 410–414.
+[Kim2] M.-H. Kim, Recent developments on universal forms, Contemp. Math. 344, Amer. Math.
+       Soc., Providence, RI, 2004, 215–228.
+[KK]   K.
+       √ Kramer, J. Krásenský, Non-universality of ternary quadratic forms over fields containing
+          2, arXiv:2601.15568.
+[KKK]  V. Kala, K. Kramer, J. Krásenský, Kitaoka’s conjecture and sums of squares, Bull. Lond.
+       Math. Soc. 58 (2026), e70445, 21 pp.
+[KKP]  B. M. Kim, M.-H. Kim, D. Park, Real quadratic fields admitting universal lattices of rank
+       7, J. Number Theory 233 (2022), 456–466.
+[KKP+] V. Kala, J. Krásenský, D. Park, P. Yatsyna, B. Żmija, Kitaoka’s conjecture for quadratic
+       fields, arXiv:2501.19371.
+[Kra]  J. Krásenský, Kitaoka’s conjecture for real cyclotomic fields, arXiv:2610.15109.
+[KT]   V. Kala, M. Tinková, Universal quadratic forms, small norms, and traces in families of
+       number fields, Int. Math. Res. Not. IMRN 2023 (2023), 7541–7577.
+[KTZ]  J. Krásenský, M. Tinková, K. Zemková, There are no universal ternary quadratic forms
+       over biquadratic fields, Proc. Edinb. Math. Soc. 63 (2020), 861–912.
+[KY1]  V. Kala, P. Yatsyna, On Kitaoka’s conjecture and lifting problem for universal quadratic
+       forms, Bull. Lond. Math. Soc. 55 (2023), 854–864.
+[KY2]  V. Kala, P. Yatsyna, Even better sums of squares over quintic and cyclotomic fields,
+       arXiv:2402.03850.
+[KYZ]  V. Kala, P. Yatsyna, B. Żmija, Real quadratic fields with a universal quadratic form of given
+       rank have density zero, Amer. J. Math., to appear, arXiv:2302.12080. √
+[Maa]  H. Maaß, Über die Darstellung total positiver Zahlen des Körpers R( 5) als Summe von
+       drei Quadraten, Abh. Math. Sem. Univ. Hamburg 14 (1941), 185–191.
+[Man]  S. H. Man, Minimal rank of universal lattices and number of indecomposable elements in
+       real multiquadratic fields, Adv. Math. 447 (2024), Paper No. 109694, 38 pp.
+[OMe1] O. T. O’Meara, Introduction to Quadratic Forms, Grundlehren der mathematischen Wis-
+       senschaften 117, Springer-Verlag, Berlin, 1963.
+[OMe2] O. T. O’Meara, On indecomposable quadratic forms, J. Reine Angew. Math. 317 (1980),
+       120–156.
+[Sie1] C. L. Siegel, Sums of m-th powers of algebraic integers, Ann. of Math. 46 (1945), 313–339.
+[Sie2] C. L. Siegel, The trace of totally positive and real algebraic integers, Ann. of Math. 46
+       (1945), 302–312.
+[XZ]   F. Xu, Y. Zhang, On indefinite and potentially universal quadratic forms over number fields,
+       Trans. Amer. Math. Soc. 375 (2022), 2459–2480.
+                                             REFERENCES                                               13
+
+
+[Yat]     P. Yatsyna, A lower bound for the rank of a universal quadratic form with integer coefficients
+          in a totally real number field, Comment. Math. Helv. 94 (2019), 221–239.
+
+
+  (Kala, Oller, and Yatsyna) Charles University, Faculty of Mathematics and Physics, Department of Al-
+gebra, Sokolovská 83, 18600 Praha 8, Czech Republic
+  Email address, Kala: vitezslav.kala@matfyz.cuni.cz
+  Email address, Oller: marti.oller-riera@matfyz.cuni.cz
+  Email address, Yatsyna: p.yatsyna@matfyz.cuni.cz
+
+  (Kominers) Harvard Business School; Department of Economics and Center of Mathematical Sciences
+and Applications, Harvard University; and a16z Frontier Research
+  Email address, Kominers: kominers@fas.harvard.edu
+
