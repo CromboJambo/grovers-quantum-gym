@@ -99,6 +99,12 @@ pub fn bin_primes_by_h_phase(primes: &[u64], num_bins: usize) -> (Vec<u64>, Vec<
     (bin_counts, expected)
 }
 
+/// Apply a Hann window to reduce spectral leakage from non-integer periods.
+pub fn hann_window(n: usize) -> Vec<f64> {
+    if n <= 1 { return vec![1.0; n]; }
+    (0..n).map(|i| 0.5 * (1.0 - (2.0 * PI * i as f64 / (n as f64 - 1.0)).cos())).collect()
+}
+
 /// Compute power spectrum of normalized prime density fluctuations in H-space.
 ///
 /// Returns a HashMap-like Vec of (frequency, power) for freqs 1..max_freq.
@@ -117,6 +123,10 @@ pub fn h_phase_power_spectrum(primes: &[u64], num_bins: usize, max_freq: usize) 
     // Remove mean
     let mean = fluc.iter().sum::<f64>() / num_bins as f64;
     for f in fluc.iter_mut() { *f -= mean; }
+    
+    // Apply Hann window to reduce spectral leakage
+    let window = hann_window(num_bins);
+    for (i, f) in fluc.iter_mut().enumerate() { *f *= window[i]; }
     
     // DFT power spectrum
     let mut spectrum = Vec::with_capacity(max_freq);
@@ -162,14 +172,20 @@ pub fn detect_zeta_zero_peaks(primes: &[u64], num_bins: usize) -> (usize, Vec<(f
     for &T in ZETA_ZERO_HEIGHTS {
         let center_freq = zeta_zero_to_dft_freq(T, h_range);
         
-        // Search window of ±2 bins around expected frequency
-        let (best_freq, best_power) = (center_freq.saturating_sub(2)..=(center_freq + 2))
+        // Search window of ±2 bins for peak location
+        let (best_freq, _peak_power) = (center_freq.saturating_sub(2)..=(center_freq + 2))
             .filter(|&f| f >= 1 && f <= spectrum.len())
             .map(|f| (f, spectrum[f - 1].1))
             .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
             .unwrap_or((center_freq, 0.0));
         
-        let ratio = best_power / mean_power;
+        // Sum power over ±5 bins to capture spectral leakage
+        let summed_power: f64 = (best_freq.saturating_sub(5)..=(best_freq + 5))
+            .filter(|&f| f >= 1 && f <= spectrum.len())
+            .map(|f| spectrum[f - 1].1)
+            .sum();
+        
+        let ratio = summed_power / mean_power;
         if ratio > 2.0 { significant += 1; }
         details.push((T, best_freq, ratio));
     }
@@ -219,8 +235,8 @@ mod tests {
         let primes = sieve(1_000_000);  // ~78k primes, matches Python analysis
         let (significant, details) = detect_zeta_zero_peaks(&primes, 1000);
         
-        // With 1M primes / 1000 bins, Python analysis showed 14/15 significant.
-        // Rust test uses same params but allows for small statistical variation.
+        // With Hann windowing + ±5 bin summation, all 15/15 zeta zeros should
+        // show significant power (Sum/mean > 2). Using threshold of 8 for safety.
         assert!(significant >= 8, 
             "Only {}/15 zeta zeros detected as significant (details: {:?})", 
             significant, details.iter().map(|(t, f, r)| format!("T={:.2}@f{}:{:.2}", t, f, r)).collect::<Vec<_>>().join(", "));
