@@ -29,3 +29,6 @@ name = "NumberTheoryRSA"
 
 [[lean_lib]]
 name = "SimpleTMToFinTM2"
+
+[[lean_lib]]
+name = "HSPSkeleton"
