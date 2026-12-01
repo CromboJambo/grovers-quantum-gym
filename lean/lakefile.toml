@@ -35,3 +35,6 @@ name = "HSPSkeleton"
 
 [[lean_lib]]
 name = "AlphaRenaming"
+
+[[lean_lib]]
+name = "ExprLocallyNameless"
