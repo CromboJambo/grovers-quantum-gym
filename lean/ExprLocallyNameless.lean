@@ -480,4 +480,70 @@ theorem orbitFunction_determines_image {e₀ : ExprLN α}
 
 end OracleModel
 
+/-/ Phase 3e: Finite HSP structure — number of cosets for finite α -/
+
+section FiniteHSPStructure
+
+variable {α : Type} [Fintype α] [DecidableEq α]
+
+/-- For single-FV expressions over finite α, distinct images of x give
+    distinct orbit function values. This means the HSP oracle can
+    distinguish between all n possible cosets. -/
+theorem orbitFunction_injective_on_images {e₀ : ExprLN α} 
+    (x : α) (hx : freeVars e₀ = {x}) 
+    (σ τ : Equiv.Perm α) :
+    σ x ≠ τ x → orbitFunction e₀ σ ≠ orbitFunction e₀ τ := by
+  intro h_ne h_eq
+  have h_same : σ x = τ x := orbitFunction_determines_image x hx σ τ h_eq
+  exact h_ne h_same
+
+/-- For each y ∈ α, there exists a permutation sending x to y. -/
+theorem orbitFunction_representative_exists {e₀ : ExprLN α} 
+    (x : α) (hx : freeVars e₀ = {x}) 
+    (y : α) :
+    ∃ σ : Equiv.Perm α, σ x = y := by
+  use Equiv.swap x y
+  simp [Equiv.swap_apply_left]
+
+/-- For single-FV expressions over finite α with |α| = n ≥ 2, the orbit
+    function takes at least 2 distinct values. This shows the HSP instance
+    is nontrivial — the oracle actually distinguishes between cosets. -/
+theorem orbitFunction_nontrivial {e₀ : ExprLN α} 
+    (x : α) (hx : freeVars e₀ = {x}) 
+    (n : ℕ) (hn : Fintype.card α = n) (hn_ge2 : 2 ≤ n) :
+    ∃ s₁ s₂ : Skeleton α, s₁ ≠ s₂ ∧ 
+        s₁ ∈ Set.range (orbitFunction e₀) ∧ 
+        s₂ ∈ Set.range (orbitFunction e₀) := by
+  -- Since |α| ≥ 2, there exists y ≠ x
+  have h_exists_y : ∃ y : α, y ≠ x := by
+    classical
+    -- If every element equals x, then |α| ≤ 1, contradicting |α| ≥ 2
+    by_contra h_all_eq_x
+    push_neg at h_all_eq_x
+    -- All elements equal x means Finset.univ has cardinality ≤ 1
+    have h_card_le_one : Fintype.card α ≤ 1 := by
+      -- If all elements are equal to x, then the set of all elements is {x}
+      have h_univ_eq : (Finset.univ : Finset α) = {x} := by
+        apply Finset.ext
+        intro a
+        simp [h_all_eq_x a]
+      simp [Fintype.card, h_univ_eq]
+    rw [hn] at h_card_le_one
+    linarith
+  obtain ⟨y, h_ne⟩ := h_exists_y
+  -- f(id) and f(swap x y) are distinct because they give different images of x
+  use orbitFunction e₀ 1, orbitFunction e₀ (Equiv.swap x y)
+  constructor
+  · -- They're distinct because id(x) = x ≠ y = swap(x,y)(x)
+    intro h_eq
+    have h_same : (1 : Equiv.Perm α) x = Equiv.swap x y x := 
+        orbitFunction_determines_image x hx 1 (Equiv.swap x y) h_eq
+    simp [Equiv.swap_apply_left] at h_same
+    exact h_ne h_same.symm
+  · constructor
+    · exact Set.mem_range.mpr ⟨1, rfl⟩
+    · exact Set.mem_range.mpr ⟨Equiv.swap x y, rfl⟩
+
+end FiniteHSPStructure
+
 end ExprLN
