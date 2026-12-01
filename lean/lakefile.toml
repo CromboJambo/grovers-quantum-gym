@@ -32,3 +32,6 @@ name = "SimpleTMToFinTM2"
 
 [[lean_lib]]
 name = "HSPSkeleton"
+
+[[lean_lib]]
+name = "AlphaRenaming"
