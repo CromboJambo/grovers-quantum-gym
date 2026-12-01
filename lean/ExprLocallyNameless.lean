@@ -330,4 +330,55 @@ theorem hsp_promise {α : Type} [DecidableEq α]
     simpa [orbitFunction, skeletonize_equivariant] using h₃
 
 
+/-! ## Phase 3b: Concrete HSP Structure -/
+
+/-!
+Poking at the concrete algebraic structure of the hidden subgroup.
+-/
+
+/-- Membership in the stabilizer of an expression is equivalent to fixing
+    all its free variables pointwise. This is the subgroup-theoretic form
+    of permute_fixesFV_iff. -/
+theorem mem_stabilizer_iff_fixes_FVs {α : Type} [DecidableEq α] 
+    (e₀ : ExprLN α) (σ : Equiv.Perm α) :
+    σ ∈ MulAction.stabilizer (Equiv.Perm α) e₀ ↔ 
+      ∀ x ∈ freeVars e₀, σ x = x := by
+  exact permute_fixesFV_iff σ e₀
+
+/-- If an expression has at least one free variable, there exist permutations
+    in the full symmetric group that do NOT fix the expression (assuming α
+    has at least 2 elements). This shows the HSP instance is non-degenerate. -/
+theorem stabilizer_not_full_when_has_FV {α : Type} [DecidableEq α] 
+    (e₀ : ExprLN α) (x : α) (hx : x ∈ freeVars e₀)
+    (y : α) (hxy : x ≠ y) :
+    ¬ ∀ σ : Equiv.Perm α, permute σ e₀ = e₀ := by
+  -- If every permutation fixed e₀, then in particular a permutation moving x would fix it
+  -- But permute_fixesFV_iff says that requires fixing x
+  intro h_all
+  have h₁ : ∀ σ : Equiv.Perm α, ∀ z ∈ freeVars e₀, σ z = z := by
+    intro σ z hz
+    exact (permute_fixesFV_iff σ e₀).1 (h_all σ) z hz
+  -- We need a permutation that moves x. Construct one using Equiv.swap if available
+  -- or use the fact that there exists some permutation with σ x ≠ x
+  have h₂ : ∃ σ : Equiv.Perm α, σ x ≠ x := by
+    classical
+    -- Use choice to construct a permutation swapping x and y
+    exact ⟨Equiv.swap x y, by
+      intro h
+      have h₁ : (Equiv.swap x y) x = y := Equiv.swap_apply_left x y
+      rw [h₁] at h
+      exact hxy (Eq.symm h)⟩
+  obtain ⟨σ, h_moves⟩ := h₂
+  have h₃ : σ x = x := h₁ σ x hx
+  contradiction
+
+/-- Concrete example: for the expression (λ. fvar x) where x is a free variable,
+    σ stabilizes it iff σ fixes x. -/
+example {α : Type} [DecidableEq α] (x : α) (σ : Equiv.Perm α) :
+    σ ∈ MulAction.stabilizer (Equiv.Perm α) (ExprLN.lam (ExprLN.fvar x)) ↔ 
+      σ x = x := by
+  rw [mem_stabilizer_iff_fixes_FVs]
+  simp [freeVars]
+
+
 end ExprLN
