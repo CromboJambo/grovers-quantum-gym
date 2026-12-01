@@ -381,4 +381,48 @@ example {α : Type} [DecidableEq α] (x : α) (σ : Equiv.Perm α) :
   simp [freeVars]
 
 
+/-/ Phase 3c: HSP coset structure — the function is constant on cosets of the stabilizer -/
+
+section CosetStructure
+
+variable {α : Type} [DecidableEq α]
+
+/-- The HSP promise function is constant on right cosets of the stabilizer:
+    f(σ * h) = f(σ) for all h ∈ Stab(e₀). This is the structural reason
+    why quantum HSP algorithms can solve this problem — the function
+    encodes the coset structure of G/Stab(e₀). -/
+theorem hsp_function_constant_on_cosets {e₀ : ExprLN α} 
+    (σ : Equiv.Perm α) (h : MulAction.stabilizer (Equiv.Perm α) e₀) :
+    orbitFunction e₀ (σ * h.val) = orbitFunction e₀ σ := by
+  have h_stab : permute h.val e₀ = e₀ := h.2
+  calc orbitFunction e₀ (σ * h.val) 
+      = skeletonize (permute (σ * h.val) e₀) := rfl
+    _ = skeletonize (permute σ (permute h.val e₀)) := by
+        change skeletonize ((σ * h.val) • e₀) = skeletonize (σ • (h.val • e₀))
+        rw [mul_smul]
+    _ = skeletonize (permute σ e₀) := by
+        rw [h_stab]
+    _ = orbitFunction e₀ σ := rfl
+
+/-- The HSP promise in stabilizer form: f(σ) = f(τ) iff τ⁻¹*σ ∈ Stab(e₀).
+    This is the standard HSP formulation — the hidden subgroup is Stab(e₀). -/
+theorem hsp_promise_stabilizer_form {e₀ : ExprLN α} 
+    (σ τ : Equiv.Perm α) :
+    orbitFunction e₀ σ = orbitFunction e₀ τ ↔ 
+      τ.symm * σ ∈ MulAction.stabilizer (Equiv.Perm α) e₀ := by
+  constructor
+  · intro h_eq
+    -- f(σ) = f(τ) → permute (τ.symm * σ) e₀ = e₀ (by HSP promise)
+    have h₁ : permute (τ.symm * σ) e₀ = e₀ := by
+      rw [hsp_promise] at h_eq
+      exact h_eq
+    -- Stabilizer membership is definitionally permute (τ.symm*σ) e₀ = e₀
+    exact h₁
+  · intro h_mem
+    -- τ.symm * σ ∈ Stab is definitionally permute (τ.symm * σ) e₀ = e₀
+    rw [hsp_promise]
+    exact h_mem
+
+end CosetStructure
+
 end ExprLN
