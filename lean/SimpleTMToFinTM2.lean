@@ -534,6 +534,13 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
           omega
         exact h_drop_nil.symm
     rw [h_lhs, h_rhs]
+
+
+
+
+
+
+
 theorem simOneStep {M : SimpleTM} {c : Config M}
     (h_not_accept : ¬ c.isAccepting M)
     (h_head_in_window : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length) :
@@ -617,7 +624,7 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       exact rightStack_after_step_right h_head_in_window h_dir_step
     · -- stk 2 = leftTapeStack M (step M c)
       simp [leftTapeStack]
-      sorry 
+      sorry
   · -- movingRight = false: dir = .L
     have h_dir_false : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = false := by
       cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
@@ -643,8 +650,8 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       simp [h_dir_false, Function.update, rightTapeStack]
       sorry
     · -- stk 2 = leftTapeStack M (step M c)
-      simp [leftTapeStack]
-      sorry
+      simp [leftTapeStack, Function.update]
+      aesop
 
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
