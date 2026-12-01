@@ -35,6 +35,7 @@ pub mod collapse;
 pub mod crypto_economics;
 pub mod deutsch;
 pub mod euler;
+pub mod harmonic_rotation;
 pub mod everett;
 pub mod experiment_q;
 pub use experiment_q::run_experiment_q;
