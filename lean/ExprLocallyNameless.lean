@@ -1,4 +1,5 @@
 import Mathlib.GroupTheory.GroupAction.Basic
+import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Tactic
@@ -199,5 +200,134 @@ theorem skeletonizeStabilizer_char {α : Type} [DecidableEq α] (e : ExprLN α) 
     skeletonStabilizer (skeletonize e) = ⨅ x ∈ freeVars e,
       MulAction.stabilizer (Equiv.Perm α) x := by
   rw [skeletonStabilizer_char, skeletonFreeVars_skeletonize]
+
+
+/-! ## Phase 3: Hidden Subgroup Problem Formalization -/
+
+/-!
+The HSP structure for alpha-renaming on locally nameless expressions:
+- Group: G = Sym(α) (permutations of names)
+- Hidden subgroup: H = Stab(e₀) = {σ | σ • e₀ = e₀}
+- Orbit function: f(σ) = skeletonize(σ • e₀)
+- Promise: f(σ) = f(τ) ↔ τ⁻¹ * σ ∈ H
+
+This is a concrete HSP instance derived from program structure.
+-/
+
+/-- The orbit function for a fixed expression: maps permutations to skeletons. -/
+def orbitFunction {α : Type} (e₀ : ExprLN α) : Equiv.Perm α → Skeleton α
+  | σ => skeletonize (permute σ e₀)
+
+/-- If a permutation fixes all free variables of an expression, it fixes the
+    expression itself. Bound variables are structural (de Bruijn indices) and
+    invariant under renaming. -/
+theorem permute_fixesFV_iff {α : Type} [DecidableEq α] 
+    (σ : Equiv.Perm α) (e : ExprLN α) :
+    permute σ e = e ↔ ∀ x ∈ freeVars e, σ x = x := by
+  induction e generalizing σ with
+  | fvar x =>
+    simp [permute, freeVars]
+  | bvar n =>
+    simp [permute, freeVars]
+  | app e₁ e₂ ih_e₁ ih_e₂ =>
+    simp [permute, freeVars, ih_e₁ σ, ih_e₂ σ]
+    constructor
+    · intro h x hx
+      cases hx with
+      | inl h₁ => exact h.1 x h₁
+      | inr h₂ => exact h.2 x h₂
+    · intro h
+      constructor
+      · intro x hx
+        exact h x (Or.inl hx)
+      · intro x hx
+        exact h x (Or.inr hx)
+  | lam body ih_body =>
+    simp [permute, freeVars]
+    exact ih_body σ
+
+/-- HSP PROMISE (direct form): Two permutations produce the same expression
+    iff they differ by an element of the stabilizer. -/
+theorem hsp_promise_direct {α : Type} [DecidableEq α] 
+    (e₀ : ExprLN α) (σ τ : Equiv.Perm α) :
+    permute σ e₀ = permute τ e₀ ↔ permute (τ.symm * σ) e₀ = e₀ := by
+  constructor
+  · intro h
+    -- Apply τ⁻¹ to both sides using the group action property
+    have h₁ : permute (τ.symm * σ) e₀ = permute (τ.symm * τ) e₀ := by
+      rw [permute_mul, h, permute_mul]
+    -- Use MulAction: (g⁻¹*g)•x = 1•x = x
+    have h₂ : (τ.symm * τ : Equiv.Perm α) = 1 := by
+      ext x
+      simp [Equiv.mul_def, Equiv.trans_apply]
+    have h₃ : permute (τ.symm * τ) e₀ = e₀ := by
+      rw [h₂]
+      simp [permute_one]
+    rw [h₃] at h₁
+    exact h₁
+  · intro h
+    -- σ•e₀ = τ•(τ⁻¹•σ•e₀) = τ•e₀
+    have h₁ : (σ : Equiv.Perm α) = τ * (τ.symm * σ) := by
+      ext x
+      simp [Equiv.mul_def, Equiv.trans_apply]
+    have h₂ : permute σ e₀ = permute (τ * (τ.symm * σ)) e₀ := congr_arg (fun p => permute p e₀) h₁
+    have h₃ : permute (τ * (τ.symm * σ)) e₀ = permute τ (permute (τ.symm * σ) e₀) := by
+      rw [permute_mul]
+    have h₄ : permute τ (permute (τ.symm * σ) e₀) = permute τ e₀ := by
+      rw [h]
+    calc
+      permute σ e₀ = permute (τ * (τ.symm * σ)) e₀ := h₂
+      _ = permute τ (permute (τ.symm * σ) e₀) := h₃
+      _ = permute τ e₀ := h₄
+
+/-- HSP PROMISE (orbit function form): Two permutations produce the same
+    skeleton iff they differ by an element of the stabilizer. -/
+theorem hsp_promise {α : Type} [DecidableEq α] 
+    (e₀ : ExprLN α) (σ τ : Equiv.Perm α) :
+    orbitFunction e₀ σ = orbitFunction e₀ τ ↔ 
+      permute (τ.symm * σ) e₀ = e₀ := by
+  constructor
+  · intro h
+    -- f(σ) = f(τ): unfold and use equivariance
+    have h₁ : permuteSkeleton σ (skeletonize e₀) = permuteSkeleton τ (skeletonize e₀) := by
+      dsimp [orbitFunction] at h
+      rw [skeletonize_equivariant, skeletonize_equivariant] at h
+      exact h
+    -- Apply τ⁻¹ to both sides: τ⁻¹•σ fixes skel(e₀)
+    have h₂ : (τ.symm * τ : Equiv.Perm α) = 1 := by
+      ext x
+      simp [Equiv.mul_def, Equiv.trans_apply]
+    have h₃ : permuteSkeleton (τ.symm * σ) (skeletonize e₀) = skeletonize e₀ := by
+      calc
+        permuteSkeleton (τ.symm * σ) (skeletonize e₀) 
+          = permuteSkeleton τ.symm (permuteSkeleton σ (skeletonize e₀)) := by rw [permuteSkeleton_mul]
+        _ = permuteSkeleton τ.symm (permuteSkeleton τ (skeletonize e₀)) := by rw [h₁]
+        _ = permuteSkeleton (τ.symm * τ) (skeletonize e₀) := by rw [permuteSkeleton_mul]
+        _ = permuteSkeleton 1 (skeletonize e₀) := by rw [h₂]
+        _ = skeletonize e₀ := by simp [permuteSkeleton_one]
+    -- By fix_iff: τ⁻¹*σ fixes all free names in skel(e₀) = FV(e₀)
+    have h₄ : ∀ x ∈ freeVars e₀, (τ.symm * σ) x = x := by
+      intro x hx
+      have h₅ : ∀ y ∈ skeletonFreeVars (skeletonize e₀), (τ.symm * σ) y = y :=
+        (permuteSkeleton_fix_iff (τ.symm * σ) (skeletonize e₀)).1 h₃
+      rw [skeletonFreeVars_skeletonize] at h₅
+      exact h₅ x hx
+    -- By permute_fixesFV_iff: τ⁻¹*σ fixes e₀
+    exact (permute_fixesFV_iff (τ.symm * σ) e₀).2 h₄
+  · intro h
+    -- If τ⁻¹*σ fixes e₀, then σ•e₀ = τ•e₀
+    have h₁ : (σ : Equiv.Perm α) = τ * (τ.symm * σ) := by
+      ext x
+      simp [Equiv.mul_def, Equiv.trans_apply]
+    have h₂ : permute σ e₀ = permute τ e₀ := by
+      calc
+        permute σ e₀ 
+          = permute (τ * (τ.symm * σ)) e₀ := by exact congr_arg (fun p => permute p e₀) h₁
+          _ = permute τ (permute (τ.symm * σ) e₀) := by rw [permute_mul]
+          _ = permute τ e₀ := by rw [h]
+    -- By equivariance: skel(σ•e₀) = skel(τ•e₀)
+    have h₃ : skeletonize (permute σ e₀) = skeletonize (permute τ e₀) := by rw [h₂]
+    simpa [orbitFunction, skeletonize_equivariant] using h₃
+
 
 end ExprLN
