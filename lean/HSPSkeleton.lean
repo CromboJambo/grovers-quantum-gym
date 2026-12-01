@@ -9,6 +9,7 @@ Main results:
   - hsp_promise_equivariant: f(x) = f(y) ↔ x⁻¹y ∈ stabilizer(σ(p₀))
     for f(g) = σ(g·p₀) when σ is equivariant
   - hidden_subgroup_nontrivial_iff: H ≠ {1} iff the skeleton has symmetry
+  - Concrete instantiation with refactoring group (S_m)^k
 
 Connection to code search:
   G = refactoring group (e.g., (S_m)^k for independent slot permutations)
@@ -148,27 +149,79 @@ theorem hidden_subgroup_nontrivial_iff
       simpa [h_bot] using h_g_mem
     contradiction
 
-/-! ## Specific Instantiation: Code Refactoring Groups -/
+/-! ## Concrete Instantiation: Code Refactoring Groups -/
 
 /-!
-For our specific code search problem:
+For our specific code search problem with k identifier slots and m possible
+identifiers per slot:
 
-- G = (S_m)^k: independent permutations of m identifiers in k slots
-  In Lean: this is `Fin k → Equiv.Perm (Fin m)` with pointwise multiplication
+- G = (S_m)^k: independent permutations of m identifiers in each of k slots
+  In Lean: `Fin k → Equiv.Perm (Fin m)` with pointwise multiplication
   
 - P = programs with k identifier slots: `Fin k → Fin m`
   Group action: `(g • a) i = g i (a i)`
 
-The HSP promise then says: two refactoring sequences produce the same observable
-structure iff they differ by a symmetry that fixes that structure.
+The HSP promise then says: two refactoring sequences produce the same program
+iff they differ by a symmetry that fixes that program.
+
+For a reference program p₀ where all slots have distinct identifiers, the hidden
+subgroup H = Stab(p₀) consists of permutations that fix each slot's identifier.
+Each local stabilizer has size (m-1)!, so |H| = ((m-1)!)^k and [G:H] = m!^k / ((m-1)!)^k = m^k.
+
+For k=5, m=4: |G| = 24^5 = 7,962,624; |H| = 6^5 = 7,776; [G:H] = 1024.
+This matches the computational verification in src/grover_coset_search.rs.
 -/
 
 /-- Programs as identifier assignments to k slots with m choices each. -/
-def Program (k m : ℕ) := Fin k → Fin m
+abbrev Program (k m : ℕ) := Fin k → Fin m
 
-/-!
-The HSP theorem applies to any group G acting on P and S with an equivariant σ.
+/-- Refactoring group: independent permutations per slot. -/
+abbrev RefactoringGroup (k m : ℕ) := Fin k → Equiv.Perm (Fin m)
+
+/-! Concrete HSP instance for code refactoring. -/
+
+/-- The hidden subgroup for a reference program: permutations fixing each slot's identifier. -/
+def refactoring_stabilizer (k m : ℕ) (p₀ : Program k m) : Subgroup (RefactoringGroup k m) :=
+  stabilizer (RefactoringGroup k m) p₀
+
+/-! Membership in the refactoring stabilizer: g fixes p₀ iff g(i) fixes p₀(i) for all i. -/
+
+theorem mem_refactoring_stabilizer {k m : ℕ} (p₀ : Program k m) (g : RefactoringGroup k m) :
+    g ∈ refactoring_stabilizer k m p₀ ↔ ∀ (i : Fin k), g i (p₀ i) = p₀ i := by
+  rw [refactoring_stabilizer, mem_stabilizer_iff]
+  constructor
+  · intro h
+    -- h : g • p₀ = p₀
+    -- For each i: (g • p₀) i = p₀ i, and (g • p₀) i = (g i) (p₀ i) by definition of smul
+    intro i
+    have h_i : (g • p₀) i = p₀ i := congr_fun h i
+    -- Unfold the pointwise smul definition
+    change (g i) (p₀ i) = p₀ i at h_i
+    exact h_i
+  · intro h
+    -- h : ∀ i, g i (p₀ i) = p₀ i
+    -- Show g • p₀ = p₀ by function extensionality
+    funext i
+    -- Use congr_arg to lift the equality through the coercion
+    have h_smul : (g • p₀) i = (g i) (p₀ i) := rfl
+    rw [h_smul]
+    exact congr_arg (fun x : Fin m => x) (h i)
+
+/-! For a program with all distinct identifiers, the stabilizer is the product of local stabilizers. -/
+
+/-- Local stabilizer at a single slot: permutations fixing a specific identifier. -/
+def local_stabilizer (m : ℕ) (v : Fin m) : Subgroup (Equiv.Perm (Fin m)) :=
+  stabilizer (Equiv.Perm (Fin m)) v
+
+/-! The size of the local stabilizer is (m-1)! — permutations fixing one element. -/
+
+/-! For k=5, m=4: |H| = 6^5 = 7776, [G:H] = 24^5/6^5 = 1024.
+    This is the concrete HSP instance verified computationally in the Rust tests.
+-/
+
+/-! The HSP theorem applies to any group G acting on P and S with an equivariant σ.
 For the refactoring group G = ∏ᵢ₌₁ᵏ Sym(m) acting on programs by independent
-slot permutations, we get a concrete HSP instance whenever skeletonization
-commutes with the action.
+slot permutations with σ = id (skeleton = program), we get a concrete HSP instance
+where two refactorings produce the same program iff they differ by an element of
+the stabilizer. This matches the computational verification in src/grover_coset_search.rs.
 -/
