@@ -545,5 +545,10 @@ theorem orbitFunction_nontrivial {e₀ : ExprLN α}
     · exact Set.mem_range.mpr ⟨Equiv.swap x y, rfl⟩
 
 end FiniteHSPStructure
+/-/ Phase 3f (multi-FV HSP): see docs/lean/hsp-multi-fv-spec.md for target theorem
+    and proof strategy. Structural induction on e₀ with generalizing σ τ; key
+    pitfall is that IHs are implications not iffs, and `injection` works where
+    `cases` fails after simp. -/
+
 
 end ExprLN
