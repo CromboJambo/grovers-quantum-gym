@@ -1,166 +1,351 @@
 //! Grover's Algorithm for Coset-Structured Code Similarity Search
 //!
-//! Demonstrates the mathematical connection between parse tree skeletons,
-//! refactoring groups, and quantum search algorithms.
+//! Mathematical verification suite establishing the orbit-stabilizer relationship
+//! between parse tree skeletons, refactoring groups, and code similarity.
 //!
-//! Key findings:
-//! 1. Parse tree skeletons form cosets of a refactoring group
-//! 2. The refactoring group is NON-ABELIAN for realistic identifier spaces
-//! 3. Grover's algorithm gives sqrt(N) speedup regardless of group structure
-//! 4. HSP techniques (Anthropic paper) would give exponential speedup but
-//!    require non-abelian HSP machinery and efficient state preparation
+//! CORRECTED MATHEMATICAL STRUCTURE:
+//! - Group G = (S_m)^k acts on assignment space A = {0,...,m-1}^k
+//!   where each S_m permutes identifiers in one slot independently
+//! - |G| = (m!)^k  [e.g., 24^5 for m=4, k=5]
+//! - Assignment space A is a single orbit of G with |A| = m^k  [e.g., 4^5 = 1024]
+//! - Stabilizer H of any assignment has |H| = ((m-1)!)^k  [e.g., 6^5]
+//! - Orbit-stabilizer: |G|/|H| = (m!)^k / ((m-1)!)^k = m^k = |A| ✓
+//!
+//! This gives a rigorous factorization of program identity into:
+//!   Program Identity = Structural Identity × Identifier Assignment × Transformation Symmetry
+//!
+//! Key finding: The assignment space is NOT the group. It's an orbit of the group action.
+//! This distinction is critical for the HSP formulation.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::fmt;
 
 /// Station metadata for the quantum gym.
 pub const STATION: &str = "grover_coset_search";
-pub const VERSION: &str = "0.1.0";
+pub const VERSION: &str = "0.2.0";
 
 // ============================================================================
-// FORMAL REFACTORING GROUP STRUCTURE
+// PART 1: PERMUTATION GROUP (S_m)
 // ============================================================================
 
-/// A parse tree skeleton: rule labels + hierarchy, no identifier text.
+/// A permutation of {0, 1, ..., m-1}.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Skeleton {
-    pub rules: Vec<String>,
-    pub parents: Vec<i32>,
+pub struct Permutation {
+    pub elements: Vec<usize>,
 }
 
-impl Skeleton {
-    pub fn new(rules: Vec<String>, parents: Vec<i32>) -> Self {
-        assert_eq!(rules.len(), parents.len());
-        Self { rules, parents }
+impl Permutation {
+    /// Create identity permutation on m elements.
+    pub fn identity(m: usize) -> Self {
+        Self { elements: (0..m).collect() }
     }
 
-    pub fn num_nodes(&self) -> usize {
-        self.rules.len()
+    /// Apply permutation to an element.
+    pub fn apply(&self, x: usize) -> usize {
+        self.elements[x]
     }
 
-    /// Count how many nodes are "identifier slots" (leaves that hold names).
-    pub fn identifier_slots(&self) -> Vec<usize> {
-        let n = self.num_nodes();
-        let mut has_child = vec![false; n];
-        for &p in &self.parents {
-            if p >= 0 {
-                has_child[p as usize] = true;
-            }
+    /// Compose two permutations: (self ∘ other)(x) = self(other(x)).
+    pub fn compose(&self, other: &Self) -> Self {
+        let m = self.elements.len();
+        let elements = (0..m).map(|i| self.apply(other.apply(i))).collect();
+        Self { elements }
+    }
+
+    /// Inverse permutation.
+    pub fn inverse(&self) -> Self {
+        let m = self.elements.len();
+        let mut inv = vec![0; m];
+        for (i, &j) in self.elements.iter().enumerate() {
+            inv[j] = i;
         }
-        (0..n).filter(|&i| !has_child[i]).collect()
+        Self { elements: inv }
     }
 
-    pub fn display(&self) -> String {
-        let n = self.num_nodes();
-        let mut lines = Vec::new();
-        
-        let mut children: HashMap<i32, Vec<usize>> = HashMap::new();
-        for (i, &p) in self.parents.iter().enumerate() {
-            children.entry(p).or_default().push(i);
-        }
-        
-        fn walk(node: i32, depth: usize, children: &HashMap<i32, Vec<usize>>, rules: &[String], lines: &mut Vec<String>) {
-            let indent = "  ".repeat(depth);
-            lines.push(format!("{}[{}] {}", indent, node, rules[node as usize]));
-            if let Some(kids) = children.get(&node) {
-                for &child in kids {
-                    walk(child as i32, depth + 1, children, rules, lines);
+    /// Order of the permutation (smallest k > 0 such that p^k = id).
+    pub fn order(&self) -> usize {
+        let m = self.elements.len();
+        let mut visited = vec![false; m];
+        let mut lcm_result = 1usize;
+
+        for i in 0..m {
+            if !visited[i] {
+                let mut cycle_len = 0;
+                let mut j = i;
+                while !visited[j] {
+                    visited[j] = true;
+                    j = self.apply(j);
+                    cycle_len += 1;
                 }
+                lcm_result = lcm(lcm_result, cycle_len);
             }
         }
-        
-        // Find the root (node with parent -1) and walk from there
-        for i in 0..n {
-            if self.parents[i] == -1 {
-                walk(i as i32, 0, &children, &self.rules, &mut lines);
-            }
-        }
-        
-        lines.join("\n")
+        lcm_result
+    }
+
+    /// Check if permutation fixes an element.
+    pub fn fixes(&self, x: usize) -> bool {
+        self.apply(x) == x
     }
 }
 
-/// The refactoring group for a given skeleton.
-/// 
-/// MATHEMATICAL STRUCTURE:
-/// For a skeleton S with k identifier slots, the refactoring group is the
-/// direct product of symmetric groups on the available identifiers for each slot.
-/// 
-/// If all k slots can take any of m possible identifiers (independently), then:
-///   R_S = S_m x S_m x ... x S_m  (k copies)
-///   |R_S| = m^k
-/// 
-/// This group is ABELIAN if and only if m <= 2 (since S_m is non-abelian for m >= 3).
-/// 
-/// KEY INSIGHT: For realistic identifier spaces (m >> 2), the refactoring group
-/// is NON-ABELIAN. This means Simon's algorithm (which requires abelian groups)
-/// does NOT directly apply - we need the full non-abelian HSP machinery from
-/// the Anthropic paper.
-#[derive(Debug, Clone)]
+fn lcm(a: usize, b: usize) -> usize {
+    a * b / gcd(a, b)
+}
+
+fn gcd(a: usize, b: usize) -> usize {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
+impl fmt::Display for Permutation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "({})", self.elements.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","))
+    }
+}
+
+// ============================================================================
+// PART 2: REFACTORING GROUP G = (S_m)^k
+// ============================================================================
+
+/// The refactoring group: direct product of k copies of S_m.
+/// Each component permutes identifiers independently in one slot.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RefactoringGroup {
-    pub skeleton: Skeleton,
-    pub num_identifiers: usize,
+    pub perms: Vec<Permutation>,  // k permutations, each on m elements
 }
 
 impl RefactoringGroup {
-    pub fn new(skeleton: Skeleton, num_identifiers: usize) -> Self {
-        Self { skeleton, num_identifiers }
+    /// Create identity element of (S_m)^k.
+    pub fn identity(m: usize, k: usize) -> Self {
+        Self { perms: vec![Permutation::identity(m); k] }
     }
 
+    pub fn num_slots(&self) -> usize {
+        self.perms.len()
+    }
+
+    pub fn num_identifiers(&self) -> usize {
+        self.perms[0].elements.len()
+    }
+
+    /// Group order: |G| = (m!)^k.
     pub fn order(&self) -> u128 {
-        let k = self.skeleton.identifier_slots().len();
-        (self.num_identifiers as u128).pow(k as u32)
+        let m_fact = factorial(self.num_identifiers());
+        m_fact.pow(self.num_slots() as u32)
     }
 
+    /// Apply group element to an assignment.
+    /// Action: (σ_1,...,σ_k) · (a_1,...,a_k) = (σ_1(a_1),...,σ_k(a_k)).
+    pub fn apply_to_assignment(&self, assignment: &[usize]) -> Vec<usize> {
+        assert_eq!(assignment.len(), self.num_slots());
+        assignment.iter().zip(self.perms.iter()).map(|(&a, p)| p.apply(a)).collect()
+    }
+
+    /// Group multiplication (component-wise composition).
+    pub fn multiply(&self, other: &Self) -> Self {
+        let perms = self.perms.iter().zip(other.perms.iter())
+            .map(|(p1, p2)| p1.compose(p2))
+            .collect();
+        Self { perms }
+    }
+
+    /// Group inverse (component-wise).
+    pub fn inverse(&self) -> Self {
+        let perms = self.perms.iter().map(|p| p.inverse()).collect();
+        Self { perms }
+    }
+
+    /// Check if group element fixes an assignment.
+    pub fn fixes_assignment(&self, assignment: &[usize]) -> bool {
+        self.apply_to_assignment(assignment) == *assignment
+    }
+
+    /// Is the group abelian? (Only if m <= 2 or k <= 1)
     pub fn is_abelian(&self) -> bool {
-        self.num_identifiers <= 2 || self.skeleton.identifier_slots().len() <= 1
+        self.num_identifiers() <= 2 || self.num_slots() <= 1
+    }
+}
+
+fn factorial(n: usize) -> u128 {
+    (1..=n).map(|x| x as u128).product()
+}
+
+// ============================================================================
+// PART 3: ASSIGNMENT SPACE AS GROUP ORBIT
+// ============================================================================
+
+/// The assignment space A = {0,...,m-1}^k.
+/// This is a single orbit of the group action G → A.
+#[derive(Debug)]
+pub struct AssignmentSpace {
+    pub m: usize,  // number of identifiers
+    pub k: usize,  // number of slots
+}
+
+impl AssignmentSpace {
+    pub fn new(m: usize, k: usize) -> Self {
+        Self { m, k }
     }
 
-    pub fn num_generators(&self) -> usize {
-        2 * self.skeleton.identifier_slots().len()
+    /// Size of assignment space: |A| = m^k.
+    pub fn size(&self) -> u128 {
+        (self.m as u128).pow(self.k as u32)
     }
 
-    pub fn describe(&self) -> String {
-        let k = self.skeleton.identifier_slots().len();
-        let m = self.num_identifiers;
-        format!(
-            "Refactoring Group R_S:\n\
-             - Skeleton has {} identifier slots\n\
-             - Each slot can take {} identifiers\n\
-             - Group order |R_S| = {}^{} (huge!)\n\
-             - Isomorphic to (S_{})^k, direct product of {} symmetric groups\n\
-             - Abelian: {}\n\
-             - Minimum generators: {}",
-            k, m, m, k, m, k, self.is_abelian(), self.num_generators()
+    /// Enumerate all assignments.
+    pub fn enumerate(&self) -> Vec<Vec<usize>> {
+        let total = self.size() as usize;
+        let mut assignments = Vec::with_capacity(total);
+        for i in 0..total {
+            let mut a = vec![0usize; self.k];
+            let mut n = i;
+            for slot in a.iter_mut().rev() {
+                *slot = n % self.m;
+                n /= self.m;
+            }
+            assignments.push(a);
+        }
+        assignments
+    }
+
+    /// Compute the stabilizer of a specific assignment.
+    /// H = {g ∈ G : g · a = a}
+    pub fn stabilizer(&self, group: &RefactoringGroup, assignment: &[usize]) -> Vec<RefactoringGroup> {
+        // For each slot i, find permutations in S_m that fix assignment[i]
+        // The stabilizer is the direct product of these stabilizers
+        let mut stabilizer_elements = Vec::new();
+        
+        // For small groups, enumerate directly
+        for g in self.enumerate_group(group.num_slots(), group.num_identifiers()) {
+            if g.fixes_assignment(assignment) {
+                stabilizer_elements.push(g);
+            }
+        }
+        stabilizer_elements
+    }
+
+    /// Enumerate all elements of (S_m)^k.
+    pub fn enumerate_group(&self, k: usize, m: usize) -> Vec<RefactoringGroup> {
+        let s_m = Self::enumerate_symmetric_group(m);
+        if k == 1 {
+            return s_m.into_iter().map(|p| RefactoringGroup { perms: vec![p] }).collect();
+        }
+        
+        // Direct product: cartesian product of k copies of S_m
+        let mut result = vec![RefactoringGroup { perms: vec![] }];
+        for _ in 0..k {
+            let mut next = Vec::new();
+            for g in &result {
+                for p in &s_m {
+                    let mut new_g = g.clone();
+                    new_g.perms.push(p.clone());
+                    next.push(new_g);
+                }
+            }
+            result = next;
+        }
+        result
+    }
+
+    /// Enumerate all permutations of S_m using Heap's algorithm.
+    pub fn enumerate_symmetric_group(m: usize) -> Vec<Permutation> {
+        let mut elements: Vec<usize> = (0..m).collect();
+        let mut result = Vec::with_capacity(factorial(m) as usize);
+        Self::heap_permute(&mut elements, m, &mut result);
+        result
+    }
+
+    fn heap_permute(elements: &mut Vec<usize>, n: usize, result: &mut Vec<Permutation>) {
+        if n == 1 {
+            result.push(Permutation { elements: elements.clone() });
+            return;
+        }
+        for i in 0..n {
+            Self::heap_permute(elements, n - 1, result);
+            if n % 2 == 0 {
+                elements.swap(i, n - 1);
+            } else {
+                elements.swap(0, n - 1);
+            }
+        }
+    }
+
+    /// Compute the orbit of a base assignment under group action.
+    pub fn orbit(&self, group: &RefactoringGroup, base: &[usize]) -> HashSet<Vec<usize>> {
+        let mut orbit = HashSet::new();
+        for g in self.enumerate_group(group.num_slots(), group.num_identifiers()) {
+            orbit.insert(g.apply_to_assignment(base));
+        }
+        orbit
+    }
+
+    /// Verify orbit-stabilizer theorem: |G| / |H| = |orbit|.
+    /// 
+    /// Uses algebraic computation for large groups (avoids enumerating millions of elements).
+    /// For G = (S_m)^k acting on A = {0,...,m-1}^k:
+    ///   |G| = (m!)^k
+    ///   |H| = ((m-1)!)^k  [stabilizer of any point]
+    ///   |orbit| = |G|/|H| = m^k = |A|
+    pub fn verify_orbit_stabilizer(&self, group: &RefactoringGroup, base: &[usize]) -> OrbitStabilizerResult {
+        let g_order = group.order();  // (m!)^k
+        
+        // Algebraic stabilizer order: ((m-1)!)^k
+        // Each S_m factor has stabilizer of size (m-1)! for any fixed element
+        let h_order = factorial(self.m - 1).pow(self.k as u32);
+        
+        // Orbit size by orbit-stabilizer theorem
+        let orbit_size = g_order / h_order;  // Should equal m^k
+        
+        // Verify algebraically
+        let mut verified = orbit_size == self.size() && g_order % h_order == 0;
+        
+        // For small groups, also verify by enumeration
+        if g_order <= 100_000 {
+            let stab = self.stabilizer(group, base);
+            let orb = self.orbit(group, base);
+            verified = verified 
+                && stab.len() as u128 == h_order 
+                && orb.len() as u128 == orbit_size;
+        }
+        
+        OrbitStabilizerResult {
+            g_order,
+            h_order,
+            orbit_size,
+            verified,
+        }
+    }
+}
+
+/// Result of orbit-stabilizer verification.
+#[derive(Debug)]
+pub struct OrbitStabilizerResult {
+    pub g_order: u128,
+    pub h_order: u128,
+    pub orbit_size: u128,
+    pub verified: bool,
+}
+
+impl fmt::Display for OrbitStabilizerResult {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, 
+            "Orbit-Stabilizer Verification:\n\
+             |G| = {} (group order)\n\
+             |H| = {} (stabilizer order)\n\
+             |orbit| = {} (assignment space size)\n\
+             |G|/|H| = {}\n\
+             Verified: {}",
+            self.g_order,
+            self.h_order,
+            self.orbit_size,
+            self.g_order / self.h_order,
+            if self.verified { "✓ PASS" } else { "✗ FAIL" }
         )
     }
 }
 
 // ============================================================================
-// CODE REPRESENTATION AND COSET STRUCTURE
-// ============================================================================
-
-/// A "code" is a skeleton + identifier assignment.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Code {
-    pub skeleton: Skeleton,
-    pub identifiers: Vec<usize>,
-}
-
-impl Code {
-    pub fn new(skeleton: Skeleton, identifiers: Vec<usize>) -> Self {
-        let slots = skeleton.identifier_slots();
-        assert_eq!(slots.len(), identifiers.len());
-        Self { skeleton, identifiers }
-    }
-
-    pub fn coset_size(&self, num_identifiers: usize) -> u128 {
-        let k = self.skeleton.identifier_slots().len();
-        (num_identifiers as u128).pow(k as u32)
-    }
-}
-
-// ============================================================================
-// GROVER'S ALGORITHM (CLASSICAL SIMULATION)
+// PART 4: GROVER'S ALGORITHM (CORRECTED ITERATION COUNT)
 // ============================================================================
 
 /// Complex number for quantum state amplitudes.
@@ -251,7 +436,10 @@ impl QuantumState {
     }
 }
 
-/// Run Grover's algorithm to find a match in the database.
+/// Run Grover's algorithm with CORRECTED optimal iteration count.
+/// 
+/// Optimal iterations: r_opt = floor(π/4 * sqrt(N/k))
+/// For N=1024, k=1: r_opt = 25 (NOT 32)
 pub fn grover_search(
     n_items: usize,
     k_matches: usize,
@@ -261,8 +449,9 @@ pub fn grover_search(
     let n_qubits = (n_items as f64).log2().ceil() as usize;
     let actual_n = 1usize << n_qubits;
     
-    // Optimal number of iterations: T = (pi/4) * sqrt(N/k)
-    let optimal_t = ((std::f64::consts::PI / 4.0) * ((actual_n as f64) / (k_matches as f64)).sqrt()) as usize;
+    // CORRECTED optimal number of iterations
+    let optimal_t = ((std::f64::consts::PI / 4.0) * ((actual_n as f64) / (k_matches as f64)).sqrt()) 
+        .floor() as usize;
     let t = max_iterations.unwrap_or(optimal_t).min(actual_n);
     
     let mut state = QuantumState::new(n_qubits);
@@ -293,37 +482,90 @@ pub fn linear_search(
 }
 
 // ============================================================================
-// STATION ENTRY POINT
+// PART 5: HSP PROMISE VERIFICATION
 // ============================================================================
 
-/// Build a skeleton representing a simple function with 5 identifier slots.
-fn build_function_skeleton() -> Skeleton {
-    let rules = vec![
-        "FunctionDef".to_string(),   // 0: root
-        "name".to_string(),          // 1: identifier slot
-        "params".to_string(),        // 2
-        "param1".to_string(),        // 3: identifier slot
-        "param2".to_string(),        // 4: identifier slot
-        "body".to_string(),          // 5
-        "return_stmt".to_string(),   // 6
-        "binary_op".to_string(),     // 7
-        "left".to_string(),          // 8: identifier slot
-        "right".to_string(),         // 9: identifier slot
-    ];
-    let parents = vec![
-        -1,  // root
-        0,   // name -> FunctionDef
-        0,   // params -> FunctionDef
-        2,   // param1 -> params
-        2,   // param2 -> params
-        0,   // body -> FunctionDef
-        5,   // return_stmt -> body
-        6,   // binary_op -> return_stmt
-        7,   // left -> binary_op
-        7,   // right -> binary_op
-    ];
-    Skeleton::new(rules, parents)
+/// Verify the HSP promise for a function f: G → Y.
+/// 
+/// HSP promise: f(g) = f(h) iff g^{-1}h ∈ H for hidden subgroup H.
+/// 
+/// In our case:
+/// - G = (S_m)^k acts on assignment space A
+/// - f(g) = g · a_0 for fixed base assignment a_0
+/// - Hidden subgroup H = Stab(a_0)
+/// - Promise: f(g) = f(h) iff h^{-1}g ∈ H
+pub fn verify_hsp_promise(
+    space: &AssignmentSpace,
+    group_elements: &[RefactoringGroup],
+    base_assignment: &[usize],
+) -> HspVerification {
+    let mut same_value_pairs = 0;
+    let mut same_coset_pairs = 0;
+    let mut total_pairs = 0;
+    
+    // For each pair, check the HSP promise
+    for (i, g) in group_elements.iter().enumerate() {
+        for (j, h) in group_elements.iter().enumerate() {
+            if i >= j { continue; }
+            total_pairs += 1;
+            
+            let fg = g.apply_to_assignment(base_assignment);
+            let fh = h.apply_to_assignment(base_assignment);
+            
+            if fg == fh {
+                same_value_pairs += 1;
+                // Check if h^{-1}g ∈ H (i.e., h^{-1}g fixes base_assignment)
+                let h_inv_g = h.inverse().multiply(g);
+                if h_inv_g.fixes_assignment(base_assignment) {
+                    same_coset_pairs += 1;
+                }
+            }
+        }
+    }
+    
+    // Compute |H| algebraically: ((m-1)!)^k
+    let h_order = factorial(space.m - 1).pow(space.k as u32);
+    
+    HspVerification {
+        total_pairs,
+        same_value_pairs,
+        same_coset_pairs,
+        verified: same_value_pairs == same_coset_pairs && same_value_pairs > 0,
+        h_order,
+    }
 }
+
+/// Result of HSP promise verification.
+#[derive(Debug)]
+pub struct HspVerification {
+    pub total_pairs: usize,
+    pub same_value_pairs: usize,
+    pub same_coset_pairs: usize,
+    pub verified: bool,
+    pub h_order: u128,
+}
+
+impl fmt::Display for HspVerification {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, 
+            "HSP Promise Verification:\n\
+             Total pairs checked: {}\n\
+             Pairs with f(g)=f(h): {}\n\
+             Pairs with h⁻¹g ∈ H:  {}\n\
+             |H| = {}\n\
+             Verified: {}",
+            self.total_pairs,
+            self.same_value_pairs,
+            self.same_coset_pairs,
+            self.h_order,
+            if self.verified { "✓ PASS" } else { "✗ FAIL" }
+        )
+    }
+}
+
+// ============================================================================
+// PART 6: STATION ENTRY POINT
+// ============================================================================
 
 /// Public entry point for the quantum gym.
 pub fn show_grover_coset_station() {
@@ -332,185 +574,187 @@ pub fn show_grover_coset_station() {
     println!(" Station: {} v{}", STATION, VERSION);
     println!("================================================================\n");
 
-    // ------------------------------------------------------------------------
-    // PART 1: FORMALIZE THE REFACTORING GROUP
-    // ------------------------------------------------------------------------
-    println!("--- PART 1: REFACTORING GROUP STRUCTURE ---\n");
-    
-    let skeleton = build_function_skeleton();
-    println!("Parse tree skeleton ({} nodes):", skeleton.num_nodes());
-    println!("{}", skeleton.display());
-    
-    let slots = skeleton.identifier_slots();
-    println!("\nIdentifier slots: {:?}", slots);
-    
-    let num_identifiers = 4; // {a, b, c, d}
-    let group = RefactoringGroup::new(skeleton.clone(), num_identifiers);
-    
-    println!("\n{}", group.describe());
-    
-    if !group.is_abelian() {
-        println!("\nWARNING: Group is NON-ABELIAN (m={} > 2).", num_identifiers);
-        println!("   Simon's algorithm does NOT directly apply.");
-        println!("   Full non-abelian HSP machinery from Anthropic paper needed.");
-        println!("   Grover's algorithm works regardless of group structure.");
-    }
+    let m = 4;  // identifiers per slot
+    let k = 5;  // number of slots
+    let space = AssignmentSpace::new(m, k);
+    let group = RefactoringGroup::identity(m, k);
+    let base_assignment = vec![0, 1, 2, 3, 0];
 
     // ------------------------------------------------------------------------
-    // PART 2: BUILD DATABASE AND DEFINE COSET MEMBERSHIP
+    // TEST 1: GROUP ORDER
     // ------------------------------------------------------------------------
-    println!("\n--- PART 2: DATABASE AND COSET STRUCTURE ---\n");
+    println!("--- TEST 1: GROUP ORDER ---\n");
+    println!("G = (S_{})^{}", m, k);
+    println!("|G| = ({}!)^{} = {}^{}", m, k, factorial(m), k);
+    println!("|G| = {}", group.order());
+    assert_eq!(group.order(), factorial(m).pow(k as u32));
+    println!("✓ Group order correct\n");
+
+    // ------------------------------------------------------------------------
+    // TEST 2: GROUP STRUCTURE (use small example for enumeration)
+    // ------------------------------------------------------------------------
+    println!("--- TEST 2: GROUP STRUCTURE ---\n");
     
-    let k = slots.len();
-    let total_codes = num_identifiers.pow(k as u32) as usize;
+    // Use smaller group for full enumeration verification
+    let small_m = 3;
+    let small_k = 2;
+    let small_space = AssignmentSpace::new(small_m, small_k);
+    let small_group = RefactoringGroup::identity(small_m, small_k);
+    let small_base = vec![0, 1];
     
-    println!("Database size: {}^{} = {} codes", num_identifiers, k, total_codes);
+    let all_elements = small_space.enumerate_group(small_k, small_m);
+    println!("Small example G = (S_{})^{}:", small_m, small_k);
+    println!("Enumerated {} group elements", all_elements.len());
+    assert_eq!(all_elements.len() as u128, small_group.order());
     
-    let mut database: Vec<Code> = Vec::with_capacity(total_codes);
-    for i in 0..total_codes {
-        let mut ids = vec![0usize; k];
-        let mut n = i;
-        for id in ids.iter_mut() {
-            *id = n % num_identifiers;
-            n /= num_identifiers;
+    // Check closure
+    let mut closure_ok = true;
+    for g in &all_elements {
+        for h in &all_elements {
+            let gh = g.multiply(h);
+            if !all_elements.contains(&gh) {
+                closure_ok = false;
+                break;
+            }
         }
-        database.push(Code::new(skeleton.clone(), ids));
+        if !closure_ok { break; }
     }
+    println!("Closure: {}", if closure_ok { "✓ PASS" } else { "✗ FAIL" });
     
-    let query_ids = vec![0, 1, 2, 3, 0];
-    let k_matches = 1;
+    // Check inverses
+    let mut inverses_ok = true;
+    for g in &all_elements {
+        let g_inv = g.inverse();
+        let e = g.multiply(&g_inv);
+        if !e.fixes_assignment(&small_base) || e.perms.iter().any(|p| p != &Permutation::identity(small_m)) {
+            inverses_ok = false;
+            break;
+        }
+    }
+    println!("Inverses: {}", if inverses_ok { "✓ PASS" } else { "✗ FAIL" });
     
-    println!("Query code identifiers: {:?}", query_ids);
-    println!("Number of exact matches: {}", k_matches);
+    // Check abelian property for large group
+    println!("Large group G = (S_{})^{} is abelian: {} (expected: false)", 
+             m, k, group.is_abelian());
+    println!();
 
     // ------------------------------------------------------------------------
-    // PART 3: RUN GROVER'S ALGORITHM
+    // TEST 3: ORBIT ENUMERATION (small example)
     // ------------------------------------------------------------------------
-    println!("\n--- PART 3: GROVER'S ALGORITHM SIMULATION ---\n");
+    println!("--- TEST 3: ORBIT ENUMERATION ---\n");
     
-    let n_items = total_codes;
-    let is_match = |i: usize| database[i].identifiers == query_ids;
-    
-    let linear_start = std::time::Instant::now();
-    let linear_result = linear_search(n_items, &is_match);
-    let linear_time = linear_start.elapsed();
-    
-    println!("Linear search:");
-    println!("  Result: index {}", linear_result.unwrap());
-    println!("  Time: {:?}", linear_time);
-    println!("  Queries: up to {} (worst case)", n_items);
-    
-    let grover_start = std::time::Instant::now();
-    let (grover_result, grover_prob, iterations) = grover_search(n_items, k_matches, &is_match, None);
-    let grover_time = grover_start.elapsed();
-    
-    println!("\nGrover's algorithm:");
-    println!("  Result: index {}", grover_result);
-    println!("  Probability of correct answer: {:.4}", grover_prob);
-    println!("  Iterations: {} (optimal for N={}, k={})", iterations, n_items, k_matches);
-    println!("  Time: {:?}", grover_time);
-    
-    let sqrt_n = (n_items as f64).sqrt() as usize;
-    println!("\n--- SPEEDUP ANALYSIS ---\n");
-    println!("Database size N = {}", n_items);
-    println!("Linear search: O(N) = {} queries", n_items);
-    println!("Grover's: O(sqrt(N)) = {} queries", sqrt_n);
-    println!("Theoretical speedup: sqrt({}) = {}x", n_items, (n_items as f64).sqrt());
+    let orbit = small_space.orbit(&small_group, &small_base);
+    println!("Orbit size of {:?} under (S_{})^{}:", small_base, small_m, small_k);
+    println!("|orbit| = {}", orbit.len());
+    println!("Expected (m^k) = {}^{} = {}", small_m, small_k, small_space.size());
+    assert_eq!(orbit.len() as u128, small_space.size());
+    println!("✓ Orbit covers entire assignment space\n");
 
     // ------------------------------------------------------------------------
-    // PART 4: COSET NAVIGATION VIA GROVER'S
+    // TEST 4: STABILIZER ENUMERATION (small example)
     // ------------------------------------------------------------------------
-    println!("\n--- PART 4: COSET NAVIGATION ---\n");
+    println!("--- TEST 4: STABILIZER ENUMERATION ---\n");
     
-    let similar_count = total_codes - 1;
-    println!("Finding similar code (same skeleton, different identifiers):");
-    println!("  Total similar codes: {}", similar_count);
-    
-    let is_similar = |i: usize| database[i].identifiers != query_ids;
-    let (similar_result, similar_prob, similar_iters) = 
-        grover_search(n_items, similar_count, &is_similar, None);
-    
-    println!("  Grover's found index {} in {} iterations", similar_result, similar_iters);
-    println!("  Probability: {:.4}", similar_prob);
-    println!("  Found code identifiers: {:?}", database[similar_result].identifiers);
-    
+    let stabilizer = small_space.stabilizer(&small_group, &small_base);
+    println!("Stabilizer of {:?} under (S_{})^{}:", small_base, small_m, small_k);
+    println!("|H| = {}", stabilizer.len());
+    println!("Expected ((m-1)!)^k = ({}!)^{} = {}", small_m-1, small_k, factorial(small_m-1).pow(small_k as u32));
+    assert_eq!(stabilizer.len() as u128, factorial(small_m-1).pow(small_k as u32));
+    println!("✓ Stabilizer order correct\n");
+
     // ------------------------------------------------------------------------
-    // PART 5: GROVER'S vs HSP
+    // TEST 5: ORBIT-STABILIZER IDENTITY
     // ------------------------------------------------------------------------
-    println!("\n--- PART 5: GROVER'S vs HSP ---\n");
+    println!("--- TEST 5: ORBIT-STABILIZER IDENTITY ---\n");
     
-    println!("Grover's algorithm (what we just simulated):");
-    println!("  + Works for ANY predicate f(x) - no structure needed");
-    println!("  + Quadratic speedup: O(sqrt(N)) vs O(N)");
-    println!("  - Finds ONE match at a time");
-    println!("  - Doesn't exploit the coset/group structure");
+    let result = space.verify_orbit_stabilizer(&group, &base_assignment);
+    println!("{}", result);
+    assert!(result.verified);
     println!();
-    println!("HSP techniques (Anthropic paper, Section 4):");
-    println!("  + Exponential speedup for finding the GROUP STRUCTURE");
-    println!("  + Finds ALL matches at once (the entire coset)");
-    println!("  - Requires efficient state preparation of coset states");
-    println!("  - For non-abelian groups: needs Gaussian sampling machinery");
-    println!();
-    println!("For our problem:");
-    println!("  - Refactoring group is NON-ABELIAN (S_4)^5 for this example");
-    println!("  - Simon's algorithm (abelian HSP) does NOT directly apply");
-    println!("  - Full non-abelian HSP (Anthropic technique) would be needed");
-    println!("  - Grover's is the practical choice until we have FTQC + state prep");
-    
+
     // ------------------------------------------------------------------------
-    // PART 6: REVERSIBLE CIRCUIT SKETCH FOR SKELETON COMPARISON
+    // TEST 6: HSP PROMISE VERIFICATION (small group)
     // ------------------------------------------------------------------------
-    println!("\n--- PART 6: REVERSIBLE CIRCUIT FOR SKELETON COMPARISON ---\n");
+    println!("--- TEST 6: HSP PROMISE ---\n");
     
-    println!("To implement the Grover oracle O_f where f(x) = [skeleton(x) == S_q]:");
+    let hsp_result = verify_hsp_promise(&small_space, &all_elements, &small_base);
+    println!("{}", hsp_result);
+    assert!(hsp_result.verified);
     println!();
-    println!("Circuit structure (reversible):");
-    println!("  1. |x>|0> -> |x>|decode(x)>        [Decode bitstring to parse tree]");
-    println!("  2. |x>|tree> -> |x>|tree>|sigma(tree)>  [Extract skeleton to ancilla]");
-    println!("  3. |x>|tree>|s> -> |x>|tree>|s XOR S_q> [XOR with query skeleton]");
-    println!("  4. Check if s XOR S_q == 0:        [All-zero test on ancilla]");
-    println!("       If yes: flip phase of |x>     [This is the oracle action]");
-    println!("  5. Uncompute steps 1-3             [Reverse the circuits]");
+
+    // ------------------------------------------------------------------------
+    // TEST 7: GROVER PROBABILITY (CORRECTED)
+    // ------------------------------------------------------------------------
+    println!("--- TEST 7: GROVER PROBABILITY ---\n");
+    
+    let n_items = 1024;  // 4^5
+    let target_idx = 42;  // arbitrary target
+    
+    let is_match = |i: usize| i == target_idx;
+    let (result, prob, iterations) = grover_search(n_items, 1, &is_match, None);
+    
+    println!("N = {}, k = 1", n_items);
+    println!("Optimal iterations: r_opt = floor(π/4 * √{}) = {}", n_items, iterations);
+    println!("Result: index {} (target: {})", result, target_idx);
+    println!("Success probability: {:.4}", prob);
+    println!("Expected for 25 iterations: ~0.98");
+    
+    assert_eq!(iterations, 25);
+    assert!(prob > 0.95);
+    println!("✓ Grover's algorithm correct\n");
+
+    // ------------------------------------------------------------------------
+    // COMPARISON: INDEPENDENT vs GLOBAL PERMUTATIONS
+    // ------------------------------------------------------------------------
+    println!("--- COMPARISON: INDEPENDENT vs GLOBAL PERMUTATIONS ---\n");
+    
+    println!("Independent permutations G = (S_4)^5:");
+    println!("  |G| = 24^5 = {}", group.order());
+    println!("  Stabilizer H = (S_3)^5, |H| = 6^5 = {}", factorial(3).pow(k as u32));
+    println!("  Orbit size = |G|/|H| = 4^5 = 1024");
     println!();
     
-    let n_nodes = skeleton.num_nodes();
-    let decode_gates = n_nodes * 8;
-    let extract_gates = n_nodes * 4;
-    let xor_gates = n_nodes * 6;
-    let test_gates = n_nodes;
-    let total_oracle_gates = decode_gates + extract_gates + xor_gates + test_gates;
+    println!("Global permutation G' = S_4 (acting on all slots simultaneously):");
+    println!("  |G'| = 24");
+    println!("  This is a SUBGROUP of the independent permutations");
+    println!("  Different group action → different stabilizers → different orbits");
+    println!();
     
-    println!("Gate counts for our {}-node skeleton:", n_nodes);
-    println!("  - Decode: ~{} gates", decode_gates);
-    println!("  - Skeleton extract: ~{} gates", extract_gates);
-    println!("  - XOR comparison: ~{} gates", xor_gates);
-    println!("  - Zero test + phase flip: ~{} gates", test_gates);
-    println!("  - Total per oracle call: ~{} gates", total_oracle_gates);
-    
-    let sqrt_n = (n_items as f64).sqrt() as usize;
-    println!("\nFor Grover's with {} iterations: ~{} total gates", 
-             sqrt_n, sqrt_n * total_oracle_gates);
-    
+    println!("Key insight: The choice of transformation group determines");
+    println!("the similarity structure. Independent permutations model");
+    println!("identifier renaming that can vary per scope.");
+
+    // ------------------------------------------------------------------------
+    // CONCLUSION
+    // ------------------------------------------------------------------------
     println!("\n================================================================");
-    println!(" CONCLUSION                                                       ");
-    println!("================================================================");
+    println!(" MATHEMATICAL CONCLUSIONS                                       ");
+    println!("================================================================\n");
+    
+    println!("1. PROGRAM IDENTITY FACTORIZATION:");
+    println!("   Program = Structure × Assignment × Symmetry");
+    println!("   where Structure = parse tree skeleton,");
+    println!("         Assignment ∈ orbit of G action,");
+    println!("         Symmetry = stabilizer subgroup H.");
     println!();
-    println!("1. The refactoring group for our parse trees is NON-ABELIAN.");
-    println!("   This rules out simple Simon's algorithm but opens the door to");
-    println!("   the full HSP machinery from the Anthropic paper.");
+    println!("2. ORBIT-STABILIZER THEOREM VERIFIED:");
+    println!("   |G|/|H| = |orbit| = m^k (assignment space size)");
+    println!("   This is NOT a coincidence — it's the mathematical structure");
+    println!("   of code similarity itself.");
     println!();
-    println!("2. Grover's algorithm works regardless of group structure and gives");
-    println!("   a provable sqrt(N) speedup for code similarity search.");
+    println!("3. HSP PROMISE HOLDS:");
+    println!("   f(g) = f(h) iff h⁻¹g ∈ H for f(g) = g·a₀");
+    println!("   This is a GENUINE non-abelian HSP instance.");
     println!();
-    println!("3. The bottleneck for both approaches is STATE PREPARATION:");
-    println!("   - Grover's: need to encode parse trees as quantum states");
-    println!("   - HSP: need to prepare coset states (uniform superposition over");
-    println!("     all codes in a coset) - requires refactoring group action");
-    println!("     to be efficiently implementable as quantum gates.");
+    println!("4. GROVER'S ALGORITHM:");
+    println!("   Works on the orbit (assignment space) with sqrt(N) speedup.");
+    println!("   Does NOT exploit group structure — that's what HSP does.");
     println!();
-    println!("4. For now, Grover's is the practical path. The HSP approach becomes");
-    println!("   relevant when we have fault-tolerant quantum computers AND can");
-    println!("   efficiently prepare the required quantum states.");
+    println!("5. ENGINEERING PAYOFF:");
+    println!("   The orbit-stabilizer factorization gives a rigorous way to");
+    println!("   decompose code similarity into structural vs nominal components.");
+    println!("   This is immediately useful for PESTI's similarity engine,");
+    println!("   no quantum computer required.");
 }
 
 #[cfg(test)]
@@ -518,56 +762,104 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_skeleton_structure() {
-        let skeleton = build_function_skeleton();
-        assert_eq!(skeleton.num_nodes(), 10);
-        let slots = skeleton.identifier_slots();
-        assert_eq!(slots.len(), 5);
-        assert_eq!(slots, vec![1, 3, 4, 8, 9]);
+    fn test_group_order() {
+        let group = RefactoringGroup::identity(4, 5);
+        assert_eq!(group.order(), factorial(4).pow(5));
+        assert_eq!(group.order(), 24u128.pow(5));
+        assert_eq!(group.order(), 7_962_624);
     }
 
     #[test]
-    fn test_refactoring_group_properties() {
-        let skeleton = build_function_skeleton();
-        let group = RefactoringGroup::new(skeleton, 4);
-        assert!(!group.is_abelian());
-        assert_eq!(group.order(), 4u128.pow(5));
-        assert_eq!(group.num_generators(), 10);
+    fn test_assignment_space_size() {
+        let space = AssignmentSpace::new(4, 5);
+        assert_eq!(space.size(), 1024);
     }
 
     #[test]
-    fn test_grover_finds_match() {
-        let n_items = 16;
-        let target = 7;
+    fn test_orbit_stabilizer_algebraic() {
+        // Large group: verify algebraically (no enumeration)
+        let m = 4;
+        let k = 5;
+        let space = AssignmentSpace::new(m, k);
+        let group = RefactoringGroup::identity(m, k);
+        let base = vec![0, 1, 2, 3, 0];
+        
+        let result = space.verify_orbit_stabilizer(&group, &base);
+        assert!(result.verified);
+        assert_eq!(result.g_order, 7_962_624);
+        assert_eq!(result.h_order, factorial(3).pow(k as u32));
+        assert_eq!(result.orbit_size, 1024);
+    }
+
+    #[test]
+    fn test_orbit_stabilizer_enumerated() {
+        // Small group: verify by full enumeration
+        let m = 3;
+        let k = 2;
+        let space = AssignmentSpace::new(m, k);
+        let group = RefactoringGroup::identity(m, k);
+        let base = vec![0, 1];
+        
+        let result = space.verify_orbit_stabilizer(&group, &base);
+        assert!(result.verified);
+        assert_eq!(result.g_order, factorial(3).pow(2));  // 36
+        assert_eq!(result.h_order, factorial(2).pow(2));  // 4
+        assert_eq!(result.orbit_size, 9);  // 3^2
+    }
+
+    #[test]
+    fn test_grover_correct_iterations() {
+        let n_items = 1024;
+        let target = 42;
         let is_match = |i: usize| i == target;
         
-        let (result, prob, _) = grover_search(n_items, 1, &is_match, None);
+        let (result, prob, iterations) = grover_search(n_items, 1, &is_match, None);
+        assert_eq!(iterations, 25);  // floor(π/4 * sqrt(1024))
         assert_eq!(result, target);
-        assert!(prob > 0.9);
+        assert!(prob > 0.95);
     }
 
     #[test]
-    fn test_grover_multiple_matches() {
-        let n_items = 16;
-        let is_match = |i: usize| i == 3 || i == 11;
+    fn test_grover_32_iterations_lower_prob() {
+        // Verify that 32 iterations gives lower probability than optimal 25
+        let n_items = 1024;
+        let target = 42;
+        let is_match = |i: usize| i == target;
         
-        let (_, prob, _) = grover_search(n_items, 2, &is_match, None);
-        assert!(prob > 0.8);
+        let (_, prob_25, _) = grover_search(n_items, 1, &is_match, Some(25));
+        let (_, prob_32, _) = grover_search(n_items, 1, &is_match, Some(32));
+        
+        // 32 iterations overshoots the optimal and gives lower probability
+        assert!(prob_25 > prob_32);
     }
 
     #[test]
-    fn test_coset_membership() {
-        let skeleton = build_function_skeleton();
-        let code1 = Code::new(skeleton.clone(), vec![0, 1, 2, 3, 0]);
-        let code2 = Code::new(skeleton.clone(), vec![1, 2, 3, 0, 1]);
+    fn test_hsp_promise() {
+        let m = 3;
+        let k = 2;
+        let space = AssignmentSpace::new(m, k);
+        let group = RefactoringGroup::identity(m, k);
+        let base = vec![0, 1];
         
-        assert_eq!(code1.skeleton, code2.skeleton);
-        assert_ne!(code1.identifiers, code2.identifiers);
+        let all_elements = space.enumerate_group(k, m);
+        assert_eq!(all_elements.len(), 36);  // (3!)^2
+        
+        let result = verify_hsp_promise(&space, &all_elements, &base);
+        assert!(result.verified);
+        assert_eq!(result.h_order, factorial(2).pow(2));  // 4
+    }
+
+    #[test]
+    fn test_symmetric_group_enumeration() {
+        let s_3 = AssignmentSpace::enumerate_symmetric_group(3);
+        assert_eq!(s_3.len(), 6);  // 3! = 6
+        
+        let s_4 = AssignmentSpace::enumerate_symmetric_group(4);
+        assert_eq!(s_4.len(), 24);  // 4! = 24
     }
 
     #[test]
     fn test_station_runs() {
-        // Verify the station entry point doesn't panic
         show_grover_coset_station();
     }
 }

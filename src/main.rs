@@ -366,7 +366,8 @@ let stations = [
             (&shor_grover_exploration::crypto_economics::STATION),
             (&shor_grover_exploration::quantum_circuit_complexity::STATION),
         
-            (&shor_grover_exploration::ring_lwe::STATION),];
+            (&shor_grover_exploration::ring_lwe::STATION),
+    (&shor_grover_exploration::grover_coset_search::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }
