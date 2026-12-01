@@ -18,6 +18,7 @@ real equivariance proof. No assumptions about equivariance — it's proven.
 
 import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Data.Fin.Basic
 import Mathlib.Tactic
 
@@ -164,19 +165,66 @@ def freeVarsInSkeleton {α : Type} [DecidableEq α] (s : PartialSkeleton α) : S
 def partialSkeletonStabilizer {α : Type} [DecidableEq α] (s : PartialSkeleton α) : Subgroup (Equiv.Perm α) :=
   stabilizer (Equiv.Perm α) s
 
+/-! ## HSP Connection — Stabilizer Characterization (Phase 1) -/
+
+/-- KEY CHARACTERIZATION: σ fixes a partial skeleton iff it fixes every name in it.
+    This is the bridge between the group action and the hidden subgroup problem. -/
+theorem permutePartialSkeleton_fix_iff {α : Type} [DecidableEq α] 
+    (σ : Equiv.Perm α) (s : PartialSkeleton α) :
+    permutePartialSkeleton σ s = s ↔ ∀ x ∈ freeVarsInSkeleton s, σ x = x := by
+  induction s generalizing σ with
+  | freeVar x => simp [permutePartialSkeleton, freeVarsInSkeleton]
+  | boundVar n => simp [permutePartialSkeleton, freeVarsInSkeleton]
+  | app s₁ s₂ ih₁ ih₂ =>
+      simp [permutePartialSkeleton, freeVarsInSkeleton, ih₁ σ, ih₂ σ, or_imp]
+      constructor
+      · rintro ⟨h₁, h₂⟩ x
+        exact ⟨fun hx => h₁ x hx, fun hx => h₂ x hx⟩
+      · intro h
+        constructor
+        · intro x hx
+          exact (h x).1 hx
+        · intro x hx
+          exact (h x).2 hx
+  | lam s ih =>
+      simpa [permutePartialSkeleton, freeVarsInSkeleton] using ih σ
+
+/-- THE HSP THEOREM: The stabilizer of a partial skeleton is exactly the
+    pointwise stabilizer of all names appearing in it.
+    
+    This means f(σ) = partialSkeletonize(σ • e₀) hides the subgroup
+    H = ⋂_{x ∈ FV(e₀)} Stab(x) — a concrete, non-trivial HSP instance. -/
+theorem partialSkeletonStabilizer_char {α : Type} [DecidableEq α] 
+    (s : PartialSkeleton α) :
+    partialSkeletonStabilizer s = 
+      ⨅ x ∈ freeVarsInSkeleton s, MulAction.stabilizer (Equiv.Perm α) x := by
+  ext σ
+  simp [partialSkeletonStabilizer]
+  exact permutePartialSkeleton_fix_iff σ s
+
 /-! ## Summary -/
 
 /-!
 What this establishes (proven, no sorry):
 1. Alpha-renaming by permutations is a valid group action on expressions with binding
 2. Full skeletonization is equivariant (trivially — it's name-erasing)
-3. Partial skeletonization is equivariant — THE KEY RESULT
+3. Partial skeletonization is equivariant — renaming commutes with skeletonizing
+4. STABILIZER CHARACTERIZATION: σ fixes a skeleton iff it fixes all names in it
+5. HSP INSTANCE: f(σ) = partialSkeletonize(σ • e₀) hides H = ⋂_{x∈FV} Stab(x)
 
-The HSP connection: for e₀ with free vars F, f(σ) = partialSkeletonize(σ • e₀)
-hides H = Stab(partialSkeletonize(e₀)) = {τ | τ fixes all free variables in the skeleton}.
-This is a concrete, non-trivial HSP instance derived from actual program structure.
+Current model limitations (global renaming, no free/bound distinction):
+- Every .var x becomes .freeVar x regardless of scope
+- skeletonize maps all variables to bound 0 (no de Bruijn depth)
+- Next: locally nameless representation for true alpha-renaming
 
-Next steps (not yet formalized):
-- Characterize the stabilizer explicitly as the pointwise stabilizer of FV(e₀)
-- Connect to the Rust token-based extractor and compare models
+HSP connection (proven for current model):
+For e₀ with names F = freeVarsInSkeleton(partialSkeletonize(e₀)):
+- Group: G = Sym(α)
+- Orbit function: f(σ) = partialSkeletonize(σ • e₀)  
+- Hidden subgroup: H = ⋂_{x∈F} Stab(x) — pointwise stabilizer of F
+
+Next steps (Phase 2):
+- Locally nameless representation (fvar/bvar with de Bruijn indices)
+- Proper free/bound distinction in skeletonization
+- HSP characterization for scoped model (stabilizer of FREE vars only)
 -/
