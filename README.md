@@ -56,6 +56,7 @@ that are either interesting or not.
 | Matrix Multiplication Exponent | 1969-2026 | Naive O(n³) vs Strassen O(n^2.807) benchmarks; the ω ≤ 9/4 breakthrough (OpenAI Math Family 107, Lean-verified Nov 2026); theory vs practice gap for LLM inference GEMMs |
 | Quantum Circuit Complexity | 2026 | Parity NOT in QAC⁰ (Family 274), exact quantum factoring (Family 279), quartic R(f)/Q(f) separation (Family 284); where quantum helps and where it fundamentally cannot |
 | Cryptographic Economics | Nov 2026 | Negative value of obscurity in the post-P world: L_N[1/3] complexity gap, RSA vs ECC, impairment testing when hardness assumptions fail |
+| Ring-LWE Quantum Breakthrough | Dec 2026 | Quasi-polynomial quantum algorithms for structured lattice problems (RingLWE/ModuleLWE over power-of-two cyclotomic rings) — breaks NIST PQC ML-KEM/Dilithium assumptions; complexity landscape and connection to Shor's structure-exploitation pattern |
 
 
 ## Riemann Hypothesis Station — The Layers
