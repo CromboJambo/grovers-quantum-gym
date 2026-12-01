@@ -46,6 +46,7 @@ pub mod lemper_ziv;
 pub mod matmul_exponent;
 pub mod shannon;
 pub mod grover;
+pub mod grover_coset_search;
 pub mod lovelace;
 pub mod navier_stokes;
 pub mod positional_tracing;
