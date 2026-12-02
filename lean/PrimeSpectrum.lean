@@ -646,7 +646,19 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
       0.125 * Complex.exp (-Complex.I * α * (β₁ + δ)) -
       0.125 * Complex.exp (-Complex.I * α * (β₂ + δ)) -
       0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
-      0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by sorry
+      0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by
+  -- Strategy: prove Re and Im parts separately to avoid complex normalization timeouts
+  apply Complex.ext
+  · -- Real part: expand using trig identities, then close with ring_nf + nlinarith
+    simp [Complex.re, Complex.exp_re, Complex.exp_im, hann_window, cosine_signal, omega,
+          Real.cos_add, Real.cos_sub, Real.sin_add, Real.sin_sub]
+    ring_nf
+    sorry
+  · -- Imaginary part: same approach
+    simp [Complex.im, Complex.exp_re, Complex.exp_im, hann_window, cosine_signal, omega,
+          Real.cos_add, Real.cos_sub, Real.sin_add, Real.sin_sub]
+    ring_nf
+    sorry
 
 /-- Windowed DFT of a cosine decomposes into geometric sums at shifted frequencies. -/
 theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
