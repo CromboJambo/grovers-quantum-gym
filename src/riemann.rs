@@ -545,6 +545,13 @@ pub fn show_riemann_station() {
     println!("Alpoge proof (Nov 2026) controls weighted sums S(t,X) = sum of Lambda(n)(n-1)^(-it).");
     println!("Direct computation available via: cargo run --example von_mangoldt");
     println!("Key objects: Λ(n), Ψ(x), zero-density peaks, explicit formula convergence.");
+    println!();
+    println!("Zero statistics on anchor Gram intervals (Kapitonets, arXiv:2612.01871):");
+    println!("  Symbolic dynamics of zeta zeros relative to anchor points theta(t) = (k-3/2)*pi.");
+    println!("  Two symmetry laws: pi_2 = pi_3 (geometric), pi_1 = pi_4 (combinatorial).");
+    println!("  Sign correlation to variance: r = 3.21*sigma^2 - 0.176 (R^2 = 0.96, 2.1M zeros).");
+    println!("  Asymptotic growth: mean anchor Gram interval length ~ sqrt(0.5*log(log(N))).");
+    println!("  Reference: papers/riemann_anchor_gram_intervals/paper.pdf");
     println!("=== RIEMANN HYPOTHESIS STATION COMPLETE ===");
 }
 

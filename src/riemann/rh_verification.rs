@@ -13,6 +13,8 @@
 //!   - Remark: papers/riemann_hypothesis/paper.pdf (also at https://alpo.ge/remark.pdf)
 //!   - Lean repo: https://github.com/leanprover-community/riemann-hypothesis
 //!   - Wikipedia: https://en.wikipedia.org/wiki/Alp%C3%B6ge%27s_proof_of_the_Riemann_hypothesis
+//!   - Zero statistics on anchor Gram intervals: papers/riemann_anchor_gram_intervals/paper.pdf
+//!     (Kapitonets, arXiv:2612.01871, Dec 2026)
 
 use num_complex::Complex64;
 
@@ -220,6 +222,13 @@ pub fn rh_verification_report(t_max: f64) -> String {
     report.push_str("  Remark:    papers/riemann_hypothesis/paper.pdf (also at https://alpo.ge/remark.pdf)\n");
     report.push_str("  Lean repo: https://github.com/leanprover-community/riemann-hypothesis\n");
     report.push_str("  Wikipedia: https://en.wikipedia.org/wiki/Alp%C3%B6ge%27s_proof_of_the_Riemann_hypothesis\n");
+    report.push_str("\n");
+    report.push_str("Zero statistics on anchor Gram intervals (Kapitonets, Dec 2026):\n");
+    report.push_str("  Symbolic dynamics of zeta zeros relative to anchor points t_k with theta(t_k) = (k-3/2)pi.\n");
+    report.push_str("  Two symmetry laws: pi_2 = pi_3 (geometric), pi_1 = pi_4 (combinatorial).\n");
+    report.push_str("  Sign correlation to variance: r = 3.21*sigma^2 - 0.176 (R^2 = 0.96, 2.1M zeros).\n");
+    report.push_str("  Asymptotic growth: mean anchor Gram interval length ~ sqrt(0.5*log(log(N))).\n");
+    report.push_str("  Reference: papers/riemann_anchor_gram_intervals/paper.pdf (arXiv:2612.01871)\n");
 
     report
 }

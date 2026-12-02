@@ -1,0 +1,756 @@
+                                              S TATISTICS OF R IEMANN Z ETA Z EROS ON S PECIAL A NCHOR
+                                                                  G RAM I NTERVALS
+
+                                                                                                 A P REPRINT
+
+
+                                                                                           Kirill V. Kapitonets
+                                                                                       Bauman MSTU, Graduate 1990
+                                                                                             MCC EuroChem
+
+
+
+
+arXiv:2612.01871v1 [math.NT] 1 Dec 2026
+                                                                                                 Moscow
+                                                                                            Russian Federation
+                                                                                         kkapitonets@live.com
+
+
+                                                                                              December 2, 2026
+
+                                                                                                A BSTRACT
+
+                                                   We investigate the empirical and asymptotic statistics of the distribution of nontrivial zeros of the
+                                                   Riemann zeta function relative to the grid of anchor points t̄k , defined by θ(t̄k ) = (k − 32 )π. Over
+                                                   a sample of the first 2.1 × 106 nontrivial zeros (partitioned into 42 segments of 50 000 zeros each),
+                                                   we analyze the four-symbol symbolic dynamics of states A1 , A2 , A3 , A4 for pairs of consecutive
+                                                   normalized deviations (Xk , Yk ). We establish two symmetry laws for the empirical frequencies—a
+                                                   geometric symmetry (π2 = π3 ) and a combinatorial symmetry (π1 = π4 ) arising from the strict
+                                                   alternation of states in regular chains A4 (A∗3 )A1 (A∗2 )A4 . We show that the sign correlation of adja-
+                                                   cent deviations r = 1 − 4π1 is linked to the local variance σ 2 by the linear law r = 3.21 σ 2 − 0.176
+                                                   (R2 = 0.96), and that shifting from Gram points tk to anchor points t̄k explicitly isolates the sys-
+                                                   tematic half-shift − 12 absorbed into the remainder term in Korolev’s formulation. Using Korolev’s
+                                                   limit theorems on the distribution of zero deviations,  q we prove an asymptotic growth law for the
+                                                   mean length of special anchor Gram intervals, ℓ ∼ 12 log log N , and demonstrate the fundamen-
+                                                   tal indistinguishability of power-law and logarithmic variance trends on a finite observation range
+                                                   within the class of slowly varying functions.
+
+
+                                          Keywords Riemann zeta function, nontrivial zeros, Gram points, anchor points, Gram’s law, symbolic dynamics,
+                                          distribution of deviations, Korolev’s theorem
+
+
+                                          1   Introduction
+
+                                          The classical study of the distribution of nontrivial zeros ζ( 12 + iγn ) of the Riemann zeta function relative to the Gram
+                                          points tn (θ(tn ) = (n−1)π) [Gram(1903), Titchmarsh(1988)] traditionally relies on the integer deviation ∆n = m−n,
+                                          which quantifies violations of Gram’s law [Korolev(2012)]. In a preceding paper [Kapitonets(2026)], the author con-
+                                          structed a deterministic combinatorial classification of pairs of consecutive counted zero ordinates (γk , γk+1 ) relative
+                                          to anchor points t̄k , defined by half-integer values of the Riemann–Siegel theta function θ(t̄k ) = (k − 32 )π, identifying
+                                          four states A1 , A2 , A3 , A4 that form regular chains A4 (A∗3 )A1 (A∗2 )A4 on special anchor Gram intervals (Fig. 1).
+                                          The present article is devoted to the statistical and asymptotic analysis of this symbolic dynamics at large heights.
+                                          Based on a computational experiment covering the first 2.1 × 106 nontrivial zeros [Odlyzko(1987)] (42 consecutive
+                                          segments) together with M. A. Korolev’s limit theorems [Korolev(2012)] on the moments and distribution of normal-
+                                          ized zero deviations, we examine the frequency structure of states, the correlation mechanism of adjacent shifts, the
+                                          role of centering at anchor points t̄k , and the asymptotic scaling law for the length of special anchor Gram intervals.
+                                                                                          A PREPRINT - D ECEMBER 2, 2026
+
+
+
+
+                           A4                 A3               A1                A2                A4
+
+
+
+    Figure 1: Graph of admissible one-step transitions between states and the regular chain A4 (A∗3 ) A1 (A∗2 ) A4
+                          generating a special anchor Gram interval [Kapitonets(2026)].
+
+
+2   Statistics of Ordinate Deviations Relative to an Anchor Interval
+
+Consider a pair of normalized quantities relative to the midpoint of the anchor interval (t̄k , t̄k+1 ]:
+                                            γk − t̄k                       γk+1 − t̄k+1
+                                 Xk =                 − 0.5,        Yk =                + 0.5,                        (1)
+                                          t̄k+1 − t̄k                       t̄k+1 − t̄k
+where γk is the k-th counted zero ordinate (with multiplicity).
+The lines x = −0.5 and y = 0.5 partition the (x, y)-plane into four disjoint regions—the events A1 , A2 , A3 , A4 :
+
+       • A1 : x > −0.5, y ≤ 0.5 — the left ordinate lies strictly to the right of the left anchor point and the right
+         ordinate lies at or to the left of the right anchor point, i.e., both ordinates lie inside the anchor interval;
+       • A2 : x ≤ −0.5, y ≤ 0.5 — both ordinates lie at or to the left of the respective anchor points;
+       • A3 : x > −0.5, y > 0.5 — both ordinates lie strictly to the right of the respective anchor points;
+       • A4 : x ≤ −0.5, y > 0.5 — the left ordinate lies at or to the left of the left anchor point and the right ordinate
+         lies strictly to the right of the right anchor point, i.e., both ordinates lie outside the anchor interval.
+
+                                    t̄k     tk     t̄k+1
+                                                               A1 : t̄k < γk ≤ γk+1 ≤ t̄k+1
+
+
+                                                               A2 : γk ≤ t̄k < γk+1 ≤ t̄k+1
+
+
+                                                               A3 : t̄k < γk ≤ t̄k+1 < γk+1
+
+
+                                                               A4 : γk ≤ t̄k < tk < t̄k+1 < γk+1
+
+Figure 2: Relative positions of consecutive counted ordinates γk , γk+1 (red circles) with respect to the anchor points
+          t̄k , t̄k+1 (green dots) and the Gram point tk (blue diamond) in states A1 –A4 [Kapitonets(2026)].
+
+From the zero sample, we computed the empirical frequencies πi of the pair (Xk , Yk ) falling into the events Ai . The
+observed frequencies satisfy two exact symmetries:
+
+       • π1 = π4 ,
+       • π2 = π3 ,
+
+so that statistically there are only two distinct frequency groups rather than four.
+The dependence of these frequencies on the zero ordinate height t follows a logarithmic trend:
+                                π1 (t) = π4 (t) = 0.22916 − 0.00184 ln t,             R2 = 0.83,
+
+                                π2 (t) = π3 (t) = 0.27106 + 0.00181 ln t,             R2 = 0.78.
+
+We now construct a probabilistic model describing the distribution of (Xk , Yk ) and test its agreement with these
+empirical regularities.
+
+
+                                                               2
+                                                                                                    A PREPRINT - D ECEMBER 2, 2026
+
+
+                                                               y
+                                                                                                   y=x
+
+
+
+                                         A4                        A3
+                                                           1
+                                                           2
+
+
+
+
+                                                     A1
+                                                                                                     x
+                                              − 12                 0           1
+                                                                               2
+                                         A2
+
+                                                      − 21
+                                                                       region y < x is empty
+
+
+
+
+                                                                          γk −t̄k    1         γk+1 −t̄k+1   1
+Figure 3: Partition of the (x, y)-plane of normalized coordinates Xk = t̄k+1  −t̄k − 2 and Yk = t̄k+1 −t̄k + 2 by the
+             1            1
+ lines x = − 2 and y = 2 into the state quadrants A1 –A4 (the cross-hatched half-plane y < x is unattainable due to
+                                      the ordering γk ≤ γk+1 ) [Kapitonets(2026)].
+
+
+3   Conditional Probability of Ordinate Deviations Relative to an Anchor Interval
+The probabilities of the events A1 , A2 , A3 , A4 are governed by conditional probabilities subject to the ordering con-
+straint on zero ordinates. From the definitions of Xk and Yk , the inequality γk ≤ γk+1 is equivalent to
+                                                       Xk ≤ Yk ,
+so only pairs (x, y) in the half-plane
+                                                  D = {(x, y) : y ≥ x}
+are admissible; the hatched region in Fig. 3 is excluded by the ordering of zeros.
+Let f and F denote the probability density function and cumulative distribution function of X and Y ; as a first
+approximation, we assume X and Y to be independent and identically distributed with an even density f . We refer to
+this construction as the baseline approximation. The conditional probabilities of the four states take the form
+                                                       P (Ai ∩ D)
+                                  πi = P (Ai | D) =               ,                    i = 1, . . . , 4.
+                                                          P (D)
+For independent continuous identically distributed random variables, the denominator equals one half:
+                                                                                     1
+                                                P (D) = P (Y ≥ X) =                    .
+                                                                                     2
+
+We evaluate the numerators explicitly. The region A1 ∩ D is defined by −1/2 < x < y ≤ 1/2, whence
+                                                 Z 1/2
+                                                                            
+                                 P (A1 ∩ D) =          f (x) F (1/2) − F (x) dx.
+                                                     −1/2
+
+The region A2 ∩ D is defined by x ≤ −1/2 and x < y ≤ 1/2, so
+                                             Z −1/2
+                                                                         
+                                P (A2 ∩ D) =        f (x) F (1/2) − F (x) dx.
+                                                     −∞
+
+The region A3 ∩ D is defined by x > −1/2, y > 1/2, and y > x; integrating first over y, we obtain
+                                              Z ∞
+                                                                           
+                                 P (A3 ∩ D) =      f (y) F (y) − F (−1/2) dy.
+                                                     1/2
+
+
+                                                                   3
+                                                                                    A PREPRINT - D ECEMBER 2, 2026
+
+
+Finally, for x ≤ −1/2 and y > 1/2, the inequality y > x holds automatically, so the event A4 is unaffected by the
+truncation boundary:                                                    
+                                    P (A4 ∩ D) = F (−1/2) 1 − F (1/2) .
+
+Accounting for the denominator P (D) = 1/2, the conditional probabilities become
+                     Z 1/2                                       Z −1/2
+                                                                                              
+             π1 = 2        f (x) F (1/2) − F (x) dx,      π2 = 2          f (x) F (1/2) − F (x) dx,
+                       −1/2                                               −∞
+                            Z ∞
+                                                                                                
+                   π3 = 2           f (y) F (y) − F (−1/2) dy,         π4 = 2F (−1/2) 1 − F (1/2) .
+                              1/2
+The identity π1 + π2 + π3 + π4 = 1 serves as a consistency check.
+
+Symmetry of States A2 and A3
+
+Substituting y = −x into the integral for π3 and using the evenness of the density f (−x) = f (x) together with
+F (−x) = 1 − F (x), we obtain
+                                        Z ∞
+                                                                   
+                                π3 = 2       f (y) F (y) − F (−1/2) dy
+                                               1/2
+                                              Z −1/2
+                                                                              
+                                         =2            f (x) F (−x) − F (−1/2) dx
+                                               −∞
+                                              Z −1/2
+                                                                            
+                                         =2            f (x) F (1/2) − F (x) dx = π2 .
+                                               −∞
+
+Hence,
+                                                    π2 = π3 .
+Geometrically, the reflection (x, y) 7→ (−y, −x) maps A2 ∩ D onto A3 ∩ D while preserving both the half-plane D
+and the joint distribution of (X, Y ).
+
+Conclusions from the Baseline Approximation
+
+The empirical equality π2 = π3 is explained by the reflection symmetry of ordinate deviations around the anchor
+point. No other empirical features are captured by the independent baseline approximation.
+In particular, the expressions for π1 and π4 are not linked by any algebraic identity—the equality π1 = π4 holds only
+for a specific value of the scale parameter. Moreover, the independent model does not account for the logarithmic
+variation of the frequencies with the ordinate height t.
+Consequently, the baseline approximation must be refined to incorporate both the dependence between Xk and Yk
+across consecutive steps and the dependence of the distribution parameters on height t.
+
+Additional Transition Constraints Between States
+
+Consider the sequence of states generated by consecutive pairs of zero ordinates. Because adjacent pairs share a
+common ordinate, transitions between states are strictly constrained.
+Between adjacent states A4 and A1 , only states A3 (denoted A∗3 ) can occur, whereas between A1 and A4 only states
+A2 (denoted A∗2 ) can occur [Kapitonets(2026)], with each block A∗3 or A∗2 containing zero, one, or more consecutive
+repetitions:
+                                    A4 (A∗3 ) A1 (A∗2 ) A4 (A∗3 ) A1 (A∗2 ) A4 . . .
+
+Transitions between A4 and A1 can occur directly, whereas passing from A3 to A2 must go through A1 , and passing
+from A2 to A3 must go through A4 (Fig. 1).
+This grammar implies that states A1 and A4 strictly alternate: between any two occurrences of A1 lies a unique
+occurrence of A4 , and vice versa, separated by possibly empty runs of A∗3 and A∗2 . Thus, the counts of A1 and A4 in
+any long sequence differ by at most 1, yielding exact equality of their asymptotic frequencies:
+                                                           π1 = π4 .
+
+
+                                                              4
+                                                                                    A PREPRINT - D ECEMBER 2, 2026
+
+
+Incorporating the transition grammar therefore accounts for both empirical frequency symmetries, π2 = π3 and π1 =
+π4 . To capture the evolution of the probabilities with increasing height t, we next introduce parameters governing the
+run lengths of unidirectional shifts and the local variance of the process.
+
+Direction-Reversal and Direction-Preserving Events. Model Parameters
+
+We assign clear dynamical roles to the four states:
+
+       • States A1 and A4 represent direction-reversal events: at these steps the regime switches, and subsequent zero
+         ordinates shift in the opposite direction relative to the anchor grid.
+       • States A2 and A3 represent direction-preserving events: the current shift direction is maintained, with A2
+         corresponding to local expansion of inter-zero spacings and A3 to local compression.
+
+The state labeling was verified in two independent ways: via a synthetic benchmark sequence with known ground-truth
+states and by checking frequency symmetries—across all 42 segments, π1 = π4 and π2 = π3 hold to within 10−4 .
+Each full cycle therefore consists of two direction-reversal events (one A1 and one A4 ) and two blocks of direction-
+preserving events containing on average λ occurrences of A2 and λ occurrences of A3 . The mean cycle length is
+                                                      L = 2 + 2λ,
+and the stationary state frequencies are given directly in terms of λ by
+                                                    1                           λ
+                                     π1 = π4 =          ,        π2 = π3 =          .
+                                                 2 + 2λ                      2 + 2λ
+
+The frequency symmetries π1 = π4 and π2 = π3 admit a transparent interpretation: direction-reversal events, as well
+as expansion and compression events, balance one another on average, preserving the global zero density. Inverting
+the frequency relation recovers λ from the measured frequency:
+                                                             1
+                                                      λ=        − 1.
+                                                            2π1
+For example, at σ 2 ≈ 0.1 we observe π1 = 0.213, which gives λ = 1/0.426−1 = 1.34 and π2 = λ/(2+2λ) = 0.287,
+matching the empirical value.
+While λ specifies the mean block length, the mechanism governing block formation stems from the dependence
+between adjacent zero ordinates. Let                                       
+                                             r = corr sign uk , sign uk+1
+be the sign correlation of consecutive centered deviations. Since sign reversals occur in states A1 and A4 while sign
+preservation occurs in A2 and A3 , r is determined directly by the state frequencies:
+                              r = (π2 + π3 ) − (π1 + π4 ) = 1 − 2(π1 + π4 ) = 1 − 4π1 ,
+where the last equality uses π1 = π4 . Let q = π1 + π4 = 2π1 denote the one-step sign-reversal probability. Under
+a geometric run-length approximation (independent sign reversals with probability q), the mean number of direction-
+preserving steps per run equals
+                                                   1−q      1+r
+                                               λ=        =        .
+                                                     q      1−r
+
+At σ 2 ≈ 0.1, this yields r = 1 − 4 · 0.213 = 0.147 and λ = 1.147/0.853 = 1.34, in agreement with observation. Note
+that r characterizes one-step directional persistence rather than the detailed trajectory shape; moreover, the empirical
+standard deviation of run lengths is systematically below the geometric prediction, with the ratio sd / sdgeom increasing
+from 0.86 to 0.95 across the height range (indicating mild negative correlation between consecutive run lengths that
+diminishes with increasing height).
+Notice that λ and r are linked by the one-to-one relation λ = (1 + r)/(1 − r), representing a single degree of freedom
+in two complementary parameterizations: r captures the correlation mechanism driving frequency shifts as σ 2 varies,
+whereas λ quantifies the resulting lengthening or shortening of unidirectional runs.
+To establish the functional dependence of r and λ on the variance, we compute for each segment of 50 000 zeros the
+empirical variance of centered deviations, which grows logarithmically with the segment zero index x:
+                                           σ 2 (x) = 0.00226 ln x + 0.08145,
+
+
+                                                             5
+                                                                                          A PREPRINT - D ECEMBER 2, 2026
+
+
+alongside the boundary-state frequency
+                                              π1 (x) = 0.22917 − 0.00184 ln x.
+Substituting π1 (x) into r = 1 − 4π1 yields
+                                      r(x) = 1 − 4π1 (x) = 0.0833 + 0.00737 ln x,
+so the sign correlation increases from r = 0.12 at the start of the sample to r = 0.19 at the end: higher ordinate
+amplitudes correspond to less frequent direction reversals and longer unidirectional runs.
+Eliminating ln x between σ 2 (x) and r(x) produces a direct linear relation between sign correlation and local variance
+without any additional approximation:
+                                                                            
+                        2     0.00737 2                 0.00737
+                    r(σ ) =            σ + 0.0833 −               · 0.08145 = 3.21 σ 2 − 0.176.
+                              0.00226                   0.00226
+Direct ordinary least squares regression across all 42 segments yields the same coefficients within 2% (R2 =
+0.96)—the tightest empirical law in our dataset (compared with R2 ≈ 0.83 for regressions against ln x alone). Thus,
+sign persistence is governed primarily by the local variance σ 2 rather than height directly.
+Substituting r(σ 2 ) into L = 4/(1 − r) and λ = (1 + r)/(1 − r) gives
+                                            4                                1.0833 + 0.00737 ln x
+                         L(x) =                         ,           λ(x) =                         ,
+                                  0.9167 − 0.00737 ln x                      0.9167 − 0.00737 ln x
+and in terms of the local variance,
+                                                  4                             0.824 + 3.21 σ 2
+                               L(σ 2 ) =                    ,       λ(σ 2 ) =                    .
+                                           1.176 − 3.21 σ 2                     1.176 − 3.21 σ 2
+
+Hence all principal macroscopic descriptors of the state sequence—sign correlation, mean run length, and mean cycle
+length—follow directly from two empirical measurements: the local variance σ 2 and the state frequencies πi via
+r = 1 − 4π1 .
+
+4   Asymptotics of Deviations Relative to Anchor Points and Growth of Pattern Length
+Lemma 1 (Normalized displacement and variance). In units of the elementary Gram interval length, the deviation of
+the zero ordinate γn from the Gram point tn is
+                                                       (γn − tn ) θ′ (tN )
+                                                   dn =                    ,
+                                                              π
+and its asymptotic statistics are given as follows: the mean is constant,
+                                                          E dn = − 12 ,
+meaning that zeros are shifted on average toward the midpoint of the Gram interval Gn = (tn−1 , tn ] (the pairing
+principle). The pvariance follows from M. A. Korolev’s limit theorem (Theorem A.13): the standardized quantity en =
+(γn − tn ) θ′ (tN ) 2/L, where L = log log N , is
+                                                pasymptotically standard normal. Since the mean of dn is constant,
+its contribution vanishes upon multiplication by 2/L as N → ∞, yielding
+                                                              L
+                                                   Var[dn ] =     =: σ 2 .
+                                                             2π 2
+In Korolev’s uncentered formulation, this constant shift is not explicitly isolated: by Lemma A.7,
+                                                 π
+                                  γn − t n = ′        (∆n + εn ),          |εn | < 1.01,
+                                              θ (tN )
+where the systematic shift − 12 is absorbed into the bounded remainder εn ; normalizing by the Gram interval length
+separates it as an explicit distribution parameter.
+Lemma 2 (Anchor points and centered distribution). Let the anchor points t̄k be defined by θ(t̄k ) = (k − 32 )π. Then
+                                                                          
+                                                       π               1
+                                         t̄k = tk − ′         1+O              ,
+                                                    2θ (tk )        k log k
+
+                                                                6
+                                                                                  A PREPRINT - D ECEMBER 2, 2026
+
+
+and the normalized deviation relative to the anchor interval satisfies
+                                                                       
+                                     γn − t̄n          1            1
+                            q̄n =              = qn + 2 + O               ,     E q̄n = 0.
+                                   t̄n+1 − t̄n                  n log n
+Since q̄n differs from qn by a constant shift and a negligible remainder, M. A. Korolev’s moment and distribution
+theorems (Theorems A.9 and A.13) carry over directly to q̄n . Its asymptotic distribution is normal N (0, σ 2 ) with the
+same variance σ 2 = L/(2π 2 ).
+Remark 1 (Comparison with M. A. Korolev’s formulation). Both formulations—relative to Gram points tn and rel-
+ative to anchor points t̄n —describe the same underlying stochastic process and differ only in whether the systematic
+shift is isolated as an explicit centering parameter or absorbed into an O(1) remainder:
+                                            π
+                            γn − t n = ′         (∆n + εn ),   ∆n = m − n, |εn | < 1.01.
+                                         θ (tN )
+The observable studied in [Korolev(2012)] is
+                                                          r                    r
+                                                    ′         2                  2
+                                   en = (γn − tn ) θ (tN )      = π (∆n + εn )     ,
+                                                              L                  L
+where the factor π reflects the normalized interval length π/θ′ (tN ), while the integer deviation ∆n and the frac-
+tional shift are combined in εn (the bound |εn | < 1.01 naturally accommodates both the half-shift − 12 and the local
+fluctuation θn ∈ [0, 1]). For establishing theplimiting distribution of en as L → ∞, separating the constant shift is
+unnecessary because after multiplication by 2/L it decays as O(L−1/2 ) → 0.
+Passing to Gram units dn = (γn − tn )θ′ (tN )/π = ∆n + εn and centering at the anchor points t̄n places all terms
+on a common scale: the systematic component − 12 is removed while the fluctuating component retains the standard
+limiting variance:
+                       "    r #                                       r
+                               2             L 2                      2
+                   Var π dn        = π 2 · 2 · = 1,         π · − 12        → 0 (L → ∞).
+                              L            2π L                          L
+Thus both parameterizations are fully consistent, while centering at t̄k renders the distribution symmetric around zero
+already at finite heights.
+Theorem 1 (Asymptotic growth of the pattern A4 (A∗3 )A1 (A∗2 )A4 ). The mean length of the regular pattern
+A4 (A∗3 )A1 (A∗2 )A4 grows without bound as the variance σ 2 increases.
+
+Proof. As shown in the construction of special anchor Gram intervals [Kapitonets(2026)], every closed chain
+                                                         (n)
+A4 (A∗3 )A1 (A∗2 )A4 generates a special Gram interval Ḡk+1 whose length in normalized Gram units equals the number
+of zeros it contains: ℓ = n. Hence the mean zero density across a pattern is identically equal to 1, independent of σ.
+Lemma 1 sets the dispersion scale σ 2 = L/(2π 2 ) with L = log log N , while Lemma 2 centers the distribution at zero
+mean relative to the anchor points. By Theorem A.13, the local zero density profile within a special anchor Gram
+interval inherits a Gaussian shape of scale σ, centered at the midpoint of the interval and normalized to total mass n:
+                                                           
+                                                   x − ℓ/2
+                                                                   Z
+                                             n
+                                    ρ(x) = φ                  ,       ρ(x) dx = n,
+                                             σ        σ
+                       2
+where φ(u) = √12π e−u /2 is the standard normal density.
+Performing the change of variables y = (x − ℓ/2)/σ brings the density profile into standard Gaussian form with
+constant prefactor n/σ. By definition of the pattern, the boundary events A4 and the transition regions A∗3 , A∗2 occur
+at fixed quantile thresholds in units of σ, so the normalized width of the pattern remains constant:
+                                             ℓ
+                                                = c,     ℓ = cσ      (c > 0).
+                                             σ
+Consequently, n = ℓ = c σ increases strictly with σ, and therefore the length of the special anchor Gram interval
+grows without bound.
+Corollary 1. Combining Lemmas 1 and 2, for L = log log N the mean pattern length scales as
+                                                   r         r
+                                                 c L           1
+                                           ℓ=            ∼       log log N ,
+                                                 π 2           2
+                                                                        √
+whereas the peak zero density at the center of the pattern, ρ(ℓ/2) = c/ 2π, is independent of σ.
+
+
+                                                           7
+                                                                                  A PREPRINT - D ECEMBER 2, 2026
+
+
+Numerical Scaling Verification and Finite-Height Refinement
+                                                                                             6
+To test Theorem 1 and Corollary 1 empirically across all 42 segments of the sample (2.1√ × 10 nontrivial zeros,
+                                                                                         2
+Table 1), we compared the mean cycle length Lmean with the local standard deviation σ = s .
+1. Accounting for the discrete cycle-length quantum (L = Lmin + c σ). The ratio Lmean /σ remains highly stable
+across the entire sample range, with a mean of 14.6485 ± 0.0748 and a coefficient of variation CV = 0.51% (range
+[14.5006; 14.8950]). At the same time, Spearman’s rank test reveals a mild downward drift of Lmean /σ as σ increases
+(ρ = −0.6477, p < 10−5 ), reflecting the presence of a discrete minimum cycle length Lmin > 0. Introducing the
+affine refinement
+                                                Lmean = Lmin + c σ
+completely eliminates any systematic trend in the residuals (the Spearman correlation between the residuals Lmean −
+Lmin − c σ and σ is ρ = 0.0831, p = 0.6010 > 0.05). Linear regression yields self-consistent parameter estimates
+Lmin = 0.900±0.120      (95% bootstrap CI [0.696; 1.074]),       c = 11.941±0.381     (R2 = 0.961, p = 9.1×10−30 ).
+                          √
+2. Comparison with the ln ln √   x asymptotics and verification of the sign-reversal mechanism. Direct regression
+of the mean cycle length against ln ln n confirms the scaling law of Corollary 1:
+                                        √
+                        Lmean = 3.323 ln ln n − 0.494        (R2 = 0.957, p = 5.1 × 10−29 ),
+                                                                                                        √
+where the excess of the empirical slope 3.323 (bootstrap CI [3.030; 3.499]) over the limiting value c/(π 2) = 2.688
+(ratio 1.236) is explained by the finite height of the sample: over n ≤ 2.1 × 106 , the empirical variance s2 (n) =
+0.0569 ln ln n − 0.0378 (R2 = 0.997) has not yet reached its asymptotic coefficient 1/(2π 2 ) ≈ 0.0507.
+Additional control tests corroborate the physical mechanism of the model:
+
+      • Surrogate control (random sign permutation): across all 42 segments, the magnitude of the z-score for the
+        direction-reversal frequency q = 2π1 exceeds 2 (median |zq | = 40.75), ruling out spurious persistence from
+        independent noise.
+      • Height control: the partial correlation between rsign and s2 controlling for ln n equals 0.616 (bootstrap CI
+        for the slope of r ∼ s2 : [2.938; 3.341]), confirming that the frequency structure is governed primarily by
+        local variance.
+      • Amplitude attenuation at block boundaries: the mean value of |u| at sign-block boundaries (0.2393) is sys-
+        tematically smaller than inside sign blocks (0.2571, ratio 0.930), demonstrating that sign reversals occur via
+        continuous zero crossings rather than abrupt jumps.
+
+
+  Table 1: Empirical deviation statistics and symbolic dynamics indicators across representative sample segments
+                                       (2.1 × 106 zeros, segment size 50 000).
+                 Segment midpoint n        s2        rsign      r1      q = 2π1     Lmean      zq
+                               25 001   0.09294     0.1191    0.1443     0.4405     4.54     −27.3
+                              275 001   0.10629     0.1646    0.2259     0.4177     4.79     −35.5
+                              525 001   0.10919     0.1813    0.2401     0.4094     4.89     −42.7
+                              775 001   0.11064     0.1803    0.2495     0.4098     4.88     −42.1
+                            1 025 001   0.11189     0.1832    0.2544     0.4084     4.90     −40.7
+                            1 275 001   0.11268     0.1853    0.2593     0.4073     4.91     −40.2
+                            1 525 001   0.11332     0.1875    0.2628     0.4062     4.92     −44.0
+                            1 775 001   0.11391     0.1870    0.2661     0.4065     4.92     −41.9
+                            2 075 001   0.11457     0.1934    0.2685     0.4033     4.96     −41.6
+
+
+Summary
+
+Within the proposed framework, we have established the following results:
+From the probabilistic-combinatorial model. (1) The frequency equality π2 = π3 follows from the reflection sym-
+metry of ordinate deviations around the anchor point. (2) The equality π1 = π4 is a combinatorial consequence of
+
+
+                                                         8
+                                                                                   A PREPRINT - D ECEMBER 2, 2026
+
+
+the closed state cycle A4 (A∗3 )A1 (A∗2 )A4 . (3) The logarithmic growth of variance agrees with the Selberg–Korolev
+asymptotics [Selberg(1946), Korolev(2012)]. (4) Positivity of sign correlation: the block structure explains π1 < 1/4,
+and the identity r = 1 − 4π1 links correlation to state frequencies for any run-length distribution. (5) The relations
+connecting sign correlation to mean block and cycle lengths,
+                                                  1+r                 4
+                                            λ=        ,       L=         ,
+                                                  1−r                1−r
+hold for mean frequencies without requiring geometric run lengths, which enter as a simplifying approximation.
+From the computational experiment (2.1 × 106 zeros). (6) A logarithmic growth trend for the sign correlation r(t).
+(7) A tight linear relation between sign correlation and local variance,
+                                      r = 3.21 σ 2 − 0.176    with    R2 = 0.96.
+Empirical checks of identities (4) and (5) across all 42 segments confirm the consistency of the model at the level of
+segment averages.
+
+A     Reference Materials
+A.1   Gram’s Law in the Theory of the Riemann Zeta Function
+
+This subsection summarizes the main results of [Korolev(2012)] used in the present paper.
+Notation.
+                                   M = N 27/82+ε ,   L = log log N,
+                             a
+                                                                          22k+1
+                                    
+                           2     a+1                (2k)!
+                    κ(a) = √ Γ         ,    κ(2k) =       ,    κ(2k + 1) = √ k!,
+                             π    2                   k!                     π
+                                     A = e21 ε−1.5 ,      B = A2 e−8 = e34 ε−3 ,
+where ε is an arbitrarily small fixed constant, 0 < ε < 0.001. The symbols θ, θ1 , θ2 , θ3 denote complex numbers of
+modulus at most 1.
+Definition A.1 (cf. [Korolev(2012)]). For a given n ≥ 1, let m be the unique integer such that tm−1 < γn ≤ tm , and
+set ∆n = m − n. The ordinate γn satisfies Gram’s law if and only if ∆n = 0.
+Remark A.2. The integer deviation ∆n is symmetric with respect to the elementary Gram interval Gn = (tn−1 , tn ]
+in the sense that deviations in both directions (m > n and m < n) are counted symmetrically.
+Theorem A.3 (cf. Theorem 2, p. 74 in [Korolev(2012)]). The following inequalities hold:
+                                                                        1/3
+                                                                 log N
+                                           max (±∆n ) ≥ c                     ,
+                                        N <n≤N +M              log log N
+where c = c(ε) > 0 is a constant. In particular, γn deviates equally frequently in the negative and positive directions
+relative to the midpoint of Gn = (tn−1 , tn ].
+                             γn − t n
+Definition A.4. Set qn =              , where γn is the n-th counted zero ordinate of the zeta function in the critical
+                            tn+1 − tn
+strip.
+Lemma A.5 (cf. Lemma 1, p. 73 in [Korolev(2012)]). As n → +∞,
+                                                                       
+                                                                 log n
+                                              ∆n = qn + θn + O            ,
+                                                                   n
+where 0 ≤ θn ≤ 1 and the implied constant is absolute.
+Remark A.6. The quantity qn is normalized at the right endpoint of Gn = (tn−1 , tn ] (the Gram point tn ) and is
+therefore asymmetric about tn : for m < n and m > n, the offset is compensated by θn ∈ [0, 1], which accounts for
+the mean position inside Gn .
+Lemma A.7 (cf. Lemma 7, p. 83 in [Korolev(2012)]). For every n with N < n ≤ N + M ,
+                                               π
+                                  γn − t n = ′      (∆n + εn ),     |εn | < 1.01.
+                                            θ (tN )
+
+                                                          9
+                                                                                           A PREPRINT - D ECEMBER 2, 2026
+
+
+Remark A.8. The remainder εn combines the offset −θn from Lemma A.5 with the error of replacing θ′ (tn ) by θ′ (tN ):
+|εn | = |θn + O(M/N )| < 1.01.
+                                                                                                 √
+Theorem A.9 (cf. Theorem 7, p. 83 in [Korolev(2012)]). Let k be an integer satisfying 1 ≤ k ≤ L. Then
+                       X                        κ(2k)         k
+                                                                               √     k −0.5
+                                                                                             
+                              (γn − tn )2k =
+                                                                                 6
+                                                           M L    1 + 0.4 θ (4A    3)  L       .
+                                             (2θ′ (tN ))2k
+                      N <n≤N +M
+                                                                        r
+                                                                            2
+In particular, for the standardized quantity en = (γn − tn ) θ′ (tN )         ,
+                                                                            L
+                                   X               (2k)! M              √         
+                                           e2k          · k 1 + 0.4 θ (4A 3)k L−0.5 .
+                                                                         6
+                                            n =
+                                                    k!   2
+                               N <n≤N +M
+                                                                                                           √
+Theorem A.10 (cf. Theorem 8, p. 83 in [Korolev(2012)]). Let k be an integer satisfying 1 ≤ k ≤                 L. Then
+                                                                               2k−1
+                               X                       3.7               π
+                                      (∆n + εn )2k−1 < √                                (Bk)k M Lk−1 ,
+                                                         B           θ′ (tN )
+                            N <n≤N +M
+
+and, in particular,
+                                    X             2.4         (2k − 1)!
+                                          e2k−1
+                                           n    < √ (Beπ 2 )k           M L−0.5 .
+                                                    B            k!
+                                N <n≤N +M
+
+                                                                                                                   e log L
+Theorem A.11 (cf. Theorem 9, p. 83 in [Korolev(2012)]). Let a be a real number satisfying 0 < a <                              .
+                                                                                                                 10A log log L
+Then
+                            X                         κ(a)
+                                   |γn − tn |a =                M L0.5a 1 + θ c1 (A−1 log L)−γ ,
+                                                                                              
+                                                      ′
+                                                   (2θ (tN )) a
+                      N <n≤N +M
+                                                                                                                    
+                                                                                            15.6      1        a−1
+where the constants c1 and γ may be taken as 97 and 0.5a for 0 < a ≤ 1, and as 2                   and +                 for a > 1.
+                                                                                                      2         2
+In particular, for a = 1,
+                                                            √
+                                 X                     2M     L
+                                                                 1 + O (log L)−0.5 .
+                                                                                  
+                                          |γn − tn | = √  ·
+                                                         π log N
+                              N <n≤N +M
+
+Remark A.12. When evaluating the even and odd moments of (∆n + εn )m in Theorems A.9–A.11, the contribution
+of the systematic shift contained in εn is of order O(L−1/2 ) relative to the leading term Lk and is therefore absorbed
+into the remainder. At finite heights this shift remains noticeable and is removed by passing to the centered quantities
+q̄n relative to the anchor points t̄n .
+Theorem A.13 (cf. Theorem 10,r        p. 88 in [Korolev(2012)]). For the count ν(x) of integers n (N < n ≤ N + M )
+                                        2
+satisfying en = (γn − tn ) θ′ (tN )        ≤ x, one has
+                                        L
+                                                         Z x              
+                                                       1          −u2 /2        θA
+                                         ν(x) = M √             e        du + √ .
+                                                        2π −∞                    L
+
+A.2    Indistinguishability of Power-Law and Logarithmic Models
+
+Both competing functional forms—the power law s2 (x) ∼ xb and the logarithmic trend s2 (x) ∼ ln x—belong to
+the same class of functions, namely the class R0 of slowly varying functions [Bingham et al.(1987)]. This class is
+defined by asymptotic scale invariance: a measurable positive function L ∈ R0 varies more slowly than any power,
+i.e., L(tx)/L(x) → 1 as x → ∞ for every fixed t > 0. The logarithm is the canonical representative of R0 , while the
+power function xb degenerates into an element of R0 as b → 0.
+The mechanism behind the proximity of the two forms is elementary. Expanding xb in powers of b ln x,
+                                     xb = eb ln x = 1 + b ln x + 21 (b ln x)2 + . . . ,
+
+
+                                                            10
+                                                                                     A PREPRINT - D ECEMBER 2, 2026
+
+
+we see that for small b the power function is tangent to the logarithm up to second-order terms in b ln x. Consequently,
+on any finite observation range where b ln x remains small, a power-law trend with small exponent and a logarithmic
+trend are fundamentally indistinguishable: increasing the sample size within a fixed interval of x cannot separate them.
+Our empirical fits across N = 42 segment midpoints illustrate this tangency explicitly:
+                      s2 (x) = 0.08404 · x0.0212 ,     SSR = 1.12 · 10−4 , AIC = −535.0,
+                      s2 (x) = 0.08202 + 0.0022 ln x,         SSR = 1.33 · 10−4 ,   AIC = −527.8.
+These parameter values satisfy the tangency relation x ≈ 1 + b ln x: the relative logarithmic slope d ln s2 /d ln x =
+                                                          b
+
+bln /s2 ≈ 0.0022/0.082 ≈ 0.027 matches the empirical power exponent b ≈ 0.021 within statistical uncertainty. Both
+regressions therefore capture the same underlying trend in two locally equivalent parameterizations. Distinguishing
+between them requires either extending the observation height by several orders of magnitude or appealing to the
+theoretical Selberg–Korolev growth law σ 2 = 2π1 2 log log N [Selberg(1946), Korolev(2012)].
+
+A.3   Computational Verification Methodology
+
+For full reproducibility, we record the exact definitions of all statistical criteria applied across the 42 consecutive sam-
+ple segments (Mseg = 50 000 nontrivial zeros per segment, n = 1, . . . , 2 100 000, indexed by the segment midpoint
+n).
+      1. Centered normalized deviation uk , cycle length Lmean , and block-boundary amplitude. For each zero
+         ordinate γk ∈ (t̄k , t̄k+1 ], the centered normalized shift relative to the midpoint of the anchor interval is
+         defined by
+                                                            γk − t̄k     1
+                                                    uk =              − = Xk .
+                                                          t̄k+1 − t̄k    2
+         States A1 , . . . , A4 are assigned according to the signs of consecutive pairs (uk−1 , uk ), and the empirical
+         mean cycle length Lmean is computed as the mean step distance between consecutive occurrences of state A4
+         within the segment. For sign runs in {sign(uk )}, boundary samples comprise the adjacent pairs (uj , uj+1 )
+         straddling each sign-change position j, whereas interior samples comprise all indices k separated by at least
+         three steps from every sign change (|k − j| ≥ 3 and |k − (j + 1)| ≥ 3). The mean magnitudes over these two
+         sets are denoted |u|bd and |u|in .
+      2. Surrogate control (random sign-permutation test). Within each segment, we compute the observed
+         direction-reversal frequency qobs = 2π1 . To test the null hypothesis of independent signs, we generate
+         an ensemble of Nsurr = 200 random permutations of {sign(uk )} inside the segment (preserving the exact
+         counts of positive and negative deviations), evaluate the surrogate mean µsurr and standard deviation σsurr of
+         the reversal frequency, and compute the standardized statistic
+                                                               qobs − µsurr
+                                                        zq =                .
+                                                                   σsurr
+      3. Partial correlation, F -test, and nonparametric bootstrap. The partial correlation between rsign and s2
+         controlling for ln n is computed as the Pearson correlation between the ordinary least squares residuals of
+         rsign on ln n and s2 on ln n:
+                                                          ρr, s2 − ρr, ln n ρs2 , ln n
+                                         ρr, s2 ·ln n = q                              .
+                                                          1 − ρ2r, ln n 1 − ρ2s2 , ln n
+         The significance of the intercept Lmin in the linear model Lmean = Lmin + c σ is tested via the one-factor
+         F -statistic
+                                                              RSS0 − RSS1
+                                                       F =
+                                                            RSS1 /(Nseg − 2)
+         with (1, Nseg − 2) = (1, 40) degrees of freedom, where RSS1 and RSS0 denote the residual sums of
+         squares of the full model and the restricted through-origin model Lmean = a σ. Two-sided 95% confidence
+         intervals (2.5% and 97.5% quantiles) for regression slopes and Lmin are obtained via nonparametric boot-
+         strap [Efron(1979)] (Nboot = 1000 resamples with replacement from the Nseg = 42 segment estimates).
+      4. Akaike information criterion (AIC) [Akaike(1974)]. Competing trend parameterizations over Nseg = 42
+         segments are compared via                                      
+                                                                    SSR
+                                                   AIC = Nseg ln            + 2p,
+                                                                    Nseg
+                        PNseg
+         where SSR = j=1      (yj − ŷj )2 is the residual sum of squares and p is the number of fitted model parameters.
+
+
+                                                              11
+                                                                              A PREPRINT - D ECEMBER 2, 2026
+
+
+The statistical analysis script (analyze_zero_deviations.py) and the complete 42-segment summary table
+(theorem_density_test.csv) are provided in the ancillary files accompanying this preprint.
+
+References
+[Gram(1903)] Gram, J. P. Note sur les zéros de la fonction ζ(s) de Riemann. Acta Mathematica, 27 (1903), 289–304.
+[Selberg(1946)] Selberg, A. Contributions to the theory of the Riemann zeta-function. Arch. Math. Naturvid., 48:5
+      (1946), 89–155.
+[Akaike(1974)] Akaike, H. A new look at the statistical model identification. IEEE Trans. Automat. Control, 19:6
+      (1974), 716–723.
+[Efron(1979)] Efron, B. Bootstrap methods: another look at the jackknife. Ann. Statist., 7:1 (1979), 1–26.
+[Bingham et al.(1987)] Bingham, N. H., Goldie, C. M., Teugels, J. L. Regular Variation. Encyclopedia of Mathemat-
+      ics and its Applications, vol. 27, Cambridge University Press, 1987.
+[Odlyzko(1987)] Odlyzko, A. M. On the distribution of spacings between zeros of the zeta function. Math. Comp.,
+      48:177 (1987), 273–308.
+[Titchmarsh(1988)] Titchmarsh, E. C. The Theory of the Riemann Zeta Function. 2nd ed., Oxford University Press,
+      1988.
+[Korolev(2012)] Korolev, M. A. On Gram’s law in the theory of the Riemann zeta-function. Izvestiya: Mathematics,
+      76:2 (2012), 275–309.
+[Kapitonets(2026)] Kapitonets, K. V. On the Zeros of the Riemann Zeta Function on Special Anchor Gram Intervals.
+      Preprint, 2026.
+
+
+
+
+                                                       12
+

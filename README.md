@@ -36,7 +36,7 @@ that are either interesting or not.
 | P vs NP Millennium Prize | 2000 | Brute-force SAT solving demonstrating exponential blowup; includes reference copy of VP != VNP over every field (papers/vp_vnp/) |
 | Exponential Time Hypothesis | 2001 | ETH station — subexponential algorithms for NP-complete problems |
 | Navier-Stokes Millennium Prize | 2000 | 3D pseudo-spectral solver: BKM blowup criterion tracking, ABC flow validation (rel err 3e-16), Taylor-Green vortex benchmark |
-| Riemann Hypothesis Millennium Prize | 1859 | Zeta function computation, prime gap experiments D-P, von Mangoldt sums & zero-density analysis; references Alpöge's Lean-formalized RH+GRH proof (papers/riemann_hypothesis/) |
+| Riemann Hypothesis Millennium Prize | 1859 | Zeta function computation, prime gap experiments D-P, von Mangoldt sums & zero-density analysis; references Alpöge's Lean-formalized RH+GRH proof (papers/riemann_hypothesis/) and Kapitonets' anchor Gram interval statistics (papers/riemann_anchor_gram_intervals/) |
 | Yang-Mills Existence & Mass Gap Millennium Prize | 1954 | Lattice gauge theory approach with Wilson loops and confinement potential |
 | Hugh Everett III: Many-Worlds Interpretation | 1957 | Branching universe simulation, measure problem, decoherence |
 | Kurt Gödel: Incompleteness Theorems | 1931 | Gödel numbering, First and Second Incompleteness Theorems demonstrated |
@@ -79,7 +79,7 @@ We started with a question about resolution: how much detail can you recover fro
 
 **The analogy is a coordinate system.** The resolution/packing metaphor pointed us toward separating scales and looking at arrangement. That was useful. But the memes aren't the evidence. The evidence is in the numbers: 0.9987 mean spacing, -0.72 consecutive correlation, 0 spacings below 0.25 where Poisson predicts 22%. The analogy got us to the question. The math has to answer it.
 
-**References.** Alpöge's Lean-formalized proof of RH + GRH is in `papers/riemann_hypothesis/`. Our computational experiments are the anchor bolts below that summit — not a replacement for the proof, but a way to feel what the theorem is actually saying about the zeros.
+**References.** Alpöge's Lean-formalized proof of RH + GRH is in `papers/riemann_hypothesis/`. Kapitonets' statistical analysis of zeta zeros on anchor Gram intervals (arXiv:2612.01871) is in `papers/riemann_anchor_gram_intervals/` — symbolic dynamics, symmetry laws for zero deviations, and the asymptotic growth law ℓ ~ √(½ log log N). Our computational experiments are the anchor bolts below that summit — not a replacement for the proof, but a way to feel what the theorem is actually saying about the zeros.
 
 
 ## Ring-LWE Quantum Breakthrough — The Structure Is the Key
@@ -160,7 +160,8 @@ ns3d/                      # NS reference data (CSVs), papers, OpenAI Lean forma
 
 papers/
 ├── vp_vnp/                 # VP != VNP over every field (Claude/Anthropic)
-└── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
+├── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
+└── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
 ```
 
 ## Lean Formalization
