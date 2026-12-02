@@ -143,6 +143,15 @@ pub fn demonstrate_prime_factorization_difficulty() {
     // Real RSA uses numbers with hundreds of digits
     println!("\nReal RSA uses primes with ~1024 bits (309 digits)!");
     println!("The largest number ever factored has 829 digits.");
+    println!();
+    println!("PSEUDOPRIME STRUCTURE (why primality tests need multiple bases):");
+    println!("  Semiprimes pq can pass Fermat's test in base b when ord_p(b) | q-1 AND");
+    println!("  ord_q(b) | p-1. Pineda Montoya et al. (arXiv:2611.40082, Nov 2026) count");
+    println!("  these precisely: Q_2(X) ~ X^(3/4) for base 2, X^(2/3) for bases {{2,3}}.");
+    println!("  On fixed rays (q-1)/(p-1) = b/a, base-3 acceptance is an explicit");
+    println!("  congruence condition (cubic/quartic/octic reciprocity). Six rays account");
+    println!("  for 80% of simultaneous semiprimes below 10^16.");
+    println!("  Reference: papers/fermat_pseudoprimes_semiprimes/paper.pdf");
 }
 
 

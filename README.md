@@ -30,7 +30,7 @@ that are either interesting or not.
 | Thompson NFA Regex | 1968 | Ken Thompson's regex engine: parse → AST → NFA compilation via Thompson construction |
 | Grover's Search | 1996 | Amplitude amplification simulation showing O(√N) speedup over linear search |
 | Shor's Factoring | 1994 | Period-finding and factorization pipeline |
-| RSA Encryption | 1977 | Public-key cryptography, mod_pow, extended Euclidean inverse — threatened by Shor's algorithm |
+| RSA Encryption | 1977 | Public-key cryptography, mod_pow, extended Euclidean inverse, pseudoprime structure in key generation — threatened by Shor's algorithm |
 | Sorting Lower Bounds | — | Decision tree model proving Ω(n log n) lower bound for comparison-based sorting |
 | Attention Mechanism | 2017 | Scaled dot-product attention from "Attention Is All You Need" |
 | P vs NP Millennium Prize | 2000 | Brute-force SAT solving demonstrating exponential blowup; includes reference copy of VP != VNP over every field (papers/vp_vnp/) |
@@ -79,7 +79,7 @@ We started with a question about resolution: how much detail can you recover fro
 
 **The analogy is a coordinate system.** The resolution/packing metaphor pointed us toward separating scales and looking at arrangement. That was useful. But the memes aren't the evidence. The evidence is in the numbers: 0.9987 mean spacing, -0.72 consecutive correlation, 0 spacings below 0.25 where Poisson predicts 22%. The analogy got us to the question. The math has to answer it.
 
-**References.** Alpöge's Lean-formalized proof of RH + GRH is in `papers/riemann_hypothesis/`. Kapitonets' statistical analysis of zeta zeros on anchor Gram intervals (arXiv:2612.01871) is in `papers/riemann_anchor_gram_intervals/` — symbolic dynamics, symmetry laws for zero deviations, and the asymptotic growth law ℓ ~ √(½ log log N). Our computational experiments are the anchor bolts below that summit — not a replacement for the proof, but a way to feel what the theorem is actually saying about the zeros.
+**References.** Alpöge's Lean-formalized proof of RH + GRH is in `papers/riemann_hypothesis/`. Kapitonets' statistical analysis of zeta zeros on anchor Gram intervals (arXiv:2612.01871) is in `papers/riemann_anchor_gram_intervals/` — symbolic dynamics, symmetry laws for zero deviations, and the asymptotic growth law ℓ ~ √(½ log log N). Pineda Montoya et al.'s counting of simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082) is in `papers/fermat_pseudoprimes_semiprimes/` — rank-dependent logarithmic savings and base-3 reciprocity criteria for semiprimes passing primality tests. Our computational experiments are the anchor bolts below that summit — not a replacement for the proofs, but a way to feel what the theorems are actually saying.
 
 
 ## Ring-LWE Quantum Breakthrough — The Structure Is the Key
@@ -161,7 +161,8 @@ ns3d/                      # NS reference data (CSVs), papers, OpenAI Lean forma
 papers/
 ├── vp_vnp/                 # VP != VNP over every field (Claude/Anthropic)
 ├── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
-└── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
+├── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
+└── fermat_pseudoprimes_semiprimes/  # Pineda Montoya et al.: simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082, Nov 2026)
 ```
 
 ## Lean Formalization

@@ -1,0 +1,2548 @@
+                                               SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME
+                                                FACTORS: RANK-DEPENDENT LOGARITHMIC SAVINGS AND
+                                                            SIFTED BASE-3 PROPORTIONS
+
+                                                         SANTIAGO PINEDA MONTOYA, JOHAN HERIBERTO RÚA MUÑOZ,
+                                                        JAIBERTH PORRAS BARRERA, AND EDISSON GALLEGO GONZÁLEZ
+
+
+                                                   Abstract. We count products of two distinct primes up to X that pass the Fermat test
+                                                   in prescribed bases. For base 2 and for bases 2 and 3 we obtain rank-dependent logarithmic
+
+
+
+
+arXiv:2611.40082v1 [math.NT] 29 Nov 2026
+                                                   savings at the respective powers X 3/4 and X 2/3 . Under the generalized Riemann hypothesis
+                                                   for the associated Kummer fields, the two-base bound improves to Oε (X 13/20+ε ) for every
+                                                   ε > 0. A power saving below 3/4 for the base-2 count, or for overpseudoprimes to base 2,
+                                                   is equivalent to the following estimate for some δ, η > 0: the number of primes p ≤ y for
+                                                   which 2 has multiplicative order at most p1/2+δ is O(y 1−η ). On five fixed ratios of q − 1 to
+                                                   p − 1, we give exact base-3 criteria for prime pairs passing base 2. On every fixed reduced
+                                                   ratio b/a > 1 with a ≤ 2, the associated local conditions are asymptotically independent
+                                                   when q is prime and its companion has no small prime factor. For the five specified ratios
+                                                   we obtain the same proportions for prime pairs under explicit prime-value conjectures. In
+                                                   the factored catalog up to 1016 , six ratios account for 315 497 of the 394 131 simultaneous
+                                                   semiprimes.
+
+
+
+
+                                                                                      1. Introduction
+                                              For a composite integer n and an integer base t coprime to n, the Fermat test accepts n
+                                           if tn−1 ≡ 1 (mod n). The products 341 = 11 · 31 and 31 621 = 103 · 307 both pass the test
+                                           in base 2. Base 3 rejects 341 and accepts 31 621. In both factorizations the smaller prime p
+                                           and the larger prime q satisfy q − 1 = 3(p − 1). We address two questions.
+                                           Question 1. For prime pairs with a fixed ratio (q − 1)/(p − 1) that pass base 2, what
+                                                         additional condition determines whether their product passes base 3?
+                                           Question 2. Given a product bound X, how many pairs p < q with pq ≤ X pass both
+                                                         tests as the ratio varies freely?
+                                           1.1. Background. For a unit t modulo m > 1 (a residue class coprime to m), let ordm (t)
+                                           denote its multiplicative order, the least h ≥ 1 with th ≡ 1 (mod m). At a prime p, a unit
+                                           of order p − 1 is a primitive root and (p − 1)/ ordp (t) is its residual index. For an odd
+                                           composite n, write n − 1 = 2s e with e odd. The strong test in base t accepts if te ≡ 1
+                                                         j
+                                           (mod n) or t2 e ≡ −1 (mod n) for some 0 ≤ j < s. The notation f ≪A g or f = OA (g)
+                                           means |f | ≤ CA g for a constant depending only on A. f ≍A g means bounds in both
+                                           directions, f ∼ g means f /g → 1, and f = o(g) means f /g → 0. Throughout, log denotes
+                                           the natural logarithm.
+                                              Lehmer [1, p. 348] constructed Fermat pseudoprimes with two prime factors, and Erdős
+                                           [2] proved that infinitely many squarefree pseudoprimes have exactly k prime factors for
+                                           each fixed k ≥ 2. Primitive-divisor theorems of Zsigmondy and Schinzel [3, 4], in the forms
+                                           recorded by Somer [5], provide primes at which a base has prescribed multiplicative order.
+                                           Together with Bateman’s asymptotic for the number of integers with totient at most a given
+                                              Date: November 29, 2026.
+                                              2020 Mathematics Subject Classification. Primary 11A51; Secondary 11N25, 11N36.
+                                              Key words and phrases. Fermat pseudoprimes, semiprimes, multiplicative order, residual index, power
+                                           reciprocity, sieve methods.
+
+                                                                                                 1
+2   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+cutoff [6], these theorems yield our lower bounds for two disjoint families in base 2, those
+that pass the strong test and those that fail it.
+   A Fermat test at a composite modulus can be expressed in terms of multiplicative orders
+at its prime factors. Pomerance, Selfridge and Wagstaff [7] studied the classical pseudoprime
+tests and tabulated examples through 25 · 109 . Jaeschke [8, Proposition 1] characterized
+simultaneous strong pseudoprimality by the powers of 2 dividing the orders at the prime
+factors. Pomerance [9] also obtained an upper bound for the number of pseudoprimes over
+all composite moduli. Wagstaff [10] related pseudoprimes to the residual indices in Artin’s
+primitive-root problem, which Hooley [11] treated under the generalized Riemann hypothesis
+(GRH). Bounds for primes at which a base has small order, including those of Erdős and
+Murty [12], are relevant to our counting argument.
+   For several bases, one can track the subgroup they generate and the order of its image at
+each prime. Matthews, Gupta and Murty, and Pappalardi [13, 14, 15] studied how this order
+varies with the prime. Sorenson and Webster [16, Lemma 3.4 and §3.4.1] used Pappalardi’s
+reciprocal-order bound and the restriction to an arithmetic progression in their algorithm
+for strong pseudoprimes. Section 1.2 explains what these two ingredients give for ordinary
+Fermat pseudoprimes and where Ford’s shifted-prime divisor bound [17]    √ enters. 2
+   For base 2, Galway [18] proposed a global asymptotic of the form C X/(log X) , where
+X bounds the product and C is a constant. The families in this model are indexed by
+the reduced ratio (q − 1)/(p − 1) = b/a, which we call a ray. Granville and Pomerance
+[19, §8 and note added in proof, p. 908] explained the power-residue conditions on a ray,
+used Chebotarev for the individual base-2 densities, and corrected the conjectural constant.
+Feitsma and Galway’s factored catalog [20], extending to 264 , provides finite data with which
+to compare counts on individual rays and the total count. Passing from finitely many rays
+to a global asymptotic requires uniform control as the ratio varies.
+   The closest quantitative comparison comes from the study of exceptional moduli in RSA
+factorization. In the window z < p < q ≤ 2z, Dieulefait and Jiménez Urroz [21, Theorem
+2.3] obtained an upper bound of O(z 2 /(log z)3 ) for the exceptional base-2 moduli. Their
+bound applies because pq | 2g − 1 for g = gcd(p − 1, q − 1), which forces g > log z for large z.
+Their later work [22] further developed the relation between malleability and factorization.
+Luca, Ralaivaosaona and Jiménez Urroz [23, Theorems 2.1 and 3.1] proved the bounds
+                                      !                             !
+                             z 8/5                        X 4/5
+                         O                  and      O
+                           (log z)2                    (log X)2/5
+for the window and the product cutoff, respectively. Their Propositions 3.1 and 3.2 give a
+family with p < q < 2p and a global lower bound of logarithmic size. Li and Pomerance [24,
+Theorem 1] study a complementary uniformity problem. For each integer base 2 ≤ a ≤ X,
+uniformly in a, they bound the number of composite integers n ≤ X satisfying an ≡ a
+(mod n) with the upper bound
+                                         log X log log log X
+                                                            
+                               X exp −                         .
+                                             2 log log X
+   A different way to bound the base-2 count is to estimate the number of primes at which
+2 has a given exact order t. Conjecture 2 of Kovač and Luca [25] would bound the number
+of such primes by O(log(2t)). We combine this hypothesis with a sieve for two linear forms
+and Pollack’s mean-value estimate for multiplicative functions on sifted sets [26].
+   On a fixed ray, power-residue characters give exact tests for individual pairs. Zhang
+[27, (4.1) and §5] gave the ordinary Fermat equivalence for the ratio 4 and used the cubic
+character for the ratio 3 in his study of strong pseudoprimes. Zhang and Tang [28, §3,
+(3.1)–(3.2)] gave the ordinary Fermat equivalences for the ratios 3/2 and 6 before applying
+the strong test to their candidates. For the octic condition on the ratio 8 we use Western’s
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                          3
+
+criterion as recorded by Hudson [29]. Section 8 specializes these character conditions to
+base 3 and expresses them in the coordinates supplied by base 2.
+   We count the resulting local conditions with a sifted companion using the Chebotarev
+density theorem and the distribution theorem of Murty and Murty [30], in the form given
+by Thorner [31]. Requiring both factors to be prime leads to hypotheses on simultaneous
+prime values. For linear forms these are the conjectures of Dickson and Hardy–Littlewood
+[32, 33]. For polynomial pairs we use Bateman–Horn [34] and its multivariable formulation
+due to Destagnol and Sofos [35, Conjecture A.3 and Remark A.4].
+   Monier [36] counted the bases accepted by probabilistic primality tests. Zhang and Tang
+[28, (1.2)] used the fraction accepted by the strong test to select useful families for their
+search, and Ishmukhametov, Mubarakov and Rubtsova [37, Theorem 4] gave its explicit
+numerator for semiprimes. Erdős and Pomerance [38] studied how such counts vary over
+composite moduli. We average fixed moments of the fractions over products whose two
+prime factors lie in one dyadic window, using Maynard’s theorem on prime values of linear
+forms [39] for the lower bound. Equal orders at all prime factors link our results to the
+overpseudoprimes of Shevelev and collaborators [40], whose number up to X Shevelev [41,
+Theorem 3] bounded by (1 + o(1))X 3/4 .
+1.2. Main results. Theorem A below answers Question 2 of the introduction for any fixed
+group of bases, Theorem B answers Question 1, and Theorem C treats a related question
+about products whose factors give 2 the same order, for example 2047 = 23 · 89.
+   A fixed finitely generated multiplicative group Γ ⊂ Q× has rank r if its quotient by its
+finite torsion subgroup is isomorphic to Zr . A prime is of good reduction for Γ if it divides
+none of the numerators or denominators of a fixed generating set in lowest terms. An integer
+is of good reduction if each of its prime factors is. At a good-reduction modulus n, a rational
+u/v in lowest terms represents the unit uv −1 mod n. Let QΓ (X) count the products of
+distinct odd good-reduction primes p < q with pq ≤ X for which every element of Γ passes
+Fermat. Let AΓ (z) count the same products with z < p < q ≤ 2z. A subscript 2 means
+Γ = ⟨2⟩, and 23 means Γ = ⟨2, 3⟩.
+   For sufficiently large y, set
+                                            1 + log log 2          1                    1
+ Ly = log y, Hy = log log y, δF = 1 −                     , β=        , Wr (y) = δ β 3β/2 .
+                                                log 2            r+1              LyF Hy
+The constant δF = 0.0860713 . . . is the exponent in Ford’s theorem on integers with a divisor
+in a given interval [17].
+Theorem A (Rank-dependent bounds). For every fixed Γ of rank r ≥ 1, unconditionally,
+                              z 1+β Wr (z)                     X (1+β)/2 Wr (X)
+                 AΓ (z) ≪Γ                 ,       QΓ (X) ≪Γ                    .
+                                   L2z                               L2X
+In particular,
+                                   X 3/4                            X 2/3
+                   Q2 (X) ≪     2+δ /2     3/4
+                                               ,    Q23 (X) ≪     2+δF /3 √
+                                                                                   .
+                              LX F HX                           LX            HX
+   Theorem A consists of Theorem 3.5 and Corollary 3.6, which are proved in Section 3.3
+from the estimates of Section 3.2. In base 2, the power of z drops from 8/5 to 3/2 and
+the power of X from 4/5 to 3/4 relative to [23, Theorems 2.1 and 3.1]. We have not found
+these exponents stated in the literature, but their proofs are short. Section 3.1 deduces
+A2 (z) ≪ z 3/2 /L2z from the Brun–Titchmarsh inequality, and Section 3.4 deduces the global
+powers 3/4 in base 2 and 2/3 in bases 2 and 3 from Pappalardi’s reciprocal-order bound
+[15, Corollary 2.4] combined with the restriction to an arithmetic progression that Sorenson
+and Webster [16, Lemma 3.4] use in an algorithm for strong pseudoprimes. The displayed
+product-cutoff estimates for ordinary semiprime pseudoprimes are deductions from these
+4   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+inputs. The main technical content of Theorem A is the factor Wr . It comes from Ford’s
+theorem on shifted primes with a divisor in a given interval, applied near the order scale
+q r/(r+1)+o(1) for a prime q. Brun–Titchmarsh attaches the weight hq /φ(hq ) to each such
+prime, where hq = |Γ mod q| is the order of the image of Γ in F×   q , and bounding this weight
+pointwise outside a sparse exceptional set would cost a factor log log log X. Lemma 3.2
+avoids this loss: it bounds the moments of (q − 1)/φ(q − 1) over the primes in Ford’s estimate,
+and Hölder’s inequality combines them with the small-order estimate. In base 2 the factor
+                                                      δ /2 3/4
+W1 improves the elementary bound z 3/2 /L2z by LzF Hz , which tends to infinity. For
+bases 2 and 3 together the exponents are 4/3 in the window and 2/3 globally. Theorem 4.1
+characterizes power bounds on the global count in terms of the second moment of the
+multiplicities of the reduction orders, and Corollary 4.2 in terms of the number of primes
+with small reduction order. Under GRH for the Dedekind zeta functions in Corollary 4.4,
+the two-base global exponent improves to 13/20 + ϵ for each ϵ > 0.
+    Question 1, stated at the beginning of the introduction, concerns what base 3 adds to
+base 2 for a given pair of primes, and here the ratio of the factors matters. On a fixed ray
+both tests are power-residue conditions at the two primes, and reciprocity relates them.
+Theorem B shows that on five rays the answer is an explicit congruence, that base 3 is
+automatic on the ray (1, 2), and that, in the population with a prime larger factor and a sifted
+companion, the two local indicators defined in Section 9 are asymptotically independent.
+    On a ray we write p = ag + 1, q = bg + 1, with coprime positive integers a < b and
+                                                                (2)
+g = gcd(p − 1, q − 1). For prime factors greater than 3, let Qa,b (X) count products pq ≤ X
+                                           (2,3)
+on the ray that pass base 2, and let Qa,b (X) count those that pass both bases. The
+superscripts identify the tested bases.
+Theorem B (Base-3 acceptance on five rays). On each of the five rays in the table, suppose
+that p, q > 3 are prime and pq passes base 2. Write q in the indicated form with integers h
+and k > 0. Then pq passes base 3 exactly when the additional condition in its row holds.
+                   (a, b)   q                      additional condition   ρa,b
+                   (1, 3)   (3h + 1)2 + 27k 2      3|k                    1/3
+                   (2, 3)   (6h + 1)2 + 108k 2     3 | h, 3 | k           1/6
+                   (1, 4)   (4h + 1)2 + 64k 2      3|k                    1/4
+                   (1, 6)   (6h + 1)2 + 432k 2     3|k                    1/3
+                   (1, 8)   (8h + 1)2 + 256k 2     8h + 1 ≡ c (mod 3)     1/4
+In the last row, q = c2 + 2d2 with c ≡ 1 (mod 4) and d > 0. On the additional ray (1, 2),
+every prime pair with factors greater than 3 passes base 3, and it passes base 2 precisely
+when 4 | g.
+   For each of the five rows, ρa,b is an unconditional limiting proportion in the prime-with-
+sifted-companion problem specified in Theorem 9.1. Under the explicit prime-value hypotheses
+of Theorem 10.1, it is also the limiting ratio
+                                   (2,3)         (2)
+                                 Qa,b (X)/Qa,b (X) −→ ρa,b .
+More generally, for every ray (a, b) with a ≤ 2 the sifted proportion exists and equals 1/b,
+2/b or 1/(2b), according to the parity of b and its residue modulo 3.
+   Theorem B consists of Theorem 8.1, which gives the criteria in coordinates, Proposition 8.2,
+which treats the ray (1, 2), Theorem 9.1 and Proposition 9.2, which give the sifted proportions,
+and Theorem 10.1, which gives the proportions for prime pairs. Character conditions of this
+kind appear for the ratios 4 and 3 in the work of Zhang [27] and for the ratios 3/2 and 6 in
+that of Zhang and Tang [28], who used them to search for strong pseudoprimes. On (1, 8)
+the congruence itself is Western’s classical criterion as recorded by Hudson [29, criterion (a)].
+We specialize it to a prime pair whose base-2 coordinates satisfy A = 8h + 1, and we use it
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                          5
+
+alongside the four other coordinate tests. Our distribution results count these conditions
+after sifting the companion. In Proposition 9.2, ρ1,b = 1/b if b is odd or b ≡ 1 (mod 3) and
+ρ1,b = 2/b otherwise, while ρ2,b = 1/b if b ≡ 1 (mod 3) and ρ2,b = 1/(2b) otherwise; the six
+rays above are instances of this formula. In the sifted problem the larger factor q is prime,
+and the companion a(q − 1)/b + 1 is required to have no prime factor at most the sieve
+cutoff. Theorem 9.1 specifies the range of the cutoff and proves both the limiting proportions
+and asymptotic independence of the two local conditions. Corollary 11.2 combines the six
+                   √ prime-value hypotheses to give a lower limit of 3.7842146471 . . . for
+rays under its stated
+Q23 (X)(log X)2 / X.
+   For fixed k ≥ 2 let Ek (Z) count the products n ≤ Z of k distinct odd primes at which 2
+has a common order, and let Ov2 (Z) count the odd composite n ≤ Z with orde (2) = ordn (2)
+for every divisor e > 1 of n. These are the overpseudoprimes of [40], and every product
+counted by E2 (Z) is also counted by Q2 (Z).
+Theorem C (Equal-order products and overpseudoprimes). For each fixed k ≥ 2 and all
+sufficiently large Z,
+                                 Z (k+1)/(2k)                    Z 3/4
+                     Ek (Z) ≪k           3/2
+                                             ,    Ov2 (Z) ≪              3/2
+                                                                               .
+                                 Lk+δ
+                                  Z
+                                     F
+                                       HZ                     L2+δ
+                                                               Z
+                                                                  F
+                                                                    HZ
+   Shevelev [41, Theorem 3 and Remark 1] proved Ov2 (Z) ≤ Z 3/4 (1 + O(HZ2 /LZ )), and
+his argument gives Ok (Z (k+1)/(2k) HZ2k ) for the overpseudoprimes with exactly k ≥ 3 prime
+factors. Theorem C saves more than L2Z in the total count, and for each k it replaces the
+                                     3/2
+factor HZ2k by the saving Lk+δ Z
+                                  F
+                                    HZ . For k = 2 most of the saving already follows from
+Theorem A, because E2 (Z) ≤ Q2 (Z). Theorem C consists of Theorem 6.1 and Corollary 6.2.
+In the other direction, the strong family of Theorem 7.1 consists of products of two primes
+of equal order, so that E2 (Z) ≥ (0.467 + o(1)) log Z.
+   The exponent 3/4 is common to Theorem A for one base, to Theorem C and to Shevelev’s
+bound. Corollary 4.2 shows what a smaller exponent requires: each of Q2 (X), E2 (X) and
+Ov2 (X) is O(X 3/4−κ ) for some κ > 0 if and only if the number of primes p ≤ y with
+ordp (2) ≤ p1/2+δ is O(y 1−η ) for some δ, η > 0. This condition controls the exceptional set at
+one fixed exponent above 1/2. It is related to the conjecture of Erdős [42] that ordp (2) > pc
+for almost all p and every c < 1, in which the exponent 1/2 of [12] is the best known. The
+same corollary shows that Pomerance’s conjecture Ov2 (X) = o(X 1/2+ϵ ), recorded in [41,
+Remark 2], implies Erdős’s conjecture, with at most O(y (1+c)/2+ϵ ) exceptional primes up to
+y.
+   Theorem 7.1 gives explicit unconditional lower bounds of logarithmic size for base-2
+products that pass the strong test and for those that fail it. Luca, Ralaivaosaona and
+Jiménez Urroz [23, Propositions 3.1 and 3.2] gave a global lower bound of logarithmic size;
+ours has explicit constants and separates the two families. Under the hypothesis on primes
+of a given exact order implied by Kovač and    √ Luca’s conjecture, Theorem 5.3 gives upper
+bounds of order z(log z)λ in the window and X(log X)λ globally, with λ = 0.9105498551 . . ..
+Remark 5.4 shows that this hypothesis already implies Artin’s conjecture for the base 2 in
+its qualitative form, so these bounds rest on a strong input. Combined with Proposition 11.4
+and Corollary 11.5, which assume prime-value hypotheses, this yields the conditional growth
+exponents 1 in the window and 1/2 globally for each of the one-base and two-base  √     counts.
+The global exponent 1/2 is the one in Galway’s conjectured asymptotic C X/(log X)2
+[18, 19]. Since E2 ≤ Q2 , the same hypothesis gives Pomerance’s conjectured bound o(X 1/2+ϵ ),
+recorded in [41, Remark 2], for the overpseudoprimes with two prime factors.
+   Theorem 12.2 treats a related sampling problem. For a uniformly chosen modulus in the
+window z < p < q ≤ 2z, any fixed positive number of independently and uniformly chosen
+6   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+unit bases on that modulus pass with mean probability z −1+o(1) . The exponent holds for
+both the Fermat and strong tests.
+1.3. Outline of the proofs. We describe the main steps of the proofs in the order of the
+sections.
+   The Chinese remainder theorem gives the order conditions at the two prime factors in
+Section 2. In Section 3, multiplicative relations among the generators bound the number of
+primes with small reduction order. The order at the larger prime then restricts the smaller
+prime to a progression. Ford’s shifted-prime divisor estimate saves logarithms near the
+cutoff between these two estimates. Summing over dyadic rectangles under pq = X gives
+the global bound, including pairs of very different sizes.
+   Section 4 uses Cauchy–Schwarz on a matrix indexed by the two orders to control the
+semiprime count by the second moment of the order multiplicities. Pairs with equal orders
+give the reverse bound. To transfer a residual-index moment to the semiprime count, we
+balance the moment bound against the small-order estimate. Under GRH, the degrees
+and discriminants of the relevant Kummer fields control the contribution of small indices
+through the prime ideal theorem, while the small-order bound controls the large indices.
+Section 5 uses a coefficient-uniform sieve for pairs of linear forms and a moment bound for
+the divisor function to optimize the logarithmic exponent under the exact-order hypothesis.
+Section 6 bounds products of primes of equal order by the method of Section 3, now with
+one order shared by all factors, and the same sieve bounds equal-order pairs with restricted
+indices. Section 7 uses primitive divisors with prescribed orders to construct disjoint strong
+and nonstrong families, and Bateman’s inverse-totient asymptotic gives their lower-bound
+constants.
+   On the five rays in Section 8, cubic, quartic and octic reciprocity turn the order conditions
+into congruences on the coordinates of prime representations. The ray (1, 2) follows from a
+direct calculation. Section 9 expresses the local conditions on the other five rays as Frobenius
+classes in fixed fields. Their distribution in arithmetic progressions allows us to apply the
+fundamental lemma of sieve theory to the companion. For a companion that is itself prime,
+Section 10 uses explicit instances of Bateman–Horn and compares the local factors. The
+octic case uses a norm from Q(ζ8 ), where ζm = e2πi/m . Section 11 computes the constants
+from the singular series and the volumes determined by the product cutoff and the dyadic
+window.
+   Section 12 first normalizes the fixed-base counts by the size of the sample of prime pairs.
+It then counts the unit bases accepted by the two tests at a fixed modulus. Averaging those
+counts uses a two-form sieve for the upper bound and admissible linear forms with at least
+two prime values for the lower bound. Under Hardy–Littlewood, the uniform upper bound
+lets us sum the leading terms over all slopes. Section 13 checks the criteria and the constants
+by finite computation.
+
+                   2. Common orders and counting conventions
+   Every result of the paper starts from one observation: whether pq passes the Fermat test
+depends only on the multiplicative orders of the bases modulo p and modulo q. This section
+records that criterion and its analogue for the strong test (Lemmas 2.1 and 2.2), and fixes
+the counting conventions used throughout.
+   We retain the group Γ, the rank r ≥ 1 and the good-reduction convention from Section 1.
+Throughout this section p < q are distinct odd primes of good reduction and n = pq. In
+this notation the counting functions of Section 1 are
+               AΓ (z) = #{z < p < q ≤ 2z : tpq−1 ≡ 1       (mod pq) (∀t ∈ Γ)},              (1)
+                                               pq−1
+              QΓ (X) = #{p < q, pq ≤ X : t            ≡1   (mod pq) (∀t ∈ Γ)}.              (2)
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                           7
+
+It suffices to test a generating set. For Γ = ⟨t⟩ we write At and Qt , extending the subscripts 2
+and 23 of Section 1. For a ray (a, b), let Na,b (X) count all prime products (ag+1)(bg+1) ≤ X
+                                                                                   (3)
+with g > 0 even, gcd(a, b) = 1 and both primes greater than 3, and let Qa,b (X) count
+                                          (2)           (2,3)
+those that pass base 3; together with Qa,b (X) and Qa,b (X) from Section 1, these are the
+restrictions of Na,b (X) to acceptance in the indicated bases. In particular, the superscript
+(2) means “base 2”, not a square, and a, b are ray coefficients, not test bases.
+   We write P for the set of primes and use φ(n) = #(Z/nZ)× for Euler’s totient, τ (n) for the
+number of positive divisors of n, ω(n) for the number of distinct prime factors, and Ω(n) for
+their number with multiplicity. The Möbius function µ(n) is zero if a prime square divides
+n, and is (−1)ω(n) otherwise. The polynomial Φm (T ) is the mth cyclotomic polynomial. We
+write π(y) for the number of primes R at most y, π(y; k, a) for the number of primes p ≤ y
+with p ≡ a (mod k), and Li(y) = 2y dt/ log t for the logarithmic integral. For an odd prime
+p and an integer t with p ∤ t, (t/p) denotes the Legendre symbol: 1 for a square modulo p
+and −1 otherwise. For each prime power u, let Fu denote the field with u elements. The
+notation (F×   k
+            p ) denotes the subgroup of kth powers. For a prime ℓ and a nonzero rational
+u, vℓ (u) denotes its ℓ-adic valuation: the exponent of ℓ in its numerator minus that in its
+denominator. As usual, (u, v) = gcd(u, v) for integers u, v, and [u, v] = lcm(u, v). Write
+Γ mod p for the image of Γ in F×  p . Put
+              hp = |Γ mod p|,       Ip = (p − 1)/hp ,      g = gcd(p − 1, q − 1).
+We call Ip the residual index of the group. For a single base t, we have hp = ordp (t).
+Lemma 2.1 (Classical common-order criterion). The product pq passes Fermat for every
+base in Γ if and only if hp | q − 1 and hq | p − 1. Equivalently, both hp and hq divide g. In
+the single-base case Γ = ⟨t⟩ with integer t ≥ 2, this is equivalent to pq | tg − 1. With the
+additional size condition pq ≤ X, these are exactly the products counted in (2).
+Proof. By the Chinese remainder theorem, tpq−1 ≡ 1 (mod pq) if and only if the congruence
+holds modulo p and modulo q. Since pq − 1 = q(p − 1) + (q − 1) and tp−1 ≡ 1 (mod p), the
+congruence modulo p is equivalent to tq−1 ≡ 1 (mod p). The group Γ mod p is a subgroup
+of the cyclic group F×p , hence cyclic of order hp , so the congruence holds for every t ∈ Γ if
+and only if hp | q − 1. As hp | p − 1, this is equivalent to hp | g. The same argument applies
+modulo q. For an integer base t the two conditions say that tg ≡ 1 modulo p and modulo q,
+that is, pq | tg − 1.                                                                       □
+   The criterion is classical; for base 2 it is stated and derived in [23, §1, equation (1)]. We
+record it with its short proof, without claiming novelty.
+   For Γ = ⟨2, 3⟩ it gives
+                   hp = lcm(ordp (2), ordp (3)),     pq | gcd(2g − 1, 3g − 1).
+If p = ag + 1 and q = bg + 1 with gcd(a, b) = 1, the two subgroup conditions become a | Ip
+and b | Iq . Indeed, the subgroup of order g in F×     p has index a, and it contains Γ mod p
+precisely when a | Ip ; the second condition is identical with p, q exchanged. Globally we count
+the possible orders and partners. On a fixed ray we test membership in these subgroups by
+characters and reciprocity.
+   For clarity, we spell out three elementary size consequences for an integer test base t ≥ 2.
+They do not constitute a separate new estimate. If pq passes this base, Lemma 2.1 gives
+                                                                          pq
+                     1 ≤ pq ≤ tg − 1,       g ≤ p − 1,       q−p≤q = .
+                                                                           p
+Write logt y = log y/ log t. Taking logarithms in the first inequality and substituting into
+the other two yields
+                                                                              pq
+          g ≥ logt (pq + 1),      p ≥ 1 + logt (pq + 1),      q−p≤                       .
+                                                                       1 + logt (pq + 1)
+8   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+If t is a primitive root modulo the larger prime, meaning ordq (t) = q − 1, the criterion
+excludes the pair because q − 1 > p − 1.
+Lemma 2.2 (Classical strong-test criterion). Let t be a unit modulo n = pq that passes
+Fermat. Set s = v2 (n − 1) and e = (n − 1)/2s , so s ≥ 1 and e is odd. The strong probable-
+                                              j
+prime test accepts if te ≡ 1 (mod n) or if t2 e ≡ −1 (mod n) for some integer 0 ≤ j < s. It
+accepts if and only if
+                                 v2 (ordp (t)) = v2 (ordq (t)).
+Proof. Put ap = v2 (ordp (t)) and aq = v2 (ordq (t)). Since t passes Fermat, ordp (t) and ordq (t)
+divide n − 1 = 2s e, so ap , aq ≤ s and the odd parts of both orders divide e. Hence te has
+order 2ap modulo p and order 2aq modulo q, and te ≡ 1 (mod n) exactly when ap = aq = 0.
+In the cyclic group F×                                                                  2j e ≡ −1
+                     p the only element of order 2 is −1, so for 0 ≤ j < s we have t
+(mod p) exactly when ap = j + 1, and similarly modulo q. By the Chinese remainder
+            j
+theorem, t2 e ≡ −1 (mod n) exactly when ap = aq = j + 1. As ap , aq ≤ s, the test accepts
+if and only if ap = aq .                                                                        □
+   This is the one-base, two-prime specialization of Jaeschke’s signature criterion [8, Proposi-
+tion 1]; see also the definition of the strong test in [7, p. 1004]. The integer s is the exponent
+of 2 in n − 1 and has no relation to the ray coefficients a, b. We use Lemma 2.1 in the global
+bounds and the ray criteria, and Lemma 2.2 in the truncated-fiber construction, the two
+lower-bound families, and the count of accepting unit bases in Section 12.
+2.1. Relation to conventions allowing squares or nonunit bases. Some results in
+the literature count all semiprimes or use the congruence tn ≡ t (mod n). This subsection
+shows how our counts differ from those conventions, so that the comparisons in Sections 3
+and 6 are made on the same footing.
+   The restriction to distinct odd factors is part of our definition, so it must be taken into
+account when comparing a result stated for all semiprimes or with the extended Fermat
+congruence tn ≡ t (mod n). For a unit t the extended congruence is equivalent to tn−1 ≡ 1
+(mod n). The remaining possibilities are prime squares and factors dividing the base.
+   For an odd prime p ∤ t, the square p2 passes Fermat precisely when
+                                     tp−1 ≡ 1    (mod p2 ).
+This is the Wieferich condition for the base t. To check the equivalence directly, write tp−1 ≡
+1 + cp (mod p2 ), which is possible by Fermat’s little theorem. Since p2 − 1 = (p − 1)(p + 1),
+                             2
+                           tp −1 ≡ (1 + cp)p+1 ≡ 1 + cp       (mod p2 ).
+Thus the square passes exactly when p | c. For bases 2 and 3 simultaneously, a square with
+p > 3 must satisfy both √ 2p−1 ≡ 1 (mod     2
+                                     √ p ) and 3
+                                                     p−1 ≡ 1 (mod p2 ). Allowing all prime
+
+squares adds at most π( X) = O( X/ log X) terms. This does not change      √      the upper
+bounds in Section 3. It is not negligible a priori at the conjectural scale X/(log X)2 , so
+the fixed-ray asymptotics and all numerical tables retain the distinct-factor convention.
+  For base 2 the extended convention introduces no even semiprimes. If n = 2q with q
+an odd prime, Fermat’s little theorem gives 22q ≡ 4 (mod q), whereas acceptance would
+require 22q ≡ 2 (mod q). This is impossible. Also 24 ̸≡ 2 (mod 4). These observations
+specify exactly how our counts compare with the base-2 convention of [23]; no even-factor
+contribution is hidden in that comparison.
+
+                     3. Upper bounds for a fixed group of bases
+  This section proves Theorem A, which answers Question 2 of the introduction with an
+upper bound valid for every ratio of the factors and every fixed group of bases. We use
+the notation Ly , Hy , δF , β and Wr introduced before that theorem. Section 3.1 gives an
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                               9
+
+elementary argument for one base. Section 3.2 collects the estimates for primes with small
+reduction order. Section 3.3 states Theorem A as Theorem 3.5 and Corollary 3.6 and proves
+them, and Section 3.4 compares the bounds with others.
+3.1. An elementary argument for one base. Before the proof of Theorem A we show
+what an elementary argument gives. In the window it already improves the exponent 8/5 of
+[23] to 3/2; Theorem A adds the logarithmic factor coming from Ford’s theorem.
+   For a fixed integer t ≥ 2 let Mz (d) count the primes z < p ≤ 2z that are 1 mod d and
+divide td − 1. Then
+                                              !
+                             X         Mz (d)                    d log t                2z
+                 At (z) ≤                     ,    Mz (d) ≤              ,   Mz (d) ≤      .
+                            d≤2z
+                                        2                         log z                 d
+For the first inequality, every pair contributes at least at its greatest common divisor. The
+second follows by multiplying the distinct
+                                      √       primes, and the third by counting the positive
+integers (p − 1)/d. Splitting at d = z already gives the exponent 3/2. More precisely, for
+√
+  z < d ≤ z 3/4 the Brun–Titchmarsh inequality [43] gives Mz (d) ≪ z/(φ(d)Lz ). The sum
+over d > z 3/4 is O(z 5/4 ). Since d>Y φ(d)−2 ≪ 1/Y , this proves At (z) ≪t z 3/2 /L2z . To
+                                   P
+
+justify the last tail estimate, observe that (d/φ(d))2 has bounded mean. Expand it over
+squarefree divisors, with local coefficient (1 − 1/ℓ)−2 − 1 = O(1/ℓ), and use the convergent
+product of 1 + O(1/ℓ2 ). Dyadic summation gives the claim. The logarithmic improvement
+below uses the divisor hq | q − 1 in the transition range and the cross-divisibility hq | p − 1
+to count the companion primes.
+3.2. Small orders and divisors of shifted primes. For a single base the transition
+occurs near the square root of the prime. In rank r the transition occurs near q r/(r+1) , up
+to logarithmic factors. Lemma 3.1 bounds the number of primes with small reduction order,
+Lemma 3.2 is the input from Ford’s work, weightedP
+                                                      by powers of (q − 1)/φ(q − 1), and
+Proposition 3.4 combines them into a bound for 1/φ(hq ). The proof of Theorem 3.5 in
+Section 3.3 sums this bound over dyadic rectangles.
+   Throughout this subsection Q < q ≤ 2Q runs over primes of good reduction. Write
+L = LQ , H = HQ and α = r/(r + 1) = 1 − β.
+Lemma 3.1. For T ≥ 1 we have
+                   X
+                          log q ≪Γ T 1+1/r ,          #{q : hq ≤ T } ≪Γ T 1+1/r /L.
+                  hq ≤T
+
+Proof. The small-reduction-group estimate goes back to Matthews and to Gupta and Murty
+[13, 14]. Choose multiplicatively independent elements gj = Aj /Bj in lowest terms. For
+K = ⌈T 1/r ⌉ the box {0, . . . , K}r contains more than T points. If hq ≤ T , two monomials
+have the same image. Hence some nonzero vector v with |vj | ≤ K satisfies
+                                         v+   v−            v−   v+
+                                                                             vj± = max(±vj , 0).
+                                   Y                  Y
+            q | Dv ,      Dv =          Aj j Bj j −       Aj j Bj j ,
+                                   j                  j
+
+By independence each Dv is a nonzero integer, and log |Dv | ≪Γ K. The product over the
+Or (K r ) possible vectors is divisible by every q counted. Taking logarithms and using q > Q
+proves both bounds.
+                                                                                            □
+Lemma 3.2. Fix an integer k ≥ 0 and 0 < c < 1/2. For Qc ≤ D ≤ Q1−c we have
+                         X        q − 1 k            Q
+                                              ≪k,c 1+δ 3/2 ,
+                       Q<q≤2Q
+                                   φ(q − 1)        L FH
+                          ∃f |q−1: D<f ≤2D
+
+where q runs over primes. In particular, #{q : D < hq ≤ 2D} ≪c Q/(L1+δF H 3/2 ).
+10   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+Proof. We first need Ford’s estimate for shifted primes with a coefficient. Fix 0 < c′ < 1/2.
+                             ′             ′
+For integers e ≥ 1 and xc ≤ y ≤ x1−c , let Ne (x, y) count the integers x/2 < n ≤ x such
+that en + 1 is prime and n has a divisor in (y, 2y]. We claim that, uniformly in e,
+                                          e                x
+                          Ne (x, y) ≪c′       ·                             .                       (3)
+                                         φ(e) (log x) F (log log x)3/2
+                                                      1+δ
+                         √                   √
+It suffices to treat y ≤ x. Indeed, if y > x, a divisor of n in (y, 2y] has its complementary
+                                                                                          ′         √
+divisor in (x/(4y), x/y]. This interval is covered by two intervals (y ′ , 2y ′ ] with xc /2 ≤ y ′ ≤ x
+for large x.
+   For e = 1 the integers n are shifted primes q − 1, and (3) is Ford’s Theorem 6 with λ = −1
+combined with his Corollary 2 [17]. Ford’s Theorem 6 bounds the number of shifted primes
+with a divisor in (y, 2y] by the number of all integers n ≤ x with such a divisor, divided by
+log x. Ford’s Corollary 2 shows that the latter number has order x/((log Y )δF (log log Y )3/2 )
+with Y = min(y, x/y), and here log Y ≍ log x.
+                                                                                        ′
+   For general e we follow the proof of Theorem 6 in [17, §14]. Since y ≥ xc , we are in the
+case z > exp((log x)9/10 ) of the proof of Ford’s Lemma 14.1 [17], with z = 2y. In that proof
+the primality of the shifted integer is used in two places. The first is the passage to the
+integers of a given interval whose shift is prime. We replace them by the integers n with
+en + 1 prime. The other steps of the proof bound sets of integers defined without reference
+to primes, so their contribution does not change. The second place is a sieve bound for
+a cofactor. Write P + (m) and P − (m) for the largest and the smallest prime factor of an
+integer m > 1, and put P + (1) = 1 and P − (1) = ∞. One writes n = arb with r prime,
+P + (a) < r and P − (b) > r, fixes a and r, and counts the admissible b in an interval of length
+N . Ford’s parameter in this step, which we call Q′ , satisfies r1/2 ≤ Q′ ≤ N .
+   We sieve only by odd primes ℓ. Put U = Q′ 1/10 and V = min(r, Q′ )1/10 . We remove the
+class b ≡ 0 mod ℓ for ℓ ≤ V , which is allowed since P − (b) > r > V . We also remove the
+root of earb + 1 ≡ 0 mod ℓ for ℓ ≤ U , which is allowed since earb + 1 = en + 1 > x/2 is a
+prime larger than U . The linear form has one root modulo ℓ if ℓ ∤ ear, and that root is not
+zero. It has no root if ℓ | ear. For e = 1 these are Ford’s classes. Let νℓ ≤ 2 be the number
+of removed classes, and put
+                      Y         νℓ −1 X                                     Y νℓ
+                Z=          1−          =     ψ(m),      ψ(m) = µ2 (m)                    ,
+                     2<ℓ≤U
+                                 ℓ         m                                  ℓ|m
+                                                                                   ℓ − νℓ
+
+where m runs over products of odd primes ℓ ≤ U . The inequality (1 − 2/ℓ)−1 ≥ (1 − 1/ℓ)−2
+and Mertens’ theorem give
+                                                     φ(ear)
+                                   Z ≫ log U log V          .
+                                                       ear                                √
+Moreover m ψ(m) log m = Z 2<ℓ≤U νℓ (log ℓ)/ℓ ≤ (1/5 + o(1))Z log Q′ . Put R = Q′ .
+           P                      P
+
+Since log m > log R for m > R, the sum G(R) = m≤R ψ(m) satisfies G(R) ≥ Z/2 for large
+                                                   P
+
+Q′ ; bounded values of Q′ only affect the constant. The arithmetic large sieve [43] bounds
+the number of remaining b by (N + R2 )/G(R) ≤ 4N/Z. Since log U ≍ log Q′ , log V ≍ log r
+and ear/φ(ear) ≤ (e/φ(e))(a/φ(a)) r/(r − 1), the number of b is
+                                      e      a         N
+                                 ≪        ·      ·            .
+                                    φ(e) φ(a) log r log Q′
+For e = 1 this is the bound in Ford’s proof, and for general e it carries the additional factor
+e/φ(e). The rest of the proof of Ford’s Lemma 14.1, his deduction of Theorem 6 from it
+and his Corollary 2 [17] add these bounds over a and r with nonnegative weights that do
+not depend on e. This proves (3).
+   We now insert the weight. Let wk be the multiplicative function with (m/φ(m))k =
+  e|m wk (e). It is supported on squarefree integers, and 0 ≤  w (ℓ) = (1 − 1/ℓ)−k − 1 ≤ Ck /ℓ
+P
+                                                            P k
+at primes ℓ. The sum S in the lemma therefore equals e wk (e)Se , where Se counts the
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                         11
+
+primes Q < q ≤ 2Q with e | q − 1 for which q − 1 has a divisor in (D, 2D]. Put E = Qc/4 .
+The integers e > E contribute at most
+                       X          2Q   2Q X wk (e)
+                           wk (e)    ≤ 1/2        1/2
+                                                      ≪k Q1−c/8 ,
+                       e>E
+                                   e  E     e≥1
+                                                e
+since the last series has a convergent Euler product. Now let e ≤ E and write q − 1 = en. If
+f | q − 1 with D < f ≤ 2D and d = gcd(f, e), then f /d divides n and lies in (D/d, 2D/d].
+The integer n lies in (x/4, x] with x = 2Q/e, and for large Q the endpoint D/d lies between
+(x/2)c/2 and (x/2)1−c/2 . We apply (3) with c′ = c/2 on the intervals (x/4, x/2] and (x/2, x]
+and sum over the divisors d of e. Since log x ≍ log Q, this gives
+                                   e         Q         τ (e)      Q
+                      Se ≪c τ (e)     ·   1+δ    3/2
+                                                     =       · 1+δ 3/2 .
+                                  φ(e) e L F H         φ(e) L F H
+The series e wk (e)τ (e)/φ(e) converges, since its Euler factors are 1 + Ok (ℓ−2 ). This proves
+             P
+
+the bound for S. For the last assertion take k = 0 and use hq | q − 1.
+                                                                                             □
+Lemma 3.3. For every 1 ≤ m ≤ 2Q we have m/φ(m) ≪ H.
+Proof. This is the classical maximal order of m/φ(m). Separate the prime divisors of m at
+log(2Q). By Mertens’ theorem the primes below the cutoff contribute a factor O(H). There
+are at most log(2Q)/ log log(2Q) prime divisors above the cutoff, and their Euler factors
+have bounded product.
+                                                                                       □
+Proposition 3.4. For fixed Γ we have
+                                  X      1        Qβ
+                                               ≪Γ    Wr (Q).
+                                Q<q≤2Q
+                                       φ(h q )    L
+                                                              β /L.
+                                          Q<q≤2Q 1/hq ≪Γ Q
+                                      P
+We shall also use the simpler bound
+Proof. Put a0 = 1 + 1/r, so that 1 − 1/a0 = β. For T ≥ 1 we use the following geometric
+sum over powers of two D.
+                                X min(D a0 , T )
+                                                 ≪r T β .                           (4)
+                                 D
+                                         D
+Below T 1/a0 we sum Da0 −1 , and above it we sum T /D. With Lemma 3.1 and π(2Q) ≪ Q/L,
+this proves the second assertion on taking T = Q. An initial block covers any primes with
+hq = 1. No such primes occur for large Q.
+   For the first assertion put c = β/4. By Lemma 3.3 and hq | q − 1, the ratio hq /φ(hq ) is
+uniformly O(H). The blocks D < Qc contribute OΓ (HQc/r /L) by Lemma 3.1. The blocks
+D > Q1−c contribute O(HQc /L) by the prime number theorem. Each saves a power of Q
+relative to the claimed bound.
+   In the intermediate blocks write F = Q/(LδF H 3/2 ) and k = r + 2. Let ND be the
+number of q with D < hq ≤ 2D. Lemma 3.1 and Lemma 3.2 with exponent 0 give
+ND ≪Γ min(Da0 , F )/L. Since hq divides q − 1, we have hq /φ(hq ) ≤ (q − 1)/φ(q − 1), and
+Lemma 3.2 with exponent k bounds the sum of ((q − 1)/φ(q − 1))k over these q by Or (F/L).
+By Hölder’s inequality,
+        X     hq       1−1/k
+                              X  q − 1 k 1/k    F 1/k min(Da0 , F )1−1/k
+                    ≤ ND                         ≪Γ                          .
+     D<h ≤2D
+             φ(hq )           D<h ≤2D
+                                      φ(q − 1)                L
+         q                            q
+
+Since 1/φ(hq ) < (hq /φ(hq ))/D in the block, the block contributes
+                                      F 1/k min(Da0 , F )1−1/k
+                                ≪Γ                             .
+                                                LD
+12   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+For Da0 ≤ F this is F 1/k Da0 (1−1/k)−1 /L, and the exponent a0 (1 − 1/k) − 1 = 1/(r(r + 2))
+is positive. The sum over these D is therefore Or (F 1−1/a0 /L), the size of its largest term.
+For Da0 > F the contribution is F/(LD), and these blocks also give O(F 1−1/a0 /L). Since
+1 − 1/a0 = β and F β = Qβ Wr (Q), this proves the first assertion.
+                                                                                            □
+3.3. The bound for a fixed group and its proof. We now state Theorem A in the
+form in which we prove it, for an arbitrary fixed group of rank r, and prove it by summing
+Proposition 3.4 over dyadic rectangles.
+Theorem 3.5 (Theorem A, general form). For each fixed Γ as in (1)–(2) we have, uncon-
+ditionally,
+                        z 1+β                       X (1+β)/2
+              AΓ (z) ≪Γ       Wr (z),   Q Γ (X) ≪ Γ           Wr (X).
+                         L2z                           L2X
+In particular, for every fixed integer base t ≥ 2, the factors multiplying z 3/2 and X 3/4 are,
+                                     2+δ /2 3/4
+in their respective arguments, 1/(Lx F Hx ).
+Proof of Theorem 3.5. Let BΓ (P, Q) count admissible pairs with P < p ≤ 2P , Q < q ≤ 2Q
+and p < q that satisfy the two conditions of Lemma 2.1. Assume 2 ≤ P ≤ Q. For fixed q we
+use the necessary condition p ≡ 1 mod hq . Its solutions with p ≥ 2 are of the form 1 + khq
+with k ≥ 1. Thus even for hq > P the number of choices is ≤ 2P/hq . Proposition 3.4 gives
+                                    BΓ (P, Q) ≪Γ P Qβ / log Q.                             (5)
+With α = r/(r + 1), put η = (1 + α)/2 and θ = (α + η)/2.            When P ≥ Qη and h      θ
+                                                                                     q ≤ Q ,
+Brun–Titchmarsh up to 2P gives Or (P/(φ(hq ) log Q)) choices for p. For hq > Qθ , counting
+integers gives a total of O(P Q1−θ / log Q), which saves a power of Q relative to the central
+bound since 1 − θ < β. Consequently
+                     BΓ (P, Q) ≪Γ P Qβ Wr (Q)/L2Q           (Qη ≤ P ≤ Q).                  (6)
+Taking P = Q = z proves the first part of Theorem 3.5.
+  For the second part take P, Q to be powers of two. If pq ≤ X then P Q ≤ X. In boxes
+with P < Qη we have
+                                                             η+β      1+β
+               P Qβ ≤ (P Q)(η+β)/(1+η) ≤ X (η+β)/(1+η) ,           <       .
+                                                             1+η       2
+This follows by raising P/Qη ≤ 1 to the power (1 − β)/(1 + η). Summing (5) over the
+O((log X)2 ) boxes of this type preserves a power saving. In every box with P Q ≤ X 1/2 we
+have P Qβ ≤ (P Q)(1+β)/2 ≤ X (1+β)/4 . In the remaining boxes Q > X 1/4 and Q ≤ X, so
+Wr (Q)/L2Q ≍r Wr (X)/L2X . To sum (6), observe that
+                 X                   X                    X
+                           P Qβ ≪          Q1+β + X               Qβ−1 ≪r X (1+β)/2 .
+                                       √              √
+              P,Q dyadic            Q≤ X                  X<Q≤X
+             P ≤Q, P Q≤X
+The last two sums run over powers of two. This proves the global bound, including pairs
+with factors of unequal sizes.                                                       □
+                                                                      2+δ /3   1/2
+Corollary 3.6 (Theorem A for bases 2 and 3). Let D(x) = Lx F Hx . For sufficiently
+large X, z,
+                     Q23 (X) ≪ X 2/3 /D(X),  A23 (z) ≪ z 4/3 /D(z).
+In particular, Q23 (X) ≪ X 2/3 / log X.
+Proof. The identity 2i 3j = 1 over the rationals forces i = j = 0 by the valuations at 2 and
+3. Thus r = 2 and β = 1/3. Substituting in Theorem 3.5 gives both estimates. The last
+assertion follows from D(X)/ log X → ∞.
+                                                                                           □
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                               13
+
+  In rank one this proof gives the global exponent 3/4. In rank three it gives 5/8. The
+implied constant depends on the fixed group.
+3.4. Comparison with other bounds. We place Theorem 3.5 among the other bounds
+for the same counts.
+   For base 2 the changes of exponent 8/5 → 3/2 in the dyadic window and 4/5 → 3/4
+under the product cutoff are relative to Theorems 2.1 and 3.1 of [23]. Each entry in the
+table is the right-hand side of an upper bound, up to an implied constant.
+        Base-2 bounds                                     Window A2 (z)         Product Q2 (X)
+                                                                                         2/5
+        Luca, Ralaivaosaona and Jiménez Urroz [23]        z 8/5 /L2z            X 4/5 /LX
+        Theorem 3.5                                       z 3/2 W1 (z)/L2z      X 3/4 W1 (X)/L2X
+                                                                                √
+        Theorem 5.3, under the order-fiber hypothesis     zLλz                    XLλX
+Comparison with the reciprocal-order bound. For a group generated by the first r primes,
+Pappalardi [15, Corollary 2.4] proved
+                         X              1          Yβ
+                                           ≪Γ                ,       τP = 0.0306.
+                         q≤Y
+                                        hq    (log Y )1+τP β
+                  q of good reduction
+
+Sorenson and Webster use this form in [16, Lemma 3.4]. Counting at most 2P/hq candidates
+for the other factor in each rectangle gives
+                                                        P Qβ
+                                        BΓ (P, Q) ≪Γ             .
+                                                           Pβ
+                                                       L1+τ
+                                                        Q
+Taking P = Q = z or summing the dyadic rectangles with P Q ≤ X gives AΓ (z) ≪Γ
+z 1+β /L1+τ P β and Q (X) ≪ X (1+β)/2 /L1+τP β , respectively. In the latter sum, the rectan-
+        z            Γ      Γ            X
+gles with P Q ≤ X 1/2 save a power, and all remaining Q have log Q ≍ log X. In particular,
+the powers 3/4 and 2/3 for the global counts in bases 2 and 2, 3 already follow from the
+reciprocal-order estimate.
+   One may add Brun–Titchmarsh on P ≥ Qη for hq ≤ Qθ , with the same thresholds
+                                                                 Pβ
+as in (6). Using hq /φ(hq ) ≪ HQ then gives a factor HQ /L2+τ Q     in the rectangle bound.
+The complementary ranges save a power as above, so this factor also holds at the relevant
+argument z or X in the final counts. The factor Wr /L2 in Theorem 3.5 improves this
+comparison since δF > τP .
+
+             4. Order collisions and moments of the residual index
+   Theorem A stops at the exponent (1 + β)/2, which is 3/4 for one base. This section
+explains why. A smaller exponent is equivalent to a bound for pairs of primes with the
+same reduction order (Theorem 4.1) and to a bound for primes with small reduction order
+(Corollary 4.2); for base 2 the latter is a power-saving form of a conjecture of Erdős. In rank
+at least two, the generalized Riemann hypothesis gives such a bound (Corollary 4.4).
+4.1. A necessary and sufficient condition for a power saving. We first relate the
+exponent of QΓ to the number of pairs of primes with the same reduction order.
+   For a fixed group Γ as in Theorem 3.5, let PY be the set of its good-reduction primes in
+(Y, 2Y ] and put
+                                                                      X
+                   rY (s) = #{p ∈ PY : hp = s},           EΓ (Y ) =          rY (s)2 .
+                                                                      s≥1
+The sum counts ordered pairs of primes at which the reduction has the same order. The
+proof compares these equal-order counts with counts in which the two reduction orders have
+prescribed quotients.
+14   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+Theorem 4.1. For every α ≥ 1 the following estimates are equivalent.
+                         QΓ (X) ≪ X α/2+o(1) ,         EΓ (Y ) ≪ Y α+o(1) .
+In the right-to-left implication it suffices to assume the estimate for dyadic Y . The notation
+o(1) allows an arbitrarily small fixed loss in the exponent.
+Proof. If hp = hq = s, then s divides both p − 1 and q − 1, so Lemma 2.1 applies. This gives
+EΓ (Y ) ≤ |PY | + 2QΓ (4Y 2 ). The diagonal is absorbed when α ≥ 1. Conversely, define the
+finite matrix
+                          BY (s, t) = #{p ∈ PY : hp = s, t | p − 1}.
+The number of ordered   pairs in PP × PQ satisfying the divisibilities, including the diagonal
+when present, is s,t BP (s, t)BQ (t, s). Cauchy–Schwarz bounds it by ∥BP ∥2 ∥BQ ∥2 , where
+                  P
+
+the norm is the square root of the sum of squares of the entries. Since BY (s, t) ≤ rY (s),
+                         X
+             ∥BY ∥22 ≤          rY (hp )τ (p − 1) ≤ max τ (n) EΓ (Y ) = Y o(1) EΓ (Y ).
+                                                   n≤2Y
+                         p∈PY
+
+Here τ (n) is the divisor function. To obtain the last bound, fix ϵ > 0. At primes ℓ ≥ 21/ϵ
+one has j + 1 ≤ 2j ≤ ℓϵj . For each of the remaining primes the maximum of (j + 1)/ℓϵj is
+finite, and the product of these maxima depends only on ϵ. Thus τ (n) ≪ϵ nϵ . Applying
+the hypothesis to both norms, each dyadic box with P Q ≤ X contributes ≪ϵ (P Q)α/2+ϵ .
+There are O((log X)2 ) boxes. Since ϵ is arbitrary, the result follows.
+                                                                                         □
+  For the two bases, an exponent α < 4/3 in the second moment would improve the power
+2/3 in Corollary 3.6. The equivalence applies to all rays, including pairs with different local
+orders.
+  Theorem 4.1 concerns exponents. The next corollary makes both directions explicit at
+the critical exponent (1 + β)/2 and expresses them through the number of primes with small
+reduction order. With α = r/(r + 1) = 1 − β as in Section 3.2, for δ > 0 and y ≥ 2 let
+                  NΓ (y; δ) = #{p ≤ y : p of good reduction, hp ≤ pα+δ },
+and let Q=
+         Γ (X) ≤ QΓ (X) count the products pq ≤ X of distinct odd good-reduction primes
+with hp = hq . For Γ = ⟨2⟩ this is E2 (X).
+Corollary 4.2 (Power savings and small reduction orders). Let Γ have rank r ≥ 1.
+  (i) If 0 < δ < β, 0 < η ≤ 1 and NΓ (y; δ) ≪ y 1−η , then QΓ (X) ≪ X (1+β−κ)/2 with
+      κ = min(δ, βη).
+ (ii) For all z ≥ 2 and T ≥ 1, the number of good-reduction primes p ∈ (z, 2z] with hp ≤ T
+      is at most
+                                                  2 1/2
+                                  2T + 2 T Q=Γ (4z )     .
+      Hence, if κ > 0 and Q=  Γ (X) ≪ X
+                                          (1+β)/2−κ , then N (y; δ) ≪ y 1−η with η = min(κ −
+                                                            Γ
+      δ/2, β − δ), for every 0 < δ < min(2κ, β).
+In particular, QΓ (X) ≪ X (1+β)/2−κ for some κ > 0 if and only if the same holds for Q=    Γ,
+and if and only if NΓ (y; δ) ≪ y 1−η for some δ, η > 0.
+Proof. (i) Let 2 ≤ P ≤ Q be powers of two. As in Section 3, BΓ (P, Q) ≤ Q<q≤2Q 2P/hq .
+                                                                                   P
+
+The primes q with hq > Qα+δ contribute at most 2P Q1−α−δ = 2P Qβ−δ . The remaining
+primes satisfy hq ≤ Qα+δ < q α+δ , so there are at most NΓ (2Q; δ) ≪ Q1−η of them. By
+Lemma 3.1, the number of them with D < hq ≤ 2D is ≪Γ min(D1+1/r , Q1−η ). Divide by
+D and sum over powers of two D. The first term increases geometrically and the second
+                                                     1+1/r                       1/r
+decreases geometrically, and at the transition D1          = Q1−η we have D1 = Qβ(1−η) .
+Hence these primes contribute ≪ P Qβ−βη , and BΓ (P, Q) ≪ P Qβ−κ . The summation over
+dyadic rectangles at the end of Section 3, with β −κ in place of β, gives QΓ (X) ≪ X (1+β−κ)/2 .
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                           15
+
+   (ii) Let S be the set of primes in question, and for s ≥ 1 let r(s) Pbe the number of p ∈ S
+with hp = s. At most T values of s occur, so Cauchy–Schwarz gives s r(s)2 ≥ |S|2 /T . The
+number of unordered pairs of distinct primes of S with equal reduction order is therefore at
+least |S|2 /(2T ) − |S|/2. Different pairs give different products, each of them is at most 4z 2 ,
+and each is counted by Q=         2                           2                =     2
+                            Γ (4z ) by Lemma 2.1. Thus |S| ≤ T |S| + 2T QΓ (4z ), and one
+of the two terms on the right is at least |S|2 /2. This gives the displayed bound. For the
+second assertion take T = (2z)α+δ . Every good-reduction prime p ∈ (z, 2z] with hp ≤ pα+δ
+belongs to S, and since α + β = 1,
+                  |S| ≪ z α+δ + z (α+δ)/2+(1+β)/2−κ = z 1−(β−δ) + z 1−(κ−δ/2) .
+Summing over z = y/2j with j ≥ 1 gives the bound for NΓ (y; δ). The last assertion of the
+corollary follows from (i), from (ii) and from Q=
+                                                Γ ≤ QΓ .                               □
+   For Γ = ⟨2⟩ we have E2 ≤ Ov2 , and Corollary 6.2 gives Ov2 (X) ≤ E2 (X) + Oε (X 2/3+ε ).
+Hence Q2 , E2 and Ov2 admit a bound O(X 3/4−κ ) with some κ > 0 simultaneously, and
+they do so exactly when #{p ≤ y : ordp (2) ≤ p1/2+δ } ≪ y 1−η for some δ, η > 0. Erdős [42]
+conjectured that ordp (2) > pc for almost all primes p and every c < 1. The best known result
+is that of Erdős and Murty [12], with the exponent 1/2 + ε(p) for any positive function ε(p)
+tending to 0. Lowering the exponent 3/4 in Theorem 3.5, in Theorem 6.1 or in Shevelev’s
+bound [41] is thus equivalent to a power-saving form of this problem at an exponent 1/2 + δ.
+In the opposite direction, take T = (2z)c in part (ii). If Ov2 (X) = o(X 1/2+ϵ ) for every ϵ > 0,
+as conjectured by Pomerance [41, Remark 2], then for every 0 < c < 1 and ϵ > 0
+                           #{p ≤ y : ordp (2) ≤ pc } ≪c,ϵ y (1+c)/2+ϵ ,
+because E2 ≤ Ov2 . Thus Pomerance’s conjecture implies Erdős’s conjecture for the base 2,
+with a power saving in the number of exceptional primes. We have not found this implication
+in the literature.
+4.2. From an index moment to the semiprime count. In rank at least two, a moment
+bound for the residual index gives a power saving, and the generalized Riemann hypothesis
+for the Kummer fields provides such a moment bound.
+Proposition 4.3 (Transfer from an index moment). Let s be fixed with 0 < s < 1. Assume
+that Q<q≤2Q Iqs ≪Γ,s Q/ log Q for every sufficiently large Q. With bs = (1 − s)/(r + 1 − rs)
+    P
+
+we have
+                     AΓ (z) ≪Γ,s z 1+bs ,    QΓ (X) ≪Γ,s X (1+bs )/2 .
+Proof. In the block D < hq ≤ 2D the residual index is ≫ Q/D. The number of q in the
+block is
+                               ≪Γ,s L−1
+                                      Q min(D
+                                                1+1/r
+                                                      , Q1−s Ds ).
+Divide by D and sum dyadically. The first contribution increases geometrically and the
+second decreases geometrically on the two sides of D0 = Q(1−s)/(1+1/r−s) . At the transition
+         1/r
+point D0 = Qbs . Hence q 1/hq ≪ Qbs /LQ . The bound 2P/hq and the geometric sum
+                            P
+
+over rectangles in Section 3.3, with bs in place of β, even save a logarithm in the boxes that
+contribute at the leading scale.
+                                                                                            □
+Corollary 4.4 (Residual-index moment under GRH). Let r ≥ 2. Assume GRH for the
+Dedekind zeta functions of Km = Q(ζm , Γ1/m ), m ≥ 1, where one adjoins mth roots of the
+generators. If 0 < s < (r − 1)/(r + 2), the hypothesis of Proposition 4.3 holds. Consequently,
+for every ϵ > 0,
+                AΓ (z) ≪Γ,ϵ z 1+3/(4r+2)+ϵ ,     QΓ (X) ≪Γ,ϵ X 1/2+3/(8r+4)+ϵ .               (7)
+In particular, for Γ = ⟨2, 3⟩ the second exponent is 13/20 + ϵ.
+16   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+  The same range for weighted residual-index moments is treated over number fields in [44].
+The proof below establishes the rational case used in the transfer to the semiprime count.
+Proof. For a good-reduction prime q, the condition m | Iq means that q ≡ 1 mod m and
+that every generator is an mth power modulo q. This follows by working in the cyclic group
+of order q − 1. In that case q ∤ m, and the condition is equivalent to complete splitting of q
+in Km , since all the roots of X m − g reduce to the residue field for each generator g. In the
+converse direction we restrict to unramified primes dividing none of the chosen numerators
+or denominators.
+   Write disc(K) for the discriminant of a number field K. Put nm = [Km : Q]. We first
+establish the uniform estimates
+                                               log | disc(Km )|
+                       nm ≫Γ φ(m)mr ,                           ≪Γ log(2m).
+                                                       nm
+For the first inequality choose r positive multiplicatively independent elements gi of Γ, taking
+squares if necessary. The integer matrix (vℓ (gi ))ℓ,i has a minor of size r with determinant
+D ̸= 0. Put F = Q(ζm ). If x = giti > 0 is an mth power in F , its positive real root x1/m
+                                    Q
+
+belongs to F . Set d = gcd(m, (vℓ (x))ℓ ) and e = m/d. If x ̸= 1, there is a rational u > 0 with
+x = ud and gcd(e, (vℓ (u))ℓ ) = 1. The degree h of u1/e is exactly e. Indeed, taking norms in
+(u1/e )e = u gives e | hvℓ (u) for every ℓ, hence e | h, and the polynomial T e − u gives h ≤ e.
+If e > 2, the conjugate roots include a nonreal one. The field generated by the positive root
+is real and fails to be normal, whereas every subfield of F/Q is normal. Thus e ≤ 2 and
+m | 2vℓ (x) for every ℓ. This divisibility holds directly for x = 1. Multiplying by the adjugate
+of the minor yields m | 2Dti for every i. Hence the kernel of (Z/m)r → F × /F ×m has size
+at most (2|D|)r . Kummer theory gives the lower bound on the degree.
+   For the second inequality, ramification is confined to primes dividing m or in the fixed
+support of Γ. In a Galois extension of degree nm with ramification index eℓ , the discriminant
+exponent at ℓ is at most nm (1 − 1/eℓ + vℓ (eℓ )) by the local bound for the different [45,
+Chapter III]. Since eℓ | nm , the logarithmically weighted sum of the last terms, after
+division by the degree, is at most log nm . Adjoining one root for each of k generators gives
+nm ≤ φ(m)mk . The remaining terms contribute at most log m + OΓ (1),           as claimed.
+   For a number field K, let OK be its ring of integers and put ψK (x) = pj : N(p)j ≤x log N(p),
+                                                                            P
+
+summed over nonzero prime ideals p of OK and integers j ≥ 1, where N(p) = |OK /p|.
+   √ GRH the prime ideal theorem [46] bounds the absolute value of ψKm (x) − x by
+Under
+O( x log(2x)(log | disc Km | + nm log(2x))), with an absolute implied constant. Every com-
+pletely split prime q in (Q, 2Q] contributes at least nm log Q to ψKm (2Q). In particular,
+                                                         Q       p
+                   #{Q < q ≤ 2Q : m | Iq } ≪Γ                 + Q log(2mQ).
+                                                     nm log Q
+This upper bound is all that the argument uses.
+   Choose η such that
+                                  1                  1
+                                        <η<               ,     Y = Qη .
+                             r + 1 − rs         2(s + 1)
+This interval is nonempty precisely in the stated range. For Iq ≤ Y group     the primes accord-
+ing to m = Iq and bound the equality condition by divisibility. Since m≥1 ms /(φ(m)mr ) <
+                                                                         P
+
+∞ for r ≥ 2 and s < 1, the contribution to the moment is
+                                 Q
+                                     + Q Y s+1 log(2QY ) ≪Γ,s Q/ log Q.
+                                       p
+                        ≪Γ,s
+                               log Q
+               SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                         17
+
+For T < Iq ≤ 2T with T ≥ Y we have hq ≤ 2Q/T . Lemma 3.1 bounds this block by
+OΓ,s (Q1+1/r T s−1−1/r / log Q). Summing the blocks from Y onwards gives
+                                 X                 Q1+1/r Y s−1−1/r
+                                        Iqs ≪Γ,s                    .
+                               Q<q≤2Q
+                                                       log Q
+                                Iq >Y
+
+With Y = Qη , the inequality η > 1/(r + 1 − rs) makes the exponent of Q strictly less than
+one. Finally, bs = (1 − s)/(r + 1 − rs) decreases to 3/(4r + 2) as s increases to (r − 1)/(r + 2).
+Proposition 4.3 now gives (7).
+                                                                                               □
+
+                                 5. Order fibers of base 2
+   For one base Corollary 4.4 gives nothing, and Corollary 4.2 shows that a power saving
+requires new information on the orders of 2. This section assumes the strongest available
+form of such information, a bound for the number of primes of each exact order
+                                                                             √ that follows
+from a conjecture of Kovač and Luca. It gives an upper bound of the order X of Galway’s
+conjecture, up to a power of log X (Theorem 5.3), and Remark 5.4 shows how strong the
+hypothesis is.
+   In base 2 put ν(t) = #{q ∈ P : q > 2, ordq (2) = t}. If t | p − 1, the primes in this fiber
+are potential companions of p. A single value of ν(t) controls the total number of these
+candidates even when q is much larger than p.
+5.1. A sieve estimate uniform in the coefficients. The proofs in this section, in
+Remark 6.3 and in Section 12 count pairs of primes of the form ut + 1, vt + 1, and they
+need an upper bound uniform in the coefficients u, v.
+Lemma 5.1. For integers 1 ≤ u < v put ∆ = uv(v − u) and G(n) = (n/φ(n))2 . If T ≥ 2,
+then, with an absolute implied constant,
+                                                            T
+                 #{1 ≤ t ≤ T : ut + 1, vt + 1 primes} ≪    2      G(∆).
+                                                        log (2T )
+Moreover, u∼U, u<v≤2Ru G(uv(v − u)) ≪ RU 2 for R, U ≥ 1, where u ∼ U means U ≤ u <
+           P
+
+2U , and 1≤u<v≤Y G(uv(v − u)) ≪ Y 2 for Y ≥ 1.
+        P
+
+Proof. Let ρ(ℓ) be the number of roots of (ut + 1)(vt + 1) in Fℓ . It is at most two and is
+always less than ℓ since t = 0 avoids all the roots. It equals two except at primes dividing
+∆. For squarefree d, extend ρ multiplicatively. The exact residue-class count has main term
+T ρ(d)/d and error at most ρ(d).
+   ApplyQthe Selberg upper-bound sieve [47, Chapter 7] with D = T 1/10 , w = Dc and
+P (w) = ℓ≤w ℓ, taking c > 0 to be a sufficiently small absolute constant. The sifted count
+up to T is bounded by
+                                          
+                      T          X                          X Y          ρ(ℓ)
+                        + O          6ω(d)  ,      J =                        .
+                      J                                                ℓ − ρ(ℓ)
+                               d≤D2                        d|P (w) ℓ|d
+                                                            d≤D
+Indeed, upon squaring the Selberg weights, supported up to D and of absolute value ≤ 1,
+each least common multiple d occurs at most 3ω(d) times, with remainder ≤ 2ω(d) . The
+error is O(D2 log5 (2D)) by comparison with the sixfold divisor function. Normalize the
+full Euler product associated with J to a probability measure on divisors of P (w). Each
+prime ℓ is included independently with probability ρ(ℓ)/ℓ. The mean of log d is at most
+18   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+2 ℓ≤w (log ℓ)/ℓ ≪ log(2w). For sufficiently small c and large T , Markov’s inequality leaves
+ P
+
+mass ≥ 1/2 on d ≤ D. Hence
+                                                                G(∆)
+                           J −1 ≤ 2
+                                       Y
+                                             (1 − ρ(ℓ)/ℓ) ≪             .
+                                       ℓ≤w
+                                                              log2 (2w)
+In the last bound compare each factor with (1 − 1/ℓ)2 . At the good primes the ratio is ≤ 1,
+and at the divisors of ∆ it is ≤ (1 − 1/ℓ)−2 . If one of the two prime values equals a sieving
+prime, then t ≤ w. These exceptions and the remainder are absorbed in the stated bound.
+Increasing the constant handles bounded T .
+   For the averages, use G(uv(v − u)) ≤ G(u)G(v)G(v − u). Since n≤T G(n)3 ≪ T , Hölder
+                                                                      P
+
+separates the three factors. To prove the mean estimate expand (n/φ(n))6 over squarefree
+divisors. Its coefficient at a prime is (1 − 1/ℓ)−6 − 1 = O(1/ℓ), so a convergent Euler product
+bounds the mean. In the first rectangle each u occurs O(RU ) times, and each v or difference
+v − u occurs O(U ) times in (0, 4RU ]. The three sums of cubes are O(RU 2 ). In the square of
+side Y each integer or difference occurs at most Y times. The same inequality gives O(Y 2 ).
+                                                                                             □
+5.2. A cyclotomic hypothesis and its logarithmic exponent. We now combine the
+hypothesis on ν(t) with this sieve.
+Proposition 5.2. If ν(t) ≪ log(2t) for every t, then
+                                                               √
+                         A2 (z) ≪ z log z,         Q2 (X) ≪        X log X.
+Conjecture 2 of Kovač and Luca [25] implies this hypothesis.
+Proof. Let Φt be the tth cyclotomic polynomial. Every prime of order t divides Φt (2), so
+ν(t) ≤ ω(Φt (2)). Here ω counts distinct prime factors. A prime dividing the cyclotomic index
+can contribute to ω without having order t. The conjecture asserts that ω(Φt (2)) ≤ 10 log t
+apart from finitely many t, which can be absorbed into the implied constant. For each prime
+p, Lemma 2.1 gives
+                                                         X
+            #{q > p : pq is a base-2 pseudoprime} ≤              ν(t) ≪ τ (p − 1) log(2p).
+                                                         t|p−1
+
+We use p≤y τ (p − 1) ≪ y. To see this, pair the divisors of p − 1 on either side of its square
+        P
+
+root and apply the Brun–Titchmarsh inequality to obtain
+                 X                  X                  y X 1
+                     τ (p − 1) ≤ 2      π(y; d, 1) ≪                 ≪ y.
+                 p≤y
+                                     √
+                                   d≤ y
+                                                     log y d≤√y φ(d)
+
+The last sum is O(log√y) by partial summation from the mean value of d/φ(d). Summing
+over p ≤ 2z and p ≤ X, respectively, gives the two conclusions.
+                                                                                   □
+Theorem 5.3. Under the hypothesis on ν(t) in Proposition 5.2, put
+                                   2s − 1
+                         λ = min          = 0.9105498551 . . . .
+                             1≤s≤2 2s − 1
+                                √
+Then A2 (z) ≪ zLλz and Q2 (X) ≪ XLλX .
+Proof. Fix 1 < s < 2, γ = 1 − 1/s and b = 1 + γ + (2s − 2)/s. We need the divisor moment
+                                                                   s
+                                       τ (p − 1)s ≪s P (log P )2 −2 .
+                               X
+                                                                                             (8)
+                             P <p≤2P
+
+It follows directly from Pollack’s multiplicative sieve [26, Theorem 1.1] applied to f (m) =
+τ (m)s , which satisfies f (ℓj ) = (j + 1)s ≤ 2sj and                ϵ
+                                                     √ f (m) ≪s,ϵ m . If m = p − 1 and
+P < p ≤ 2P , then m avoids −1 mod ℓ for each ℓ ≤ P . The exponent in the exponential in
+              SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                             19
+
+Pollack’s bound is ℓ≤2P f (ℓ)/ℓ − ℓ≤√P 1/ℓ = (2s − 1) log log P + Os (1). Multiplication
+                     P                 P
+
+by the leading factor P/ log P gives (8).
+   Write L =
+           √ LX and put         X/P 2 on a dyadic block for the smaller prime√P < p ≤ 2P ,
+                        √ R = (b+2)/2
+where P ≤ X. If P < X/L               , summing over all such blocks gives Os ( XL−b/2 ) by
+the elementary bound in Proposition 5.2. In the remaining blocks R ≥ 1, R ≤ Lb+2 and
+log P ≍ L. For Y ≥ 1, if Ip > Y , the hypothesis on ν bounds the number of such primes by
+O(P L/Y ), on summing ν(t) over t ≤ 2P/Y . By the individual estimate in Proposition 5.2,
+(8) and Hölder’s inequality, the number of their partners is
+                                        s
+                            ≪s L (P L2 −2 )1/s (P L/Y )γ = P Lb Y −γ .                           (9)
+If Ip ≤ Y , the representation p = gu + 1, q = gv + 1 satisfies u ≤ Y . Since q ≤ X/P and
+p > P , we have u < v ≤ 2Ru for large P . On a block U ≤ u < 2U , we have g ≤ 2P/U .
+When Y is of polylogarithmic size in X, the logarithm of this bound is comparable to L.
+Lemma 5.1 bounds the number for each pair u, v by
+                                            P
+                                      ≪        G(uv(v − u)),
+                                          U L2
+Averaging by Lemma 5.1 gives G(uv(v − u)) ≪ RU 2 in this rectangle. Summing over U
+                                   P
+
+gives O(P RY /L2 ) for Ip ≤ Y .
+    Choose Y = (Lb+2 /R)1/(1+γ) ≥ 1. Together the two estimates give, on each block,
+                       γ/(1+γ) (b−2γ)/(1+γ)
+                                               √  P (1−γ)/(1+γ) (2s −1)/(2s−1)
+               ≪s P R         L             = X √                      L               .
+                                                       X
+The sum over P is geometric. The objective takes the value 1 at both endpoints and is
+less than 1 at s = 3/2, so its minimum lies in the interior. Its derivative vanishes when
+2s ((2s − 1) log 2 − 2) + 2 = 0, and the derivative of the left-hand side is 2s (2s − 1)(log 2)2 > 0.
+Fixing this value of s proves the global estimate. The dyadic bound follows from A2 (z) ≤
+Q2 (4z 2 ).
+                                                                                                  □
+Remark 5.4 (Strength of the exact-order hypothesis). The hypothesis ν(t) ≪ log(2t) of
+Proposition 5.2 and Theorem 5.3 is strong. Every odd prime p ≤ x with ordp (2) = t is
+counted by ν(t), and t < x, so the hypothesis gives
+                               X       1        X ν(t)
+                                              ≤        ≪ (log x)2 .
+                              2<p≤x
+                                    ord p (2)   t<x
+                                                    t
+
+Murty and Srinivasan [48, Theorem 4] showed that a bound O(x1/4 ) for this sum already
+implies that 2 is a primitive root modulo infinitely many primes. Hence Conjecture 2
+of Kovač and Luca [25] implies Artin’s conjecture for the base 2 in its qualitative form.
+This implication does not need the full strength of the hypothesis. Erdős conjectured
+the weaker bound ν(t) ≪ε tε for every ε > 0, and Felix and         Murty [49] studied what
+it implies for Artin’s conjecture. That bound already gives 2<p≤x 1/ ordp (2) ≪ε xε , so
+                                                               P
+
+the criterion of Murty and Srinivasan      applies under it as well. The same count gives
+#{p ≤ y : ordp (2) ≤ y c } ≤ t≤yc ν(t) ≪ y c log y, so the hypothesis also implies that
+                                 P
+
+ordp (2) > pc for almost all primes p, for every fixed c < 1, far beyond the exponent 12
+of Erdős and Murty [12]. What Theorem 5.3 uses beyond the conjecture of Erdős is the
+logarithmic size of ν(t), which gives the exponent λ = 0.9105498551 . . . in the bound for the
+semiprime count.
+5.3. Remarks on the order fibers. We end this section by relating the order fibers to
+the equal-order products of Section 6 and to the lower bound of Section 7.
+   The hypothesis in Theorem 5.3 controls ν(t) for each t without restricting the index;
+fibers with bounded indices are counted in Remark 6.3. Near the critical rank-one cutoff, the
+20   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+order and the index can both be of size Q1/2+o(1) . These are counts of pairs with common
+order, whereas a distribution of the indices at individual primes controls single-prime counts.
+Proposition 3.4 also requires the reciprocal-order weight at this scale.PFor Erdős problem
+893, Kovač and Luca [25] prove lim sup f (2n)/f (n) = ∞ with f (n) = k≤n τ (2k − 1). The
+construction of two individual primes of the same order 4u yields actual products and
+provides the input for the lower bound in Section 7.
+
+                         6. Products of primes of equal order
+   This section proves Theorem C for equal-order products and overpseudoprimes.
+   Shevelev [41, Theorem 3 and Remark 1] proved that the number Ov2 (x) of overpseudo-
+primes to base 2 up to x satisfies Ov2 (x) ≤ x3/4 (1 + O((log log x)2 / log x)). In his argument
+the overpseudoprimes with exactly k ≥ 3 prime factors contribute Ok (x(k+1)/(2k) (log log x)2k ),
+and in [41, Remark 2] he records Pomerance’s conjecture that Ov2 (x) = o(x1/2+ϵ ) for every
+ϵ > 0. Theorem 6.1 below replaces the factor (log log x)2k by a saving of more than (log x)k
+for every fixed k, and Corollary 6.2 saves more than (log x)2 over Shevelev’s bound for the
+total count.
+   For k = 2 the power 3/4 and most of this saving already follow from Theorem 3.5: every
+product of two distinct odd primes of equal order passes base 2 by Lemma 2.1, so that
+E2 (Z) ≤ Q2 (Z). The logarithmic factor in Theorem 6.1 is smaller than that of Theorem 3.5
+     δ /2 3/4
+by LZF HZ , up to a constant. By Theorem 4.1, the equal-order counts and Q2 have the
+same power growth.
+6.1. Products of k primes of equal order. We first bound the products of k distinct
+primes at which 2 has a common order. For squarefree odd composites with k prime factors,
+this characterizes overpseudoprimality to base 2.
+   Fix k ≥ 2. If n is counted by Ek (Z) and m is the common order of 2 modulo its prime
+factors, then by the Chinese remainder theorem all divisors d > 1 of n have order m. In
+particular 2n−1 = 1 mod n, since n ≡ 1 mod m. In Shevelev’s terminology these integers are
+overpseudoprimes. The next bound even allows repeated factors if one requires equality of
+orders only at the underlying primes. In that case the prime powers dividing n may impose
+an additional condition for the overpseudoprime property; see [40, Theorems 2 and 9].
+Theorem 6.1 (Theorem C, first bound). For sufficiently large Z in terms of k,
+                                                  Z (k+1)/(2k)
+                                      Ek (Z) ≪k         3/2
+                                                            .
+                                                Lk+δ
+                                                 Z
+                                                     F
+                                                       HZ
+This bound holds globally for all relative sizes of the factors.
+Proof. Order the primes p1 ≤ · · · ≤ pk and place them in bands Pi < pi ≤ 2Pi ,Qwith Pi = 2ji
+and P1 ≤ · · · ≤ Pk . We may allow repetitions for an upper bound. Write S = i Pi ≤ Z. In
+a band, for fixed m the number of possible factors pi of order m is O(min(m, Pi /m)). The
+first estimate counts prime divisors of 2m − 1 and the second counts integers   √ 1 + am ≤ 2Pi ,
+a ≥ 1. Once p1 is given, its
+                          √  order  determines
+                                      √         m.   Using min(m,     Pi /m) ≤     Pi for the other
+                      Q
+factors gives Ok (P1 i>1 Pi ) = Ok ( SP1 ). If P1 < Z     7/(8k) , this is Ok (Z (k+1)/(2k)−1/(16k) ).
+The number of boxes is Ok ((1 + LZ )k ) and is absorbed by the power saving.
+   Two ranges of m can also be handled directly, irrespective of the factor sizes. If m ≤ Z 1/(4k) ,
+summing O(mk ) tuples per modulus gives Ok (Z (k+1)/(4k) ). For m ≥ Z 3/(4k) , writing
+pi = 1 + mai forces i ai ≤ Z/mk . The number of ordered k-tuples of positive integers with
+                      Q
+
+product ≤ T , T ≥ 1, is
+                                           k−1
+                                      X
+                             ≤T          1/a     ≤ T (1 + log T )k−1 ,
+                                    a≤T
+              SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                         21
+
+by fixing the first k − 1 factors and bounding the last. There are no tuples for T < 1. Thus
+this range contributes
+                                                     
+                                                                                      
+                                                   −k 
+                                          X
+                               k−1
+             Ok Z(1 + LZ )                       m       = Ok Z (k+3)/(4k) (1 + LZ )k−1 .
+                                     m≥Z 3/(4k)
+
+Both exponents are less than (k + 1)/(2k).
+   Now fix a box with P1 ≥ Z 7/(8k) and a dyadic interval D < m ≤ 2D in Z 1/(4k) < m <
+Z 3/(4k) , truncated at the endpoints. For every index we have log Pi ≍k LZ , and D lies
+                                           6/7
+between a fixed positive power of P1 and P1 , up to cutoff constants. Each prime p1 of the
+band with order in this interval determines its exact order m, and m | p1 − 1. For any i > 1
+and this value of m, the number of possible pi is
+                          ≪k L−1
+                                                                     p
+                              Z min{φ(m), Pi /φ(m)} ≤ Ck Pi /LZ .                            (10)
+The first bound in the minimum uses Φm (2) with log Φm (2) = φ(m) log 2 + O(1). By
+Möbius inversion the error is at most d≥1 | log(1 − 2−d )|. The second bound is Brun–
+                                       P
+
+Titchmarsh for pi ≡ 1 mod m up to 2Pi , since log(2Pi /m) ≫k LZ . For i = 3, . . . , k use
+the last bound in (10). For i = 2 we keep the dependence on p1 . Since φ(m) ≤ 2D and
+1/φ(m) = (m/φ(m))/m with m/φ(m) ≤ (p1 − 1)/φ(p1 − 1), the minimum is at most
+                                 p1 − 1
+                                         min{2D, P2 /D}.
+                               φ(p1 − 1)
+By Lemma 3.2 with exponent 1 and Q = P1 , the sum of (p1 − 1)/φ(p1 − 1) over the primes
+                                                                            3/2
+p1 of the band for which p1 − 1 has a divisor in (D, 2D] is Ok (P1 /(L1+δ
+                                                                      Z
+                                                                         F
+                                                                           HZ )). The interval
+(D, 2D] therefore contributes
+                                                      Q     √
+                                  P1 min{D, P2 /D} i>2 Pi
+                              ≪k                    3/2
+                                                                .
+                                            Lk+δ
+                                             Z
+                                                 F
+                                                   HZ
+       √
+Up to P2 the sum   √ over dyadic D is a geometric progression in D, and beyond it one in
+1/D. Both are O( P2 ), so the total contribution of the box is
+                                              Q     √
+                                           P1 i>1 Pi
+                                      ≪k k+δ 3/2 .
+                                            LZ F HZ
+For comparable factors Pi ≍ P , its algebraic part has size P (k+1)/2 . To count products of
+arbitrary shape we must sum the boxes without losing powers of LZ .
+  Put ai = ji − j1 for i ≥ 2, and put A = ki=2 ai . Then ai ≥ 0, kj1 + A ≤ (LZ / log 2) and
+                                          P
+                                          Yp
+                                     P1         Pi = 2(k+1)j1 /2+A/2 .
+                                          i>1
+For fixed a2 , . . . , ak , summing first over j1 gives
+                     ≪k 2(k+1)((LZ / log 2)−A)/(2k)+A/2 = Z (k+1)/(2k) 2−A/(2k) .
+The sum over the ai ≥ 0 is bounded, even without ordering them, by a product of k − 1
+convergent geometric series. This completes the passage to the global bound.
+                                                                                   □
+6.2. Overpseudoprimes. Products of two distinct primes give the largest exponent in our
+upper bound for overpseudoprimes. Theorem 6.1 with k = 2 bounds them, and a cruder
+argument shows that those with at least three prime factors, counted with multiplicity,
+number O(Z 2/3+ε ).
+Corollary 6.2 (Theorem C, second bound). With L = LZ and H = HZ , one has
+                              Z 3/4
+              Ov2 (Z) ≪                 ,         #{n counted : Ω(n) ≥ 3} ≪ε Z 2/3+ε .
+                            L2+δF H 3/2
+22   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+                                                                                   √
+Proof. For two distinct primes apply Theorem 6.1 with k = 2. There are at most Z squares.
+If k = Ω(n) ≥ 3 and m = ordn (2), then n | 2m − 1 and every prime factor of n is 1 mod m.
+It follows that k log(m + 1) ≤ min(log Z, m log 2). For m ≤ L use that m/ log(1 + m) is
+increasing, and for m > L use the first term. This gives k ≪ L/H uniformly. Fix k and
+put T = Z 1/(2k) . If m ≤ T , its factorsPcome from at most m prime divisors of 2m − 1, and
+the lists with repetitions contribute m≤T mk ≤ T k+1 . If m > T , each m contributes at
+most Z( p≤Z, p≡1 mod m 1/p)k . Up to 2m this sum is O(1/m), and from 2m to Z partial
+         P
+
+summation with Brun–Titchmarsh gives O((1 + H)/φ(m)). The bound m/φ(m) ≪ 1 + H
+gives O((1 + H)2 /m). For k ≥ 3, we have m>T m−k ≤ 2T 1−k by comparison with the
+                                               P
+
+integral starting at the first integer greater than T . Since [C(1 + H)2 ]k = Z o(1) uniformly
+for k ≪ L/H, the two ranges contribute Z (k+1)/(2k)+o(1) ≤ Z 2/3+o(1) . Summation over k
+preserves the o(1). This proves both assertions.
+                                                                                            □
+Remark 6.3 (Truncated order fibers). For t ≥ 1 and Y ≥ 1 write νY (t) = #{p > 2 :
+ordp (2) = t, Ip ≤ Y }. Fixing both index values allows a two-form sieve: for M ≥ 2 the
+number of distinct products of primes with common order t ∈ (M, 2M ] and indices at most
+Y satisfies                                !
+                              X      νY (t)          Y     2
+                                             ≪M                ,
+                           M <t≤2M
+                                       2           log(2M )
+and each such product is a strong pseudoprime to base 2. Indeed, a product in the count
+has p = ut + 1 and q = vt + 1 with 1 ≤ u < v ≤ Y . With both slopes fixed, Lemma 5.1 with
+T = 2M bounds the number of t even after the exact-order conditions are dropped, and
+summing the second mean-value estimate of that lemma gives the bound. Lemma 2.1 gives
+the Fermat condition and Lemma 2.2 the strong condition. Without the restriction on the
+indices the fibers are controlled only through hypotheses such as the one in Theorem 5.3.
+
+               7. A base-2 lower bound with an explicit constant
+                                                                           √
+   The upper bounds of Sections 3–6 lie far above the conjectured order X/L2X . In the
+other direction, unconditional constructions reach only the logarithmic scale, at which
+Pomerance [50] asked for unboundedness. This section gives explicit constants at that scale
+and separates the strong pseudoprimes from the products that fail the strong test. Section 11
+gives conditional lower bounds of the conjectured order.
+   Write Q2s (X) and Q2w (X) for the two parts of Q2 (X) consisting respectively of strong
+pseudoprimes and of Fermat pseudoprimes that fail the strong test.
+Theorem 7.1. Let Cφ = ζ(2)ζ(3)/ζ(6), where ζ is the Riemann zeta function. Then
+                           Q2s (X)     Cφ                Q w (X)      Cφ
+                   lim inf         ≥         ,    lim inf 2      ≥         .
+                    X→∞ log X        6 log 2       X→∞ log X       6 log 2
+In particular, lim inf Q2 (X)/ log X ≥ Cφ /(3 log 2) = 0.9346723136 . . ..
+Proof. We apply the strong criterion of Lemma 2.2 to each of the two constructions.
+   Fix an odd integer u ≥ 7. The Bang–Zsigmondy theorem and Lehmer’s construction
+[1, 2, 5] give primes of orders u and 2u. The first prime is odd, and u is odd, so 2u divides its
+predecessor. The predecessor of the second prime is a multiple of 2u. Their product satisfies
+Lemma 2.1, and the orders have valuations 0 and 1. The product         is at most Φu (2)Φ2u (2).
+Indeed, if a prime has order t, then the factorization 2t − 1 = d|t Φd (2) forces it to divide
+                                                                   Q
+
+Φt (2) since each factor indexed by d < t divides 2d − 1.
+   By Schinzel’s theorem [4], in the explicit form given in [5, Theorem 2.3], there are two
+distinct primes of order 4u for each odd u ∈   / {1, 3, 5}. Their product divides Φ4u (2) and
+passes the strong test because the two orders agree. The exception u = 5 matters in applying
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                        23
+
+Proposition 3.2 of [23]. For m = 20 one has Φ20 (2) = 205 = 5 · 41, with orders 4 and 20. The
+assertion used there holds for m > 20 with m ≡ 4 mod 8. Changing this endpoint preserves
+the asymptotic conclusion.
+   Uniformly in t ≥ 1, Möbius inversion gives
+                                                         log(1 − 2−j ) = C0 < ∞.
+                                                   X
+                   |log Φt (2) − φ(t) log 2| ≤
+                                                   j≥1
+
+Since φ(2u) = φ(u) and φ(4u) = 2φ(u), the logarithm of each product constructed above
+is ≤ 2φ(u) log 2 + 2C0 . Choose one pair for each u in each family. Unique factorization
+recovers the multiset of orders and hence u. The strong criterion distinguishes the two
+families, so their counts add without multiplicity.
+   Let T (y) = #{m : φ(m) ≤ y}, and let U (y) denote the part counting odd m. The
+classical inverse distribution theorem for φ, as stated in [6], gives T (y) ∼ Cφ y. Separating
+the exact power of two in m gives
+                               X
+            T (y) = 2U (y) +         U (y/2j ),      2U (y) − U (y/2) = T (y) − T (y/2).
+                               j≥1
+
+For b(y) = U (y)/y, this identity reads b(y) = Cφ /4 + o(1) + b(y/2)/4. Since b is bounded,
+its upper and lower limits are both Cφ /3. Applying this with y = (log X − 2C0 )/(2 log 2)
+and omitting the three exceptional indices proves the two lower limits.
+                                                                                         □
+   The proof in [23, Proposition 3.2] allows any constant c < 1/(8 log 2) = 0.18033688 . . ..
+Theorem 7.1 improves the coefficient while preserving the logarithmic order of the lower
+bound. Neither construction controls the ratio q/p. The two primes of the strong family
+have the same order, so the first lower limit also holds for the equal-order products and for
+the overpseudoprimes:
+                     E2 (X)     Cφ
+             lim inf        ≥         = 0.4673361568 . . . ,   Ov2 (X) ≥ E2 (X),
+              X→∞ log X       6 log 2
+in the notation of Section 6.
+
+                           8. What base 3 adds on a fixed ray
+   We now turn to Question 1 of the introduction. On a ray (a, b), Lemma 2.1 turns each
+Fermat test into power-residue conditions at the two primes: base t passes exactly when
+t is an ath power modulo p and a bth power modulo q. Base 2 alone already forces q to
+be represented by an explicit binary quadratic form, by cubic, quartic or octic reciprocity.
+Theorem 8.1 shows that on five rays the base-3 test then becomes a congruence on the
+coordinates of that representation, and Proposition 8.2 shows that on the ray (1, 2) it is
+automatic. Sections 9–11 turn these criteria into proportions and constants, and Section 13
+verifies them pair by pair up to 1016 .
+   Let p = ag + 1 < q = bg + 1 be primes greater than 3, with (a, b) = 1 and g > 0 even.
+Thus g = (p − 1, q − 1). For t = 2, 3 write Ft (pq) if tpq−1 ≡ 1 mod pq. The counting functions
+         (2)   (3)      (2,3)
+Na,b , Qa,b , Qa,b and Qa,b are those of Section 2. Lemma 2.1 gives the identity
+                 Ft (pq)   ⇐⇒         tg ≡ 1      (mod p)   and   tg ≡ 1   (mod q).        (11)
+In a cyclic group of order bg, the solutions of xg = 1 form precisely the subgroup of bth
+powers.
+   Zhang and Tang [28, §3, (3.1)–(3.2)] give exact ordinary Fermat criteria when b/a = 3/2
+or 6. For any integer test base t coprime to pq, both ask for the cubic character of t at q to
+be 1. The ratio 3/2 also requires (t/p) = 1, and the ratio 6 requires (t/q) = 1. On the ratio
+4, Zhang [27, (4.1)] requires the quartic character of t at q to be 1. He also used the cubic
+24    S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+character on the ratio 3 [27, §5, (5.1)]. The following table applies these criteria and the
+octic criterion to base 3 in the coordinates determined by the base-2 test.
+Theorem 8.1 (Theorem B, criteria). Suppose that F2 (pq). With h ∈ Z, k > 0 and the
+normalized coordinates in the table, the last column is equivalent to F3 (pq).
+                     (a, b)   q in base-2 coordinates   extra condition
+                     (1, 3)   (3h + 1)2 + 27k 2         3|k
+                     (2, 3)   (6h + 1)2 + 108k 2        3 | k, 3 | h
+                     (1, 4)   (4h + 1)2 + 64k 2         3|k
+                     (1, 6)   (6h + 1)2 + 432k 2        3|k
+                     (1, 8)   (8h + 1)2 + 256k 2        8h + 1 ≡ c (mod 3)
+In the last row q = c2 + 2d2 , where c ≡ 1 mod 4 and d > 0. In particular, the last condition
+implies 3 | k.
+     We give the normalization of both coordinates explicitly. In every case p = (aq + b − a)/b.
+8.1. Reciprocity and normalization of the coordinates. This subsection proves The-
+orem 8.1, first the coordinates supplied by base 2 and then the cubic, quartic and octic
+conditions for base 3.
+The coordinates supplied by base 2. For q ≡ 1 mod 3, the cubic residuacity of 2 is equivalent
+to q = x2 + 27y 2 , and for q ≡ 1 mod 4 its quartic residuacity is equivalent to q = x2 + 64y 2 .
+The absolute values of the coordinates are unique for a represented prime [51, pp. 973, 977].
+Take y > 0. For (1, 3) choose x ≡ 1 mod 3. For (2, 3), the supplementary law at 2 gives that
+2 is a square modulo p = 2g + 1 precisely when 4 | g. This gives q ≡ 1 mod 12. Reducing the
+cubic representation modulo 4 forces x to be odd and y even. The sign of x is determined
+by x ≡ 1 mod 6. For (1, 4) choose x ≡ 1 mod 4 in the quartic representation. For (1, 6) start
+with q ≡ 1 mod 12. Then 2 is a square precisely when q ≡ 1 mod 24. Reducing the cubic
+representation modulo 4 shows that x is odd and y is even. Reduction modulo 8 gives 4 | y.
+Thus x = 6h + 1 and, after choosing the sign, y = 4k. Conversely, each of the forms in these
+four rows implies the corresponding congruences and power-residue conditions.
+   On (1, 8) we have q ≡ 1 mod 16. Write q = x2 + 64y 2 when the quartic condition on 2
+holds. The octic supplement gives (−2)(q−1)/8 ≡ (−1)y mod q for these primes [51, p. 977].
+Since (q − 1)/8 is even, this selects precisely 2 | y. Writing y = 2k gives x2 ≡ 1 mod 16,
+hence x ≡ ±1 mod 8. Exactly one sign gives x = 8h + 1. In every row, if both forms take
+prime values greater than 3, they determine a unique (h, k) with k > 0. A zero second
+coordinate would give a square.
+Cubic conditions. For a prime q ≡ 1 mod 3 write 4q = L2 + 27M 2 . The absolute values of
+L, M are unique. The classical criterion for 2 requires both to be even, and the criterion for 3
+requires 3 | M [52, Theorem 2.4]. Thus, if the criterion for 2 already holds and q = x2 + 27y 2 ,
+then |M | = 2|y| and
+               3 ∈ (F×
+                     q )
+                        3
+                              ⇐⇒    3|y    ⇐⇒     q = x2 + 243z 2 for some z ∈ Z.
+On (1, 3) we have y = k, and the test at p is automatic. On (2, 3) we have y = 2k. In this
+row p = 2g + 1 ≡ 1 mod 4, so the quadratic criterion (3/p) = 1 is equivalent to p ≡ 1 mod 12,
+that is, to 3 | g. Since g = (q − 1)/3 = 12h2 + 4h + 36k 2 ≡ h mod 3, this gives the second
+condition. Thus the two tests in [28, (3.1)] become 3 | k and 3 | h in this row. On (1, 6) we
+have q = 6g + 1 ≡ 1 mod 12, so the quadratic condition in [28, (3.2)] is automatic for base
+3. In a cyclic group, being a sixth power is equivalent to being both a square and a cube.
+Since y = 4k, the cubic condition becomes 3 | k.
+The quartic condition. On (1, 4) we have q ≡ 1 mod 8, so −1 is a fourth power. If q ≡ 2 mod 3,
+then (3/q) = −1 and 3 is excluded. For q ≡ 1 mod 3 we obtain q ≡ 1 mod 24. The classical
+quartic criterion for −3 in q = A2 + B 2 , with A odd and B even, is 3 | B [53, pp. 362–363].
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                         25
+
+Here B = 8k. Conversely, 3 | k implies q ≡ 1 mod 3 because q > 3 is prime. This proves the
+equivalence on the entire ray.
+The octic condition. On (1, 8), if g ≡ 2 mod 3 then 3 | p, and if g ≡ 1 mod 3 then 3 | q.
+Hence 6 | g and q ≡ 1 mod 48. Put A = 8h + 1 and B = 16k. For q = A2 + B 2 = c2 + 2d2
+with A ≡ c ≡ 1 mod 4, criterion (a) at the beginning of Hudson’s paper [29] gives
+               3(q−1)/8 ≡ 1 mod q     ⇐⇒     A ≡ c mod 3       (q ≡ 1 mod 48).
+The representation by c2 + 2d2 exists and is unique with the specified signs. This also follows
+                                  √
+from unique factorization in Z[ −2] and from (−2/q) = 1. Modulo 3, c2 + 2d2 = 1 forces
+3 ∤ c and 3 | d. If A ≡ c mod 3, then A2 = 1 mod 3 and 3 | B. This recovers the quartic
+condition 3 | k and completes the proof of Theorem 8.1.                                    □
+Examples on the cubic and octic rays. On (1, 3), the product 11 · 31 = 341 passes base 2.
+The representation 31 = (−2)2 + 27 gives k = 1, so the product fails base 3. In contrast,
+103 · 307 = 31 621 has 307 = (−8)2 + 27 · 32 and passes both. These examples show how the
+divisibility of a coordinate distinguishes two represented primes. For (p, q) = (1453, 11617)
+we have q = 492 + 962 = (−95)2 + 2 · 362 and 49 ≡ −95 mod 3. For (p, q) = (1531, 12241)
+we have q = (−55)2 + 962 = (−71)2 + 2 · 602 and −55 ̸≡ −71 mod 3. In both cases k = 6
+and 3 is a fourth power modulo q. Only the first product passes the base-3 Fermat test.
+Proposition 8.2 (The ray (1, 2)). Let p = g + 1 and q = 2g + 1 be primes greater than 3.
+Every product pq passes the base-3 Fermat test. It also passes base 2 if and only if 4 | g.
+   The simultaneous family (12u + 1)(24u + 1) is the base-2 specialization of Shanks’s
+construction quoted in [19, §4, p. 893]. The proof below gives the two individual tests on
+this ray.
+Proof. Primality excludes g ≡ 1, 2 mod 3, since in the first case 3 | q and in the second 3 | p.
+Thus 6 | g, q ≡ 1 mod 12 and 3 is a square modulo q. At p both tests are automatic since
+p − 1 = g. At q the condition is quadratic residuacity. Here q ≡ 1 mod 4, so (2/q) = 1 is
+equivalent to q ≡ 1 mod 8, that is, to 4 | g.
+                                                                                             □
+
+              9. Unconditional proportions with a sifted companion
+   Theorem 8.1 decides each pair, but counting pairs of primes on a ray is beyond current
+methods. This section keeps the larger factor q prime and only requires its companion to
+have no small prime factors. In this population the proportion of base-3 acceptance among
+base-2 acceptance exists unconditionally and equals ρa,b , the two tests are asymptotically
+independent (Theorem 9.1), and Proposition 9.2 extends the proportion to every ray with
+a ≤ 2.
+   In this section we vary a prime q and write g = (q − 1)/b and m = ag + 1. We require g
+to be a positive even integer and (m, 6) = 1. In Theorem 9.1 the ray is one of the five in
+Theorem 8.1. Define T2 by the conditions
+                             2g ≡ 1 mod q,      a = 2 =⇒ 4 | g,
+and define T23 ⊂ T2 by also requiring
+                             3g ≡ 1 mod q,      a = 2 =⇒ 3 | g.
+When m is prime, these are exactly the corresponding Fermat conditions for mq. For general
+m these tests prescribe the order at q and congruences on g. For instance, take (a, b) = (1, 3),
+q = 643 and g = 214. The companion m = 215 = 5 · 43 survives sifting at z = 3. Both
+2214 and 3214 are 1 modulo 643, yet 3mq−1 ≡ 40 (mod 43). Thus mq fails Fermat in base
+3. Let T0 denote the family subject only to the initial requirements, and let T3 denote the
+subfamily of T0 satisfying the two conditions in the last display. For i = 0, 2, 3, 23 put
+   Si (T, z) = #{T < q ≤ 2T : q ∈ Ti , P − (m) > z},       P − (m) = min{ℓ prime : ℓ | m}.
+26    S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+Theorem 9.1 (Theorem B, sifted proportions). Let z = z(T ) ≥ 3, log z = o(log T ) and
+                                                      1
+                                      Y                 
+                      Va,b (z) =                  1−       .
+                                 5≤ℓ≤z, ℓ prime
+                                                     ℓ−1
+                                              ℓ∤b−a
+
+For each of those five rays and i ∈ {0, 2, 3, 23}, unconditionally, Si (T, z) ∼ δi T Va,b (z)/ log T .
+In particular, both S23 (T, z)/S2 (T, z) and S3 (T, z)/S0 (T, z) tend to the same proportion
+ρa,b . Here δi denotes the density of Ti relative to all primes. The two local indicators are
+asymptotically independent on each sifted ray. Before the additional sifting, the densities
+relative to all primes are
+                          (a, b) (1, 3) (2, 3) (1, 4) (1, 6) (1, 8)
+                            δ0    1/3    1/3    1/4    1/6   1/16
+                            δ3    1/9   1/18 1/16 1/18 1/64
+                            δ2    1/9   1/18    1/8   1/36 1/64
+                           δ23   1/27 1/108 1/32 1/108 1/256
+                           ρa,b   1/3    1/6    1/4    1/3    1/4.
+     Sections 9.1 and 9.2 prove Theorem 9.1.
+9.1. Frobenius densities. We first express each condition as a Frobenius condition in a
+fixed normal field and compute its density.
+   For a Galois extension M/K, write Gal(M/K) for its Galois group. In the three cases
+involving a cubic condition take K = Q(ζ24 ). In K × /K ×3 the classes of 2, 3, ζ3 are
+independent. Indeed, their valuations at 2 and 3 give v(2) = 4 and v(3) = 2 respectively,
+both coprime to 3. Once the first two classes are eliminated, ζ3 is still not a cube since
+ζ9 ∈
+   / K by ramification at 3. By Kummer theory the extension
+                                       √3
+                                            √
+                                            3
+                                    K( 2, 3, ζ9 )/K
+has group (Z/3)3 . It is normal over Q. For each allowed class q mod 24 with q ≡ 1 mod 3,
+its lifts over Q give three√ independent
+                                     √        choices of phase on the two cube roots and on ζ9 .
+Indeed, a lift σ maps 3 t to ζ3et 3 t for t = 2, 3 and maps ζ9 to one of the three cube roots
+of ζ3 . Multiplying by the kernel of order 27 realizes the full Cartesian product of these
+choices. For q ≡ 1 mod 3, fixing one of the three roots of X 3 − t fixes all three. Triviality
+of each phase on the roots of 2 and 3 is invariant under conjugation and is equivalent to
+the corresponding integer being a cube modulo q. The action on ζ9 determines the class of
+q mod 9. Counting these lifts gives the proportions by Chebotarev [54, §3.2.3].
+   On (1, 3), (2, 3), (1, 6), the underlying progressions for q are respectively 1 mod 3, 1 mod 12
+and 1 mod 24. In the second row, 4 | g comes from the quadratic condition on 2 at the
+companion. In the third row, the quadratic condition on 2 at q restricts q ≡ 1 mod 12 to
+q ≡ 1 mod 24. In each row, 3 ∤ m retains two of the three lifts modulo 9. The underlying
+progression here incorporates the quadratic base-2 conditions before the cubic ones are
+imposed. Requiring 2 to be a cube contributes an independent factor 1/3. The densities
+of T2 are therefore (1/2, 1/4, 1/8) · (2/3)(1/3), in the order given. The cubic condition on
+3 contributes a further factor 1/3. On (2, 3) we also require q ≡ 1 mod 9, one of the two
+admissible classes. On (1, 6) the quadratic condition on        √ 3 at q is automatic.
+                                                                4
+√  On   (1, 4) we require √ complete splitting in E =  Q(ζ  8 ,   2). This field has degree 8. Indeed,
+  2 ∈ Q(ζ8 ), whereas 4 2 generates over Q a nonnormal field and therefore cannot belong to
+an abelian extension. We automatically
+                                   √          have 3 ∤ m for q > 3 since 4m = q + 3. Requiring 3
+to be a fourth power adjoins 4 3 to E. The extension E/Q is unramified at 3, and X 4 − 3
+is Eisenstein over E at 3. The resulting normal field    √    has degree 4[E : Q].
+                                                          8
+   On (1,√  8) the corresponding √ field is E = Q(ζ48 , 2). The cyclotomic field of degree 16
+contains 2 and excludes 4 2 by the√same nonnormality argument. Since it contains all
+fourth roots of unity, a fourth root of 2 has degree 4. At a smaller degree its square would
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                                27
+
+be fixed by the entire group.√  Thus [E : Q] = 64. The ramification index at 3 is 2, since the
+                             8
+subfield generated
+            √        by ζ16 , 2 ramifies only at 2, and Q(ζ3 )/Q has ramification
+                                                                          √         index 2 at√3.
+Moreover, 3 ∈ Q(ζ12 ). For a normalized
+                                  √         valuation  above  3 we have v(  3) =  1, so X 4 − 3
+                                   8
+is Eisenstein at E. Adjoining 3 gives a field of degree 256 over Q containing all the
+conjugate roots. Complete splitting in the two fields characterizes T2 and T23 , respectively.
+To compute δ0 , δ3 , remove the base-2 restrictions. In the three rows with a cubic condition,
+the initial progressions become 1 mod 3, 1 mod 3, 1 mod 12, respectively. The condition
+3 ∤ m retains two classes out of three in each row. The cubic character of 3 is still uniform.
+The quadratic condition at m on (2, 3) retains one of those two classes, and quadratic
+residuacity at q on (1, 6) remains automatic. On (1, 4) and (1, 8) we start from Q(ζ8 ) and
+Q(ζ48 ), respectively. The same Eisenstein argument gives relative degree 4 for the radical of
+3 over these fields. This proves all the densities in the table and the identity δ3 /δ0 = δ23 /δ2 .
+9.2. Sifting the companion of a prime. We now sift the companion m = ag + 1, using
+the distribution of these Frobenius sets in arithmetic progressions.
+   For each row and each i, the set Ti is a union of Frobenius classes in a fixed normal field
+ramified only at 2 and 3. Each of the fields just used for an individual row has degree at most
+256. Write Πi (T ) = #{T < q ≤ 2T : q ∈ Ti }. Then Πi (T ) ∼ δi T / log T . Apply the theorem
+of Murty and Murty [30] in the form of [31, Lemma 1 and equation (12)] on the dyadic
+interval at level D = T 1/160 . Changing its endpoint convention from [T, 2T ) to (T, 2T ]
+contributes O(D) to the sum of absolute remainders, which the stated error absorbs. For a
+group of order h ≥ 4 the result allows any θ < 2/h for moduli coprime to the discriminant.
+In the lower-degree abelian cases, the Bombieri–Vinogradov theorem suffices for the fixed
+progressions imposed at 2 and 3. A finite sum handles unions of classes.
+   For a prime ℓ ≥ 5 with ℓ ∤ b − a, the event ℓ | m selects the invertible class q ≡
+(a − b)/a mod ℓ. For ℓ | b − a the event would require q = ℓ, which is impossible for large T .
+By the Chinese remainder theorem, for squarefree d supported on the former primes, d | m
+selects an invertible class modulo d. It follows that
+                                                                    X
+ #{T < q ≤ 2T : q ∈ Ti , d | m} = Πi (T )/φ(d) + ri,d ,                       |ri,d | ≪A T /(log T )A
+                                                                   d≤D
+                                                               (d,6(b−a))=1
+                                                                  µ2 (d)=1
+
+for every A > 0. The local sieve density is 1/(ℓ − 1) and satisfies the dimension-one
+condition by Mertens’ theorem. The corresponding product is Va,b (z) ≍ 1/ log z. Since
+s = log D/ log z → ∞, the fundamental lemma of sieve theory [47, Chapter 11] gives
+                    Si (T, z) = Πi (T )Va,b (z)(1 + o(1)) + OA (T /(log T )A ).
+The error is o(Πi (T )Va,b (z)), for example with A = 4. If z stays bounded, inclusion–exclusion
+over its finitely many primes is uniform among the finitely many products involved. For an
+unbounded sequence apply the fundamental lemma along subsequences with z → ∞ and the
+finite calculation along√the remaining bounded subsequences. This proves Theorem 9.1. □
+   The choice z = exp( log T ) allows the threshold to grow faster than every fixed power of
+log T .
+   On the five rays the same proof with z = T ϵ , for a sufficiently small fixed ϵ > 0, gives a
+lower bound ≫ T /(log T )2 both for the classes satisfying the additional condition and for
+those failing it. Choose s = 1/(160ϵ) large enough that the relative error in the fundamental
+lemma is less than 1/2, and apply it separately to T23 and T2 \ T23 , both of positive density.
+These companions have a bounded number of prime factors counted with multiplicity, since
+m ≪ T . An asymptotic formula for prime pairs requires the additional primality of m.
+9.3. All rays with a ≤ 2. The coordinates of Theorem 8.1 are specific to the five rays.
+The proportion is not. Let a ∈ {1, 2} and let b > a be coprime to a. Define T0 , T2 , T3 , T23
+and Si (T, z) as at the beginning of this section, with the requirement (m, 6) = 1 replaced
+28   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+by (m, 6b) = 1; for b ∈ {3, 4, 6, 8} the two requirements coincide. The extra coprimality
+requirement excludes at most finitely many prime companions for each fixed b. Among the
+remaining prime companions, the conditions defining T2 and T23 are the Fermat conditions
+for mq in base 2 and in both bases: for a = 1 the conditions at m = g + 1 hold automatically,
+and for a = 2 they are (2/m) = 1 and (3/m) = 1, that is, 4 | g and 3 | g for even g.
+Proposition 9.2 (All rays with a ≤ 2). Let a ∈ {1, 2}, let b > a be coprime to a, and
+let z = z(T ) ≥ 3 with log z = o(log T ). There are positive rational numbers δ0 , δ2 , δ3 , δ23 ,
+depending only on (a, b), such that
+                               T        Y             1 
+              Si (T, z) ∼ δi                       1−          (i = 0, 2, 3, 23).
+                             log T 5≤ℓ≤z, ℓ prime     ℓ−1
+                                        ℓ∤b(b−a)
+
+Moreover δ23 /δ2 = δ3 /δ0 = ρa,b , where
+                (                                               (
+                1/b,   b odd or b ≡ 1    (mod 3),                   1/b,      b≡1    (mod 3),
+       ρ1,b =                                          ρ2,b =
+                2/b,   otherwise,                                   1/(2b),   otherwise.
+  For (a, b) = (1, 3), (2, 3), (1, 4), (1, 6), (1, 8) the formula gives 1/3, 1/6, 1/4, 1/3, 1/4, in
+agreement with Theorem 9.1, and for (1, 2) it gives 1, in agreement with Proposition 8.2.
+For example, ρ1,5 = 1/5, ρ1,10 = 1/10, ρ1,12 = 1/6, ρ1,14 = 1/7 and ρ2,5 = 1/10.
+Proof. Put Nb = 72b2 and Kb = Q(ζNb ). For a prime q ∤ Nb with q ≡ 1 mod b, the residue
+of g = (q − 1)/b modulo 72b is determined by q mod Nb . Hence the class of q modulo Nb
+determines whether g is even, whether (m, 6b) = 1, whether 4 | g and whether 3 | g, and it
+determines the symbols (2/q) and (3/q).
+    Let t ∈ {2, 3} and let q ≡ 1√  mod√b be a prime with q ∤ 6b. To count the primes for which
+ g                                 b
+t ≡ 1 mod q, put Mb = Kb ( 2, b 3), which is normal over Q, and let σ be a Frobenius
+element of Mb /Q at a prime√ above    √ q. Since q ≡ 1 mod√b, σ fixes
+                                                                   √ ζb , and there are residues
+e2 , e3 modulo b with σ( b t) = ζbet b t, and reducing σ( b t) ≡ ( b t)q gives ζbet ≡ t(q−1)/b . As
+q ∤ b, this shows that tg ≡ 1 mod q if and only if et = 0, a condition which is invariant under
+conjugation.
+    Write ϵb = 2 if b is even and ϵb = 1 if b is odd. We claim that κ 7→ (e2 (κ), e3 (κ)) maps
+Gal(Mb /Kb ) isomorphically onto (ϵb Z/bZ)2 . Let x = 2i 3j with integers i, j and suppose
+that x = γ b with γ ∈ Kb . Since ζb ∈ Kb , the positive real root x1/b belongs to Kb . The field
+it generates is real, and it is normal over Q because K√b /Q√is abelian. As in the proof of
+Corollary 4.4, this forces b | 2i and b | 2j. Conversely 2, 3 ∈ Q(ζ24 ) ⊂ Kb , so that 2b/2
+and 3b/2 are bth powers in Kb when b is even. Thus the subgroup of Kb× /Kb×b generated by
+2 and 3 has order (b/ϵb√  )2 , and√Kummer theory gives [Mb : Kb ] = (b/ϵb )2 . For even b, every
+κ ∈ Gal(Mb /Kb ) fixes t = ( b t)b/2 , so that et (κ) is even. The claim follows by comparing
+orders.
+    Fix a class c modulo Nb with c ≡ 1 mod b, and let σc ∈ Gal(Kb /Q) be the corresponding
+automorphism. Its lifts to Mb form a coset of Gal(Mb /Kb ), and et (σκ) = et (σ) + et (κ)
+for a lift σ and κ ∈ Gal(Mb /Kb ). By the claim, (e2 , e3 ) is uniformly distributed over a
+coset of √ (ϵb Z/bZ)2 as the
+                           √ lift varies. For even b the parity of√et is the same for all lifts:
+since σ( t) = (−1)et (σ) t, it is even exactly when σc fixes t, that is, when (t/q) = 1
+for the primes q ≡ c mod Nb . By the Chebotarev density theorem, among the primes
+q ≡ c mod Nb the proportion with 2g ≡ 1 mod q is ϵb /b if b is odd or (2/q) = 1, and 0
+otherwise. The same holds for 3, and the proportion with both congruences is (ϵb /b)2 if b is
+odd or (2/q) = (3/q) = 1, and 0 otherwise.
+    Each Ti is therefore a union of Frobenius classes of Mb /Q, and its density δi is
+(ϵb /b)ki /φ(Nb ) times the number of classes c that are admissible for Ti , with k0 = 0,
+k2 = k3 = 1 and k23 = 2. The classes c ≡ 1 mod b correspond to the residues of g modulo
+              SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                             29
+
+72b. The class is admissible for T0 when g is even, bg ̸≡ 2 mod 3, and (ag + 1, 6b) = 1. For
+even b and even g we have q ≡ 1 mod 4, so that (2/q) = 1 means 8 | bg and (3/q) = 1
+means 3 | bg. Hence T2 adds conditions on g modulo a power of 2 only, whereas T3 adds the
+conditions
+                               3 | bg if b is even,   3 | g if a = 2,
+which concern g modulo 3 only. By the Chinese remainder theorem, δ23 /δ2 = δ3 /δ0 = (ϵb /b) ϑ,
+where ϑ is the proportion of the residues g modulo 3 with bg ̸≡ 2 and ag ̸≡ 2 that satisfy
+the displayed conditions. For a = 1 the allowed residues are {0, 1} when b ≡ 0, 1 mod 3 and
+{0} when b ≡ 2 mod 3, so that for even b we get ϑ = 1, 21 , 1 for b ≡ 0, 1, 2 mod 3, and ϑ = 1
+for odd b. For a = 2 the allowed residues are {0, 2}, {0}, {0, 2} for b ≡ 0, 1, 2 mod 3, so that
+ϑ = 12 , 1, 12 . This is the stated formula. The residue g ≡ 0 mod 72b is admissible for every
+Ti , so all four densities are positive.
+    The sifting argument is that of Theorem 9.1. The field Mb is ramified only at primes
+dividing 6b and its degree depends only on b, so the theorem of Murty and Murty [30], in
+the form of [31], gives a level of distribution T c with some c = c(b) > 0 for moduli coprime
+to 6b. For a prime ℓ ≥ 5 with ℓ ∤ b(b − a), the event ℓ | m selects the invertible class
+q ≡ (a − b)/a mod ℓ, and for ℓ | b − a, ℓ ∤ b, it would require q = ℓ. The primes dividing b
+are excluded from the sieve by the requirement (m, 6b) = 1. The fundamental lemma gives
+the asymptotic formula as before.                                                             □
+   For a ≥ 3 and m prime, the test at m asks for ath-power residuacity modulo m. The
+proof above uses explicit congruences on g for a = 1, 2 and does not supply a corresponding
+sieve model for general a. At the end of Section 13.2 we compare the formula with a census
+of 125 rays with b ≤ 300 and all primes q ≤ 231 , which also covers the case in which the
+companion m is prime.
+
+                      10. Proportions when both factors are prime
+  Section 9 avoids conjectures on prime values. To compare the proportions with the
+actual pseudoprimes, whose two factors are prime, we now assume explicit instances of
+the Bateman–Horn conjecture. Under them the proportions ρa,b hold for prime pairs, and
+Section 11 computes the corresponding constants.
+Theorem 10.1 (Theorem B, prime pairs). Assume the multivariable Bateman–Horn con-
+jecture for prime values in the form of Conjecture A.3 of Destagnol and Sofos [35], for the
+polynomial pairs and congruence classes specified in this section. For each of the five rays,
+                               (2,3)                   (3)
+                             Qa,b (X)                Qa,b (X)
+                                   (2)
+                                         −→ ρa,b ,              −→ ρa,b .
+                             Qa,b (X)                Na,b (X)
+              (2,3)    (2)   (3)
+Hence Na,b Qa,b /(Qa,b Qa,b ) → 1 on each ray. The first four rays require only pairs of
+quadratic polynomials in two variables. For the fifth we also use a pair of quartic polynomials
+in four variables.
+  The rest of this section proves Theorem 10.1.
+Prime-value hypotheses. For two distinct irreducible polynomials f1 , f2 ∈ Z[x1 , . . . , xn ] write
+                                                                        Y 1 − νℓ /ℓn
+              νℓ = #{x ∈ Fnℓ : f1 (x)f2 (x) = 0},       S(f1 , f2 ) =                    .
+                                                                        ℓ
+                                                                            (1 − 1/ℓ)2
+For the fixed polynomial pairs specified below, we assume the asymptotic formula of
+Conjecture A.3 in [35] on each dilation of a fixed box B ⊂ Rn on which both leading forms
+are positive. If fi◦ denotes the homogeneous part of highest degree, the main term is
+                                                         dx
+                                           Z
+                               S(f1 , f2 )           ◦          ◦     .
+                                            T B log f1 (x) log f2 (x)
+30   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+Fix a box B with fi◦ > 1, rescaling if necessary. On the compact annuli used below the
+leading forms are positive and bounded away from zero. After dilation by T , replacing fi◦
+by fi in the logarithms changes the integrand by a uniform factor 1 + o(1). The constants
+below may therefore be computed with the full polynomials. On a congruence class one
+applies the conjecture after substituting the progressions for the coordinates. The families,
+the moduli and the boxes fixed before taking the limit are independent of the cutoff. We
+justify approximation by boxes for regions with boundary of measure zero below. This
+hypothesis is used from Theorem 10.1 onwards, specifically for the conditional prime-value
+asymptotics and their constants.
+Four counts in the plane. Start with the polynomials F = q in the table of Theorem 8.1 and
+with P = (aF + b − a)/b. In each class (h, k) mod 3 substitute h = 3u + i, k = 3v + j in
+both forms. For every prime ℓ ̸= 3 this change is bijective over F2ℓ . At 3 all the classes with
+F P ̸= 0 mod 3 give the same local factor because both polynomials take only unit values
+modulo 3 on the class. The real areas and the leading coefficients are independent of (i, j).
+The restriction k > 0 selects a unique representation and occupies the same real half-plane
+in every class. Counting the classes in the table gives the quotient of the constants.
+           (a, b) condition for F P ̸= 0 mod 3 #admissible #passing base 3
+           (1, 3)          2h + 1 ̸= 0             6              2
+           (2, 3)          2h + 1 ̸= 0             6              1
+           (1, 4)      (h + 1, k) ̸= (0, 0)        8              2
+           (1, 6)          2h + 1 ̸= 0             6              2
+In the three cubic rows F = 1 mod 3 and P = 1 + 2h mod 3. To compare with all pairs in
+these rows, take 4q = L2 + 27M 2 , L = 1 + 3u, M > 0 and L ≡ M mod 2. The normalized
+representation is unique. The remaining conditions at 2 are congruences on (u, M ) modulo a
+power of 2, both for the full set and for the base-2 subset. For example, cubic residuacity of
+2 requires both L, M to be even. The relevant quadratic conditions on 2 depend on q mod 8
+or on g mod 4. Subdivide into classes modulo a sufficiently large power of 2, for instance 32,
+to clear denominators and decide these conditions. At 3 we have q ≡ 7 + 6u mod 9. Two
+values of u mod 3 and all three values of M mod 3 are allowed. Cubic residuacity of 3 selects
+M = 0 mod 3. On (2, 3) we also select the unique class giving q = 1 mod 9. The count is
+the same in each allowed class at 2. On (1, 4), to count all pairs we start from q = A2 + B 2 ,
+A ≡ 1 mod 4, B > 0 even and q ≡ 1 mod 8. The extra base-2 condition is 8 | B. At 3, F P
+is a unit in eight of the nine classes of (A, B), and 3 | B retains two, whether or not the
+base-2 condition is imposed. The quartic criterion proves the second ratio.
+   The polynomials in these pairs are irreducible over Q because their definite quadratic
+leading forms have no rational linear factors. After clearing the denominators each polynomial
+retained is primitive. A prime dividing its content would divide all its values, which is
+excluded at 2 and 3 by the allowed classes and elsewhere by the existence of a local point
+where both forms are units. The polynomials are distinct and relatively prime by the affine
+relation with nonzero constant term. The sublattices and    p classes have fixed index. The
+cutoff pq ≤ X describes an ellipse F ≤ TX , where TX ∼ bX/a. On an annulus away from
+the origin, approximate the domain from inside and outside by boxes as in Section 11. Each
+admissible class contributes the same asymptotic constant.
+10.1. The octic count via the norm from Q(ζ8 ). The four rays above use one quadratic
+representation of q. The octic ray needs two.
+   Comparing 8h + 1 and c in Theorem 8.1 requires √ two quadratic norms of the same prime.
+To count them together take K = Q(ζ8 ) = Q(i, −2). This field has discriminant 256 and
+ring of integers Z[ζ8 ]. The Minkowski bound is 24/π 2 < 3 and the unique ideal of norm 2 is
+generated by 1 − ζ8 , so the class number is one. Each prime q ≡ 1 mod 16 splits completely
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                           31
+
+in K. Each of its four prime ideals has a generator α of norm q. Conversely, an element of
+prime norm q > 3 gives one of these ideals if q ≡ 1 mod 16.
+   Let β = NK/Q(i) α and γ = NK/Q(√−2) α. Multiply β by a unit ε ∈ {±1, ±i} chosen to
+give real part A ≡ 1 mod 4 and even imaginary part B. Multiply γ by η ∈ {±1} to give
+real coefficient c ≡ 1 mod 4. Both normalizing units depend only on α mod 4OK . Their
+normalized elements have absolute quadratic norm q. Each class modulo 16OK fixes the
+units, the condition q ≡ 1 mod 16 and, when base 2 is imposed, the condition 16 | B. The
+last is the octic base-2 criterion on this ray proved above using the supplement in [51].
+   At 3 the identity underlying the count is
+                                     OK /3OK ≃ F9 × F9 .
+                                                                    √
+           √ irreducible polynomial over F3 , and the two images of√ −2 are 1, −1. The
+Indeed, i has
+order Z[i, −2] has index a power of 2 in OK , since ζ8 = (1 + i)/ 2 is recovered after
+inverting 2. Choose the same image of i in both factors. Writing α mod 3 = (u, v) gives
+                β mod 3 = uv,        γ mod 3 = (u4 , v 4 ),    q mod 3 = (uv)4 .
+For the first norm the conjugation interchanges the two factors. For the second it acts by
+x 7→ x3 in each factor. Primality of q and p = (q + 7)/8, both greater than 3, requires
+exactly (uv)4 = 1 at 3. For each u ∈ F×                                   4   4
+                                      9 there are four choices of v with v = u = s ∈ {±1},
+giving 32 admissible classes.
+   Now c = ηs mod 3, and εuv is one of 1, −1, i, −i. The equality A = c mod 3 holds
+precisely when εuv = ηs. Thus for each u the condition is exactly
+                                          v = ηε−1 u3 .
+This choice satisfies v 4 = u4 and retains eight of the 32 classes. The calculation applies to
+every admissible class at 2 and to all eight choices of ε, η. This gives both octic ratios.
+The prime-value hypothesis for the octic parametrization. In the integral basis 1, ζ8 , ζ82 , ζ83
+fix a class α0 modulo 48OK and substitute α = α0 + 48 3j=0 tj ζ8j . Apply Bateman–Horn to
+                                                          P
+
+                                                  NK/Q (α) + 7
+                                 NK/Q (α),                     .
+                                                        8
+The second polynomial has integer coefficients on the admissible classes. The first is
+irreducible over Q because its four linear factors over C are distinct conjugates in a single
+orbit. In independent complex linear coordinates the other polynomial is proportional
+to x1 x2 x3 x4 + 7, which is irreducible since it is primitive and linear in x1 . The two
+polynomials are coprime. For every prime ℓ > 3 the change of class is bijective modulo ℓ,
+and specialization at α = 1 mod ℓ gives classes with no obstruction. At 2 and 3 the forms
+are units on each retained class. Thus for every fixed choice at 2 all the classes counted have
+the same product of local factors.
+   To determine the multiplicity, let σ1 , σ2 be one embedding from each complex conjugate
+pair. By the unit theorem the values of log |σ1 e/σ2 e| on the units e form RZ, with R > 0 and
+kernel consisting of the eight roots of unity. Choose generators satisfying 0 ≤ log |σ1 α/σ2 α| <
+R. Each prime ideal then has eight representatives, and each q counted gives exactly 32
+generators in both the numerator and the denominator. On the annulus T /2 < N(α) ≤ T
+the resulting region is the dilation by T 1/4 of a bounded set with boundary of measure zero.
+Inner and outer box approximations yield the same leading integral because the boundary
+can be covered by boxes of arbitrarily small total volume. Rescaling ensures positivity of the
+leading forms as required by the box formulation. Summing dyadic annuli recovers the lower
+end of √the range. For annuli of large outer norm Y , a fixed covering√      gives O(Y / log2 Y ).
+Below T the count of elements in the fundamental domain is O( T ). Translations arising
+from congruence classes preserve the leading integrals. Under the stated hypotheses, the
+ratio 8/32 therefore carries over from residue classes to prime pairs. Dividing the first ratio
+32   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+                                             (2,3)   (2)   (3)
+in Theorem 10.1 by the second gives Na,b Qa,b /(Qa,b Qa,b ) → 1, which completes the proof
+of Theorem 10.1.                                                                        □
+
+           11. Constants and windows for comparable prime factors
+                                                                               √
+   Under the hypotheses of Section 10, the count on each ray has the order X/L2X of
+Galway’s conjecture. This section computes the constants (Proposition 11.1), shows that
+six rays contribute a positive proportion of that order for bases 2 and 3 (Corollary 11.2),
+and gives conditional lower bounds in a dyadic window (Section 11.1), which complement
+the conditional upper
+                 √ bounds      of Theorem 5.3.
+   Write
+       Q
+         G(X) = X/LX for the scale of Galway’s conjecture, Bℓ = ℓ(ℓ − 2)/(ℓ − 1)2 and
+                        2
+
+Ctw = ℓ>2 Bℓ , with the product taken over primes.
+Proposition 11.1 (Base-2 constants for the five families). Under the bivariate instances of
+                                                  (2)      (2)
+Bateman–Horn for the stated forms, one has Qa,b (X) ∼ ca,b G(X) for the forms F = q =
+(mh + 1)2 + Dk 2 and P = (aF + b − a)/b in the classification. The area column includes
+the multiplicity and the conversion from log q to log X.
+                                                            (2)
+                           (a, b) m  D Aa,b                ca,b /Ctw
+                                                                  √
+                           (1, 3) 3 27 2π/9 √              16/(3 √ 3)
+                           (2, 3) 6 108 π/(18 2)           8/(3 6)
+                           (1, 4) 4 64 π/8
+                                         √                 4      √
+                           (1, 6) 6 432 π 2/36
+                                             √             32/(9 √ 6)
+                           (1, 8) 8 256 π/(16 2)           6/(5 2)
+Proof. All the polynomials F, P are irreducible over Q since their positive definite quadratic
+leading forms have no rational linear factors. They are distinct and coprime because
+bP − aF = b − a ̸= 0. Use the multivariable prime-value conjecture [35]. In this setting it
+                                                           p P ) over the region F ≤ Q,
+predicts the local product times the integral of 1/(log F log                             where
+                                                                                        2 + Dk 2
+Q is the positive root of Q(aQ + √ b − a) = bX,  with Q  ∼    bX/a.  For F =  (mh  + 1)
+the area of the region is πQ/(m D). Outside a fixed region of small values, the mean of the
+integrand is asymptotic to 4/ log2 X. Indeed, one may integrate with respect p  to F , since√the
+area of F ≤ t is linear in t. Dividing by the multiplicity two gives Aa,b = 2π b/a/(m D).
+To pass from the boxes in Conjecture A.3 to the ellipse, approximate a compact elliptic
+annulus away from the origin in the scaled coordinates by boxes. The boundary has measure
+zero, and rescaling the annulus gives the required positivity of the leading forms. The shift
+1 in mh + 1 disappears in the scaled coordinates and is absorbed between slightly larger
+and smaller annuli. The same bound O(T / log2 T ) on dyadic annuli T < F ≤ 2T follows
+from a fixed covering and can be summed towards the origin. This justifies passage to the
+full ellipse.
+   To evaluate the singular series, let χ be the primitive quadratic character of discriminant
+−3 in the three cubic rows and of discriminant −4 in the two Gaussian rows. For odd
+primes dividing neither the coefficients of the change of variables nor b − a, the resulting
+nondegenerate norm form over Fℓ has character χ(ℓ). Its zero level has ℓ + (ℓ − 1)χ(ℓ)
+solutions and every nonzero level has ℓ − χ(ℓ). In the split case, count pairs with prescribed
+product. In the inert case, use the norm from Fℓ2 to Fℓ . The two levels for F = 0 and P = 0
+are distinct. The Bateman–Horn factor is therefore
+                         1 − {2ℓ + (ℓ − 2)χ(ℓ)}/ℓ2              χ(ℓ)
+                                                                    
+                                                    = Bℓ 1 −           .
+                                 (1 − 1/ℓ)2                      ℓ
+                                                                          P
+For the real quadratic character χ occurring in a row, write L(1, χ) = n≥1 χ(n)/n for its
+Dirichlet L-value. Explicitly, χ−3 is periodic modulo 3 with values 0, 1, −1 at 0, 1, 2, and χ−4
+is periodic modulo 4 with values 0, 1, 0, −1 at 0, 1, 2, 3. The table records the exceptional
+              SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                           33
+
+local factors and the singular series S = S(F, P ) after extraction of Ctw /L(1, χ). A dash
+indicates that the generic formula applies.
+                      (a, b) ℓ = 2 ℓ = 3 ℓ = 5 ℓ = 7 SL(1, χ)/Ctw
+                      (1, 3)   2    3/2    −     −       8/3
+                      (2, 3)   4    3/2    −     −      16/3
+                      (1, 4)   4     2     −     −         8
+                      (1, 6)   4    3/2   3/2    −      64/9
+                      (1, 8)   4     −     −    4/3     24/5
+On (1, 3), the two polynomials modulo 2 have a common zero at exactly two of the four pairs.
+In the remaining rows both polynomials are always odd. In the three cubic rows F ≡ 1
+(mod 3) and P ≡ 2h + 1 (mod 3). At the collisions (1, 4) on 3, (1, 6) on 5 and (1, 8) on 7,
+the character equals −1, and the origin is the only common point in the norm plane. These
+data give the stated factors. With the primes
+                                          √     ordered by size the product of 1 − χ(ℓ)/ℓ is
+1/L(1, χ). Substituting L(1, χ−3 ) = π/(3 3) and L(1, χ−4 ) = π/4 and multiplying by Aa,b
+gives the five coefficients in the table.
+                                                                                          □
+Corollary 11.2 (Contribution of six rays). Under the hypotheses of Theorem 10.1 and Propo-
+                        (2,3)   (2,3)
+sition 11.1, the limit ca,b of Qa,b (X)/G(X) exists and equals Ctw times the corresponding
+entry in the table below.
+                 (a, b)      (1, 3)  (2, 3) (1, 4)   (1, 6)    (1, 8)
+               (2,3)             √      √                 √        √
+              ca,b /Ctw    16/(9 3) 4/(9 6)   1    32/(27 6) 3/(10 2).
+The five coefficients, including the factor Ctw , sum to 1.9169950604 . . .. Assuming
+                                                                                 √    in addition
+Hardy–Littlewood for the family (12t + 1, 24t + 1) on the ray (1, 2) adds 2 2 Ctw . On this
+ray the condition at q = 2p − 1 is quadratic, and q ≡ 1 mod 12 for p, q > 3, so base 3 is
+automatic. Since the rays are disjoint by uniqueness of (a, b), the total simultaneous count
+for semiprimes with distinct factors satisfies the conditional lower bound
+                             √
+          Q23 (X)                      16      4            32      3
+                                                                         
+  lim inf           ≥ Ctw 2 2 + √ + √ + 1 + √ + √                           = 3.7842146471 . . . .
+   X→∞ G(X)                           9 3 9 6             27 6 10 2
+The sum is over these six families.
+Proof. Proposition 11.1 gives the base-2 coefficient. The first ratio in Theorem 10.1 multiplies
+it by ρa,b on each of the five slopes. To check the contribution of (1, 2) directly, base 2
+requires 4 | g and primality with both factors greater than 3 requires 3 | g. The forms
+become 12t + 1, 24t + 1. At 2 and 3 the local factors are 4 and 9/4, respectively. For
+ℓ >p 3 they are Bℓ . Since B3 = 3/4, the singular series is 12Ctw . The upper endpoint √      is
+                                                              2
+t ∼ X/288 and the two logarithms contribute 4/(log X) . Multiplication gives 2 2 Ctw .
+Uniqueness of the reduced ratio (q − 1)/(p − 1) allows us to add the six counts without
+overlap.
+                                                                                              □
+Corollary 11.3. Under the stated instances of Bateman–Horn on (2, 3), the number of
+pairs on this ray passing both bases in the window z < p < q ≤ 2z is asymptotic to
+                                           Ctw z
+                                                   .
+                                            54 L2z
+In particular, this expression gives a lower bound for A23 (z) in the sense of a lower limit.
+Proof. If p = 2g + 1, q = 3g + 1, the upper endpoint g ≤ G corresponds to the product
+                                                                                 √ √ cutoff
+X = (2G + 1)(3G + 1) ∼ 6G2 . Thus the coefficient of G/(log G)2 is [4Ctw /(9 6)] 6/4 =
+Ctw /9. The window requires (z − 1)/2 < g ≤ (2z − 1)/3. Subtracting the asymptotic counts
+at these endpoints, whose ratios to z tend to 1/2 and 2/3, gives the factor 1/6. On the other
+34   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+five rays, including (1, 2), we have b/a ≥ 2. For b > 2a the allowed interval is eventually
+empty. For b = 2a it contains at most one integer g. This accounts for the difference between
+the window constant and the sum of the six global contributions.
+                                                                                           □
+11.1. Lower bounds in a dyadic window for one and two bases. Theorem 7.1 is
+unconditional but of logarithmic size. Under prime-value hypotheses we now obtain lower
+bounds of the conjectured order in every dyadic window, for one base and for two.
+   The family p = 4k + 1, q = 8k + 1 = 2p − 1 in [23, Proposition 3.1] satisfies p < q < 2p.
+However, z < p and q ≤ 2z force z < p ≤ z + 1/2. For any z this interval contains at most
+one integer p, and for integral z it is empty. Dickson’s qualitative conjecture for those two
+forms therefore implies infinitude in the region p < q < 2p. A growing lower bound for A2 (z)
+in every window requires a family in the interior of the window and a quantitative estimate.
+Proposition 11.4. The univariate Bateman–Horn conjecture for the two quadratics 24h2 +
+8h + 73 and (6h + 1)2 + 108 implies A2 (z) ≫ z 1/2 /L2z . The two-variable formulation of
+Destagnol and Sofos [35, Conjecture A.3], applied to an explicit pair of quadratics, implies
+A2 (z) ≫ z/L2z .
+Proof. For integers h, k take
+            q = (6h + 1)2 + 108k 2 ,     p = (2q + 1)/3 = 24h2 + 8h + 1 + 72k 2 .
+If both values are primes greater than 3, row (2, 3) of Theorem 8.1 shows that their product
+passes base 2. Indeed, q = (6h + 1)2 + 27(2k)2 makes 2 a cube modulo q, and p ≡ 1 mod 8
+makes it a square modulo p, so both orders divide (q − 1)/3. If 3z/2 < q < 2z, both factors
+belong to (z, 2z]. For example, h = 0 and k = 1 give 73 and 109.
+   Setting k = 1 gives the stated quadratics. They are distinct, positive and irreducible over
+Q by their negative discriminants. For ℓ = 2, 3, taking h = 0 avoids both zeros. For ℓ ≥ 5
+their product is a nonzero polynomial of degree four, so it cannot vanish on  √ all of Fℓ . Apply
+Bateman–Horn [34] on an interval of h between two positive multiples of z√chosen so that
+3z/2 < q < 2z. Subtracting the asymptotic counts at the endpoints gives ≫ z/L2z distinct
+products by monotonicity of q.
+   In two variables p is strictly positive on R2 and q vanishes at just one real point. Neither
+has a real linear factor. They are primitive quadratics irreducible over Q. At (h, k) = (0, 0)
+both have value 1, so there is no local obstruction. More precisely, for ℓ > 3 write χ(ℓ) = −3
+                                                                                                
+                                                                                              ℓ .
+The equations q = 0 and q = −1/2 over Fℓ are disjoint. They have ℓ + (ℓ − 1)χ(ℓ) and
+ℓ − χ(ℓ) solutions respectively. In the split case the form is a product of two independent
+coordinates, and in the inert case it is the norm from Fℓ2 . Thus the normalized local factor
+is 1 − χ(ℓ)/ℓ + O(1/ℓ2 ). Its product converges to a positive number by the prime number
+theorem in arithmetic progressions modulo 3, or by the Euler product of L(1, χ). Choose a
+compact box with nonempty interior in the√first quadrant where 3/2 < 36h2 + 108k 2 < 2,
+with a margin at both endpoints. At scale z, Conjecture A.3 gives ≫ z/L2z points with
+both values prime. For each√prime q > 3 the number of relevant representations is at most
+twelve because 6h + 1 + 6k −3 has norm q in the Eisenstein integers, which have unique
+factorization, six units and at most two ideals of norm q. Each element determines (h, k).
+Dividing by this constant proves the claim.
+                                                                                               □
+  Assume both the Kovač–Luca conjecture and this bivariate instance of Bateman–Horn.
+Then Theorem 5.3 gives the upper bounds and Proposition 11.4 the lower bounds in
+                            log A2 (z)           log Q2 (X)
+                        lim            = 1,  lim            = 12 .
+                       z→∞    log z         X→∞    log X
+                               √
+For the second limit take z = X/2. This argument leaves Galway’s asymptotic formula
+and its constant open.
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                          35
+
+Corollary 11.5. Under√ univariate      Bateman–Horn for 216t2 + 24t + 649 and (18t + 1)2 + 972,
+                            2
+we have A23 (z) ≫ z/Lz . Under the order-fiber hypothesis of Proposition 5.2 and the
+bivariate instances of Corollary 11.3, we also have
+                              log A23 (z)             log Q23 (X)
+                        lim               = 1,   lim               = 12 .
+                       z→∞       log z          X→∞      log X
+Proof. Set h = 3t, k = 3 in row (2, 3) of Theorem 8.1. The forms p, q are the stated
+quadratics, and base 3 meets both divisibility conditions. The forms are primitive, positive,
+distinct and irreducible by their negative discriminants. For 2 and 3, the choice t = 0 avoids
+both zero sets. For ℓ ≥ 5 the leading coefficients are units, and the product has degree four,
+less than ℓ. The singular series is positive for this admissible pair of irreducible polynomials.
+Here this also follows from the quadratic characters of the discriminants and convergence of
+the corresponding
+      √             Dirichlet products. Subtracting the main terms on a positive interval
+t ≍ z with 3z/2 < q ≤ 2z proves the first assertion. For the limits, A23 ≤ A2 and
+Q23 ≤ Q2 allow us √  to apply Theorem 5.3. Corollary 11.3 gives the window lower bound,
+and Q23 (X) ≥ A23 ( X/2) gives the global one.
+                                                                                              □
+
+                      12. Interpretation for RSA-type moduli
+   Theorems A and C count products that pass fixed bases. In applications the modulus
+is often the product of two primes of the same size, as for RSA moduli, and the bases
+may be chosen at random. This section normalizes the fixed-base counts as probabilities
+(Corollary 12.1) and compares them with random bases (Theorem 12.2): for moduli whose
+two factors lie in (z, 2z], the fixed bases 2 and 3 together are passed with probability at
+most z −2/3+o(1) , and random bases with probability z −1+o(1) .
+   Equip R(z) = {pq : z < p < q ≤ 2z} with the uniform measure. Equivalently, choose
+two distinct primes uniformly without replacement from (z, 2z] and forget their order. The
+prime number theorem gives
+                                                         !
+                                          π(2z) − π(z)            z2
+                              |R(z)| =                       ∼        .
+                                                2                2L2z
+For t = 2, 3 we write Ft also for the event that the sampled product passes base t, in the
+notation of Section 8.
+Corollary 12.1. The probability that the product of the sampled factors passes Fermat for
+both fixed bases satisfies the unconditional bound
+                                                           1
+                                Pr (F2 ∩ F3 ) ≪          δ  /3 1/2
+                                                                   .
+                                R(z)              z 2/3 LzF Hz
+For base 2 alone,
+                                     Pr (F2 ) ≪ z −1/2 W1 (z).                       (12)
+                                   R(z)
+Under the hypotheses of Corollary 11.3, one has lim inf z→∞ z PrR(z) (F2 ∩ F3 ) ≥ Ctw /27.
+Proof. Divide the dyadic bound in Corollary 3.6, or the asymptotic formula for the ray
+(2, 3) in Corollary 11.3, by the cardinality above. For a single base divide the first bound of
+Theorem 3.5 in rank one by the same cardinality.
+                                                                                             □
+   The sampling model takes as input a modulus that is already the product of two primes.
+In RSA key generation the candidates for the individual prime factors undergo their own
+primality tests [55, Appendices A.1 and B.3]. The exceptional moduli of [23], under the
+assumptions of that paper’s result, belong to the set passing the fixed base 2 and therefore
+satisfy its probability bound. The probability above concerns a congruence for composite
+36   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+moduli drawn from the stated measure. An error probability for another procedure depends
+on its input distribution and the tests it applies.
+12.1. Sampling the bases. For a fixed modulus, the proportion of bases that pass the
+Fermat or the strong test has a closed form.
+     Fix n = pq and choose t uniformly in (Z/nZ)× . Let κF (n) denote the fraction of bases
+passing Fermat and κS (n) the fraction passing the strong probable-prime test. For the
+latter write, as in Lemma 2.2, n − 1 = 2s e with e odd. A unit passes if te = 1 mod n or if
+   j
+t2 e = −1 mod n for some 0 ≤ j < s. If p = ug + 1, q = vg + 1, (u, v) = 1 and w = v2 (g),
+then
+                                 g2          1                  1 + 2/4w
+                 κF (pq) =                =     ,     κS (pq) =            κF (pq).         (13)
+                           (p − 1)(q − 1)   uv                      3
+Indeed, in each component the units passing Fermat form the subgroup of order g. Writing
+g = 2w g0 with g0 odd, there are g0 choices of odd order and 2j−1 g0 of order with valuation
+j for 1 ≤ j ≤ w. All these local orders divide n − 1. By Lemma 2.2, a base passes the
+strong test when both valuations are zero or both equal the same j > 0. In the latter
+case both   components reach −1 at the same step. The number of strong bases is therefore
+g02 (1 + w      j−1 ). The second formula is the semiprime case of Monier’s count [36], given
+         P
+           j=1 4
+explicitly in [37, Theorem 4]. Zhang and Tang applied the corresponding per-modulus
+fraction to fixed ratios in [28, §5 and Table 6]. If one chooses from all residue classes modulo
+pq and tests tpq ≡ t mod pq, there are (g + 1)2 solutions, since in each component the zero
+class is added to the g units. For two independent random units of the same modulus the
+conditional probability is κF (pq)2 . On the ray (1, 2), for example, this probability is 1/4,
+whereas every prime pair with both factors greater than 3 that passes the fixed base 2 also
+passes the fixed base 3.
+12.2. Averaging over the moduli. Averaging this proportion over the moduli gives the
+probability that random bases pass.
+Theorem 12.2. For each fixed integer j ≥ 1, let Mj (z) be the probability that j bases
+chosen uniformly and independently from the units of the same uniformly sampled modulus
+n ∈ R(z) all pass Fermat. There are an absolute integer K ≥ 2, a constant cj > 0 depending
+only on j, and an absolute constant C > 0 such that, for all sufficiently large z,
+                                    cj                  C
+                                     K−2
+                                         ≤ Mj (z) ≤       .
+                                  zLz                   z
+In particular, log Mj (z)/ log z → −1. The same exponent holds for j strong tests with the
+same sampling rule. Under the quantitative Hardy–Littlewood conjecture for admissible pairs
+of linear forms, Mj (z) ∼ Cj /z, with
+                                          S(u, v)          2 1
+                                      X                         
+                             Cj = 2                         −        > 0,                  (14)
+                                   u<v<2u
+                                           (uv)j           v u
+                                    (u,v)=1
+
+where S(u, v) is the singular series of ug + 1, vg + 1.
+Proof. Conditional independence gives Mj (z) = |R(z)|−1 n κF (n)j . The representation
+                                                                     P
+
+by g, u, v is unique if (u, v) = 1. Since q ≤ 2z < 2p, we have v ≤ 2u by g(v − 2u) < 1 and
+integrality.
+    √        For each u < v ≤ 2u the number of contributing values of g is at most 2z/v. If
+v > z, their total contribution to the unnormalized sum is
+                                                v −2j ≪j z 3/2−j .
+                                         X
+                                  ≪j z
+                                           √
+                                         v> z
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                            37
+
+        √
+For v ≤ z apply Lemma 5.1. The forms are admissible since g = 0 avoids both roots for
+every prime. With ∆ = uv(v − u) and any ϵ > 0, the number of g ≤ 2z/v is
+                                       z     ∆ 2          zv ϵ
+                                                  
+                                  ≪                  ≪ ϵ       ,
+                                     vL2z φ(∆)           vL2z
+where only values of g making both forms prime P     are counted. The second inequality uses
+∆ ≤ v 3 and Mertens’ theorem. For each v we have v/2≤u<v (uv)−j ≪j v 1−2j . The sum over
+v converges even for j = 1 on taking ϵ = 1/2. Thus n κF (n) ≪ z/L2z . Since 0 ≤ κF (n) ≤ 1,
+                                                      P
+
+the same majorant works for every j ≥ 1 with the same constant.
+   For the reverse inequality use the quantitative form of Maynard’s theorem for linear forms
+in an interval [39, Theorem 3.4]. Fix a value of K that guarantees two prime values. Take
+the K coefficients ci = 4K + i, 1 ≤ i ≤ K. The family ci t + 1 is admissible. For large z and
+z/(4K) ≤ t ≤ z/(3K) all the forms lie strictly between z and 2z. The interval has length
+comparable to z and meets the length hypothesis of the theorem. In the short-interval
+version take the left endpoint as the parameter and y as the length, which is comparable to
+the parameter. With m = 2 and, for example, ϵ = 1/6, one has x7/12+ϵ ≤ y ≤ x for large
+x. The coefficients ci are fixed and the constant terms are 1, as required. Thus ≫K z/LK    z
+values of t yield at least two primes. For any selected pair, g = (p − 1, q − 1) ≥ t and
+κF (pq) ≥ 1/(25K 2 ). Each product admits at most K2 such representations since, for fixed
+                                                         
+
+slopes, the ordered primes determine t. The use of slopes taking two simultaneous prime
+values appears in the proof of Li and Pomerance [24, Theorem 2]. Here we restrict the
+slope ratio and count in every window. Dividing by |R(z)| proves the lower bound. By (13),
+κF (n)/3 ≤ κS (n) ≤ κF (n), so the means of κS (n)j lie between 3−j Mj (z) and Mj (z).
+   For the last Qassertion let ρℓ be the number of roots of (ug + 1)(vg + 1) modulo ℓ and
+let S(u, v) = ℓ (1 − ρℓ /ℓ)(1 − 1/ℓ)−2 . For fixed u, v with v < 2u, the interval for g
+is ((z − 1)/u, (2z − 1)/v] and has length z(2/v − 1/u) + O(1). Hardy–Littlewood gives
+the leading prime-pair term with factor S(u, v)/L2z . The boundary case v = 2u forces      √
+(u, v) = (1, 2) and contributes O(1). After multiplication by L2z /z, the tail with V < v ≤ z
+is Oj ( v>V v −2j+1/2 ) uniformly in z. The remaining tail tends to zero. We may thus first
+       P
+
+take the limit at fixed V and then let V → ∞, without assuming conjectural uniformity
+in the slopes. The factor 2 in (14) comes from |R(z)|. The sum is already positive at
+(u, v) = (2, 3).
+                                                                                            □
+Remark 12.3 (Fixed powers of a base). The construction in the proof of Theorem 12.2 also
+gives an unconditional lower bound of exponent 1 in the window for bases that are suitable
+fixed powers. Take D = lcm(c1 , . . . , cK ). For factors p = ci t + 1 and q = cj t + 1, both p − 1
+and q − 1 divide Dt. Once z exceeds the primes dividing a fixed integer a ≥ 2, (aD )t = 1
+holds in both components. Since t | (p − 1, q − 1), Lemma 2.1 shows that the ≫ z/LK              z
+distinct products of that construction pass the base aD . Hence AaD (z) ≫ z/LK            z for all
+sufficiently large z, simultaneously for the Dth powers of any fixed list of integer bases
+greater than one; D and K are absolute.
+
+               13. Numerical verification and coverage of the rays
+   The computations below give the small tables of pseudoprime counts, check the criteria
+of Theorem 8.1 pair by pair on the six rays, the proportions of Proposition 9.2 on further
+rays, the share of the six rays in the global count, and the decimals of the constants.
+13.1. Direct modular powers and the strong test. We first count the small products
+that pass one, two or three fixed bases, and the base-2 strong test.
+  The table counts products of two distinct odd primes. The Fermat columns were computed
+by modular exponentiation modulo the product, and the strong column by successive squaring
+38   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+modulo the product. The last two columns require simultaneous acceptance for the indicated
+bases.
+                   Cutoff pq ≤ X        Fermat 2      Strong 2    Fermat 2, 3   Fermat 2, 3, 5
+                                 104           11            5              1                  0
+                                 105           34           12              6                  0
+                                 106          107           37             13                  2
+                                 107          311          134             51                  4
+   The window 104 < p < q ≤ 2 · 104 contains 533 028 pairs. Of these, 37 pass the base-2
+Fermat test, 16 are strong base-2 pseudoprimes, 2 pass Fermat for both 2 and 3, and none
+of the 533 028 passes all three bases 2, 3 and 5.
+13.2. Six rays up to a product of 1016 . Next we verify Theorem 8.1 and Proposition 8.2
+pair by pair on the six rays.
+   The sieve of Eratosthenes supplies primes in both progressions. The first enumeration
+computes tpq−1 mod pq for t = 2, 3 directly modulo the product, with 128-bit intermediate
+products. The second runs through the quadratic forms with k > 0 and both signs of
+h, retaining each prime q with its companion. For (1, 8) it computes c by a separate
+enumeration of q = c2 + 2d2 . Comparing the sorted sets of q on each ray verifies the identity
+pair by pair, for base 2 and for the two bases together, up to pq ≤ 1016 . Integer binary
+search determines the admissible interval for g. The counts exclude p ≤ 3 and all squares.
+           Ray      Prime pairs        Base 2    Base 3          Both   100Q(2,3) /Q(2)   100Q(3) /N
+          (1, 2)            311 373    155 594   311 373    155 594             100.00         100.00
+          (1, 3)            508 295    169 472   169 448     56 377              33.27          33.34
+          (2, 3)            359 285     59 900    60 142     10 057              16.79          16.74
+          (1, 4)            440 125    220 096   109 977     55 156              25.06          24.99
+          (1, 6)            480 686     79 983   160 329     26 793              33.50          33.35
+          (1, 8)            187 167     46 423    46 765     11 520              24.82          24.99
+   The following table gives examples for each ray. Each entry is the first pair by increasing
+product in its column. The direct test modulo pq was compared with the coordinate criterion
+of Section 8.
+                   Ray       Passes both bases 2 and 3           Passes base 2, fails base 3
+                   (1, 2)                 (37, 73)           impossible by Proposition 8.2
+                   (1, 3)                (103, 307)                     (11, 31)
+                   (2, 3)              (2593, 3889)                    (73, 109)
+                   (1, 4)                (151, 601)                     (19, 73)
+                   (1, 6)               (677, 4057)                    (73, 433)
+                   (1, 8)             (1453, 11617)                    (43, 337)
+   Of the 46 423 base-2 candidates on the last ray, 23 192 pass the quartic condition on 3
+and 11 520 its octic condition. The five rays studied here contribute 159 903 simultaneous
+products at the cutoff. Including (1, 2) brings the total to 315 497. The verification files give
+the intermediate counts 108 , 1010 , 1012 , 1014 and an independent enumeration of the finite
+local classes.
+Rays outside the table. For Proposition 9.2 we counted, for every prime q with 216 < q ≤ 231 ,
+the four families T0 , T2 , T3 , T23 on 125 rays with a ≤ 2: every b ≤ 64 (odd b when a = 2),
+eighteen further values 72 ≤ b ≤ 300 for a = 1 and thirteen further odd values 75 ≤ b ≤ 225
+for a = 2. The counts are taken by direct modular exponentiation in the intervals T < q ≤ 2T
+with T = 2k , 16 ≤ k ≤ 30, for three conditions on the companion m = ag + 1: only
+(m, 6b) = 1, which gives Si (T, 3); P − (m) > 100, which gives Si (T, 100); and m prime, which
+counts the prime pairs on the ray. The table gives the ratio #T23 /#T2 in the top interval
+230 < q ≤ 231 , which contains 50 697 537 primes, for ten rays.
+             SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                       39
+
+
+                  Ray    S2 (T, 3)   (m, 6b) = 1   P − (m) > 100   m prime   ρa,b
+                 (1, 5) 1 014 326     0.19988        0.20004       0.20153    1/5
+                 (1, 7) 1 035 791     0.14264        0.14343       0.14254    1/7
+                (1, 10)   507 314     0.10006        0.10015       0.10036   1/10
+                (1, 12)   704 663     0.16622        0.16700       0.16555    1/6
+                (1, 14)   129 358     0.14331        0.14306       0.14279    1/7
+                (1, 16)   396 104     0.06261        0.06204       0.06283   1/16
+                (1, 60)    28 234     0.03248        0.03161       0.03194   1/30
+               (1, 100)    10 191     0.00942        0.00862       0.00856   1/100
+                 (2, 5) 1 013 602     0.09977        0.10012       0.10010   1/10
+                 (2, 7)   258 898     0.14229        0.14191       0.14208    1/7
+We measure the deviation of #T23 from ρa,b #T2 in binomial standard deviations, on the
+rays other than (1, 2) with ρa,b (1 − ρa,b ) #T2 ≥ 25. In the top interval these are 106 rays
+for (m, 6b) = 1, with mean −0.09, standard deviation 0.92 and largest absolute value 2.57;
+98 rays for P − (m) > 100, with mean −0.14, standard deviation 0.90 and largest absolute
+value 2.69; and 88 rays for prime pairs, with mean −0.18, standard deviation 1.03 and two
+values beyond 3, the largest 3.24. The counts S2 (T, 3) and S23 (T, 3) also agree with δ2 N
+and δ23 N , where N is the number of primes in the interval and δi are the exact densities of
+Proposition 9.2: the standardized deviations have standard deviation 1.03 and 0.91. We
+see no loss of accuracy as b grows. At smaller heights the ratio tends to lie below ρa,b . For
+k ≤ 24 the mean deviation is negative in eight of the nine intervals, between −0.65 and
+−0.29, while for k = 29 and k = 30 it is −0.04 and −0.09. The cumulative counts up to
+q ≤ 2 · 108 on 23 rays, also included in the replication package, show the same effect: there
+the ratio lies below ρa,b on 21 of the 22 rays other than (1, 2). The binomial scale is a
+descriptive normalization for deterministic counts, and we do not claim a lower-order term.
+13.3. A census of all simultaneous semiprime pseudoprimes. To place the families
+in the global count we filtered an initial segment of Feitsma and Galway’s factored catalog
+[20]. Each line lists the prime factors with multiplicity of a base-2 pseudoprime. We
+reconstructed each product and checked strict increase up to the first entry exceeding 1016 .
+We retained products with exactly two distinct prime factors p < q, each of multiplicity
+one. For each product we compared 3pq−1 mod pq with the two powers 3g modulo p and q,
+with g = (p − 1, q − 1). We classified rays from the factors themselves, independently of
+the representations by quadratic forms. Completeness of the global census up to the cutoff
+relies on completeness of the base-2 catalog√[20]. We also performed an independent global
+enumeration up to 109 . Run through p ≤ X. For p < 37 factor 2p−1 − 1, and for p ≥ 37
+sieve the primes p < q ≤ X/p in q ≡ 1 mod ordp 2. Then apply the base-2 Fermat test and
+the common-order criterion for base 3. Lemma 2.1 guarantees coverage. At all six powers of
+ten from 104 to 109 , this procedure recovers both global columns. The last cutoff gives 2 455
+and 376. The preceding table provides a further independent direct check of the counts on
+the six rays.
+             X Base 2, all rays Bases 2 and 3, all rays Both bases, six rays
+            104                11                            1                      1
+            106               107                           13                     13
+            108               880                          140                    124
+           1010             6 502                        1 010                    833
+           1012            46 071                        7 135                  5 790
+           1014           334 565                       51 869                 41 768
+           1016         2 520 501                      394 131                315 497
+   The last catalog entry included was 9 999 999 191 658 001 and the first excluded was
+10 000 006 286 491 369. We removed the squares 10932 and 35112 . The six families account
+40   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+for 315 497/394 131 of the simultaneous products at the cutoff, about 80.05%. The remaining
+78 634 have other slopes. Among all base-2 candidates, the observed base-3 acceptance
+fraction is 394 131/2 520 501, about 15.64%. These are finite-sample proportions. The limits
+in Theorem 10.1 fix the ray before sending X to infinity.
+13.4. Rational enclosures for the constants. The exact expressions in the theorems
+determine the constants. To check the decimals quoted in the text, the supplemental
+program produces the intervals below with outward-rounded endpoints. The displayed
+decimal endpoints are rational numbers.
+                                             lower             upper
+                  Ctw                  0.660161815846869 0.660161815846870
+                  P            (2,3)
+                    five rays ca,b     1.916995060445685 1.916995060445686
+                  P           (2,3)
+                    six rays ca,b      3.784214647108670 3.784214647108671
+                  Cφ /(3 log 2)        0.934672313630256 0.934672313630257
+                  λ                    0.910549855132844 0.910549855132845
+We give the error bounds for the infinite product, which converges slowly in its original form.
+For k ≥ 2 let bk = k −1 d|k µ(d)2k/d . The integer kbk counts binary words of least period k,
+                       P
+
+so 0 ≤ bk ≤ 2k /k. Möbius inversion and comparison of logarithmic coefficients give
+                          1 − 2x       Y
+                                   =      (1 − xk )bk ,  |x| < 1/2.
+                         (1 − x)2 k≥2
+For P = 31 and K = 16 we compute
+                                                                         −bk
+                                             K
+                                                                 (1 − p−k )
+                                  Y          Y             Y
+                         U=            Bp          ζ(k)                         .
+                               2<p≤P         k=2           p≤P
+
+Each omitted factor in approximating Ctw by U lies between zero and one. Since − log(1−t) ≤
+2t for 0 ≤ t ≤ 1/2 and n>P n−k ≤ P 1−k /(k − 1), we have
+                        P
+
+                                        X 2k P 1−k                         2P (2/P )K+1
+              0 ≤ log(U/Ctw ) ≤ 2                      ≤ E,           E=                .
+                                       k>K
+                                              k k−1                          1 − 2/P
+Hence U (1 − E) ≤ Ctw ≤ U . For each ζ(k) we apply Euler–Maclaurin starting at N = 64
+through B16 inclusive. The remainder has absolute value at most
+                             |B16 |
+                                    k(k + 1) · · · (k + 14) N −k−15 .
+                               16!
+This follows by integrating the derivative of order 16 of t−k against the periodic Bernoulli
+polynomial,    whose absolute value is at most |B16 |. For log 2 sum the first 50 terms of
+2 j≥0 3−2j−1 /(2j + 1) and bound the tail by a geometric series. Square roots are enclosed
+  P
+
+by scaled integer square roots, and λ by enclosing the minimizer via bisection of the strictly
+increasing derivative numerator of Section 5. For the bisection enclose exp y, 0 ≤ y ≤ 2,
+using the Taylor polynomial of degree 48 with remainder at most 249 /(49!(1 − 2/50)). All
+operations use integers, fractions or directed rational rounding to a scale of 1064 . For
+Corollary 11.2 the decimals verify the exact coefficients. Their interpretation as asymptotic
+coefficients for prime counts retains the hypotheses stated there.
+Reproducibility. The ancillary files contain the C++17 program for the form enumeration
+and modular tests, the output for each ray, the Python program for the rays of Proposition 9.2
+up to q ≤ 2 · 108 , the C++17 census of 125 rays up to q ≤ 231 with its summary program,
+the Python program counting classes over the finite fields, and the Feitsma–Galway catalog
+reader with its cumulative CSV file. A further program enumerates the small products of
+Section 13.1. Counts and congruence decisions use integer arithmetic. Some summaries
+use floating-point ratios or standardized deviations. The interval program uses directed
+              SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                             41
+
+rational arithmetic and reproduces the five rational enclosures in this section. The programs
+and reference outputs are listed in the accompanying README.md, and the same package is
+archived on Zenodo [56]. The finite census and the decimal certificates can be reproduced
+from them. The theorem proofs use the exact formulas and the stated mathematical
+hypotheses.
+
+                               14. Scope and open questions
+   We summarize what the three theorems settle and what remains open.
+   The rank-two argument counts all ratios of the factors and gives an upper bound even for
+very unbalanced semiprimes. The local criterion answers an individual question for each
+prime pair of a fixed ratio. On (1, 2) every prime pair with factors greater than 3 satisfies
+the base-3 test. On (1, 8) the quartic condition leaves two octic possibilities, distinguished
+by the normalized sign of a coordinate modulo 3. Proposition 9.2 gives the proportion on
+every ray with a ≤ 2. For a ≥ 3 our argument gives no general reduction at the smaller
+factor to a congruence on g; coordinates such as those of Theorem 8.1 are available to us
+only on the five rays.
+   Recovering the five proportions with a prime in place of the sifted companion, without
+assuming a conjecture on prime values, remains open. A growing lower bound in every
+window for the fixed base 2, or for the pair of bases 2 and 3, also remains open; for
+suitable fixed powers aD of any base, Remark 12.3 gives an unconditional lower bound of
+exponent 1 in every window. The logarithmic construction in Section 7 allows ratios q/p
+without a prescribed upper bound. Deriving a global asymptotic from constants on fixed
+rays would further require uniform control of growing slopes and their tail. The empirical
+proportion 80.05% and the lower limits in Section 11 concern different cutoffs and different
+assertions. The single-base Galway problem and its global constant are studied in [18, 19].
+The simultaneous problem also requires the interaction of two fixed bases for the same
+product.
+   Several bounds remain open. For base 2 alone no power saving below X 3/4 is known,
+even
+   √ under GRH, since Corollary 4.4 requires rank at least two. The conjectured order
+is X/(log X)2 [18, 19], and for the overpseudoprimes Pomerance conjectured Ov2 (x) =
+o(x1/2+ϵ ) [41, Remark 2]; Theorem C saves only powers of log x. In the critical configuration
+for the exponent 3/4 the order of 2 modulo each factor is close to the square root of that
+factor (Section 5). By Corollary 4.2, a power saving for Q2 , for E2 or for Ov2 is equivalent
+to a bound O(y 1−η ) for the number of primes p ≤ y with ordp (2) ≤ p1/2+δ , for some δ, η > 0.
+This is a power-saving form of a conjecture of Erdős [42]. Erdős and Murty [12] proved
+that, for every positive function ε(p) tending to 0, one has ordp (2) > p1/2+ε(p) for almost all
+primes p. Corollary 4.2 asks for more in two respects: a fixed δ > 0 in place of ε(p), and a
+bound O(y 1−η ) for the number of exceptions up to y. For the bases 2 and 3 together the
+exponents are 2/3 unconditionally and 13/20 + ε under the stated GRH for each ε > 0, and
+our growing lower bounds for Q23 assume simultaneous prime-value conjectures. Finally,
+Pomerance [50] observed that he could not show that the number of pseudoprimes up to x
+with at most k distinct prime factors, divided by log x, is unbounded. For k = 2, Theorem 7.1
+reaches this scale with an explicit constant; to our knowledge unboundedness remains open.
+
+                              Use of artificial intelligence
+  OpenAI ChatGPT and Codex assisted with mathematical exploration, drafting, reference
+checks and computational verification.
+
+                                          References
+ [1] D. H. Lehmer, On the converse of Fermat’s theorem, Amer. Math. Monthly 43 (1936), 347–354.
+42   S. PINEDA MONTOYA, J. H. RÚA MUÑOZ, J. PORRAS BARRERA AND E. GALLEGO GONZÁLEZ
+
+ [2] P. Erdős, On the converse of Fermat’s theorem, Amer. Math. Monthly 56 (1949), 623–624. doi:10.2307/
+     2304732.
+ [3] K. Zsigmondy, Zur Theorie der Potenzreste, Monatsh. Math. Phys. 3 (1892), 265–284. doi:10.1007/
+     BF01692444.
+ [4] A. Schinzel, On primitive prime factors of an − bn , Proc. Cambridge Philos. Soc. 58 (1962), 556–562.
+     doi:10.1017/S0305004100040561.
+ [5] L. Somer, On superpseudoprimes, Math. Slovaca 54 (2004), 443–451. http://hdl.handle.net/10338.dmlcz/
+     130094.
+ [6] P. T. Bateman, The distribution of values of the Euler function, Acta Arith. 21 (1972), 329–345.
+     doi:10.4064/aa-21-1-329-345.
+ [7] C. Pomerance, J. L. Selfridge and S. S. Wagstaff, Jr., The pseudoprimes to 25 · 109 , Math. Comp. 35
+     (1980), 1003–1026. doi:10.1090/S0025-5718-1980-0572872-7.
+ [8] G. Jaeschke, On strong pseudoprimes to several bases, Math. Comp. 61 (1993), 915–926. doi:10.1090/
+     S0025-5718-1993-1192971-8.
+ [9] C. Pomerance, On the distribution of pseudoprimes, Math. Comp. 37 (1981), 587–593. doi:10.1090/S0025-
+     5718-1981-0628717-0.
+[10] S. S. Wagstaff, Jr., Pseudoprimes and a generalization of Artin’s conjecture, Acta Arith. 41 (1982),
+     141–150. doi:10.4064/aa-41-2-141-150.
+[11] C. Hooley, On Artin’s conjecture, J. Reine Angew. Math. 225 (1967), 209–220. doi:10.1515/crll.1967.
+     225.209.
+[12] P. Erdős and M. R. Murty, On the order of a (mod p), in: Number Theory (Ottawa, ON, 1996), CRM
+     Proc. Lecture Notes 19, Amer. Math. Soc., Providence, RI, 1999, 87–97. doi:10.1090/crmp/019/10.
+[13] C. R. Matthews, Counting points modulo p for some finitely generated subgroups of algebraic groups,
+     Bull. London Math. Soc. 14 (1982), 149–154. doi:10.1112/blms/14.2.149.
+[14] R. Gupta and M. R. Murty, A remark on Artin’s conjecture, Invent. Math. 78 (1984), 127–130.
+     doi:10.1007/BF01388719.
+[15] F. Pappalardi, On the order of finitely generated subgroups of Q× (mod p) and divisors of p − 1, J.
+     Number Theory 57 (1996), 207–222. doi:10.1006/jnth.1996.0044.
+[16] J. Sorenson and J. Webster, Strong pseudoprimes to twelve prime bases, Math. Comp. 86 (2017),
+     985–1003. doi:10.1090/mcom/3134.
+[17] K. Ford, The distribution of integers with a divisor in a given interval, Ann. of Math. (2) 168 (2008),
+     367–433. doi:10.4007/annals.2008.168.367.
+[18] W. F. Galway, The density of pseudoprimes with two prime factors, preliminary report, Abstracts Amer.
+     Math. Soc., abstract 962-11-1393, 2000. https://jointmathematicsmeetings.org/meetings/national/jmm-
+     archive/962-11-1393.pdf.
+[19] A. Granville and C. Pomerance, Two contradictory conjectures concerning Carmichael numbers, Math.
+     Comp. 71 (2002), 883–908. doi:10.1090/S0025-5718-01-01355-2.
+[20] J. Feitsma and W. F. Galway, Tables of pseudoprimes and related data, factored catalog of base-2
+     Fermat pseudoprimes below 264 , Centre for Experimental and Constructive Mathematics, Simon Fraser
+     University. https://www.cecm.sfu.ca/Pseudoprimes/.
+[21] L. Dieulefait and J. Jiménez Urroz, Small primitive roots and malleability of RSA moduli, J. Comb.
+     Number Theory 2 (2010), 171–179; preprint version doi:10.48550/arXiv.0801.0030. The estimate is also
+     stated in [23, §1].
+[22] L. V. Dieulefait and J. Jiménez Urroz, Factorization and malleability of RSA moduli, and counting
+     points on elliptic curves modulo N , Mathematics 8 (2020), art. 2126. doi:10.3390/math8122126.
+[23] F. Luca, D. Ralaivaosaona and J. Jiménez Urroz, On pseudoprime RSA moduli, Afr. Mat. 36 (2025),
+     art. 118. doi:10.1007/s13370-025-01338-1.
+[24] S. Li and C. Pomerance, Fermat pseudoprimes, Acta Arith. 222 (2026), 191–196. doi:10.4064/aa250411-
+     9-10.
+[25] V. Kovač and F. Luca, On the number of divisors of Mersenne numbers, Exp. Math. (2026), doi:10.
+     1080/10586458.2026.2636060; preprint version doi:10.48550/arXiv.2506.04883.
+[26] P. Pollack, Nonnegative multiplicative functions on sifted sets, and the square roots of −1 modulo shifted
+     primes, Glasg. Math. J. 62 (2020), 187–199. doi:10.1017/S0017089519000041. Corrected author version:
+     https://www.pollack-math.net/brunmultiplicative4.pdf; errata: https://www.pollack-math.net/errata-
+     nonnegative.pdf.
+[27] Z. Zhang, Finding strong pseudoprimes to several bases, Math. Comp. 70 (2001), 863–872. doi:10.1090/
+     S0025-5718-00-01215-1.
+[28] Z. Zhang and M. Tang, Finding strong pseudoprimes to several bases. II, Math. Comp. 72 (2003),
+     2085–2097. doi:10.1090/S0025-5718-03-01545-X.
+[29] R. H. Hudson, Diophantine determinations of 3(p−1)/8 and 5(p−1)/4 , Pacific J. Math. 111 (1984), 49–55.
+     doi:10.2140/pjm.1984.111.49.
+               SIMULTANEOUS FERMAT PSEUDOPRIMES WITH TWO PRIME FACTORS                                      43
+
+[30] M. R. Murty and V. K. Murty, A variant of the Bombieri–Vinogradov theorem, in: Number Theory
+     (Montreal, QC, 1985), CMS Conf. Proc. 7, Amer. Math. Soc., Providence, RI, 1987, 243–272. Author’s
+     text: https://mrammurty-ai.github.io/variant.pdf.
+[31] J. Thorner, Bounded gaps between primes in Chebotarev sets, Res. Math. Sci. 1 (2014), art. 4. doi:10.
+     1186/2197-9847-1-4.
+[32] L. E. Dickson, A new extension of Dirichlet’s theorem on prime numbers, Messenger Math. 33 (1904),
+     155–161. Scanned text.
+[33] G. H. Hardy and J. E. Littlewood, Some problems of ‘Partitio numerorum’; III: On the expression of a
+     number as a sum of primes, Acta Math. 44 (1923), 1–70. doi:10.1007/BF02403921.
+[34] P. T. Bateman and R. A. Horn, A heuristic asymptotic formula concerning the distribution of prime
+     numbers, Math. Comp. 16 (1962), 363–367. doi:10.1090/S0025-5718-1962-0148632-7.
+[35] K. Destagnol and E. Sofos, Rational points and prime values of polynomials in moderately many variables,
+     Bull. Sci. Math. 156 (2019), art. 102794. doi:10.1016/j.bulsci.2019.102794.
+[36] L. Monier, Evaluation and comparison of two efficient probabilistic primality testing algorithms, Theoret.
+     Comput. Sci. 12 (1980), 97–108. doi:10.1016/0304-3975(80)90007-9.
+[37] S. T. Ishmukhametov, B. G. Mubarakov and R. G. Rubtsova, On the number of witnesses in the
+     Miller–Rabin primality test, Symmetry 12 (2020), art. 890. doi:10.3390/sym12060890.
+[38] P. Erdős and C. Pomerance, On the number of false witnesses for a composite number, Math. Comp. 46
+     (1986), 259–279. doi:10.1090/S0025-5718-1986-0815848-X.
+[39] J. Maynard, Dense clusters of primes in subsets, Compos. Math. 152 (2016), 1517–1554. doi:10.1112/
+     S0010437X16007296.
+[40] V. Shevelev, G. García-Pulgarín, J. M. Velásquez-Soto and J. H. Castillo, Overpseudoprimes, and
+     Mersenne and Fermat numbers as primover numbers, J. Integer Seq. 15 (2012), art. 12.7.7. https:
+     //cs.uwaterloo.ca/journals/JIS/VOL15/Castillo/castillo2.html.
+[41] V. Shevelev, An upper estimate for the overpseudoprime counting function, preprint, 2008. doi:10.48550/
+     arXiv.0807.1975.
+[42] P. Erdős, Bemerkungen zu einer Aufgabe in den Elementen, Arch. Math. (Basel) 27 (1976), 159–163.
+     doi:10.1007/BF01224655.
+[43] H. L. Montgomery and R. C. Vaughan, The large sieve, Mathematika 20 (1973), 119–134. doi:10.1112/
+     S0025579300004708.
+[44] S. Pineda Montoya, Residual indices of fixed multiplicative subgroups over number fields: power sav-
+     ings and moment obstructions, preprint, Hexagon 2611.01069v1, 2026. https://hexagonmath.org/2611.
+     01069v1.
+[45] J.-P. Serre, Local Fields, Grad. Texts in Math. 67, Springer, New York, 1979. doi:10.1007/978-1-4757-
+     5673-9.
+[46] L. Grenié and G. Molteni, Explicit versions of the prime ideal theorem for Dedekind zeta functions under
+     GRH, Math. Comp. 85 (2016), 889–906. doi:10.1090/mcom3031.
+[47] J. Friedlander and H. Iwaniec, Opera de Cribro, Amer. Math. Soc. Colloq. Publ. 57, Amer. Math. Soc.,
+     Providence, RI, 2010. doi:10.1090/coll/057.
+[48] M. R. Murty and S. Srinivasan, Some remarks on Artin’s conjecture, Canad. Math. Bull. 30 (1987),
+     80–85. doi:10.4153/CMB-1987-012-5.
+[49] A. T. Felix and M. R. Murty, On a conjecture of Erdős, Mathematika 58 (2012), 275–289. doi:10.1112/
+     S0025579311008205.
+[50] C. Pomerance, A new lower bound for the pseudoprime counting function, Illinois J. Math. 26 (1982),
+     4–9. doi:10.1215/ijm/1256046896.
+[51] Z.-W. Sun, The tangent function and power residues modulo primes, Czechoslovak Math. J. 73 (2023),
+     971–978. doi:10.21136/CMJ.2023.0395-22.
+[52] P. Pollack, Not Always Buried Deep: A Second Course in Elementary Number Theory, Amer. Math.
+     Soc., Providence, RI, 2009. Author’s text: https://www.pollack-math.net/NABDofficial.pdf.√ 
+                                                                                          a+b q
+[53] L. Pehlivan and K. S. Williams, Some new evaluations of the Legendre symbol             p
+                                                                                                  , Acta Arith.
+     170 (2015), 361–380. doi:10.4064/aa170-4-4.
+[54] J.-P. Serre, Lectures on NX (p), Chapman & Hall/CRC Res. Notes Math. 11, CRC Press, Boca Raton,
+     FL, 2012. doi:10.1201/b11315.
+[55] National Institute of Standards and Technology, Digital Signature Standard (DSS), FIPS PUB 186-5,
+     2023. doi:10.6028/NIST.FIPS.186-5.
+[56] S. Pineda Montoya, J. H. Rúa Muñoz, J. Porras Barrera and E. Gallego González, Replication materials
+     for “Simultaneous Fermat pseudoprimes with two prime factors: rank-dependent logarithmic savings and
+     sifted base-3 proportions”, version 1.0.0, Zenodo, 2026. doi:10.5281/zenodo.24574022.
+
