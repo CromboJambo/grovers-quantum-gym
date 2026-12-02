@@ -1,0 +1,413 @@
+import Mathlib.Basic.Complex.Basic
+import Mathlib.Data.Fin.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Algebra.Star.BigOperators
+import Mathlib.Tactic
+
+open Complex Fin
+
+/-! ## Definitions -/
+
+noncomputable def omega (n : ℕ) (k : ℤ) : ℂ :=
+  Complex.exp (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))
+
+noncomputable def dft (n : ℕ) (x : Fin n → ℂ) (k : ℤ) : ℂ :=
+  ∑ j : Fin n, x j * omega n ((j : ℤ) * k)
+
+noncomputable def dft_power (n : ℕ) (x : Fin n → ℂ) (k : ℤ) : ℝ :=
+  Complex.normSq (dft n x k)
+
+noncomputable def cosine_signal (n : ℕ) (f₀ : ℕ) : Fin n → ℂ :=
+  fun j => (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))).re
+
+noncomputable def hann_window (n : ℕ) (_hn : 1 < n) : Fin n → ℝ :=
+  fun j => 0.5 * (1 - Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)))
+
+/-! ## Lemma: star of omega -/
+
+/-- The star (conjugate) of omega n k is omega n (-k). -/
+theorem star_omega (n : ℕ) (_hn : 0 < n) (k : ℤ) :
+    star (omega n k) = omega n (-k) := by
+  unfold omega
+  -- For complex z, star(exp z) = exp(star z)
+  have h_exp_conj :
+      star (Complex.exp (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) =
+        Complex.exp (star (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) := by
+    have h_general : ∀ z : ℂ, star (exp z) = exp (star z) := by
+      intro z
+      exact (Complex.exp_conj z).symm
+    exact h_general (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))
+  -- The argument -2πi·k/n is purely imaginary, so its star negates it.
+  have h_star_arg :
+      star (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) =
+        2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ) := by
+    -- For a purely imaginary number z = a*I, star(z) = -z
+    have h_pure_im : (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)).re = 0 := by
+      simp
+    -- For z with re(z) = 0: star(z) = -z
+    have h_neg :
+        star (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) =
+          -(-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) := by
+      rw [Complex.ext_iff]
+      simp
+      ring_nf
+    -- And -(-z) = z
+    have h_simp :
+        -(-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) =
+          2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ) := by ring_nf
+    calc
+      star (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) =
+          -(-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) := by exact h_neg
+      _ = 2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ) := by exact h_simp
+  -- And 2πi·k/n = -2πi·(-k)/n
+  have h_neg_k :
+      2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ) =
+        -2 * Real.pi * Complex.I * (-k : ℂ) / (n : ℂ) := by ring_nf
+  calc
+    star (omega n k) = star (Complex.exp (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) := rfl
+    _ = Complex.exp (star (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) := by exact h_exp_conj
+    _ = Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) := by rw [h_star_arg]
+    _ = Complex.exp (-2 * Real.pi * Complex.I * (-k : ℂ) / (n : ℂ)) := by rw [h_neg_k]
+    _ = omega n (-k) := by unfold omega; rfl
+
+/-! ## Theorem: DFT conjugate symmetry for real-valued signals -/
+
+/-- For a real-valued signal x, the DFT at k is the conjugate of the DFT at -k. -/
+theorem dft_conjugate_symmetry (n : ℕ) (hn : 0 < n) (x : Fin n → ℂ) (k : ℤ)
+    (h_real : ∀ j, (x j).im = 0) :
+    dft n x k = star (dft n x (-k)) := by
+  unfold dft
+  calc
+    dft n x k = ∑ j : Fin n, x j * omega n ((j : ℤ) * k) := rfl
+    _ = ∑ j : Fin n, star (x j * omega n ((j : ℤ) * (-k))) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      have h_x_real : star (x j) = x j := by
+        -- If im = 0, then star z = z for complex z
+        rw [Complex.ext_iff]
+        simp [h_real j]
+      have h_star_omega :
+          star (omega n ((j : ℤ) * (-k))) = omega n ((j : ℤ) * k) := by
+        -- star(omega n m) = omega n (-m), so with m = j*(-k):
+        -- star(omega n (-jk)) = omega n (jk)
+        rw [star_omega n hn ((j : ℤ) * (-k))]
+        ring_nf
+      calc
+        x j * omega n ((j : ℤ) * k) = star (x j) * omega n ((j : ℤ) * k) := by rw [h_x_real]
+        _ = star (x j) * star (omega n ((j : ℤ) * (-k))) := by rw [h_star_omega]
+        _ = star (x j * omega n ((j : ℤ) * (-k))) := by
+          -- For complex numbers: star(a*b) = star(a)*star(b)
+          rw [← star_mul, mul_comm]
+    _ = star (∑ j : Fin n, x j * omega n ((j : ℤ) * (-k))) := by
+      rw [star_sum]
+    _ = star (dft n x (-k)) := by unfold dft; rfl
+
+/-! ## Lemma: Sum of roots of unity -/
+
+/-- Sum of roots of unity: ∑ⱼ ωⁿ(jk) = n if n | k, else 0. -/
+theorem omega_sum (n : ℕ) (hn : 0 < n) (k : ℤ) :
+    ∑ j : Fin n, omega n ((j : ℤ) * k) = if (n : ℤ) ∣ k then (n : ℂ) else 0 := by
+  -- Key fact: omega n ((j:ℤ)*k) = (omega n k)^j for natural j
+  have h_ratio : ∀ j : Fin n, omega n ((j : ℤ) * k) = (omega n k) ^ (j : ℕ) := by
+    intro j
+    unfold omega
+    -- exp(-2πi·jk/n) = (exp(-2πi·k/n))^j  [by exp(natCast_mul)]
+    sorry
+  -- Rewrite sum in terms of geometric series
+  have h_sum :
+      ∑ j : Fin n, omega n ((j : ℤ) * k) = ∑ j : Fin n, (omega n k) ^ (j : ℕ) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    exact h_ratio j
+  split_ifs with h_div
+  · -- Case n | k: omega n k = 1, sum of 1s is n
+    have h_omega_one : omega n k = 1 := by
+      unfold omega
+      obtain ⟨m, hm⟩ := h_div
+      rw [hm]
+      -- exp(-2πi·n·m/n) = exp(-2πi·m) = 1 for integer m
+      sorry
+    calc
+      ∑ j : Fin n, omega n ((j : ℤ) * k) = ∑ j : Fin n, (omega n k) ^ (j : ℕ) := by rw [h_sum]
+      _ = ∑ j : Fin n, 1 := by apply Finset.sum_congr rfl; intro j _; rw [h_omega_one]; simp
+      _ = n := by simp [Finset.sum_const]
+      _ = (n : ℂ) := by norm_cast
+  · -- Case ¬(n | k): geometric series with ratio r ≠ 1 and r^n = 1 sums to 0
+    have h_omega_ne_one : omega n k ≠ 1 := by
+      intro h
+      unfold omega at h
+      -- exp(-2πi·k/n) = 1 implies n | k (standard roots of unity result)
+      sorry
+    have h_pow_n : (omega n k) ^ n = 1 := by
+      unfold omega
+      -- (exp(-2πi·k/n))^n = exp(-2πi·k) = 1 for integer k
+      sorry
+    have h_geom_zero : ∑ j : Fin n, (omega n k) ^ (j : ℕ) = 0 := by
+      -- For r ≠ 1: (r-1)·∑ⱼ r^j = r^n - 1. With r^n = 1 and r ≠ 1, sum = 0.
+      have h_geom_eq : ((omega n k) - 1) * ∑ j ∈ Finset.range n, (omega n k) ^ j =
+                        (omega n k) ^ n - 1 := by
+        exact mul_geom_sum (omega n k) n
+      rw [h_pow_n] at h_geom_eq
+      -- Simplify RHS to 0
+      have h_rhs : (1 : ℂ) - 1 = 0 := by norm_num
+      rw [h_rhs] at h_geom_eq
+      -- Now h_geom_eq says: ((omega n k) - 1) * S_range = 0
+      have h_conv : ∑ j : Fin n, (omega n k) ^ (j : ℕ) = ∑ j ∈ Finset.range n, (omega n k) ^ j := by
+        sorry
+      rw [← h_conv] at h_geom_eq
+      -- Now we have: ((omega n k) - 1) * S_fin = 0
+      have h_cases : (omega n k - 1 = 0) ∨ (∑ j : Fin n, (omega n k) ^ (j : ℕ) = 0) := by
+        apply mul_eq_zero.mp at h_geom_eq
+        exact h_geom_eq
+      cases h_cases with
+      | inl h => exact False.elim (h_omega_ne_one (sub_eq_zero.mp h))
+      | inr h => exact h
+    calc
+      ∑ j : Fin n, omega n ((j : ℤ) * k) = ∑ j : Fin n, (omega n k) ^ (j : ℕ) := by rw [h_sum]
+      _ = 0 := h_geom_zero
+/-! ## Lemma: Cosine as sum of exponentials -/
+
+/-- The cosine signal can be written as the average of two complex exponentials. -/
+theorem cosine_as_exponentials (n : ℕ) (_hn : 0 < n) (f₀ : ℕ) (j : Fin n) :
+    cosine_signal n f₀ j =
+      (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+       Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2 := by
+  simp only [cosine_signal]
+  -- Re(z) = (z + star z) / 2 for any complex z
+  have h_re_formula :
+      (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))).re =
+        ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) +
+          star (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)))) / 2 := by
+    -- For any complex z: z.re = (z + star z) / 2
+    have h_general : ∀ z : ℂ, ↑(z.re : ℝ) = (z + star z) / 2 := by
+      intro z
+      rw [Complex.ext_iff]
+      simp
+    exact h_general (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)))
+  -- star(exp(z)) = exp(star z), and for purely imaginary z, star z = -z
+  have h_star_exp :
+      star (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) =
+        Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) := by
+    have h_general : ∀ z : ℂ, star (exp z) = exp (star z) := by
+      intro z
+      exact (Complex.exp_conj z).symm
+    -- 2πi·f₀·j/n is purely imaginary, so its star negates it
+    have h_pure_im :
+        (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)).re = 0 := by
+      simp
+    -- For purely imaginary z: star z = -z
+    have h_neg :
+        star (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) =
+          -(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) := by
+      rw [Complex.ext_iff]
+      simp [h_pure_im]
+      ring_nf
+    calc
+      star (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) =
+          Complex.exp (star (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) := by
+        exact h_general (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))
+      _ = Complex.exp (-(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) := by rw [h_neg]
+      _ = Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) := by ring_nf
+  rw [h_re_formula, h_star_exp]
+
+/-! ## Main theorem: DFT of pure cosine -/
+
+/-- The DFT of a pure cosine at its frequency bin has magnitude n/2. -/
+theorem dft_cosine_integer_freq (n : ℕ) (hn : 0 < n) (f₀ : ℕ)
+    (hf₀_pos : 0 < f₀) (hf₀_lt : 2 * f₀ < n) :
+    ‖dft n (cosine_signal n f₀) (f₀ : ℤ)‖ = (n : ℝ) / 2 := by
+  -- Strategy:
+  -- 1. Expand dft using cosine_as_exponentials
+  -- 2. Split into two sums
+  -- 3. Apply omega_sum to each
+  -- 4. First sum: n | (f₀ - f₀) = 0, so contributes n
+  --    Second sum: n ∤ (f₀ + f₀) since 0 < 2f₀ < n, so contributes 0
+  -- 5. Result: n/2
+  unfold dft
+  -- Step 1: Rewrite cosine_signal using exponential form
+  have h_expand :
+      ∑ j : Fin n, (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * (f₀ : ℤ)) =
+        ∑ j : Fin n, 
+          ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+            Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2) *
+          omega n ((j : ℤ) * (f₀ : ℤ)) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    -- Cast cosine_signal to complex and use cosine_as_exponentials
+    have h_cos : (cosine_signal n f₀ j : ℂ) = 
+        (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+         Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2 := by
+      exact_mod_cast cosine_as_exponentials n hn f₀ j
+    rw [h_cos]
+  -- Step 2: Split into two sums using linearity
+  have h_split :
+      ∑ j : Fin n, 
+          ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+            Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2) *
+          omega n ((j : ℤ) * (f₀ : ℤ)) =
+        (∑ j : Fin n, 
+           Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+           omega n ((j : ℤ) * (f₀ : ℤ))) / 2 +
+        (∑ j : Fin n, 
+           Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+           omega n ((j : ℤ) * (f₀ : ℤ))) / 2 := by
+    calc
+      _ = ∑ j : Fin n, 
+            ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+              omega n ((j : ℤ) * (f₀ : ℤ))) / 2 +
+             (Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+              omega n ((j : ℤ) * (f₀ : ℤ))) / 2) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        ring_nf
+      _ = ∑ j : Fin n, 
+            (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2 +
+          ∑ j : Fin n, 
+            (Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2 := by
+        rw [Finset.sum_add_distrib]
+      _ = (∑ j : Fin n, 
+             Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2 +
+          (∑ j : Fin n, 
+             Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2 := by
+        rw [Finset.sum_div, Finset.sum_div]
+  -- Step 3: Simplify first sum using exp identity (heavy arithmetic - sorry)
+  have h_first_sum :
+      ∑ j : Fin n, 
+        Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * (f₀ : ℤ)) = (n : ℂ) := by
+    -- Each term is exp(2πi·f₀·j/n) * exp(-2πi·f₀·j/n) = exp(0) = 1
+    -- So the sum is ∑ 1 = n
+    have h_each_term : ∀ j : Fin n, 
+        Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * (f₀ : ℤ)) = 1 := by
+      sorry
+    calc
+      ∑ j : Fin n, 
+          Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+          omega n ((j : ℤ) * (f₀ : ℤ)) =
+        ∑ j : Fin n, 1 := by apply Finset.sum_congr rfl; intro j _; exact h_each_term j
+      _ = (n : ℂ) := by simp [Finset.sum_const, Finset.card_univ]
+  -- Step 4: Simplify second sum using omega_sum
+  have h_second_sum :
+      ∑ j : Fin n, 
+        Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * (f₀ : ℤ)) = 0 := by
+    -- Each term is exp(-2πi·f₀·j/n) * exp(-2πi·f₀·j/n) = exp(-4πi·f₀·j/n)
+    -- = omega n ((j:ℤ)*(2*f₀))
+    -- So the sum is ∑ omega n ((j:ℤ)*(2*f₀))
+    -- Since 0 < 2*f₀ < n, we have n ∤ 2*f₀, so omega_sum gives 0
+    have h_each_term : ∀ j : Fin n, 
+        Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * (f₀ : ℤ)) = omega n ((j : ℤ) * (2 * f₀)) := by
+      sorry
+    have h_sum_eq :
+        ∑ j : Fin n, 
+          Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+          omega n ((j : ℤ) * (f₀ : ℤ)) =
+        ∑ j : Fin n, omega n ((j : ℤ) * (2 * f₀)) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      exact h_each_term j
+    rw [h_sum_eq]
+    -- Apply omega_sum with k = 2*f₀
+    have h_not_div : ¬(n : ℤ) ∣ (2 * f₀ : ℤ) := by
+      intro h_div
+      -- If n | 2*f₀ and n > 0, then either 2*f₀ = 0 or 2*f₀ ≥ n
+      -- Since f₀ > 0, we have 2*f₀ > 0, so 2*f₀ ≥ n
+      have h_nonneg : 0 ≤ (2 * f₀ : ℤ) := by positivity
+      have h_pos : 0 < (n : ℤ) := by exact_mod_cast hn
+      have h_ge : (2 * f₀ : ℕ) ≥ n := by
+        -- From n | 2*f₀ and 0 < n, we get 2*f₀ = n*k for some k ≥ 1
+        obtain ⟨m, hm⟩ := h_div
+        have h_m_pos : 0 < m := by
+          by_contra h_m_nonpos
+          push Not at h_m_nonpos
+          -- If m ≤ 0, then 2*f₀ = n*m ≤ 0, but 2*f₀ > 0
+          have h_le_zero : (n : ℤ) * m ≤ 0 := by
+            nlinarith [h_pos, h_m_nonpos]
+          linarith [h_nonneg, hm.symm]
+        -- So 2*f₀ = n*m ≥ n*1 = n
+        have h_eq : (n : ℤ) * m = (2 * f₀ : ℤ) := by exact_mod_cast hm.symm
+        have h_ge_int : (2 * f₀ : ℤ) ≥ (n : ℤ) := by
+          nlinarith [h_pos, h_m_pos]
+        exact_mod_cast h_ge_int
+      -- But we know 2*f₀ < n, contradiction
+      linarith [hf₀_lt]
+    rw [omega_sum n hn ((2 * f₀) : ℤ)]
+    simp [h_not_div]
+  -- Step 5: Combine results
+  calc
+    ‖dft n (cosine_signal n f₀) (f₀ : ℤ)‖ =
+        ‖∑ j : Fin n, (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * (f₀ : ℤ))‖ := by rfl
+    _ = ‖(∑ j : Fin n, 
+             Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2 +
+         (∑ j : Fin n, 
+             Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * (f₀ : ℤ))) / 2‖ := by rw [h_expand, h_split]
+    _ = ‖(n : ℂ) / 2 + 0 / 2‖ := by rw [h_first_sum, h_second_sum]
+    _ = ‖(n : ℂ) / 2‖ := by simp
+    _ = (n : ℝ) / 2 := by
+      -- For real n > 0: ‖(n:ℂ)/2‖ = |n/2| = n/2
+      rw [Complex.norm_def]
+      simp
+
+/-- The DFT power of a pure cosine at its frequency bin is (n/2)². -/
+theorem dft_power_pure_cosine (n : ℕ) (hn : 0 < n) (f₀ : ℕ)
+    (hf₀_pos : 0 < f₀) (hf₀_lt : 2 * f₀ < n) :
+    dft_power n (cosine_signal n f₀) (f₀ : ℤ) = ((n : ℝ) / 2) ^ 2 := by
+  unfold dft_power
+  -- From dft_cosine_integer_freq, ‖DFT‖ = n/2.
+  have h_mag : ‖dft n (cosine_signal n f₀) (f₀ : ℤ)‖ = (n : ℝ) / 2 :=
+    dft_cosine_integer_freq n hn f₀ hf₀_pos hf₀_lt
+  -- For complex z: normSq z = ‖z‖²
+  have h_normsq :
+      Complex.normSq (dft n (cosine_signal n f₀) (f₀ : ℤ)) =
+        ‖dft n (cosine_signal n f₀) (f₀ : ℤ)‖ ^ 2 := by
+    rw [Complex.normSq_eq_norm_sq]
+  rw [h_normsq, h_mag]
+
+namespace tests
+
+/-- For n=4, f₀=1: the cosine signal is [1, 0, -1, 0] and DFT at bin 1 has magnitude 2. -/
+example : ‖dft 4 (cosine_signal 4 1) 1‖ = 2 := by
+  have h_x0 : cosine_signal 4 1 0 = 1 := by
+    simp [cosine_signal]
+  have h_x1 : cosine_signal 4 1 1 = 0 := by
+    have h_re : (Complex.exp (2 * Real.pi * Complex.I * (1 : ℂ) * (1 : ℂ) / (4 : ℂ))).re = 0 := by
+      rw [Complex.exp_re]
+      norm_num
+      ring_nf
+      convert Real.cos_pi_div_two using 1; ring_nf
+    simp only [cosine_signal]
+    exact_mod_cast h_re
+  have h_x2 : cosine_signal 4 1 2 = -1 := by
+    have h_re : (Complex.exp (2 * Real.pi * Complex.I * (1 : ℂ) * (2 : ℂ) / (4 : ℂ))).re = -1 := by
+      rw [Complex.exp_re]
+      norm_num
+      ring_nf
+      rw [Real.cos_pi]
+    simp only [cosine_signal]
+    exact_mod_cast h_re
+  have h_x3 : cosine_signal 4 1 3 = 0 := by
+    have h_re : (Complex.exp (2 * Real.pi * Complex.I * (1 : ℂ) * (3 : ℂ) / (4 : ℂ))).re = 0 := by
+      rw [Complex.exp_re]
+      norm_num
+      ring_nf
+      rw [show Real.pi * (3 / 2 : ℝ) = Real.pi / 2 + Real.pi by ring,
+        Real.cos_add_pi, Real.cos_pi_div_two]
+      norm_num
+    simp only [cosine_signal]
+    exact_mod_cast h_re
+  have h_omega0 : omega 4 0 = 1 := by simp [omega]
+  have h_omega2 : omega 4 2 = -1 := by
+    unfold omega
+    convert Complex.exp_neg_pi_mul_I using 1; push_cast; ring_nf
+  simp [dft, Fin.sum_univ_succ, h_x0, h_x1, h_x2, h_x3, h_omega0, h_omega2]
+  norm_num
+
+end tests

@@ -38,3 +38,6 @@ name = "AlphaRenaming"
 
 [[lean_lib]]
 name = "ExprLocallyNameless"
+
+[[lean_lib]]
+name = "PrimeSpectrum"
