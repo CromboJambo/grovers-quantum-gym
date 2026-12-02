@@ -57,6 +57,7 @@ that are either interesting or not.
 | Quantum Circuit Complexity | 2026 | Parity NOT in QAC⁰ (Family 274), exact quantum factoring (Family 279), quartic R(f)/Q(f) separation (Family 284); where quantum helps and where it fundamentally cannot |
 | Cryptographic Economics | Nov 2026 | Negative value of obscurity in the post-P world: L_N[1/3] complexity gap, RSA vs ECC, impairment testing when hardness assumptions fail |
 | Ring-LWE Quantum Breakthrough | Dec 2026 | Quasi-polynomial quantum algorithms for structured lattice problems (RingLWE/ModuleLWE over power-of-two cyclotomic rings) — breaks NIST PQC ML-KEM/Dilithium assumptions; complexity landscape and connection to Shor's structure-exploitation pattern; references Anthropic's 4 Lean-formalized papers (papers/ring_lwe_quantum_breakthrough/) |
+| Geodesic Tensor Diffusion | Dec 2026 | Local Riemannian metric estimation from second moments of displacement steps on point clouds — k-NN graph diffusion, tangent space detection, and embedding distortion measurement (Proposition 13); connects to KV cache delta encoding in lean/KvCacheCompress.lean; references arXiv:2612.02345 (papers/geodesic_tensor_diffusion/) |
 
 
 ## Riemann Hypothesis Station — The Layers
@@ -162,7 +163,8 @@ papers/
 ├── vp_vnp/                 # VP != VNP over every field (Claude/Anthropic)
 ├── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
 ├── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
-└── fermat_pseudoprimes_semiprimes/  # Pineda Montoya et al.: simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082, Nov 2026)
+├── fermat_pseudoprimes_semiprimes/  # Pineda Montoya et al.: simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082, Nov 2026)
+└── geodesic_tensor_diffusion/       # Geodesic Tensor Diffusion: local metric from second moments of displacement steps (arXiv:2612.02345, Dec 2026)
 ```
 
 ## Lean Formalization

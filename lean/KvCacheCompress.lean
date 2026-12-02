@@ -411,3 +411,102 @@ theorem delta_error_bound_feedback
 -- Flip it: prove from reconstruction side (decode error) not encoding side
 -- Reverse it: periodic anchors reverse accumulation — error grows from each anchor
 -- Constraint: same damn theorem, different path
+/-! ## Geodesic Tensor Diffusion: Second Moment of Deltas (GTD Connection) -/
+
+/-
+This section extends the delta-encoding analysis with the geometric insight from
+Geodesic Tensor Diffusion (arXiv:2612.02345): the local metric tensor of a data
+manifold is the second moment of short displacement steps on that manifold.
+
+The connection to KV cache compression:
+  - Each delta δ_t = v[t] - v[t-1] is a displacement vector on the embedding manifold
+  - The first moment (mean) gives drift — handled by the error bounds above
+  - The second moment M = (1/n) Σ δᵢ ⊗ δᵢ gives the local metric tensor
+  - For isotropic sampling on a flat d-subspace of ℝ^D, M ∝ P_x (tangent projector)
+
+Reference: papers/geodesic_tensor_diffusion/paper.pdf
+-/-
+
+/-- A collection of displacement vectors (deltas) from a point. -/
+abbrev DeltaCollection (n D : ℕ) := Fin n → Fin D → ℝ
+
+/-- The second-moment matrix M_{ij} = (1/n) Σ_k δ_k[i] · δ_k[j].
+    For isotropic steps on a flat manifold, this estimates the local metric tensor. -/
+noncomputable def second_moment_matrix (n D : ℕ) (deltas : DeltaCollection n D)
+    (i j : Fin D) : ℝ :=
+  if hn : 0 < n then
+    (∑ k : Fin n, deltas k i * deltas k j) / (n : ℝ)
+  else 0
+
+/-- The diagonal of the second-moment matrix is non-negative:
+    M_{ii} = (1/n) Σ_k δ_k[i]² ≥ 0.
+    
+    This is the coordinate-wise variance — the simplest case of GTD's
+    metric tensor estimation. For KV caches, this tells us which embedding
+    dimensions have high local variance (expensive directions). -/
+theorem second_moment_diagonal_nonneg (n D : ℕ) (deltas : DeltaCollection n D)
+    (i : Fin D) : 0 ≤ second_moment_matrix n D deltas i i := by
+  by_cases hn : 0 < n
+  · rw [second_moment_matrix]
+    simp [hn]
+    apply div_nonneg
+    · apply Finset.sum_nonneg
+      intro k _
+      have h_sq : deltas k i * deltas k i = (deltas k i) ^ 2 := by ring
+      rw [h_sq]
+      exact sq_nonneg (deltas k i)
+    · exact Nat.cast_nonneg n
+  · rw [second_moment_matrix]
+    simp [hn]
+
+/-! ## GTD Connection to KV Cache Deltas -/
+
+/-- **Key insight:** The deltas in KV cache compression (δ_t = v[t] - v[t-1])
+    are displacement vectors on the embedding manifold. Their second moment
+    estimates the local metric tensor, which tells us:
+    
+    1. Which directions in embedding space are "expensive" (high curvature)
+    2. How to weight similarity search (geodesic vs Euclidean distance)  
+    3. How quantization error propagates through true geometry
+    
+    For KV caches with temporal smoothness (|v[t+1][d] - v[t][d]| ≤ ε),
+    the deltas are small steps along the manifold, making them ideal for
+    second-moment estimation.
+    
+    Reference: papers/geodesic_tensor_diffusion/paper.pdf, Section 2.3 -/
+
+/-- Given KV cache deltas across time, compute the per-component second moment.
+    This is the diagonal of the full metric tensor — sufficient for
+    coordinate-wise quantization scaling in PESTI. -/
+noncomputable def kv_delta_metric_diagonal (n head_dim : ℕ)
+    (deltas : Fin n → KvVector head_dim) (d : Fin head_dim) : ℝ :=
+  if hn : 0 < n then
+    (∑ t : Fin n, deltas t d * deltas t d) / (n : ℝ)
+  else 0
+
+/-- The per-component second moment is non-negative. -/
+theorem kv_delta_metric_diagonal_nonneg (n head_dim : ℕ)
+    (deltas : Fin n → KvVector head_dim) (d : Fin head_dim) :
+    0 ≤ kv_delta_metric_diagonal n head_dim deltas d := by
+  by_cases hn : 0 < n
+  · rw [kv_delta_metric_diagonal]
+    simp [hn]
+    apply div_nonneg
+    · apply Finset.sum_nonneg
+      intro t _
+      have h_sq : deltas t d * deltas t d = (deltas t d) ^ 2 := by ring
+      rw [h_sq]
+      exact sq_nonneg (deltas t d)
+    · exact Nat.cast_nonneg n
+  · rw [kv_delta_metric_diagonal]
+    simp [hn]
+
+/-! ## Proof Strategy Notes -/
+
+-- Key insight from the Missy Elliott Theorem applied here:
+-- Work it: iterate on quantization until error structure is clear
+-- Flip it: prove from reconstruction side (decode error) not encoding side
+-- Reverse it: periodic anchors reverse accumulation — error grows from each anchor
+-- Constraint: same damn theorem, different path
+-- GTD extension: the second moment of deltas IS the metric — 
+--   what we were compressing was always geometric information

@@ -69,6 +69,7 @@ pub mod simple_tm;
 pub mod von_neumann;
 pub mod wheeler;
 pub mod yang_mills;
+pub mod geodesic_tensor_diffusion;
 
 // Re-export main types for convenience
 pub use grover::{GroverOracle, grover_search, linear_search};

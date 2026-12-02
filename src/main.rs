@@ -12,7 +12,7 @@ const STATIONS: &[&str] = &[
     "eth", "navier_stokes", "riemann", "yang_mills", "von_neumann",
     "relativity", "rovelli", "kripke_platek", "shannon", "lemper_ziv",
     "positional_tracing", "matmul_exponent", "crypto_economics",
-    "quantum_circuit_complexity", "ring_lwe", "rust_refactoring_test",
+    "quantum_circuit_complexity", "ring_lwe", "rust_refactoring_test", "geodesic_tensor_diffusion",
 ];
 
 #[derive(Parser)]
@@ -331,6 +331,12 @@ fn main() {
     if should_run(&cli.station, "rust_refactoring_test") {
         shor_grover_exploration::rust_refactoring_test::show_rust_refactoring_test_station();
     }
+    // Geodesic Tensor Diffusion (Dec 2026 - local metric from second moments)
+    if should_run(&cli.station, "geodesic_tensor_diffusion") {
+        shor_grover_exploration::geodesic_tensor_diffusion::show_geodesic_tensor_diffusion_station();
+    }
+
+
 
     if run_all {
         println!("\n=== EXPLORATION COMPLETE ===");
@@ -373,7 +379,8 @@ let stations = [
         
             (&shor_grover_exploration::ring_lwe::STATION),
             (&shor_grover_exploration::grover_coset_search::STATION),
-            (&shor_grover_exploration::rust_refactoring_test::STATION),];
+            (&shor_grover_exploration::rust_refactoring_test::STATION),
+            (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }

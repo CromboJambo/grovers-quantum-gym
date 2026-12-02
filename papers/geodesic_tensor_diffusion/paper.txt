@@ -1,0 +1,2140 @@
+                                               G EODESIC T ENSOR D IFFUSION FOR E STIMATION OF THE
+                                                L OCAL R IEMANNIAN M ETRIC IN M ACHINE L EARNING
+
+
+                                                                                   Alexandre Luis Magalhães Levada
+                                                                                    Federal University of São Carlos
+                                                                                    13565-905, São Carlos-SP, Brazil
+                                                                                    alexandre.levada@ufscar.br
+
+
+
+
+arXiv:2612.02345v1 [cs.LG] 1 Dec 2026
+                                                                                             December 2, 2026
+
+                                                                                               A BSTRACT
+                                                 Distances are the raw material of nearest-neighbour search, clustering, kernel methods and graph-
+                                                 based learning, yet the Euclidean distance between two data points can be badly misleading when
+                                                 the data lie on a curved, folded or non-uniformly sampled manifold. The object that tells us how to
+                                                 measure lengths and angles locally, at each sample, is the Riemannian metric tensor. We present
+                                                 Geodesic Tensor Diffusion (GTD), a simple and scalable algorithm that estimates this tensor at every
+                                                 point of a dataset. GTD imagines a random walker that takes one short step from each sample and
+                                                 records the second moment of the step. Three design choices make this idea work on real data:
+                                                 steps are measured along shortest paths of a k-nearest-neighbour graph, so that they follow the data
+                                                 instead of cutting across folds; step probabilities are corrected by an α = 1 density normalization,
+                                                 so that densely sampled regions do not bias the estimate; and the reference point is excluded from
+                                                 its own neighbourhood. The algorithm needs one truncated Dijkstra search and one small singular
+                                                 value decomposition per sample, is embarrassingly parallel, and its cost grows only linearly with
+                                                 the ambient dimension. We explain, with simple arguments, why it works: the estimate does not
+                                                 depend on the sampling density, its systematic error is an explicit curvature term of order h2 , and it
+                                                 converges at explicit rates in which the ambient dimension enters only logarithmically. Experiments
+                                                 on synthetic manifolds, image manifolds in R1024 and handwritten digits confirm the theory down to
+                                                 its constants, show the advantages of GTD on folded manifolds and under non-uniform sampling,
+                                                 and identify its failure modes. A reference implementation is publicly available.
+
+                                        1   Introduction
+                                        Almost every machine learning algorithm needs to decide which data points are close to each other. k-nearest-neighbour
+                                        (k-NN) classifiers, k-means and hierarchical clustering, kernel machines, label propagation and graph neural networks
+                                        all start from a notion of distance, and the default choice is the Euclidean one. Figure 1(a) shows why this default can
+                                        fail. On the Swiss roll, a sheet of paper rolled up in R3 , two points on adjacent layers are close in a straight line but far
+                                        apart for anyone who walks on the sheet. An algorithm that uses the Euclidean distance sees a shortcut that does not
+                                        exist in the data.
+                                        This example is an instance of the manifold hypothesis: although observations are recorded in a high-dimensional space
+                                        RD (pixels, sensor readings, embeddings of a neural network), they tend to concentrate near a smooth surface M of
+                                        much lower intrinsic dimension d ≪ D Fefferman et al. [2016], Bengio et al. [2013]. Rotating images of an object, for
+                                        example, have thousands of pixels but only one degree of freedom, the angle. This hypothesis is the basis of classical
+                                        nonlinear dimensionality reduction, from ISOMAP Tenenbaum et al. [2000], locally linear embedding Roweis and Saul
+                                        [2000] and Laplacian eigenmaps Belkin and Niyogi [2003] to diffusion maps Coifman and Lafon [2006], t-SNE van der
+                                        Maaten and Hinton [2008] and UMAP McInnes et al. [2018]; see Meilă and Zhang [2024] for a recent overview.
+                                        The geometry that matters is the geometry of M, and it changes from place to place: the data can be stretched,
+                                        compressed or bent in different ways in different regions. The mathematical object that captures this local geometry
+                                                                                       P REPRINT - D ECEMBER 2, 2026
+
+
+is the Riemannian metric tensor. At each point, it is a small positive semi-definite matrix that says how long a short
+displacement is and what angle two displacements form. Think of it as a local ruler attached to every sample. With these
+rulers one can measure distances along the data, compute volumes and curvature Lee [2018], Little et al. [2017], build
+Mahalanobis-type metrics for nearest-neighbour methods Weinberger and Saul [2009], Bellet et al. [2013], Hauberg
+et al. [2012], analyse the latent spaces of generative models Arvanitidis et al. [2018], and measure how much an
+embedding distorts the data Perrault-Joncas and Meilă [2013].
+
+How is the metric estimated today? The usual tool is local principal component analysis (local PCA). Take the k
+nearest neighbours of a point, compute their covariance matrix, and use its leading eigenvectors as a basis of the tangent
+space; the (pseudo-)inverse of the covariance is often used directly as a local metric, for example in curvature estimators
+Levada [2026]. Local PCA is well understood Singer and Wu [2012], Kaslovsky and Meyer [2014], Tyagi et al. [2013],
+Aamari and Levrard [2019], but it has three practical weaknesses.
+
+      1. Folds. Neighbourhoods are built with Euclidean distances. On a folded manifold the Euclidean ball around a
+         point captures points of other layers (Figure 3(b)), and the estimate mixes unrelated regions Federer [1959],
+         Niyogi et al. [2008].
+      2. Density. The sampling density enters the estimate. In regions where the density changes, the neighbourhood is
+         lopsided, and the estimated tensor mixes the geometry of M with the way the data happened to be sampled.
+      3. Scale. The covariance has arbitrary units, it depends on k and on the local spacing of the samples, and
+         pointwise choices of k produce irregular tensor fields.
+
+Our approach in one paragraph. We propose Geodesic Tensor Diffusion (GTD). Picture a random walker sitting
+at a sample xi that takes one short step to a neighbour xj . If the step is short and follows the data, the displacement
+xj − xi lies (almost) in the tangent space, and the second-moment matrix of the step, suitably normalized, is the metric.
+GTD turns this picture into an algorithm with three design choices, one per weakness above: (i) the length of a step is
+measured by the shortest path in a k-NN graph, computed by a Dijkstra search truncated at the kernel radius, so that
+steps follow the data and never jump across folds; (ii) the step probabilities are divided by an estimate of the local
+density (the α = 1 normalization of diffusion maps Coifman and Lafon [2006]), so that dense regions do not attract
+the walker; (iii) the walker is not allowed to stay at xi , and the second moment is divided by a known kernel constant,
+which gives the tensor an absolute scale: its tangent eigenvalues are close to 1 whatever the kernel, the bandwidth or the
+units of the data.
+
+Contributions.
+
+       • An algorithm. GTD (Algorithm 1, Listing 1) estimates, at every sample, a D × D metric tensor, a tangent
+         basis and the local intrinsic dimension. It costs one truncated Dijkstra search and one rank-d SVD per sample,
+         is embarrassingly parallel and never forms a D × D matrix. The same construction applied to the coordinates
+         of an embedding measures the distortion introduced by that embedding (Section 5.7).
+       • Simple guarantees. We prove three results, with intuitive proofs in the main text and complete proofs in the
+         appendices: GTD does not depend on the sampling density (Theorem 1); its systematic error is an explicit
+         curvature term of order h2 (Theorem 2); and it is uniformly consistent, with an error that depends on the
+         ambient dimension only through log D (Theorem 3).
+       • A thorough empirical study. The predicted constants are observed within a few percent; GTD is robust to
+         folds and to non-uniform sampling where Euclidean estimators fail, it beats local PCA on image manifolds
+         in R1024 , and it improves tangent-distance classification of handwritten digits. We also report where it fails
+         (ambient noise in high dimension, very high intrinsic dimension) and give practical recommendations.
+
+Related work. Manifold learning and graph Laplacians. Spectral methods such as Laplacian and Hessian eigenmaps
+Belkin and Niyogi [2003], Donoho and Grimes [2003], local tangent space alignment Zhang and Zha [2004] and
+diffusion maps Coifman and Lafon [2006] build global embeddings from local neighbourhoods. Their theory, the
+convergence of graph Laplacians to the Laplace–Beltrami operator, is now understood from pointwise consistency Hein
+et al. [2007], Singer [2006], Belkin and Niyogi [2008] to spectral convergence with rates García Trillos et al. [2020],
+Calder and García Trillos [2022]. GTD borrows two ideas from this line of work, the α-normalization that removes the
+density at the level of operators Coifman and Lafon [2006], Berry and Harlim [2016] and the use of graph geodesics
+Tenenbaum et al. [2000], Bernstein et al. [2000], but uses them for a different, pointwise object. Tangent spaces and
+local metrics. Local PCA and its kernel-weighted variants converge to the tangent projector Singer and Wu [2012],
+Cheng and Wu [2013], Wu and Wu [2018], Kaslovsky and Meyer [2014]; all use Euclidean neighbourhoods, and their
+leading term depends on the density. The metric can also be extracted from graph Laplacians Perrault-Joncas and Meilă
+
+
+                                                            2
+                                                                                      P REPRINT - D ECEMBER 2, 2026
+
+
+
+    (a) Euclidean 6.3 vs geodesic 59.6      (b) equal discs on the manifold         (c) their images in coordinates φ
+
+
+
+
+          geodesic
+          Euclidean
+
+
+Figure 1: Why we need local rulers. (a) On the Swiss roll, two points on adjacent layers are close in R3 (red) but far
+apart along the data (orange). (b)–(c) A map φ from a manifold to coordinates distorts geometry differently at each
+place: equal discs on the manifold become ellipses of different sizes, shapes and orientations. The metric tensor is
+exactly the information needed to undo this distortion locally.
+
+
+[2013] or from local kernels Berry and Sauer [2016], which requires a global eigendecomposition. Metric learning
+Weinberger and Saul [2009], Bellet et al. [2013] learns distances from labels; GTD is unsupervised and can be used as a
+geometric prior for it. For textbook background on Riemannian geometry, see do Carmo [1992], Lee [2018].
+
+Organization. Section 2 explains what a metric tensor is and the key idea behind GTD. Section 3 presents the
+algorithm step by step, with pseudocode, code, cost and parameter choices. Section 4 explains why it works. Section 5
+reports the experiments, Section 6 discusses downstream machine learning applications, and Section 7 concludes.
+Appendices A–F contain the geometric background, all auxiliary results and the full proofs.
+
+2     Background: what a metric tensor is and how to estimate it
+2.1    From the Euclidean norm to a local ruler
+
+The squared length of a displacement v ∈ Rd is |v|2 = v ⊤ v = v ⊤ Iv. Replacing the identity by a symmetric positive
+definite matrix G gives a new way of measuring,
+                                                     |v|2G = v ⊤ Gv.
+With G = diag(4, 1), for instance, |(1, 0)|G = 2 and |(0, 1)|G = 1: moving horizontally costs twice as much as moving
+vertically, and the unit ball {v : v ⊤ Gv ≤ 1} is an ellipse instead of a circle. The eigenvectors of G are the principal
+directions of stretching and the eigenvalues say by how much each direction is stretched; the unit ball has semi-axes
+  √
+1/ λr .
+A metric tensor assigns such a matrix G(p) to every point p of a space. It measures short displacements
+from p, length2 (∆) ≈ ∆⊤ G(p)∆,    q and the length of a curve is obtained by summing small pieces, L(γ) =
+R1p
+     γ̇(t)⊤ G(γ(t))γ̇(t) dt ≈       ∆⊤
+                               P
+ 0                               k    k Gk ∆k . This is how a GPS computes the length of a route on a curved
+Earth from a sequence of local measurements.
+
+2.2    Manifolds, tangent spaces and coordinates
+
+Let M ⊂ RD be a smooth d-dimensional manifold. Near each point x, M looks like a d-dimensional plane, the tangent
+space Tx M; the directions orthogonal to it form the normal space Nx M. We write Px for the D × D orthogonal
+projector onto Tx M. Two descriptions of the metric will be useful.
+
+The metric in ambient coordinates. If we measure lengths on M with the Euclidean ruler of RD (the induced
+metric), a tangent vector v has length |v|, and for an arbitrary v ∈ RD only its tangent part counts: |Px v|2 = v ⊤ Px v.
+Thus, in ambient coordinates, the metric tensor at x is the projector Px : a rank-d matrix with eigenvalue 1 on tangent
+
+
+                                                           3
+                                                                                       P REPRINT - D ECEMBER 2, 2026
+
+
+directions and 0 on normal directions. This is the target of GTD. Estimating Px gives at once the tangent space (its
+range), the intrinsic dimension (its rank) and the metric.
+
+The metric in the coordinates of an embedding. In practice we often work with low-dimensional coordinates
+φ(x) ∈ Rs produced by an embedding algorithm (ISOMAP, diffusion maps, an autoencoder). These coordinates distort
+geometry (Figure 1(b)–(c)). In the simplest case, a linear map φ = Ax with A invertible, ∆x = A−1 ∆φ and the true
+squared length written in the new coordinates is
+                                             |∆x|2 = ∆φ⊤ (AA⊤ )−1 ∆φ.
+                                                         | {z }
+                                                                 G
+
+For a nonlinear map, A is replaced by the Jacobian dφx , which changes from point to point. The matrix H = dφ dφ⊤
+is called the cometric (or dual metric), and the metric is its (pseudo-)inverse Perrault-Joncas and Meilă [2013]. The
+difficulty is that neither M, nor Px , nor dφx is known: we only have samples.
+
+2.3   The key idea: the metric is the second moment of a short random step
+
+Suppose we pick a random neighbour y of x on M with a radial kernel of bandwidth h, so that the step u ∈ Tx M (in
+local coordinates) is isotropic. By symmetry its second moment is a multiple of the identity, E[uu⊤ ] = cK h2 Id , where
+cK is a constant that depends only on the kernel profile (we compute it below). If h is small, the displacement in RD is
+almost the tangent vector itself, y − x ≈ u, so
+                                            1
+                                                 E (y − x)(y − x)⊤ ≈ Px .
+                                                                   
+                                               2
+                                                                                                                     (1)
+                                          cK h
+And if we record the displacements of an embedding, φ(y) − φ(x) ≈ dφx (y − x), the same computation returns the
+cometric:
+                                1
+                                     E (φ(y) − φ(x))(φ(y) − φ(x))⊤ ≈ dφx Px dφ⊤
+                                                                     
+                                   2                                                   x.                          (2)
+                              cK h
+Estimating the metric reduces to estimating a local second moment of neighbour displacements. Equation equation 1
+also explains why inverse local covariances act as local metrics Levada [2026]. Everything else in GTD exists to make
+this estimate accurate on real data, where we do not know which neighbours lie “on the manifold”, the density is not
+uniform, and the manifold is curved.
+
+The kernel constants. For a kernel profile K : [0, ∞) → [0, ∞) define
+              Z                             Z                                    Z
+                                          1        2     2                  1
+        m0 =            2
+                   K(|v| ) dv,    m2 =          |v| K(|v| ) dv,     m4 =             |v|4 K(|v|2 ) dv,                 (3)
+                Rd                        d Rd                           d(d + 2) Rd
+cK = m2 /m0 and ρK = m4 /m2 . The constant cK is the variance of one coordinate of the normalized kernel, which is
+why the estimator is divided by cK h2 ; ρK appears in the bias. These two numbers are the only features of the kernel
+that matter. For the profile used throughout the paper,
+                                                                 1                  1
+                                K(t) = (1 − t)+ ,       cK =        ,       ρK =       ,                               (4)
+                                                                d+4                d+6
+by a short integration in polar coordinates, so nothing has to be computed numerically.
+
+2.4   Three pitfalls and three remedies
+
+Applying equation 1 naively to data runs into three problems, summarized in Table 1.
+
+      1. Folds. The expectation in equation 1 is over neighbours on the manifold, at small geodesic distance. A
+         Euclidean ball may contain points of another layer, and a single such point adds a large displacement in a
+         normal direction.
+      2. Density. With samples drawn from a density p, the empirical average weights each neighbour by how many
+         samples fall there. Where p increases, the walker is pulled to the dense side (Figure 3(c)). We will see that this
+         tilt rotates and stretches the tensor at order h2 , the same order as the geometric information we want to keep.
+      3. Curvature. On a curved manifold, a neighbour at geodesic offset u is not at x + u but is lifted off the
+         tangent plane, approximately by 12 IIx (u, u), where IIx is the second fundamental form (the extrinsic curvature;
+         Appendix A). This produces a small systematic error, which we compute exactly.
+
+
+                                                            4
+                                                                                             P REPRINT - D ECEMBER 2, 2026
+
+
+      Table 1: What goes wrong with a naive local second moment, how GTD fixes it, and where the fix is justified.
+
+    Pitfall                              Remedy in GTD                                    Guarantee
+    Euclidean neighbourhoods jump        Kernel on shortest-path distances of a k-NN      Graph distances approximate geodesics
+    across folds                         graph (truncated Dijkstra)                       (Prop. 9, Thm. 11)
+    Non-uniform sampling tilts and       α = 1 normalization: divide by the degree of     Density invariance (Thm. 1)
+    stretches the tensor                 the target node
+    Curvature lifts neighbours off the   Small bandwidth, explicit correction, optional   Bias h2 B(x) in closed form (Thm. 2,
+    tangent plane                        centring                                         Rem. 2)
+    Arbitrary scale and units            Exclude xi ; divide by cK h2                     Tangent eigenvalues ≈ 1 (Thm. 3)
+
+
+                                                                           where to look                 how much to trust
+
+          point cloud                     1. symmetric                2. truncated Dijkstra:              3. kernel Kij
+          xi ∈ RD                          k-NN graph                  dG (xi , xj ) ≤ h                  and degrees q̂i
+
+
+
+
+         tangent basis
+                                         6. rank-d SVD                  5. second moment                 4. α=1 random
+        Ui , metric G
+        b           bi ,
+                                              of Zi                       Pbi = Z ⊤ Zi                      step wij
+        dimension dˆi                                                             i
+
+
+                                                                         what to measure
+
+
+Figure 2: The stages of GTD. Stages 1–2 decide which neighbours are on the manifold, stages 3–4 weight them, and
+stages 5–6 turn the weighted displacements into a tensor. Only stages 5–6 depend on the ambient dimension D.
+
+
+3      The GTD algorithm, step by step
+3.1      Overview
+
+The input is a point cloud Xn = {x1 , . . . , xn } ⊂ RD ; the output is, for every sample, a D × D tensor Pbi (stored in
+factored form), a tangent basis U
+                                bi , and the local intrinsic dimension. Figure 2 shows the stages, and Figure 3 runs them
+on a folded, non-uniformly sampled spiral.
+
+3.2      Step 1: the neighbourhood graph
+
+We build the symmetric k-NN graph Gn : xi and xj are joined when one of them is among the k nearest neighbours of
+the other, and the edge has length |xi − xj |. We write rk (xi ) for the distance from xi to its k-th neighbour. The graph
+must be connected (if it is not, k is too small or the data have several components, which should be treated separately).
+For large n or D, approximate nearest-neighbour search such as HNSW Malkov and Yashunin [2020] makes this step
+fast.
+Why k matters. Each edge is a short straight chord, so for small k the graph is a good local approximation of M, but
+too small a k makes paths zig-zag. Too large a k creates edges across folds. Values k ≈ 20–40 worked well in all our
+experiments.
+
+3.3      Step 2: geodesic neighbourhoods by truncated Dijkstra
+
+Distances along M (geodesic distances) are approximated by shortest paths in Gn Tenenbaum et al. [2000], Bernstein
+et al. [2000]. Unlike ISOMAP, we never need all pairs: from each xi we run Dijkstra’s algorithm Dijkstra [1959] and
+stop as soon as the frontier exceeds the kernel radius h. The neighbourhood
+                                                Ni = {j ̸= i : dG (xi , xj ) ≤ h}
+
+
+
+                                                                 5
+                                                                                                              P REPRINT - D ECEMBER 2, 2026
+
+
+
+                                     (a) data and symmetric k-NN graph (k = 15)              (b) truncated Dijkstra from xi (radius h)
+                                                                                                       in Euclidean ball only
+                                                                                                       graph distance dG ≤ h
+
+
+
+
+                                                                                                                          ̂
+                                                (c) law of the random step                   (d) output: tensors Pi drawn as ellipses
+                            1.0        α=0
+                                       α = 1 (GTD)
+                                       kernel K(s /h )
+                                                2    2
+
+                            0.8        neighbours (density)
+
+
+
+
+      probability density
+                            0.6
+
+                            0.4
+
+                            0.2
+                                                                                                 median eigenvalues:
+                            0.0                                                                  tangent 0.94, normal 0.028
+                                  −1.00 −0.75 −0.50 −0.25 0.00 0.25 0.50 0.75 1.00
+                                             signed arc length of the step, s/h
+
+Figure 3: GTD on a folded spiral with strongly non-uniform density (n = 9000, k = 15, bandwidth h = 1.25× the
+layer gap). (a) Data and symmetric k-NN graph (inset: zoom). (b) Truncated Dijkstra from xi (star): graph neighbours
+within distance h follow the curve, whereas the Euclidean ball (dashed) also captures the next layer (orange). (c) Law
+of the random step as a function of the signed arc length: the grey bars show where the neighbours are (more on the
+right); without normalization (α = 0) the step inherits this asymmetry and its mean (dashed) moves to 0.22h; with
+α = 1 the law follows the symmetric kernel and the mean drops to 0.05h. (d) Output: tensors Pbi drawn as ellipses; they
+are elongated along the curve (median tangent eigenvalue 0.94, normal 0.03).
+
+
+follows the data: a point on the next layer of a fold is close in RD but its shortest path along the graph is long, so it is
+never reached (Figure 3(b)). The search settles O(m) nodes, where m ≈ nhd is the neighbourhood size, and its cost
+does not depend on D.
+How accurate are graph distances? Proposition 9 (Appendix B) shows that, with high probability, all graph distances
+are within a factor 1 ± λn of the true geodesic distances, with λn ≲ (log n/k)1/d + (k/n)2/d . The two terms are the
+two ways a graph path can miss a geodesic: it zig-zags because samples are not exactly on the geodesic (first term), and
+each edge is a chord, slightly shorter than its arc (second term). Both vanish when log n ≪ k ≪ n.
+
+3.4       Step 3: kernel weights and degrees
+
+With a global bandwidth h we compute, for j ∈ Ni ,
+                                     dG (xi , xj )2
+                                                                                                         X
+                           Kij = K                    ,                               Kii = 0,     q̂i =          Kij .                  (5)
+                                           h2
+                                                                                                           j̸=i
+
+The degree q̂i is a kernel density estimate: up to a constant, it counts how many samples lie around xi . A robust default
+is h = ch mediani rk (xi ) with ch ∈ [1, 3], the smaller values on strongly curved data. Setting Kii = 0 (the walker
+
+
+                                                                                  6
+                                                                                              P REPRINT - D ECEMBER 2, 2026
+
+
+must move) does not change the second moment, since xi − xi = 0, but it removes a bias of order 1/(nhd ) from the
+normalization and makes q̂i a sum of independent terms, which simplifies the analysis. A spatially varying bandwidth
+can be used and smoothed over the graph (Appendix F); the experiments use a fixed h.
+
+3.5   Step 4: the density-corrected random step
+
+The step probabilities are
+                                                              Kij /q̂j
+                                                   wij = P                  .                                           (6)
+                                                              l̸=i Kil /q̂l
+This is the α = 1 normalization of diffusion maps Coifman and Lafon [2006]: each kernel weight Kij is divided by
+the degrees of both endpoints, Kij /(q̂i q̂j ), and the rows are renormalized (the factor q̂i cancels in the ratio). Why
+does it work? In a region where the density increases to the right, a fixed kernel finds more neighbours on the right,
+and the walker drifts in that direction. Those neighbours also have larger degrees q̂j , so dividing by q̂j gives each of
+them proportionally less weight. The two effects cancel, and the law of the step becomes that of a uniformly sampled
+manifold (Figure 3(c); Theorem 1).
+
+3.6   Step 5: the normalized second moment
+
+The GTD tensor is the second moment of the step, scaled by the kernel constant:
+                1 X                                  ⊤     ⊤
+                                                                        hq
+                                                                                     2 ) (x − x )⊤
+                                                                                                   i
+       Pbi =             w ij (x j − x i )(xj − x i )  = Zi  Z i , Zi =    wij /(cK h      j   i          .             (7)
+              cK h2                                                                                  j∈Ni
+                       j̸=i
+
+The D × D matrix Pbi is never formed. The factor Zi has one row per neighbour, about m rows and D columns, and
+everything we need is in its leading singular triplets. In words, the weights wij are the transition probabilities of a
+geodesic, density-corrected random step from xi , and Pbi measures how this step spreads in space. Because steps follow
+M, Pbi is nearly of rank d with range nearly Txi M, and because of the factor cK h2 its nonzero eigenvalues are close to
+1, so Pbi can be compared directly with Pxi .
+
+Centred variant.    Replacing the second moment by the covariance of the step,
+                                                       ⊤
+                                                  µ̂i µ̂i                 X
+                                   Pbictr = Pbi −         ,       µ̂i =         wij (xj − xi ),                         (8)
+                                                  cK h2                   j
+
+removes the systematic drift of the walker towards the centre of curvature (Remark 2). We recommend the centred
+tensor when the goal is the tangent space and the uncentred one when the metric (diffusion) tensor itself is needed.
+
+3.7   Step 6: reading the output
+                                                                                         bi ∈ RD×d the top d eigenvectors.
+Let λ̂i,1 ≥ λ̂i,2 ≥ . . . be the eigenvalues of Pbi (squared singular values of Zi ) and U
+
+       • Tangent space: the span of U  bi estimates Tx M.
+                                                      i
+
+       • Metric: the best rank-d approximation Gi = U
+                                                  b                       b ⊤ estimates Px . Its eigenvalues deviate from 1
+                                                        bi diag(λ̂i,1:d ) U
+                                                                           i              i
+         in a way governed by curvature (Theorem 2).
+       • Intrinsic dimension: since tangent eigenvalues are close to 1 and normal ones close to 0, the number of
+         eigenvalues above 1/2 is an estimate of d at every sample. Because cK itself depends on d, the rule is applied
+         self-consistently (Appendix F).
+       • Metric of an embedding: replacing xj − xi by φ(xj ) − φ(xi ) in equation 7, while keeping the weights
+         computed on the data, estimates the cometric dφ P dφ⊤ of equation 2; its inverse is the metric that undoes the
+         distortion of φ (Section 5.7).
+
+3.8   A complete implementation in 30 lines
+
+Listing 1 is a complete, runnable implementation for moderate n (it stores the truncated distances in a dense array
+for brevity; the public code processes rows in blocks and keeps everything sparse). It reproduces the reference
+implementation to machine precision.
+
+
+                                                              7
+                                                                                           P REPRINT - D ECEMBER 2, 2026
+
+
+ Algorithm 1 Geodesic Tensor Diffusion (GTD)
+ Require: point cloud x1 , . . . , xn ∈ RD ; neighbours k; bandwidth factor ch ; kernel K; dimension d (optional); flag
+     centred; feature map φ (optional, default identity).
+ Ensure: tangent bases U     bi , eigenvalues λ̂i,r of Pbi , dimensions dˆi .
+  1: Build the symmetric k-NN graph Gn ; check that it is connected.                                          ▷ Step 1
+  2: h ← ch mediani rk (xi )
+  3: for i = 1, . . . , n in parallel do                                                                  ▷ Steps 2–3
+  4:     Dijkstra from xi on Gn , stopped      at radius   h;  Ni ←  {j  ̸
+                                                                          =   i : d G (x i , xj ) ≤ h}
+         Kij ← K dG (xi , xj )2 /h2 for j ∈ Ni ; q̂i ← j∈Ni Kij
+                                                                   P
+  5:
+  6: end for
+  7: for i = 1, . . . , n in parallel
+                                 P do                                                                     ▷ Steps 4–6
+  8:     wij ← (Kij /q̂j ) / l∈Ni (Kil /q̂l ) for j ∈ Ni
+                                                                P
+  9:     δij ← φ(xj ) − φ(xi ); if centred, δij ← δij − l wil δil
+                                       √     ⊤ √
+ 10:     Zi ← matrix with rows wij δij          /( cK h), so that Pbi = Zi⊤ Zi
+ 11:              bi ) ← leading squared singular values / right singular vectors of Zi
+         (λ̂i,r , U
+ 12: end for
+ 13: If d is unknown, dˆi ← #{r : λ̂i,r ≥ 1/2} with the self-consistent rescaling of App. F.
+ 14: return U bi , λ̂i,1:d and dˆi for all i
+
+
+                                   Listing 1: GTD in Python (NumPy, SciPy, scikit-learn).
+ 1   import numpy as np
+ 2   from scipy.sparse.csgraph import dijkstra
+ 3   from sklearn.neighbors import kneighbors_graph
+ 4
+ 5   def gtd(X, k=30, c_h=2.0, d=2, F=None, centred=False):
+ 6       n = len(X)
+ 7       G = kneighbors_graph(X, k, mode="distance")              # step 1: k-NN graph
+ 8       h = c_h * np.median(G.max(axis=1).toarray())              # h = c_h * median r_k
+ 9       G = G.maximum(G.T)                                        # symmetric version
+10       Dg = dijkstra(G, directed=False, limit=h)                 # step 2: truncated Dijkstra
+11       K = np.clip(1 - (Dg / h) ** 2, 0, None)                   # step 3: K(t) = (1-t)_+
+12       np.fill_diagonal(K, 0)                                    #   the walker must move
+13       q = K.sum(1)                                              #   degrees q_i
+14       A = K / q[None, :]                                        # step 4: alpha = 1, K_ij/q_j
+15       Wt = A / A.sum(1, keepdims=True)                          #   random step w_ij
+16       Y = X if F is None else F                                 # optional feature map
+17       cK = 1.0 / (d + 4)                                        # c_K for K(t) = (1-t)_+
+18       P = np.empty((n, Y.shape[1], Y.shape[1]))
+19       for i in range(n):                                        # step 5: second moments
+20           j = np.flatnonzero(Wt[i])
+21           Z = (Y[j] - Y[i]) * np.sqrt(Wt[i, j])[:, None]
+22           if centred:
+23               Z = Z - np.sqrt(Wt[i, j])[:, None] * (Wt[i, j] @ (Y[j] - Y[i]))
+24           P[i] = Z.T @ Z / (cK * h ** 2)
+25       lam, U = np.linalg.eigh(P)                                # step 6: read the output
+26       return P, U[:, :, ::-1][:, :, :d], lam[:, ::-1]           # tensors, tangents, spectra
+
+
+
+
+ 3.9    Computational cost
+
+ Table 2 summarizes the cost, with m ≈ nhd the typical neighbourhood size. The geodesic stage, which distinguishes
+ GTD from local PCA, does not depend on D: a truncated Dijkstra search settles O(m) nodes and relaxes O(km) edges.
+ The tensor stage costs O(mDd) per sample with a randomized or Krylov SVD Halko et al. [2011], exactly as for
+ local PCA. Methods based on all-pairs geodesics, such as ISOMAP, need O(n2 ) memory, and Laplacian-based metric
+ estimators need a global eigendecomposition Perrault-Joncas and Meilă [2013]. GTD needs neither, and once the graph
+ is built every sample is processed independently, so the algorithm parallelizes trivially over CPU cores or GPU batches.
+
+ 3.10    Choosing the parameters
+
+ The theory of Section 4 prescribes how the parameters should scale, and gives simple rules (Table 3). The main trade-off
+ is the bandwidth: a larger h averages more neighbours (less variance) but sees more curvature (more bias). The tangent
+
+
+
+                                                                8
+                                                                                                    P REPRINT - D ECEMBER 2, 2026
+
+
+                           Table 2: Cost of Algorithm 1 (m ≈ nhd is the neighbourhood size).
+
+      Stage                                                           Time                                         Memory
+      k-NN graph (approximate Malkov and Yashunin [2020])             O(Dn log n)                                  O(nk)
+      Truncated Dijkstra and weights                                  O(nm(k + log m))                             O(m) per worker
+      Local tensors (rank-d SVD)                                      O(nmDd)                                      O(ndD)
+      Total                                                           O(Dn log n + nm(k + log m + Dd))             O(nk + ndD)
+
+                                     Table 3: Parameters of GTD and practical defaults.
+
+ Parameter          Role                                            Default                             Theory
+ k                  resolution of the graph                         20–40                               log n ≪ k ≪ n (graph error
+                                                                                                        λn → 0)
+ h = ch med rk      kernel scale                                   ch = 2; 1–1.5 if strongly            (k/n)1/d ≪ h ≪ τ ; optimal h ∝
+                                                                   curved                               (log n/n)1/(d+4)
+ K                  kernel profile                                 (1 − t)+                             any Lipschitz, compactly sup-
+                                                                                                        ported profile
+ centred            covariance instead of second moment             on for tangents                     removes Hx Hx⊤ term
+ d                  intrinsic dimension                             estimated                           eigenvalue threshold 1/2
+
+
+eigenvalues of Pbi provide a built-in diagnostic: if their median is far from 1, either h is too large for the curvature of the
+data, or k is too small and graph distances are inflated.
+
+4     Why GTD works
+This section states the three results that justify the design of GTD and explains, with as little machinery as possible,
+why they hold. All auxiliary lemmas and complete proofs are in the appendices.
+
+4.1    Setting and the three sources of error
+
+We assume (formal statements in Appendix A): (A1) M is a compact, smooth d-dimensional manifold without boundary
+and with positive reach τ (roughly, the radius of the largest ball that can roll along M without touching it twice; τ is
+small when M is sharply curved or two distant parts of M come close); (A2) the samples are i.i.d., noise-free, with a
+smooth density p bounded above and below; (A3) K is non-increasing, Lipschitz, supported in [0, 1], with K(0) > 0;
+(A4) the scales are ordered as
+                                     (log n/n)1/d ≪ (k/n)1/d ≪ |{z}
+                                                                h ≪ |{z}
+                                                                     τ .
+                                     |     {z   }   | {z }
+                                      largest hole          graph resolution     kernel      geometry
+
+Each inequality makes one source of error negligible.
+To analyse GTD, we compare it with the population tensor Ph (x): what GTD would return with infinitely many
+samples and exact geodesic distances (Definition 2). The total error then splits into three parts, each controlled by one
+result:
+                        Pbi − Pxi =     Pbi − Pbi∗    + Pbi∗ − Ph (xi ) + Ph (xi ) − Pxi ,
+                                        | {z }             |     {z     }      |      {z     }
+                                                                                    √
+                                          graph distances (λn )    finite sample (1/ nhd )       bias (h2 )
+
+where Pbi∗ is an “oracle” version of GTD that uses true geodesic distances and the true kernel density. The first term is
+handled by the accuracy of graph geodesics (Appendix B), the second by concentration of averages, and the third by
+two deterministic calculations: density invariance and the bias expansion.
+
+4.2    Result 1: the sampling density does not matter
+
+Define the volume tensor P̄h (x) as the population tensor of GTD for the uniform density on M; it depends on M, K
+and h but not on p (equation equation 17).
+Theorem 1 (Density invariance). There is h0 > 0 such that, for every density p satisfying (A2) and every 0 < h ≤ h0 ,
+                                                     sup ∥Ph (x) − P̄h (x)∥ ≤ Ch3 .
+                                                 x∈M
+
+
+                                                                      9
+                                                                                       P REPRINT - D ECEMBER 2, 2026
+
+
+Why it holds. With α = 1, a neighbour y of x receives, in the population limit, the weight
+                                     p(y)                  Z                
+                                   2
+                                                                     dM (y,z)2
+                       K dM (x,y)
+                               h2             ,    qh (y) =      K      h 2      p(z) dV (z),
+                                       qh (y)                  M
+
+where p(y) is the probability of drawing a sample at y and qh (y) is the population degree. The degree is a kernel
+density estimate, so qh (y) ≈ m0 hd p(y), and the density cancels: p(y)/qh (y) ≈ 1/(m0 hd ), the same for every
+neighbour, which is exactly the weight of the uniform density. The approximation has an error: a Taylor expansion
+gives qh (y) = m0 hd p(y) 1 + cK h2 ψ(y) + O(h3 ) , with ψ a smooth function (Proposition       8). Inside
+                                                                                                          the kernel
+window, |y − x| ≤ h, so ψ(y) = ψ(x) + O(h) and the weights are m01hd 1 − cK h2 ψ(x) 1 + O(h3 ) . The factor
+                                                                                           
+
+1 − cK h2 ψ(x) is the same for all neighbours and cancels when the weights are normalized. Only a relative perturbation
+O(h3 ) is left, which changes the tensor by O(h3 ). Appendix C gives the details.
+
+What happens without    the normalization? With α = 0 the weights are K · p(y), and p(y) = p(x) 1 +
+⟨∇ log p(x), u⟩ + . . . varies at first order across the window. The walker drifts towards the dense side, and this
+drift, combined with the curvature lift 12 IIx (u, u), rotates and stretches the tensor at order h2 (Remark 1), exactly the
+order of the geometric information. Normalization is therefore not cosmetic: without it, two samples of the same
+manifold with different densities give different tensors, and Section 5.3 shows that the effect is large in practice.
+
+4.3   Result 2: the systematic error is an explicit curvature term
+                                                                                          P
+Fix x and an orthonormal basis e1 , . . . , ed of Tx M. The mean curvature vector Hx = a IIx (ea , ea ) points towards
+the centre of curvature; together with the second fundamental    form, it defines four small matrices: Ax and Qx act on
+tangent vectors, Wx on normal vectors, and Ξx = a ea (∇⊥               ⊤
+                                                      P
+                                                              ea H)(x) measures how the mean curvature varies along
+M (definitions in equation equation 23). S(x) is the scalar curvature.
+Theorem 2 (Bias expansion). There is h0 > 0 such that, for 0 < h ≤ h0 and uniformly in x, Ph (x) = Px + h2 B(x) +
+O(h3 ), with
+                    B = cK −ρ    SPx − ρ3K (2Ax + Qx ) + ρ4K Hx Hx⊤ + 2Wx + ρ2K Ξx + Ξ⊤
+                                                                                                  
+                                                                                                 x .
+                               K
+                             6                                                                                       (9)
+                          |                {z            } |          {z          } |       {z     }
+                                     tangent block                 normal block          mixed block
+
+The formula looks heavy, but its message is simple, and it is easiest to see on the simplest curved manifold.
+
+Proof idea: the circle. Let M be a circle of radius r, x a point on it, T the unit tangent and N the unit normal pointing
+to the centre. A neighbour at signed arc length s sits at
+                                                                            s3       s2
+                    y − x = r sin(s/r) T + r 1 − cos(s/r) N = s − 2 T + N + O(s4 ).
+                                                             
+                                                                            6r         2r
+By Theorem 1 we may take uniform sampling, so s has density proportional to K(s2 /h2 ) and, by definition of the
+kernel moments (with d = 1),
+                       E[s2 ] = cK h2 ,       E[s4 ] = 3m4 h4 /m0 = 3cK ρK h4 ,       E[sodd ] = 0.
+Now read off the three blocks of cK1h2 E[(y − x)(y − x)⊤ ]:
+                                               
+                              E (s − s3 /6r2 )2       E[s2 ] − E[s4 ]/(3r2 )      4             h2
+                   tangent:                       =                          + O(h  ) = 1 − ρ K    ,
+                                     c h2                     cK h2                             r2
+                                 4 K2 
+                              E s /(4r )       3      h2
+                    normal:                 =     ρ K    ,
+                                  c h2         4      r2
+                                 K2        
+                              E s · s /(2r)
+                     mixed:                   + · · · = 0.
+                                   cK h2
+This is exactly what equation 9 gives for a circle (S = 0, A = Q = r−2 T T ⊤ , H = r−1 N , W = r−2 N N ⊤ ,
+Ξ = 0). The general proof (Appendix D) follows the same three moves in dimension d: expand the displacement
+y − x = u + 12 IIx (u, u) + 16 γ ′′′ (0) + . . . in normal coordinates, expand the volume element, and integrate against the
+isotropic kernel, where all odd moments vanish and fourth moments produce the curvature contractions.
+
+
+
+
+                                                            10
+                                                                                        P REPRINT - D ECEMBER 2, 2026
+
+
+In words. To leading order GTD returns the exact metric, and its first error term is an explicit curvature tensor with
+three readable parts. (i) Tangent block: curvature slightly shortens the effective neighbourhood, so tangent eigenvalues
+are a little below 1 (for a circle, 1 − h2 /(7r2 ) with the kernel equation 4). (ii) Normal block: because the manifold
+bends, the steps have a small normal component, and a variance of order h2 |II|2 leaks into normal directions; part of it,
+Hx Hx⊤ , is just the mean drift towards the centre of curvature, which centring removes (Remark 2). (iii) Mixed block:
+the only term that can tilt the estimated tangent space depends on how the mean curvature varies, ∇⊥ H. It vanishes
+on spheres, cylinders and every manifold with parallel mean curvature, and it explains when large bandwidths hurt
+tangent estimation (Corollary 12). Since B is explicit, the bias can in principle be removed (for example by Richardson
+extrapolation in h) or even used as a source of curvature information.
+
+4.4   Result 3: uniform consistency with explicit rates
+           p
+Let βn = log(nD)/(nhd ) + λn , where λn is the relative error of graph distances (Proposition 9).
+Theorem 3 (Uniform consistency). Under (A1)–(A4) there are constants C and n0 , independent of n, D and x, such
+that for n ≥ n0 , with probability at least 1 − Cn−2 , simultaneously for all samples,
+                     ∥Pbi − Pxi ∥ ≤ h2 ∥B(xi )∥ + C h3 + βn ,
+                                                               
+                                                                      ∥Gb i − Px ∥ ≤ 2∥Pbi − Px ∥.
+                                                                                i              i
+
+
+In particular, with h ≍ (log n/n)1/(d+4) and log D ≲ log n,
+                                                                            
+                                 max ∥G b i − Px ∥ = OP (log n/n)2/(d+4) + λn .
+                                                i
+                                     i
+
+
+Why it holds. We bound the three error terms separately.
+Graph distances. With high probability every graph distance is within a factor 1 ± λn of the geodesic distance
+(Proposition 9). Since K is Lipschitz, a relative error λn in distances becomes an absolute error O(λn ) in each kernel
+weight, and only for nearby pairs. Normalized weights inherit this error (Theorem 11), and so does the tensor, because
+each displacement has length at most ≈ h and the tensor is divided by h2 .
+Finite sample. Once xi is fixed, its neighbours are independent draws from p (we excluded xi itself), so Pbi∗ is
+a ratio of√two averages over about m = nhd independent terms. An average of m bounded terms fluctuates by
+about 1/ m. For matrices, the matrix √      Bernstein inequality Tropp [2012] gives the same rate at the price of a
+factor D in the failure
+                    p   probability, i.e. a  log D in the error; a union bound over the n samples adds log n. Hence
+∥Pbi∗ − Ph (xi )∥ ≲ log(nD)/(nhd ) for all i at once.
+Bias. By Theorems 1 and 2, ∥Ph (xi ) − Pxi ∥ ≤ h2 ∥B(xi )∥ + Ch3 .
+Adding the three bounds gives the first inequality. The second follows from the Eckart–Young theorem: Px has rank d,
+and the best rank-d approximation of Pbi is at least as close to Pbi as Px is. Balancing the bias h2 against the sampling
+error (nhd )−1/2 gives h ≍ (log n/n)1/(d+4) and the rate. Appendix E contains the full proof.
+
+What this means in practice. (i) Random fluctuations are of the order of one over the square root of the number
+of neighbours, at all samples simultaneously. (ii) The ambient dimension enters only through log D: GTD remains
+statistically meaningful for point clouds in thousands of dimensions,
+                                                            p          as long as the intrinsic dimension is moderate. (iii)
+The bound balances geometric bias (h2 ), statistical error ( log(nD)/(nhd )) and graph error (λn ). It gives an explicit
+scaling for h and shows that a larger k helps only until the graph error stops dominating. (iv) It also explains a practical
+rule: eigenvalues of Pbi cluster around 1 (tangent) and 0 (normal) up to O(h2 + βn ), so thresholding at 1/2 recovers d
+whenever this error is below 1/2.
+
+5     Experiments
+The experiments answer five practical questions. (Q1) Are the constants predicted by the theory observed? (Q2) Does
+the density normalization matter? (Q3) Do geodesic neighbourhoods help on folded manifolds, and do errors decay at
+the predicted rate? (Q4) How does GTD compare with standard estimators on synthetic and real data, and where does it
+fail? (Q5) Can GTD measure the distortion of an embedding?
+
+
+
+
+                                                            11
+                                                                                                                                 P REPRINT - D ECEMBER 2, 2026
+
+
+                                                                    Table 4: Synthetic manifolds.
+
+                Manifold                                d              D         Sampling density                      Geometric feature
+                           1
+                Circle S (radius 1)                     1              2         uniform / ∝ 1 + 0.9 cos θ             constant curvature
+                Sphere S 2 (radius 1)                   2              3         uniform / ∝ eκz (vMF)                 parallel mean curvature
+                Torus T 2 (R = 2, r = 1)                2              3         uniform                               ∇⊥ H ̸= 0
+                Ellipsoid (axes 1, 1.5, 2)              2              3         projected Gaussian                    anisotropic curvature
+                Swiss rolls (r = t/2, r = t/4)          2              3         uniform                               layer gap π and π/2, boundary
+                S 3 ⊂ R10 , S 5 ⊂ R20                  3, 5          10, 20      uniform                               higher intrinsic dimension
+                Spherical cap (≤ 70◦ )                  2              3         uniform                               push-forward test (Sec. 5.7)
+
+
+                    (a) circle S 1: tangent block                          (b) sphere S 2: tangent block                                       (c) normal block
+             1.00                                                   1.00                                                         0.10
+                                                                                                                                               S 2: 14 h 2
+             0.98                                                                                                                0.08
+
+
+
+
+                                                                                                             tr(Px⟂ P)/(D − d)
+                                                                    0.98                                                                            S 1: 283 2
+                                                                                                                                                            h
+
+
+ tr(PxP)/d                                              tr(PxP)/d
+̂            0.96                                      ̂                                                                         0.06
+                                                                    0.96                                   ̂
+             0.94                                                                                                                0.04
+                           theory 1 + h 2Btan
+             0.92          GTD, exact d                            0.94                                                         0.02
+                           GTD, graph dG
+             0.90                                                                                                                0.00
+                                                                    0.92
+                    0.00       0.25   0.50      0.75                       0.0      0.2       0.4    0.6                                0.00     0.25     0.50   0.75
+                                      h                                                   h                                                              h
+
+
+
+Figure 4: Q1: the bias of Theorem 2 on S 1 and S 2 (n = 20 000). Dashed: predictions 1 + h2 B. Squares: GTD with
+exact geodesic distances; dots: GTD with graph distances. (a)–(b) tangent block; (c) normal block.
+
+
+5.1          Protocol
+
+GTD was implemented in Python (NumPy, SciPy Virtanen et al. [2020], scikit-learn Pedregosa et al. [2011], scikit-
+image van der Walt et al. [2014]) with K(t) = (1 − t)+ , a fixed bandwidth and, unless stated otherwise, k = 30 and
+h = 2 mediani rk (xi ). We compare GTD with the following ablations and baselines: α = 0 (no density normalization);
+GTD-E (Euclidean instead of graph distances, with the same normalization, in the spirit of Singer and Wu [2012]);
+GTD-ctr (the centred variant); and LPCA, classical local PCA on the Euclidean nearest neighbours Kaslovsky and
+Meyer [2014], Little et al. [2017], either with the same average neighbourhood size m̄ as GTD or with k = 30. Two
+further ablations, keeping xi in its own neighbourhood and rescaling graph distances, changed tangent errors by less
+than 1% and are not reported. The tangent error is ∥U    b ⊤ − Px ∥ (the sine of the largest principal angle), and the metric
+                                                      bi U
+                                                          i      i
+
+error is ∥Pbi − Pxi ∥. To compare with Theorem 2 we also average the blocks tr(Px Pbi )/d (tangent), tr(Px⊥ Pbi )/(D − d)
+(normal) and e⊤ Pbi ν (mixed); being linear, these are unbiased estimates of the same functionals of Ph . The synthetic
+manifolds, all with exact tangent spaces, are listed in Table 4. Errors are averaged over interior samples for manifolds
+with boundary.
+
+5.2          Q1: the theory predicts the numbers
+
+With cK = 1/(d + 4) and ρK = 1/(d + 6), Theorem 2 predicts the tangent and normal blocks 1 − 17 h2 and 28    3 2
+                                                                                                               h on
+                         7 2       1 2
+the unit circle, and 1 − 36 h and 4 h on the unit sphere. Figure 4 compares these predictions with GTD (n = 20 000),
+computed with exact geodesic distances and with graph distances. With exact distances, least-squares fits of the h2
+coefficients give −0.141 and 0.106 on S 1 (theory −0.143, 0.107), and −0.181 and 0.245 on S 2 (theory −0.194, 0.25).
+On the sphere, the graph version is shifted down by about 0.01 in the tangent block only. This is the graph error λn :
+paths zig-zag around geodesics, dG slightly overestimates dM , and kernel neighbourhoods are effectively smaller. A
+separate run confirms the role of k: the median excess dG /dM − 1 drops from 5.9% (k = 8) to 0.3% (k = 30), and the
+tangent block rises from 0.85 to 0.98. The graph error affects the scale of the tensor, not its orientation.
+On the torus all blocks vary with the meridian angle v, and equation 9 gives closed-form predictions from the principal
+                                                                                                    ρK 2
+curvatures κ1 = cos v/(R + r cos v) and κ2 = 1/r. In particular, the mixed entry is e⊤                       R sin v
+                                                                                          2 Ph ν = 2 h r(R+r cos v)2 .
+
+
+
+                                                                                    12
+                                                                                                                                             P REPRINT - D ECEMBER 2, 2026
+
+
+                  ̂                                          ̂                                        ̂                                                                    ̂
+            e1⊤ Pe1 (direction u)                      e2⊤ Pe2 (direction v)                      ν ⊤ Pν (normal)                                                    e2⊤ Pν (mixed)
+
+ 1.00                                                                                0.0300                                                             0.01
+                                               0.98
+ 0.99                                                                                0.0275
+                                                                                                                                                        0.00
+                                                                                     0.0250
+                                               0.96
+ 0.98
+                                                                                     0.0225                                                         −0.01                theory
+                                               0.94                                                                                                                      GTD
+ 0.97                                                                                0.0200
+            0             π           2π              0              π         2π             0            π                                 2π                0               π        2π
+                          v                                          v                                     v                                                                   v
+
+
+
+Figure 5: Q1: blocks of the GTD tensor on the torus as functions of the meridian angle v (principal frame; bin averages
+±2 standard errors). Dashed: Theorem 2.
+
+                  (a) S 1, mixed block, h = 0.4                          (b) S 1, tangent block, h = 0.4                                      (c) density contamination vs h
+
+
+
+
+                                                                                                               RMS of binned mixed block
+                                                                    1.15
+                                                                                                                                           10−1
+           0.05
+                                                                    1.10
+                                                                                                                                           10−2          slope 2
+
+
+ e ⊤ Pν                                                    e ⊤ Pe
+                                                                    1.05
+̂                                                          ̂
+           0.00
+                                                                                                                                           10−3
+                              theory (α = 0)                        1.00
+                              α=0                                                                                                                                         α=0
+          −0.05                                                                                                                            10−4
+                              α = 1 (GTD)                           0.95                                                                                                  α = 1 (GTD)
+                                                                                                                                                         slope 3
+
+                      0               π               2π                   0             π                2π                                      0.1          0.2       0.3 0.4   0.6
+                                      θ                                                  θ                                                                           h
+
+
+
+Figure 6: Q2: density invariance on S 1 with p ∝ 1 + 0.9 cos θ (n = 20 000). (a) mixed and (b) tangent blocks at
+h = 0.4; dashed: Remark 1 for α = 0; dotted in (b): uniform-density value. (c) contamination of the mixed block
+versus h.
+
+
+Figure 5 (n = 40 000, k = 40, h = 0.5) shows that the normal and mixed blocks match the theory, with correlations
+0.997 and 0.983 and deviations of order 10−3 for signals of order 10−2 . This confirms the least obvious prediction
+of the theory: the tilt of the tangent plane is governed by ∇⊥ H alone and vanishes at v = 0, π. The tangent blocks
+reproduce the predicted shape, up to the same −0.01 graph offset.
+
+5.3       Q2: density normalization is essential
+
+We sample the circle with density p ∝ 1 + 0.9 cos θ, so that the densest region has 19 times more points than the
+                                                                                                                 ′′
+sparsest. For α = 0, Remark 1 predicts a mixed block 3ρ2K h2 1+0.9
+                                                                0.9 sin θ                            2   1   4 p
+                                                                      cos θ and a tangent block 1 + h (− 7 + 35 p ); for
+α = 1, Theorem 1 predicts the uniform-density values. Figure 6 confirms both predictions. The α = 0 mixed block
+follows the theoretical curve (correlation 0.99) and grows with slope 1.85 in h (theory: 2), while with α = 1 it is ten
+times smaller at h = 0.6. On the sphere with a von Mises–Fisher density p ∝ e2z (Figure 7), the α = 0 estimator tilts
+towards the density gradient with 0.96 times the predicted amplitude. Its mean tangent error grows from 0.016 to 0.115
+as h goes from 0.2 to 0.6, while that of GTD stays between 0.006 and 0.015.
+
+5.4       Q3: folds and convergence
+
+Folds. On the tight Swiss roll, whose layers are π/2 ≈ 1.57 apart (n = 20 000, k = 20), we increase h from 0.3 to
+2.5 (Figures 8 and 9). Below the layer gap all estimators agree, and GTD-E even has a slightly smaller metric error,
+since it does not suffer from graph distortion. Beyond the gap, Euclidean neighbourhoods include the adjacent layer.
+The metric error of GTD-E jumps from 0.07 to 0.43, its tangent error grows more than tenfold, and the dimension rule
+fails at 47% of the samples. LPCA degrades in the same way. GTD is insensitive to the gap: its tangent error stays
+
+
+                                                                                    13
+                                                                                                                                                                        P REPRINT - D ECEMBER 2, 2026
+
+
+
+                                                    (a) S 2, vMF density, h = 0.4                                                         (b) tangent error
+                                                                                                                             0.12
+                                                                                                                                            α=0
+
+
+
+
+                                                                                                        mean tangent error
+                                             0.00                                                                            0.10           α = 1 (GTD)
+
+                                            −0.02                                                                            0.08
+                                                                                       theory (α = 0)
+                                        ̂                                              α=0                                   0.06
+                                    ĝ Pν
+                                     ⊤
+                                            −0.04                                      α = 1 (GTD)
+                                                                                                                             0.04
+                                            −0.06
+                                                                                                                             0.02
+                                            −0.08
+                                                     0       1                    2          3                                      0.2                                 0.4         0.6
+                                                           polar angle φ                                                                                                h
+
+
+Figure 7: Q2: the same effect on S 2 with a von Mises–Fisher density. (a) Mixed block along the polar angle at h = 0.4
+(dashed: prediction for α = 0). (b) Mean tangent error versus h.
+
+                                (a) tangent spaces                                           (b) metric tensors                                                                 (c) dimension rule
+                                    GTD (geodesic)
+                                                                                                                                                                        1.0
+
+
+
+
+ mean tangent error
+                                                                                 0.4
+
+
+
+
+                                                                                                                                                fraction with dî = 2
+                      0.125         GTD-E (Euclidean)
+                                               layer gap                                                                                                                0.8
+
+
+
+
+                                                                 mean ‖P − Px‖
+                                    LPCA
+                      0.100
+                                                                                 0.3
+                                                                 ̂                                                                                                      0.6
+                      0.075
+                                                                                 0.2                                                                                    0.4
+                      0.050
+
+                      0.025                                                                                                                                             0.2
+                                                                                 0.1
+                                                                                                                                                                        0.0
+                              0.5     1.0    1.5     2.0   2.5                            0.5    1.0              1.5           2.0       2.5                                 0.5   1.0   1.5   2.0   2.5
+                                             h                                                                 h                                                                          h
+
+
+
+Figure 8: Q3: tight Swiss roll (dotted line: layer gap). (a) tangent error, (b) metric error and (c) fraction of samples with
+dˆi = 2, versus h.
+
+
+between 0.008 and 0.013, and its metric error grows smoothly, as the bias term h2 B predicts. The maps of the normal
+energy tr(Px⊥ Pbi ) in Figure 9 show the same contrast sample by sample: at h = 2 the normal energy of GTD stays
+uniformly small, whereas that of GTD-E is large over most of the roll, where Euclidean neighbourhoods reach another
+layer.
+
+Convergence rates. Theorem 3 predicts a metric error of order (log n/n)1/3 for d = 2. We sampled the sphere and
+the torus with n from 1000 to 32 000, with h ∝ (log n/n)1/6 and k = ⌈2n1/3 ⌉, so that λn → 0 (Figure 10). The fitted
+log–log slopes of the metric error are −0.36 (sphere) and −0.37 (torus). With exact distances the error is only 3–9%
+smaller, so graph distortion does not limit the rate in this regime. Tangent errors decay faster (slopes about −0.53),
+since their bias involves ∇⊥ H only. On the sphere this bias vanishes, and LPCA, which weights all neighbours equally
+and thus has a larger effective sample size, is about 30% more accurate. On the torus, GTD is more accurate at every n.
+Run time grows almost linearly in n (Figure 10(c)).
+
+5.5                   Q4: comparison with local estimators
+
+Table 5 compares tangent errors on all manifolds (n = 5000, five replicates). Four observations stand out. (i) Removing
+the density normalization always hurts: the α = 0 errors are 23–55% larger for d ≤ 3. (ii) When folds are far
+apart, graph and Euclidean kernels give similar tangent spaces, except for d ≥ 3, where graph distortion grows like
+(log n/k)1/d . (iii) The centred variant is the best estimator at matched neighbourhood size on seven of eight manifolds.
+It improves on LPCA by 20–36% for d ≤ 2 (4% on the non-uniform sphere) and by 17% on S 3 . Its gain over uncentred
+GTD grows with |H|, as the theory predicts: a factor 1.7 on S 2 , 3.2 on S 3 and 9.4 on S 5 , where the uncentred tensor
+
+
+
+                                                                                                 14
+                                                                                                               P REPRINT - D ECEMBER 2, 2026
+
+
+
+                                                                    (b) GTD, h = 2              (c) GTD-E, h = 2
+                     (a) tight Swiss roll            10                                   10
+                                                                                                                                0.6
+
+                                                      8                                    8                                    0.5
+
+                                                                                                                                0.4
+                                                      6                                    6
+
+                                            height                                                                                    tr(Px⟂ P)
+                                                                                                                                   ̂
+
+
+                                                                                                                                0.3
+                                                      4                                    4
+                                                                                                                                0.2
+
+                                                      2                                    2                                    0.1
+
+                                                                                                                                0.0
+                                                      0                                    0
+
+                                                                     10        20                 10             20
+                                                                    arc length s                 arc length s
+
+
+Figure 9: Q3: (a) the tight Swiss roll; (b)–(c) normal energy tr(Px⊥ Pbi ) in the intrinsic coordinates (arc length, height)
+at h = 2, for GTD and for its Euclidean ablation. Dark regions of GTD-E are samples whose Euclidean neighbourhood
+crosses to another layer.
+
+                     (a) sphere S 2                                          (b) torus T 2                                     (c) runtime
+                                                                                                                           sphere (total)
+     10−1                                                                                                     101          sphere (Dijkstra)
+                                                                                                                           torus (total)
+
+
+
+                                                                                                    seconds
+                                                          10−1                                                             torus (Dijkstra)
+                                                                                                              100
+
+     10−2
+                                                                                                              10−1
+                                                               −2
+                                                          10
+            103                 104                                 103                  104                         103                          104
+                            n                                                        n                                                 n
+             ̂
+      GTD ‖P − Px‖          GTD exact d              GTD tangent                LPCA tangent       (log n/n)1/3
+
+
+
+
+Figure 10: Q3: convergence as n grows (3 replicates). (a)–(b) metric error of GTD (with graph and, for the sphere,
+exact distances) and tangent errors of GTD and LPCA; dotted: (log n/n)1/3 . (c) wall-clock time.
+
+
+fails because its normal eigenvalue reaches the level of the tangent ones. (iv) LPCA with k = 30, which uses about four
+times fewer neighbours, wins on the ellipsoid and the non-uniform sphere, so ch = 2 is larger than optimal there.
+A bandwidth sweep (ch = 1.5, 2, 3) shows that, at matched neighbourhood size, the advantage of GTD over LPCA on
+manifolds with ∇⊥ H ̸= 0 grows with h. On the ellipsoid the two are tied at ch = 1.5, but GTD is 29% more accurate
+at ch = 3. This agrees with Corollary 12: the GTD kernel down-weights the farthest, most curved neighbours, which
+the hard k-NN cut-off of LPCA weights fully. The metric error, in contrast, is dominated by the deviation of the tangent
+eigenvalues from one. There the uniform scale reduction caused by λn costs GTD 4–11% for d = 2 and more for
+d ≥ 3, and GTD-E has the smallest metric error on most manifolds without nearby folds.
+
+Intrinsic dimension. The self-consistent rule returns the correct dimension on every replicate for d ≤ 3, at 96–100%
+of the individual samples, including the Swiss roll and the non-uniform sphere. The eigengap criteria of GTD and of
+LPCA overestimate the dimension of S 3 and S 5 , while the maximum-likelihood estimator of Levina and Bickel [2005]
+is accurate on average. On S 5 with n = 10 000 the rule fails: with about 300 neighbours in five dimensions, the tangent
+eigenvalues spread between 0.48 and 0.78, and the smallest falls below 1/2. The rule is consistent, but in high intrinsic
+dimension it needs large samples.
+
+Noise, ambient dimension and cost. We embedded S 2 (n = 8000) isometrically in RD and added Gaussian noise
+of standard deviation σ in all coordinates (Figure 11). For D = 3 all methods degrade gracefully, and the normal
+
+
+                                                                            15
+                                                                                                                                                 P REPRINT - D ECEMBER 2, 2026
+
+
+Table 5: Mean tangent error (×102 ), 5 replicates of n = 5000 (10 000 for S 5 ), k = 30, h = 2 mediani rk . Standard
+deviations are at most 0.11 for d ≤ 2, 0.30 for S 3 and 0.67 for S 5 . Bold: best at matched neighbourhood size (all
+columns but LPCA30 ).
+
+                                    Manifold                 d                  m̄           GTD GTD-ctr α = 0 GTD-E LPCAm̄ LPCA30
+                                    Circle                   1             59 0.11                      0.09     0.16        0.11               0.13         0.10
+                                    Sphere S 2               2            116 1.43                      0.85      1.98       1.41               1.06         1.16
+                                    Sphere S 2 (vMF)         2            117 1.84                      1.61     2.57       1.84                1.67         1.02
+                                    Torus T 2                2            116 3.06                      2.47      3.76       3.08               3.32         2.91
+                                    Ellipsoid                2            116 2.25                      1.72     3.49        2.33               2.68         1.59
+                                    Swiss roll               2            109 1.19                      0.96     1.51        1.16               1.30         1.38
+                                    S 3 ⊂ R10                3            186 5.11                      1.60      6.45       4.06               1.92         2.82
+                                    S 5 ⊂ R20                5            308 28.41                     3.03     30.08      20.37               2.57         5.60
+
+
+                             (a) noise robustness                                            (b) normal block vs prediction                                (c) runtime, S 3, n = 5000
+
+
+
+
+                                                                 mean normal eigenvalue
+                      100                                                                                                                        102           k-NN graph
+
+
+
+
+ mean tangent error
+                                                                                          10−1                                                                 truncated Dijkstra
+                                                                                                                                                               local tensors (SVD)
+                                                                                                                                                       1
+                                                                                                                                                 10
+
+
+                                                                                                                                      seconds
+                      10−1                                                                10−2
+                                                                                                                                                 100
+                                    D=3              GTD                                                                 D=3
+                      10−2          D = 20           GTD-E                                10−3                           D = 20
+                                    D = 100          LPCA                                                                D = 100                10−1
+
+                             0.01   0.02      0.03       0.04                                    0.00          0.02            0.04                           101        102         103
+                                    noise σ                                                                noise σ                                          ambient dimension D
+
+
+
+Figure 11: Q4: (a) tangent error on S 2 ⊂ RD with Gaussian noise (n = 8000, h = 0.35). (b) Normal eigenvalue
+of GTD and the prediction h2 /(4(D − d)) + 2σ 2 /(cK h2 ) (dashed). (c) Run time of the three stages for S 3 ⊂ RD
+(n = 5000).
+
+                                                     2                          2
+                              h
+eigenvalue of GTD follows 4(D−d)    + c2σ
+                                        Kh
+                                          2 within 12% (the factor 2 comes from the noise at both endpoints of each
+
+displacement). For larger D, GTD breaks down first. At D = 20 and σ = 0.02 its tangent error reaches√ 0.41, against
+0.10 for GTD-E and 0.08 for LPCA. The reason is instructive: every graph edge is inflated by about 2D σ, shortest
+paths accumulate the noise of all their edges, graph distances become too large, and kernel neighbourhoods shrink
+(from 238 to 36 points at D = 100, σ = 0.02). Graph geodesics are thus the most noise-sensitive component of
+GTD. Without noise, the estimates do not depend on D, the Dijkstra stage takes 0.45–0.57 s for D from 4 to 1024 (S 3 ,
+n = 5000), and the SVD stage grows roughly linearly in D, as predicted by Table 2.
+
+5.6                   Q4 on real data: image manifolds and handwritten digits
+
+Image manifolds. To obtain real high-dimensional data with a known tangent space, we rotated (and, in a second
+dataset, rescaled by s ∈ [0.75, 1.25]) a smoothed 128 × 128 crop of the standard camera photograph of scikit-image,
+downsampled it to 32 × 32 and applied a smooth disk mask. The result is a closed curve (d = 1) and a cylinder
+(d = 2) in R1024 , with tangents obtained by finite differences. Such image manifolds are strongly curved: a small
+rotation changes many pixels. We used n = 2500 rotations (uniform or with density ∝ 1 + 0.8 cos θ) and n = 5000
+rotation–scale pairs, with k = 30 and ch = 1 (Table 6). The centred GTD reduces the error of LPCA by 33% under
+uniform sampling and by 56% under non-uniform sampling, where the α = 0 ablation loses 16–19%. On the harder
+rotation–scale manifold, it is again the best estimator (18% below LPCA). Figure 13(a)–(b) shows that the centred
+variant beats LPCA at every bandwidth. The uncentred tensor, in contrast, breaks down on the rotation–scale manifold
+for ch ≥ 2, because of the Hx Hx⊤ term. The dimension rule is correct at 99–100% of the samples. Figure 12 displays
+estimated tangent vectors as images: both estimates reproduce the moving edges of the true tangent, and the GTD
+estimate is the closer one in every example shown.
+
+
+
+
+                                                                                                         16
+                                                                                              P REPRINT - D ECEMBER 2, 2026
+
+
+Table 6: Tangent errors (×102 ) on image manifolds (D = 1024; 3 replicates, 2 for rotation × scale; standard deviations
+          ˆ dimension rule, with the percentage of samples at which it is exact.
+≤ 0.17). d:
+
+                 Image manifold         d GTD GTD-ctr α = 0 GTD-E LPCAm̄ LPCA30                            dˆ (%)
+                 Rotation, uniform     1 4.60        4.24      5.34     4.60         6.28        6.37     1 (100)
+                 Rotation, non-uniform 1 3.02        2.95      3.58     3.02         6.66        7.39     1 (99.4)
+                 Rotation × scale      2 22.86      20.03     25.42     22.97       24.31        25.14    2 (98.8)
+
+
+                            sample xi         true tangent        GTD-ctr tangent       LPCA tangent
+
+
+
+
+                                                                    error 0.042             error 0.055
+
+
+
+
+                                                                    error 0.032             error 0.065
+
+
+
+
+                                                                    error 0.031             error 0.067
+
+
+
+Figure 12: Rotation manifold of a natural image (D = 1024): a sample, the true tangent ∂x/∂θ, and the unit tangents
+estimated by centred GTD and by local PCA (ch = 1), shown as images with their errors.
+
+
+Handwritten digits. On the 8 × 8 digits of scikit-learn (1797 images in R64 ) we used tangent-distance nearest-
+neighbour classification Simard et al. [1998]. Tangent bases Ubi are estimated within each class (k = 10, ch = 3), and a
+test image q receives the label of the training image minimizing ∥(I − U    b ⊤ )(q − xi )∥, i.e. the distance from q to the
+                                                                         bi U
+                                                                             i
+local tangent plane at xi rather than to xi itself. With GTD tangents, the error rate falls from 1.67% (Euclidean 1-NN)
+to 1.11% with d = 2 and to 0.91% with d = 8 (Figure 13(c)). At matched neighbourhood size, GTD tangents beat
+LPCA tangents for every d (by 0.13 to 0.37 points, p ≈ 0.01 at d = 2), and they are comparable to LPCA with k = 10.
+With about 125 images per class and an intrinsic dimension of 6–10, the dimension rule returns no positive dimension.
+This is the same sampling limitation as on S 5 .
+
+5.7   Q5: measuring the distortion of an embedding
+
+As explained in Section 2.3, GTD can measure how a map φ distorts the data: keep the weights computed on the point
+cloud and replace the displacements by φ(xj ) − φ(xi ). The result estimates the cometric dφ P dφ⊤ , and its inverse G
+                                                                                                                     bi
+is the local ruler that undoes the distortion (Proposition 13). We test this on two cases with exact answers.
+
+A linear chart. Wesampledn = 20 000 points uniformly on the flat square [−1, 1]2 ⊂ R3 and used the coordinates
+                        2 0.5
+φ = Ax with A =                  , so that the exact cometric is AA⊤ with entries (4.25, 0.35, 0.49). A flat manifold
+                        0 0.7
+has no curvature bias (B = 0), so the only errors are sampling and graph distortion. Averaging over interior samples
+(three seeds, k = 30, ch = 2), GTD gives (4.18, 0.344, 0.483), a uniform contraction of about 1.5% caused by graph
+distances, exactly as in Section 5.2; with exact distances it gives (4.26, 0.350, 0.492). Seed-to-seed standard deviations
+are at most 0.006.
+
+
+
+                                                             17
+                                                                                                                                                  P REPRINT - D ECEMBER 2, 2026
+
+
+
+                            (a) rotation manifold (d = 1)           (b) rotation × scale (d = 2)                                              (c) digits, tangent-distance 1-NN
+                                                              1.0                                                                                                 TD with GTD tangents
+                                   GTD
+
+
+
+
+ mean tangent error
+                      0.4
+
+
+
+
+                                                                                                            test accuracy (\%)
+                                   GTD-ctr                                                                                       99.25                                               ̄
+                                                                                                                                                                  TD with LPCA (k = m)
+
+                                              ̄
+                                   LPCA (k = m)  ̄
+                                                m=88          0.8                        ̄
+                                                                                        m=218
+                                                                                                                                                                  TD with LPCA (k = 10)
+                      0.3                                                                                                        99.00
+                                                              0.6
+                      0.2                                                                                                        98.75
+                                                                            ̄
+                                                                           m=60
+                                    ̄
+                                   m=44                       0.4
+                      0.1                                            ̄
+                                                                                                                                 98.50
+                             ̄
+                            m=22                                    m=15
+                                                                                                                                                                             Euclidean 1-NN
+                                                              0.2
+                                                                                                                                 98.25
+                               1          2     3      4              1           2      3          4                                                   2              4          6             8
+                               ch (h = ch median rk)                   ch (h = ch median rk)                                                                 tangent dimension d
+
+
+
+Figure 13: Real data. (a)–(b) Tangent error on the image manifolds versus the bandwidth factor ch (matched neighbour-
+hood size). (c) Accuracy of tangent-distance 1-NN on the handwritten digits (10 random 70/30 splits, standard errors).
+
+                                                                                                                                                   (c) estimated vs exact cometric
+                  (a) spherical cap in ℝ 3                  (b) unit balls of Gî in chart (x, y)
+                                                                                                                                                  1.0
+                                                                                                1.5
+                                                                                                                                                  0.8
+
+
+                                                                                                    log(λmax /λmin )             cometric entry
+                                                                                                1.0                                               0.6
+
+                                                                                                0.5                                               0.4                exact 1 − ρ2, 1
+                                                                                                                                                                     GTD, radial
+                                                                                                0.0                                               0.2                GTD, angular
+                                                                                                                                                            0.0     0.2    0.4    0.6     0.8
+                                                                                                                                                   distance to the pole in the chart, ρ
+
+
+Figure 14: Q5: measuring the distortion of a chart. (a) Spherical cap (n = 20 000). (b) Orthographic coordinates
+with the unit balls of the estimated metric Gb i , coloured by anisotropy. (c) Radial and angular entries of the estimated
+cometric versus the distance to the pole (bin averages ±2 standard errors) and their exact values 1 − ρ2 and 1 (dashed).
+
+
+A curved chart. We sampled n = 20 000 points uniformly on the spherical cap of polar angle at most 70◦ and used
+the orthographic chart φ(x, y, z) = (x, y). A short calculation shows that the exact cometric is I − φφ⊤ : its radial
+eigenvalue is 1 − ρ2 (ρ = |φ|) and its angular eigenvalue is 1, so the chart compresses the cap radially near its rim
+(Figure 14). With k = 30 and ch = 2 (h ≈ 0.089, about 117 neighbours per sample), the bin-averaged radial and
+angular entries of the GTD cometric follow the exact curves within√     0.03–0.06 over the whole cap, and the median
+relative error of individual tensors is 9–10%, which is the 1/ m ≈ 0.09 sampling error predicted by Theorem 3.
+The unit balls of Gb i are circles near the pole and become flattened radially towards the rim, which is how the metric
+compensates for the compression of the chart.
+
+5.8                    How local metrics reshape a k-NN graph
+
+Many learning algorithms consume a k-NN graph rather than the data themselves. We therefore asked how the GTD
+tensors change such a graph: which edges they lengthen, and whether this changes the structure seen by graph-based
+methods. We study a synthetic control and five real datasets, chosen to contrast two situations: classes that are distinct
+manifolds meeting across a gap, and classes that touch along common tangent directions.
+
+Protocol. For each dataset we build the symmetric k-NN graph with k = 15. If it is disconnected, k is increased until
+it is connected, except when the data consist of genuinely separate manifolds (COIL-20 below), where the components
+are joined by the shortest edges between them, as in ISOMAP implementations Tenenbaum et al. [2000]. GTD is run
+
+
+                                                                                  18
+                                                                                        P REPRINT - D ECEMBER 2, 2026
+
+
+Table 7: Euclidean (E) versus GTD-weighted (G) k-NN graphs (ε = 0.1). d:       ˆ maximum-likelihood intrinsic dimension;
+m: mean GTD neighbourhood size; inter: fraction of inter-class edges. AUC: area under the ROC curve of the edge
+length as a detector of inter-class edges, over all edges and stratified by Euclidean length (see text). Weight: share of the
+edge weight on inter-class edges (lower is better). ARI: spectral clustering of the weighted graph. Acc.: 5-NN accuracy
+of the spring layout (standard deviations over initializations ≤ 0.8 points). Improvements larger than this variability are
+in bold. † COIL-20 uses ch = 1.5 and joins its three components by their two shortest edges (see text); all other datasets
+use ch = 2.
+
+                                                            Edge level                         Graph level
+   Dataset             n     D   k    dˆ   m inter    AUC         Stratified AUC Weight (%)       ARI         Acc. (%)
+                                              (%)     E→G             E→G         E→G            E→G           E→G
+   Classes are distinct manifolds
+   Two Swiss rolls 2000        3 15   2    59 14.5 .945 → .976      .51 → .78     3.3 → 1.4    .000 → .000 86.5 → 93.6
+   COIL-20†          1440 1024 15     3    33 16.8 .832 → .880      .60 → .74     5.7 → 5.6    .742 → .770 86.5 → 88.9
+   Classes touch along common tangent directions
+   Digits           1797   64 15 7 81 6.2 .871 → .892               .64 → .76     3.4 → 4.1 .735 → .733 92.8 → 92.1
+   MNIST            3000 784 15 12 142 22.9 .659 → .724             .54 → .69    18.7 → 19.5 .477 → .475 57.9 → 59.3
+   Wine              178   13 15 6 57 10.9 .789 → .776              .59 → .61     6.4 → 8.0 .865 → .833 96.8 → 95.9
+   Iris              149    4 25 3 53 10.0 .632 → .610              .49 → .48     7.2 → 8.1 .834 → .834 96.1 → 96.4
+
+
+on the same graph with the defaults of Section 3 (ch = 2, K(t) = (1 − t)+ , uncentred tensor, cK computed with the
+maximum-likelihood dimension estimate dˆ Levina and Bickel [2005]). Each edge then receives the Riemannian length
+of the trapezoidal rule,
+                           q             q           
+               LGTD
+                 ij    = 1
+                         2   δ ⊤M δ +
+                               ij  i ij      δ ⊤M δ
+                                               ij j ij ,     δij = xj − xi ,     Mi = (Pbi + εI)−1 ,          (10)
+
+which is compared with the Euclidean length LE   ij = |δij |. Because the tangent eigenvalues of Pi are of order one, a
+                                                                                                   b
+displacement along the estimated tangent space keeps approximately its Euclidean length, whereas a displacement
+                                     √
+normal to it is stretched by up to 1/ ε. We fixed ε = 0.1 in advance (limit stretch 3.16). Since Pbi = Zi⊤ Zi has rank at
+most the neighbourhood size, Mi is applied through the singular value decomposition Zi = Ui Σi Vi⊤ ,
+                                                      ⊤
+                                                                       P ⊤ 2
+                                      ⊤
+                                               X (vi,r   δ)2    |δ|2 − r (vi,r  δ)
+                                     δ Mi δ =        2        +                    ,
+                                                r
+                                                    σi,r + ε             ε
+
+so that no D × D matrix is formed even for D = 1024. Both graphs use the similarity wij = exp(−L2ij /σ 2 ), with σ
+the median edge length of each graph.
+We measure the effect at two levels. At the edge level, the AUC of the edge length as a detector of inter-class edges tells
+whether long edges are the ones that join different classes. Because GTD also rescales edges according to the local
+sampling scale, we additionally report a length-stratified AUC: edges are split into quintiles of their Euclidean length,
+the AUC is computed within each quintile (quintiles with fewer than five edges of either type are skipped) and averaged
+with weights proportional to the number of inter-class edges. Within a stratum the Euclidean length carries almost no
+information, so this AUC isolates what GTD adds through the direction of the edge. At the graph level, we report the
+share of the total edge weight carried by inter-class edges, the adjusted Rand index (ARI) of spectral clustering of the
+weighted graph, and the 5-fold 5-NN accuracy of a two-dimensional force-directed (Fruchterman–Reingold) layout, in
+which edges act as springs of stiffness wij ; layout statistics are averaged over three to five random initializations.
+
+Datasets. The synthetic control consists of two interleaved Swiss rolls in R3 (radii t and t + π for t ∈ [2π, 5π], height
+20, 1000 points each, sampling density proportional to 1 + 0.8 sin(1.5 t)), so that layers of the two rolls alternate at
+a radial distance π, comparable to the median k-th neighbour distance (2.9). COIL-20 contains 72 views of each of
+20 objects rotated on a turntable ?; each object traces a closed curve in image space, and we use the 32 × 32 version
+(D = 1024). We also include the scikit-learn digits (8 × 8 images), a stratified sample of 3000 MNIST training images
+(pixels in [0, 1]), the wine data (standardized features) and the iris data (features in centimetres, one duplicate removed).
+All results are summarized in Table 7.
+
+Classes that are distinct manifolds. On the two rolls, GTD does what the theory predicts. An edge between rolls
+crosses the gap in the direction normal to both sheets, so it leaves the estimated tangent space and is stretched (median
+
+
+                                                             19
+                                                                                         P REPRINT - D ECEMBER 2, 2026
+
+
+                                                                           (b) GTD-weighted k-NN graph (ε = 0.1)
+                  (a) Euclidean k-NN graph (k = 15)                        silhouette 0.06, inter-class weight 1.4%
+               silhouette 0.03, inter-class weight 3.3%
+
+
+
+
+                                                                                         roll A
+                            roll A
+                                                                                         roll B
+                           roll B
+
+
+
+
+Figure 15: Spring layouts of the k-NN graph of two interleaved Swiss rolls (n = 2000, k = 15); grey edges join points
+of the same roll and red edges points of different rolls, with opacity proportional to the weight. (a) Euclidean weights.
+(b) GTD weights equation 10. GTD weakens the edges that cross between the rolls, and roll A appears as a continuous
+band.
+
+
+factor 1.22), whereas edges within a roll keep their length (median factor 1.04). The weight carried by inter-roll
+edges falls from 3.3% to 1.4%, and the class separation of the layout improves (5-NN accuracy from 86.5% to 93.6%;
+Figure 15). The effect is moderate rather than complete because the kernel radius (h = 5.8) exceeds the gap: some
+GTD neighbourhoods reach the other roll through the very edges that cross the gap, which adds a normal component to
+the tensors (third eigenvalue of Pbi around 0.2 instead of 0). With ch = 1.5 (h = 4.3) the results are similar (weight
+1.8%, accuracy 94.1%). Spectral clustering into two groups fails on both graphs (ARI ≈ 0): the cheapest two-way cut
+halves each long roll rather than separating them, and reweighting the edges does not change this.
+COIL-20 illustrates the conditions under which the effect appears on real data. Its k-NN graph is connected only for
+k = 69, at which point 48% of the edges join different objects and a kernel neighbourhood contains more images
+than an object has views, so we kept k = 15 (three components, 16.8% inter-object edges) and joined the components
+by their two shortest edges, of length close to the median k-th neighbour distance. With the default ch = 2, a GTD
+neighbourhood still contains 47 of the 72 views of an object, almost two thirds of its closed curve, which violates the
+condition h ≪ τ of Section 4. The tensors are then not local, and the graph-level indicators do not improve (weight
+6.9%, ARI 0.701). With ch = 1.5, the smallest value of the grid {1, 1.25, 1.5} for which every image has a neighbour
+within the kernel radius, and within the range recommended for strongly curved data, all indicators improve: the
+ARI rises from 0.742 to 0.770, the layout silhouette from 0.50 to 0.56 and the layout accuracy from 86.5% to 88.9%.
+Because a few objects become almost detached once their connecting edges are stretched, the spring layout pushes them
+to the periphery and is hard to read; the Kamada–Kawai layout ?, which uses the edge lengths directly as distances and
+was initialized with the classical MDS of the shortest-path distances, gives a faithful picture (Figure 16). Each object
+appears as the closed curve it is, the class silhouette of the shortest-path distances themselves increases from 0.35 to
+0.39, and the 5-NN accuracy of this layout from 84.0% to 87.4%, at the same quality of fit (normalized stress 0.25 and
+0.24).
+Figure 17 shows that two distinct mechanisms are at work. The intra-object edges that are stretched the most are
+very short (median 0.25 times the median edge length) and belong mostly to objects that look almost the same from
+every angle (objects 12, 15, 16 and 17); for intra-object edges the stretching factor decreases with the Euclidean length
+(correlation −0.79 between their logarithms). This is the normalization of the local sampling scale already seen in
+Theorem 1: a tiny step on a slowly varying curve is measured against an equally small local ruler. The inter-object
+edges that are stretched the most are, on the contrary, long ones (median 2.03 times the median length; correlation
++0.59), and a distinct group of them is stretched by about 2.9, close to the limit for purely normal displacements. These
+are the edges that leave the curve of an object. As a consequence, the median stretching factors of the two types of
+edges are similar (1.72 and 1.62), yet among edges of equal Euclidean length the GTD length identifies inter-object
+
+
+                                                           20
+                                                                                                                               P REPRINT - D ECEMBER 2, 2026
+
+
+                                                                                                      (b) GTD-weighted k-NN graph (ε = 0.1), Kamada--Kawai
+               (a) Euclidean k-NN graph (k = 15), Kamada--Kawai                                              silhouette 0.32, layout 5-NN acc. 87.4%
+                     silhouette 0.31, layout 5-NN acc. 84.0%
+
+                                                                                                                                                              20
+                                                4
+                              16
+
+                                           8                                                                                                        18
+                         12                                  11                                                                    3
+                                                                                                                                   6
+                                                                                                                                   19
+                                       2                                                                                                                            14
+
+                                   7                                                                                           5
+           1                                         10
+                                                                                                                               9
+                                                                                                                                                               15
+                   17                                                                                                                                                          171
+                              15                                         13
+                                                                                                                                                    7
+                                                                                                      13
+                                                     9
+                    14
+                                                    5                                                                                                        10
+                                                                                                                                                2
+                              18                                                                                          11
+                                             619                                                                                         8
+                                              3
+                                                                                                                                                                          12
+                   20
+                                                                                                                                     4                  16
+
+
+
+
+Figure 16: Kamada–Kawai layouts of the COIL-20 graph (k = 15, three components joined by their two shortest
+edges), initialized with the classical MDS of the shortest-path distances. Numbers identify the 20 objects; colours and
+edge styles as in Figure 15. (a) Euclidean edge lengths. (b) GTD edge lengths (ch = 1.5, ε = 0.1).
+
+                (a) Euclidean edge length                                         (b) GTD edge length                                    (c) stretching factor per edge
+ 1.2                                           intra-class    1.75                                         intra-class                                                           intra-class
+                                               inter-class                                                 inter-class   2.0                                                     inter-class
+ 1.0                                                          1.50
+                                                              1.25                                                       1.5
+ 0.8
+                                                              1.00
+ 0.6                                                                                                                     1.0
+                                                              0.75
+ 0.4                                                          0.50                                                       0.5
+ 0.2                                                          0.25
+ 0.0                                                          0.00                                                       0.0
+       0       1        2        3       4           5               0        1       2        3       4         5             0.5        1.0           1.5         2.0        2.5    3.0
+                    length / median length                                        length / median length                                                      LGTD/LE
+
+
+
+
+Figure 17: Edge lengths of the COIL-20 graph. (a)–(b) Euclidean and GTD lengths divided by their medians, for intra-
+and inter-object edges. (c) Stretching factor LGTD
+                                               ij  /LE
+                                                     ij ; the mode of inter-object edges near 2.9 approaches the limit
+  √
+1/ ε = 3.16 of displacements normal to the estimated tangent space.
+
+
+edges much better: in the third quartile of Euclidean lengths the AUC rises from 0.46, no better than chance, to 0.78,
+and the length-stratified AUC of Table 7 from 0.60 to 0.74.
+
+Classes that touch along common tangent directions. On the remaining datasets, the effect of GTD depends on the
+level at which it is measured. At the edge level, GTD adds information whenever the neighbourhoods contain enough
+samples: on the digits and on MNIST the length-stratified AUC rises from 0.64 to 0.76 and from 0.54 to 0.69, and
+the overall AUC increases as well. On MNIST the most visible change is again a normalization of scale: 92% of the
+Euclidean edges shorter than 0.65 times the median join two images of the digit 1, which differ in a few pixels, and
+these edges are the most stretched by GTD, so that the densest class no longer dominates the graph. On wine and iris,
+                                                                                                               √
+with 57 and 53 neighbours per tensor for dˆ = 6 and 3, the tensors are noisy (sampling error of order 1/ m ≈ 0.13,
+Theorem 3) and the edge-level gain is marginal or absent. At the graph level, the picture is different. On all four datasets
+
+
+                                                                                        21
+                                                                                        P REPRINT - D ECEMBER 2, 2026
+
+
+the share of weight on inter-class edges does not decrease and the spectral clustering ARI is unchanged or slightly
+lower; the spring layouts change only locally (classes become more compact, and on MNIST the class separation of
+the layout improves slightly, silhouette 0.044 → 0.064). The reason is visible in the stretching factors: inter-class
+edges are not stretched more than intra-class ones (medians 1.59 versus 1.71 on the digits, 1.77 versus 1.80 on MNIST,
+1.43 versus 1.54 on wine, 1.25 versus 1.31 on iris). Where two classes touch, a GTD neighbourhood contains both of
+them, and the displacement between them lies in the estimated tangent space. The direction information that GTD adds
+concerns a minority of inter-class edges and is not enough to cut the interfaces between classes.
+
+Summary. GTD changes a k-NN graph in two ways. It always equalizes the local scale of the graph, lengthening
+the edges of densely sampled or slowly varying regions, which compacts classes and removes the dominance of the
+densest ones. In addition, it lengthens the edges that leave the local tangent space; this makes a visible difference
+at the graph level only when classes are distinct manifolds that meet across normal directions, as on the two rolls
+and on COIL-20, and only when the kernel neighbourhoods are local compared with the curvature and with the gaps
+between manifolds (h ≪ τ ). When classes touch along common tangent directions, an unsupervised local metric cannot
+separate them, because the boundary between them is not a geometric feature of the data. Exploiting the GTD tensors
+for class separation then requires label information, for example by using them as a geometric prior in supervised or
+semi-supervised metric learning Weinberger and Saul [2009], Zhou et al. [2004].
+
+5.9   Summary and practical recommendations
+
+The experiments confirm the theory down to its constants: the bias coefficients, the shape of every block on the torus,
+the density contamination of the unnormalized estimator, the convergence rate and the size of the sampling error. They
+also reveal two effects that the asymptotic analysis treats as lower order. Graph distortion uniformly contracts the tensor
+scale (about 1–1.5% for k = 30–40 in d = 2), more so in higher dimension and under ambient noise. And the term
+Hx Hx⊤ makes the uncentred tensor a poor tangent estimator when |H|h is large. In practice:
+       • use the centred tensor for tangent spaces and the uncentred one when the metric (diffusion) tensor itself is
+         needed;
+       • choose k large enough to keep graph distortion small (20–40), and check that the median tangent eigenvalue is
+         close to 1;
+       • prefer ch ≈ 1–1.5 on strongly curved data and ch ≈ 2–3 on mildly curved data;
+       • with ambient noise in high dimension, denoise first or switch to the Euclidean kernel (GTD-E) when Dσ 2 is
+         comparable to the squared graph resolution, unless the data are folded;
+       • in high intrinsic dimension (d ≳ 5), trust the dimension rule only with large samples.
+
+6     Using GTD in machine learning pipelines
+GTD turns a point cloud into a field of local rulers, which can be plugged into any method that relies on neighbourhoods.
+       • Nearest neighbours and metric learning. The tensors define local Mahalanobis metrics and tangent distances
+         without labels, as in the digits experiment Simard et al. [1998], Weinberger and Saul [2009], Bellet et al.
+         [2013].
+       • Graph-based learning. Edge weights can be made anisotropic, favouring diffusion along the manifold rather
+         than across it, in label propagation Zhu et al. [2003], Zhou et al. [2004], spectral clustering, minimum-spanning-
+         tree clustering such as Genie Gagolewski et al. [2016], and q graph neural
+                                                                                  q networks     Bronstein et al. [2017]. For
+                                                                   1
+                                                                                              
+         an edge (i, j), a natural length is the trapezoidal rule        ⊤             ⊤
+                                                                       δ Gi δ + δ Gj δ with δ = φ(xj ) − φ(xi ).
+                                                                            b            b
+                                                                 2
+       • Diagnosing embeddings. The push-forward construction (Section 5.7) shows where an embedding produced
+         by ISOMAP, t-SNE, UMAP or an autoencoder stretches, compresses or shears the data, and can be used to
+         correct distances computed in the embedding Perrault-Joncas and Meilă [2013], Arvanitidis et al. [2018].
+       • Curvature and anomaly detection. The normal energy tr(P ⊥ Pbi ), the deviation of the tangent eigenvalues
+         from 1, and the local dimension estimates are natural indicators of curvature, outliers and departures from the
+         manifold hypothesis; by Theorem 2 they are explicit functions of the second fundamental form Little et al.
+         [2017], Levada [2026].
+       • Representations of neural networks. Applied to the activations of a network or to the latent codes of a
+         generative model, GTD provides density-invariant local geometry for geodesic interpolation, curvature analysis
+         and regularization Arvanitidis et al. [2018], Hauberg et al. [2012].
+
+
+                                                            22
+                                                                                        P REPRINT - D ECEMBER 2, 2026
+
+
+7    Conclusions
+We presented Geodesic Tensor Diffusion, an algorithm that estimates the Riemannian metric tensor at every sample of a
+point cloud as the normalized second moment of a short random step on the data. The step follows graph geodesics, so
+it does not jump across folds; it is corrected for the sampling density by an α = 1 normalization, so densely sampled
+regions do not bias it; and it is scaled by a known kernel constant, so the tensor has an absolute scale. The algorithm
+is a few lines of code, needs one truncated Dijkstra search and one small SVD per sample, and runs in any ambient
+dimension.
+Three simple results explain why it works: the estimate does not depend on the sampling density, its systematic error is
+an explicit curvature term h2 B(x), and it is uniformly consistent with explicit rates in which the ambient dimension
+enters only through log D. The experiments recovered the predicted constants within a few percent, showed that GTD
+remains accurate on folded manifolds where Euclidean estimators fail, and showed that it outperforms local PCA on
+high-dimensional image manifolds, especially under non-uniform sampling. They also exposed its limitations: graph
+geodesics contract the tensor scale slightly and are fragile under high-dimensional noise, and the dimension rule needs
+samples that are large relative to d.
+Several directions follow. On the algorithmic side: noise-robust graph geodesics, adaptive and graph-smoothed
+bandwidths with guarantees, manifolds with boundary, bias correction by Richardson extrapolation, and GPU imple-
+mentations for very large datasets. On the application side: anisotropic graph weights for clustering and semi-supervised
+learning, curvature estimators obtained by inverting the bias expansion, and the analysis of learned representations. We
+hope that GTD will help bring local Riemannian geometry into everyday data-driven methods.
+
+Funding
+Alexandre L. M. Levada thanks CNPq (National Council for Scientific and Technological Development) for the financial
+support through grant 301432/2025-2. This study was also financed in part by the Coordenação de Aperfeiçoamento de
+Pessoal de Nível Superior (CAPES) - Finance Code 001.
+
+Code availability
+The complete Python source code to generate the results described in this paper can be found at https://github.
+com/alexandrelevada/GTDML.
+
+Appendix A         Geometric background and standing assumptions
+Notation. |·| and ⟨·, ·⟩ are the Euclidean norm and inner product, ∥·∥ is the operator norm, and SD + is the cone of D×D
+                                                                                                                        ⊤
+positive semi-definite matrices. For A ∈ SD
+                                                                                                          P
+                                            + with eigenpairs (λr , vr ) in decreasing order, Πd (A) =       r≤d λr vr vr is
+                                                                                                                    −2
+its best rank-d approximation. An event holds with high probability (w.h.p.) if its probability is at least 1 − Cn ; this
+survives union bounds over all samples.
+Tx M and Nx M are the tangent and normal spaces, Px the orthogonal projector onto Tx M and Px⊥ = ID − Px . The
+metric g is induced by RD ; dM is the geodesic distance, expx the exponential map, inj(M) the injectivity radius, dV
+the volume measure and BM (x, r) the geodesic ball. The second fundamental form IIx : Tx M × Tx M → Nx M is
+the normal component of the derivative of tangent fields; it measures how quickly M bends away from its tangent space.
+Ricx and S(x) = tr Ricx are the Ricci tensor and the scalar curvature. For f ∈ C 2 (M), ∇f , ∇2 f and ∆f = tr ∇2 f
+are the gradient, Hessian and Laplace–Beltrami operator.
+Definition 1 (Reach Federer [1959]). The reach τ of M is the infimum of the distances from M to the set of points of
+RD that have at least two nearest points on M.
+Proposition 4 (Consequences of positive reach). Let M be compact with reach τ > 0. Then (i) sup|v|=1 |IIx (v, v)| ≤
+                                                ≥ πτ (see, e.g., Aamari et al. [2019]); and (iii) for |x − y| < 2τ ,
+1/τ [Niyogi et al., 2008, Prop. 6.1]; (ii) inj(M)
+|x − y| ≤ dM (x, y) ≤ 2τ arcsin |x − y|/(2τ ) Boissonnat et al. [2019].
+
+Standing assumptions.
+
+    (A1) Geometry. M ⊂ RD is a compact, connected, boundaryless, smooth embedded submanifold of dimension
+         d ≥ 1 with reach τ > 0.
+
+
+                                                            23
+                                                                                         P REPRINT - D ECEMBER 2, 2026
+
+
+   (A2) Sampling. x1 , . . . , xn are i.i.d., noise-free, with density p ∈ C 3 (M) with respect to dV , 0 < pmin ≤ p ≤
+        pmax .
+   (A3) Kernel. K is non-increasing, Lipschitz (constant LK ), supp K ⊂ [0, 1] and K(0) > 0.
+   (A4) Regime. As n → ∞: (a) k/ log n → ∞, k/n → 0; (b) h → 0 and (k/n)1/d ≪ h; (c) nhd / log n → ∞; (d)
+        for variable bandwidths, w.h.p. maxi |hi /h − 1| ≤ ηn → 0.
+
+Condition (c) follows from (a)–(b), and (d) is void for a fixed bandwidth (ηn = 0). Kernels with unbounded support,
+such as the Gaussian, can be handled by truncation at an exponentially small cost. For simplicity the main text uses a
+fixed bandwidth; all results below hold with λn replaced by λn + ηn for graph-smoothed bandwidths (Appendix F).
+
+Normal coordinates and local expansions. For 0 < r < inj(M), expx maps the ball of radius r of Tx M ∼
+                                                                                                    = Rd
+diffeomorphically onto BM (x, r). We write dV (expx u) = θx (u) du.
+Lemma 5 (Radial structure). If |u| < inj(M), then dM (x, expx u) = |u| [Lee, 2018, Prop. 6.11].
+
+In normal coordinates, a kernel evaluated on dM is therefore an exactly isotropic kernel K(|u|2 /h2 ) on Rd . This is the
+main technical advantage of geodesic kernels.
+Proposition 6 (Local expansions). Under (A1)–(A2) there is C > 0 such that, for all x ∈ M and u ∈ Tx M with
+|u| < πτ ,
+                             expx (u) − x = u + 21 IIx (u, u) + O(|u|3 ),                                                (11)
+                                          2       2
+                          | expx (u) − x| = |u| − 12  1
+                                                        |IIx (u, u)|2 + O(|u|5 ),                                        (12)
+                                     θx (u) = 1 − 61 Ricx (u, u) + O(|u|3 ),                                             (13)
+                                p(expx u) = p(x) + ⟨∇p(x), u⟩ + 12 ∇2 p(x)(u, u) + O(|u|3 ),                             (14)
+with constants uniform in x.
+
+Proof. Let γ(t) = expx (tu). Since γ is a geodesic, its acceleration in RD is normal: γ ′′ = IIγ (γ ′ , γ ′ ). Taylor’s
+formula gives equation 11. Differentiating ⟨γ ′ , γ ′′ ⟩ ≡ 0 gives ⟨u, γ ′′′ (0)⟩ = −|IIx (u, u)|2 , and expanding |γ(1) − x|2
+to fourth order yields |u|2 + 14 |γ ′′ (0)|2 + 31 ⟨u, γ ′′′ (0)⟩ + O(|u|5 ), which is equation 12. Expansion equation 13 is
+classical Gray [1974], and equation 14 is Taylor’s formula along γ. Uniformity follows from compactness.
+                                                                                                    1
+Expansion equation 12 also shows what a Euclidean kernel would do: chords are shorter than arcs by 12 |IIx (u, u)|2 , so
+a Euclidean kernel over-weights neighbours in strongly curved directions. A geodesic kernel avoids this distortion.
+         7 (Isotropic moments). For h > 0, K(|u|2 /h2 )du = m0 hd , K(|u|2 /h2 )uu⊤ du = m2 hd+2 Id ,
+                                                 R                             R
+Lemma
+  K(|u|2 /h2 )ua ub uc ue du = m4 hd+4 (δab δce + δac δbe + δae δbc ), and all moments of odd order vanish. For
+R
+K(t) = (1 − t)+ , cK = 1/(d + 4) and ρK = 1/(d + 6).
+
+Proof. Substitute u = hv. Odd moments vanish by symmetry. Rotation invariance forces the second- and fourth-
+moment tensors to be multiples of Id and of the symmetrized identity, and taking traces identifies the constants. For
+                                                                    R1                                       2
+K(t) = (1 − t)+ , polar coordinates give |v|2j K(|v|2 )dv = |S d−1 | 0 r2j+d−1 (1 − r2 )dr = |S d−1 | (2j+d)(2j+d+2)
+                                        R
+                                                                                                                     ,
+                     d(d+2)
+from which cK = d1 (d+2)(d+4)    1
+                              = d+4                       1
+                                    and, similarly, ρK = d+6 .
+
+Definition 2 (Population quantities). For fixed h let Kh (x, y) = K(dM (x, y)2 /h2 ), let
+                                                   Z
+                                         qh (x) =      Kh (x, y) p(y) dV (y)                                             (15)
+                                                       M
+                              (1)
+be the population degree, Kh (x, y) = Kh (x, y)/(qh (x)qh (y)), and
+                                                 (1)
+                                               Kh (x, y)(y − x)(y − x)⊤ p(y) dV (y)
+                                          R
+                                      1    M
+                           Ph (x) =                                                 .                                    (16)
+                                    cK h2                 (1)
+                                                    R
+                                                       K (x, y)p(y) dV (y)
+                                                           M    h
+
+The volume tensor is the same object for the uniform measure:
+                                                   Kh (x, y)(y − x)(y − x)⊤ dV (y)
+                                                 R
+                                            1
+                               P̄h (x) =       2
+                                                         R                         .                                     (17)
+                                          cK h             Kh (x, y) dV (y)
+
+                                                               24
+                                                                                       P REPRINT - D ECEMBER 2, 2026
+
+
+Proposition 8 (Expansion of the kernel density). Under (A1)–(A3) and 0 < h ≤ h0 < πτ , uniformly in x,
+                      qh (x) = m0 hd p(x) + m2 hd+2 12 ∆p(x) − 16 S(x)p(x) + O(hd+3 ).
+                                                                          
+                                                                                                                      (18)
+
+Proof. Since supp K ⊂ [0, 1] and h < inj(M), Lemma 5 gives qh (x) = |u|≤h K(|u|2 /h2 ) p(expx u) θx (u) du.
+                                                                            R
+
+Insert equation 13–equation
+                        R 14. The  linear term vanishes by Lemma 7, the quadratic terms give m2 hd+2 ( 21 ∆p − 16 pS),
+and the remainder is O( |u|≤h |u| du) = O(hd+3 ).
+                                 3
+
+
+
+Appendix B         Graph geodesics and consistency of the graph kernel
+Let ε−                   +
+     n = mini rk (xi ), εn = maxi rk (xi ), and let δn = supx∈M mini dM (x, xi ) be the largest hole in the sample.
+
+Proposition 9 (Graph approximation of geodesics). Assume (A1), (A2) and (A4)(a). W.h.p., ε±     n ≍ (k/n)
+                                                                                                           1/d
+                                                                                                               and
+               1/d
+δn ≲ (log n/n) , Gn is connected, and for all i, j
+                                                                                 log n 1/d  k 2/d
+        (1 − λn ) dM (xi , xj ) ≤ dG (xi , xj ) ≤ (1 + λn ) dM (xi , xj ), λn ≲             +         → 0.     (19)
+                                                                                    k          n
+
+Sketch. Since p is bounded above and below, the probability of a ball of radius r is of order rd ; Chernoff and
+union bounds give the radii and the fill distance (see, e.g., Calder and García Trillos [2022]). With λn =
+max{4δn /ε−      + 2      2
+           n , (εn ) /(24τ )}, equation 19 is [Bernstein et al., 2000, Main Theorem A].
+                                                                               1
+Corollary 10 (Kernel perturbation). If K satisfies (A3) and λn ≤               2,   then |K(d2G /h2 ) − K(d2M /h2 )| ≤
+12LK λn 1{dM ≤ 2h}.
+
+Proof. By equation 19, |d2G − d2M | ≤ 3λn d2M , and a nonzero kernel value forces dM ≤ h/(1 − λn ) ≤ 2h. The
+Lipschitz property concludes.
+
+To compare GTD with its population version we use an oracle that knows the true geodesic distance, the fixed bandwidth
+and the true density:
+                      Kh (xi , xj )            a∗ij                  1 X ∗
+              a∗ij =                ,  ∗
+                                      wij =P         ∗  ,   Pbi∗ =            wij (xj − xi )(xj − xi )⊤ .         (20)
+                       qh (xj )                l̸=i ail            cK h2
+                                                                             j̸=i
+          p
+Let βn = log(nD)/(nhd ) + λn + ηn .
+Theorem 11 (Uniform consistency of the graph kernel). There are C > 0 and n0 such that, for n ≥ n0 , w.h.p.: (i)
+                                                                                                                 d
+|Kij − Kh (xi , xj )| ≤ C(λn + ηn )1{d
+                                   P M (xi , xj ) ∗≤ 3h} for all i ̸= j; (ii) maxi |q̂i /(n − 1) − qh (xi )| ≤ Ch βn ; in
+particular mini q̂i > 0; (iii) maxi j̸=i |wij − wij | ≤ Cβn .
+
+Proof. Choose n0 so that λn ≤ 12 and ηn ≤ 41 w.h.p.; then hij ∈ [(1 − ηn )h, (1 + ηn )h], where hij = h for a fixed
+bandwidth.
+(i) A nonzero kernel value forces dM ≤ (1 + ηn )h/(1 − λn ) ≤ 3h. Split Kij − Kh = [K(d2G /h2ij ) − K(d2M /h2ij )] +
+[K(d2M /h2ij ) − K(d2M /h2 )]. As in Corollary 10 the first bracket is at most 48LK λn , and, since |h2 /h2ij − 1| ≤ 4ηn ,
+the second is at most 36LK ηn .
+                  P
+(ii) Let q̃i =        j̸=i Kh (xi , xj ). By Lemma 14, conditionally on xi it is a sum of n − 1 i.i.d.
+                                                                                                    p
+                                                                                                       terms bounded by
+                                                         d                                        d
+K(0), with mean qh (xi ) and variance at most Ch . Bernstein’sp          inequality with t = Ch log n/(nhd ) and a
+                                                            d
+union bound over i give |q̃i /(n − 1) − qh (xi )| ≤ Ch log n/(nhd ). The same argument gives, uniformly in i,
+cnhd ≤ Ni (r0 ) ≤ Ni (3) ≤ Cnhd for Ni (r) = #{j : dM (xi , xj ) ≤ rh}, where K ≥ K(0)/2 on [0, r02 ]. Combined
+with (i), |q̂i − q̃i | ≤ C(λn + ηn )Ni (3) ≤ C(λn + ηn )nhd . Positivity follows from qh ≥ 21 m0 pmin hd (Proposition 8).
+                                                                                                                d
+                                                     P
+(iii) Let aij = Kij /(q̂j /(n − 1)), so wij = aij / l ail . Since qh andPq̂j /(n − 1)  are bounded below Pby ∗ch , (i)–(ii)
+                ∗           −d                                                       ∗
+give |aij − aij | ≤ Ch βn on {dM ≤ 3h} and 0 otherwise. Hence j |aij − aij | ≤ Cnβn , while l ail ≥ cn. For
+nonnegative vectors, ∥a/∥a∥1 − b/∥b∥1 ∥1 ≤ 2∥a − b∥1 /∥b∥1 , which proves (iii).
+
+In words: the weights computed on the graph differ from the ideal intrinsic weights by O(βn ) in ℓ1 , so every conclusion
+about an idealized, intrinsically defined estimator transfers to the computable one at the price of an additive O(βn ).
+
+
+                                                           25
+                                                                                           P REPRINT - D ECEMBER 2, 2026
+
+
+Appendix C          Proof of Theorem 1 and the unnormalized estimator
+Proof of Theorem 1. In equation 16 the factor qh (x)−1 cancels, so Ph (x) is a Kh (x, ·)-weighted average with respect
+to ϱ dV , ϱ = p/qh . By Proposition 8, m0 hd ϱ = 1 − cK h2 ψ + rh with ψ = ∆p        S                            3
+                                                                               2p − 6 Lipschitz and |rh | ≤ Ch . On
+BM (x, h) we thus have m0 hd ϱ(y) = (1 − cK h2 ψ(x))(1 + ζx (y)) with |ζx | ≤ Ch3 . R The constant factor cancels
+                                                                                                             R in the
+weighted average. With M (y) = (y − x)(y − x)⊤ , ∥M ∥ ≤ h2 on the support, N = Kh M dV and D = Kh dV ,
+                                                             R
+                                             2          N + Kh ζx M dV
+                                        cK h Ph (x) =         R              ,
+                                                         D + Kh ζx dV
+and the two perturbations are bounded by Ch5 D and Ch3 D. Since ∥N ∥ ≤ h2 D, ∥cK h2 (Ph − P̄h )∥ ≤ Ch5 , i.e.
+∥Ph − P̄h ∥ ≤ Ch3 .
+                                               (0)
+Remark 1 (Without normalization). Let Ph use the weights Kh (x, y)p(y) (α = 0). A computation analogous to the
+proof of Theorem 2 gives
+                                    h                                       i
+                        (0)                             ∇2 p
+                      Ph − P̄h = h2 ρK −c
+                                        2
+                                          K ∆p                 ρK         ⊤
+                                            p Px + ρK p + 2 (Γx + Γx ) + O(h ),
+                                                                                    3
+                                                                                                          (21)
+                                      ⊤
+                            Γx = gHx + 2 b eb IIx (g, eb )⊤ ,
+                                           P
+                                                                                                          (22)
+with g = ∇ log p(x). This term is nonzero in general (for a curve, Γx = 3gHx⊤ ): the density gradient g couples with
+the curvature and tilts the tensor at order h2 .
+
+Appendix D          Proof of Theorem 2 and consequences
+Fix x and an orthonormal basis {ea } of Tx M. The mean curvature vector and the four matrices used in Theorem 2 are
+                                                 Ax = a,f ⟨IIx (ea , ef ), Hx ⟩ea e⊤
+                      P                                   P
+                 Hx = a IIx (ea , ea ),                                            f ,
+                      X
+                                                               ⊤
+                                                                   Wx = a,b IIx (ea , eb )IIx (ea , eb )⊤ ,
+                                                                           P
+                 Qx =      ⟨IIx (ea , eb ), IIx (ef , eb )⟩ea ef ,                                             (23)
+                          a,f,b
+
+                                     ∇⊥
+                          P                ⊤
+                   Ξx =       a ea    ea H (x) ,
+
+where ∇⊥ is the normal connection. Ax and Qx act on tangent vectors, Wx on normal vectors, and Ξx couples the
+two; all are independent of the basis. By the Gauss equation, S = |Hx |2 − tr Qx .
+
+Proof of Theorem 2. By Theorem 1 it suffices to treat P̄h . Let γ(t) = expx (tu). Since γ ′′ = IIγ (γ ′ , γ ′ ) and ∇γ ′ γ ′ = 0,
+the Weingarten formula gives γ ′′′ (0) = −SIIx (u,u) u + (∇⊥   u II)(u, u), where ⟨Sν v, w⟩ = ⟨II(v, w), ν⟩ is the shape
+operator. With II = IIx (u, u),
+               (y − x)(y − x)⊤ = uu⊤ + 12 (uII⊤ + IIu⊤ ) + 14 II II⊤ + 16 (uγ ′′′⊤ + γ ′′′ u⊤ ) + O(|u|5 ).
+Integrate against K(|u|2 /h2 )θx (u)du. Cubic terms R vanish, and Lemma 7 gives, with Rx the   R matrix of Ricx ,
+  K uu Ricx (u, u) = m4 Rhd+4 (SPx + 2Rx ), K II II⊤ = m4 hd+4 (Hx Hx⊤ + 2Wx ), K u(−SII u)⊤ =
+        ⊤
+R
+
+−m4 hd+4 (Ax + 2Qx ) and K u ((∇⊥      u II)(u, u))
+                                                    ⊤
+                                                      = 3m4 hd+4 Ξx ; the last identity uses the Codazzi equation,
+            ⊥
+by which ∇ II is totally symmetric Lee [2018]. The denominator is m0 hd (1 − 16 cK h2 S + O(h3 )). Dividing and
+using the Gauss equation Rx = Ax − Qx yields equation 9.
+
+As further checks, for the sphere S 2 (r) the theorem gives the tangent block ( c3K − 2ρK )h2 r−2 Px and the normal
+                                                                                                           7 2
+eigenvalue 2ρK h2 /r2 , which agree with direct computations and, for K(t) = (1 − t)+ , give the values − 36 h and
+1 2
+4 h tested in Section 5.2.
+Corollary 12 (Tangent space and metric). Let T̄h (x) be the projector onto the top-d eigenspace of Ph (x). Then
+∥Πd (Ph (x)) − Px ∥ ≤ 2h2 ∥B(x)∥ + O(h3 ) and ∥T̄h (x) − Px ∥ ≤ ρK h2 ∥Ξx ∥ + O(h3 ).
+
+Proof. Since Px has rank d, Eckart–Young gives ∥Πd (A) − A∥ ≤ ∥A − Px ∥, hence the first bound. For the second,
+the spectral gap of Ph is 1 − O(h2 ), and by the Davis–Kahan theorem Davis and Kahan [1970] the rotation is bounded
+by the off-diagonal block ρ2K h2 Ξ⊤
+                                  x divided by the gap.
+
+
+
+                                                              26
+                                                                                         P REPRINT - D ECEMBER 2, 2026
+
+
+Remark 2 (Centred variant). By equation 11, Lemma 7 and Theorem 1, the mean step is µh (x) = 21 cK h2 Hx + O(h4 ):
+the walker drifts towards the centre of curvature. Hence the covariance of the step satisfies Phctr = Px + h2 (B −
+ cK       ⊤          3                                                                d
+  4 Hx Hx ) + O(h ), and centring changes only the normal block. For the sphere S (r), the normal eigenvalue drops
+               2                                       2
+from d(d+2)   h                                2d    h
+      4(d+6) r 2 , which grows with d, to (d+4)(d+6) r 2 , which decreases with d. The spectral gap between tangent and
+normal directions is therefore much larger, which explains the experimental advantage of GTD-ctr in Table 5.
+Proposition 13 (Metric of a feature map). Let φ : M → Rs be C 3 , and let Phφ (x) be defined as in equation 16 with
+(y − x) replaced by φ(y) − φ(x). Then, uniformly in x, Phφ (x) = dφx dφ⊤                2
+                                                                               x + O(h ), where dφx : Tx M → R is
+                                                                                                                    s
+                                                                                      2                     2
+the differential, and the empirical version satisfies the bound of Theorem 3 with h ∥B∥ replaced by Ch . If dφx is
+injective, the pseudo-inverse of dφx dφ⊤ x is the metric of M written in the coordinates φ.
+
+Proof. In normal coordinates, φ(expx u) − φ(x) = dφx u + 21 D2 φx (u, u) + O(|u|3 ), where D2 φx collects the second
+derivatives along geodesics. The outer product is dφx uu⊤ dφ⊤x plus a cubic term, which integrates to zero against
+the isotropic kernel, plus O(|u|4 ). By Lemma 7 and Theorem 1 the leading term integrates to cK h2 dφx dφ⊤    x , and
+the remainder is O(h4 ) before division by cK h2 . The stochastic part of the proof of Theorem 3 applies verbatim
+because |φ(y) − φ(x)| ≤ Lip(φ) |y − x|. The last statement is the linear-algebra identity of Section 2.2 applied to
+A = dφx .
+
+Appendix E         Proof of Theorem 3
+Lemma
+P        14 (Leave-one-out structure). Conditionally on xi , the points {xjR}j̸=i are i.i.d. with density p. Hence
+  j̸=i ϕ(xi , xj ) is a sum of n − 1 conditionally i.i.d. terms with mean (n − 1) ϕ(xi , y)p(y)dV (y).
+Lemma 15 (Matrix Bernstein inequality [Tropp, 2012, Thm. 1.4]). Let Y1 , . . . , Ym be independent, centred, symmetric
+                                                                                                            2
+D × D random matrices with ∥Yj ∥ ≤ R, and σ 2 = ∥ j EYj2 ∥. Then P(∥ j Yj ∥ ≥ t) ≤ 2D exp − σ2t+Rt/3          /2 
+                                                   P                       P
+                                                                                                                   .
+Theorem 16 (Concentration). There are C and n0 such that, for n ≥ n0 , w.h.p., maxi ∥Pbi − Ph (xi )∥ ≤ Cβn .
+                                                 2
+                                              h
+Proof. Write Pbi − Ph = (1 − h2i /h2 )Pbi + ( hi2 Pbi − Pbi∗ ) + (Pbi∗ − Ph ) (for a fixed bandwidth the first term vanishes).
+                                                         h2
+On the support of the weights |xj − xi | ≤ 3h, so ∥ h2i Pbi ∥ ≤ 9/cK ; the first term is O(ηn ) and, by Theorem 11(iii),
+the second is O(βn ). For the third, write Pbi∗ = Σ       bi with Σ
+                                                     b i /A         b i = 1 P a∗ (xj − xi )(xj − xi )⊤ /(cK h2 ) and
+                                                                           n−1      j̸=i ij
+ bi = 1           ∗
+           P
+A      n−1       a
+             j̸=i ij , whose conditional means    Σ  and  A  satisfy P h =  Σ/A.    The  centred summands have norm at most
+    −d                                        −d                                                                     d 2
+Ch and total variance  p at most C(n − 1)h , so Lemma 15 gives P(∥Σi − Σ∥ ≥ s | xi ) ≤ 2D exp(−cnh s ) for
+                                                                                b
+s ≤ 1. Taking s = C log(nD)/(nhd ), applying the same bound to A              bi , and taking a union bound over i gives the
+claim, since A = 1 + O(h2 ) and ∥Σ∥ ≤ C.
+
+Proof of Theorem 3. By the triangle inequality, Theorem 16, Theorem 1 and Theorem 2, w.h.p. and uniformly in i,
+∥Pbi − Pxi ∥ ≤ ∥Pbi − Ph (xi )∥ + ∥Ph (xi ) − Pxi ∥ ≤ Cβn + h2 ∥B(xi )∥ + Ch3 . Since rank Pxi = d, the Eckart–Young
+theorem gives ∥G b i − Pbi ∥ ≤ ∥Pbi − Px ∥, and the triangle inequality gives the factor 2. With h ≍ (log n/n)1/(d+4)
+                                         i                                p
+we have h ≍ (log n/n)2/(d+4) and nhd ≍ n4/(d+4) (log n)d/(d+4) , so log(nD)/(nhd ) ≲ (log n/n)2/(d+4) when
+           2
+
+log D ≲ log n.
+
+Appendix F         Practical details
+Graph-smoothed bandwidths. A spatially varying bandwidth can adapt GTD to regions of different sampling
+resolution. Given pilot scales s ∈ (0, ∞)n with unit mean (for example, sip∝ rk (xi )), let S be the row-stochastic
+averaging operator of Gn (with self-loops), and set hi = h(S t s)i and hij = hi hj for some t ∈ N. Each application
+of S is a discrete heat step that removes abrupt variations, and the geometric mean keeps the kernel symmetric.
+The kernel becomes K(d2G /h2ij ) and the normalization uses cK h2i . The analysis holds with the additional error
+ηn = maxi |hi /h − 1| (assumption (A4)(d)).
+
+Self-consistent dimension rule. By Theorems 2 and 16, w.h.p. Pbi has d eigenvalues in [1−C(h2 +βn ), 1+C(h2 +βn )]
+and the others in [0, C(h2 + βn )], so counting the eigenvalues not smaller than 1/2 recovers d at every sample. Since
+
+
+                                                             27
+                                                                                    P REPRINT - D ECEMBER 2, 2026
+
+
+cK depends on d, the eigenvalues are computed once with cK (1) and rescaled by cK (1)/cK (d′ ) (that is, by (d′ + 4)/5
+for (1 − t)+ ); the estimate is the largest d′ for which the median count is at least d′ .
+
+Noise and boundaries. The analysis assumes noise-free samples and closed manifolds. Near a boundary, neighbour-
+hoods are truncated and odd moments no longer vanish, so the tensor acquires a first-order drift; boundary samples
+                                                                                2
+can be detected by a large mean step |µ̂i |/h. With isotropic noise of variance
+                                                                             √ σ per coordinate, the tensor acquires an
+                              2      2
+isotropic term of about 2σ /(cK h ), every graph edge is inflated by about 2D σ, and shortest paths accumulate this
+inflation; this is the failure mode observed in Section 5.5.
+
+References
+Charles Fefferman, Sanjoy Mitter, and Hariharan Narayanan. Testing the manifold hypothesis. Journal of the American
+  Mathematical Society, 29(4):983–1049, 2016.
+Yoshua Bengio, Aaron Courville, and Pascal Vincent. Representation learning: A review and new perspectives. IEEE
+  Transactions on Pattern Analysis and Machine Intelligence, 35(8):1798–1828, 2013.
+Joshua B. Tenenbaum, Vin de Silva, and John C. Langford. A global geometric framework for nonlinear dimensionality
+  reduction. Science, 290(5500):2319–2323, 2000.
+Sam T. Roweis and Lawrence K. Saul. Nonlinear dimensionality reduction by locally linear embedding. Science, 290
+  (5500):2323–2326, 2000.
+Mikhail Belkin and Partha Niyogi. Laplacian eigenmaps for dimensionality reduction and data representation. Neural
+  Computation, 15(6):1373–1396, 2003.
+Ronald R. Coifman and Stéphane Lafon. Diffusion maps. Applied and Computational Harmonic Analysis, 21(1):5–30,
+  2006.
+Laurens van der Maaten and Geoffrey Hinton. Visualizing data using t-SNE. Journal of Machine Learning Research, 9:
+  2579–2605, 2008.
+Leland McInnes, John Healy, and James Melville. UMAP: Uniform manifold approximation and projection for
+  dimension reduction. arXiv preprint arXiv:1802.03426, 2018.
+Marina Meilă and Hanyu Zhang. Manifold learning: What, how, and why. Annual Review of Statistics and Its
+  Application, 11, 2024.
+John M. Lee. Introduction to Riemannian Manifolds, volume 176 of Graduate Texts in Mathematics. Springer, Cham, 2
+  edition, 2018.
+Anna V. Little, Mauro Maggioni, and Lorenzo Rosasco. Multiscale geometric methods for data sets I: Multiscale SVD,
+  noise and curvature. Applied and Computational Harmonic Analysis, 43(3):504–567, 2017.
+Kilian Q. Weinberger and Lawrence K. Saul. Distance metric learning for large margin nearest neighbor classification.
+  Journal of Machine Learning Research, 10:207–244, 2009.
+Aurélien Bellet, Amaury Habrard, and Marc Sebban. A survey on metric learning for feature vectors and structured
+  data, 2013.
+Søren Hauberg, Oren Freifeld, and Michael J. Black. A geometric take on metric learning. In Advances in Neural
+  Information Processing Systems, volume 25, 2012.
+Georgios Arvanitidis, Lars Kai Hansen, and Søren Hauberg. Latent space oddity: on the curvature of deep generative
+  models. In International Conference on Learning Representations, 2018.
+Dominique Perrault-Joncas and Marina Meilă. Non-linear dimensionality reduction: Riemannian metric estimation and
+  the problem of geometric discovery, 2013.
+Alexandre L. M. Levada. Efficient mean curvature computation on high-dimensional data manifolds, 2026. URL
+  https://arxiv.org/abs/2606.06329.
+Amit Singer and Hau-Tieng Wu. Vector diffusion maps and the connection Laplacian. Communications on Pure and
+  Applied Mathematics, 65(8):1067–1144, 2012.
+Daniel N. Kaslovsky and François G. Meyer. Non-asymptotic analysis of tangent space perturbation. Information and
+  Inference: A Journal of the IMA, 3(2):134–187, 2014.
+Hemant Tyagi, Elıf Vural, and Pascal Frossard. Tangent space estimation for smooth embeddings of Riemannian
+  manifolds. Information and Inference: A Journal of the IMA, 2(1):69–114, 2013.
+
+
+
+                                                          28
+                                                                                      P REPRINT - D ECEMBER 2, 2026
+
+
+Eddie Aamari and Clément Levrard. Nonasymptotic rates for manifold, tangent space and curvature estimation. The
+  Annals of Statistics, 47(1):177–204, 2019.
+Herbert Federer. Curvature measures. Transactions of the American Mathematical Society, 93(3):418–491, 1959.
+Partha Niyogi, Stephen Smale, and Shmuel Weinberger. Finding the homology of submanifolds with high confidence
+   from random samples. Discrete & Computational Geometry, 39(1–3):419–441, 2008.
+David L. Donoho and Carrie Grimes. Hessian eigenmaps: Locally linear embedding techniques for high-dimensional
+   data. Proceedings of the National Academy of Sciences, 100(10):5591–5596, 2003.
+Zhenyue Zhang and Hongyuan Zha. Principal manifolds and nonlinear dimensionality reduction via tangent space
+   alignment. SIAM Journal on Scientific Computing, 26(1):313–338, 2004.
+Matthias Hein, Jean-Yves Audibert, and Ulrike von Luxburg. Graph Laplacians and their convergence on random
+   neighborhood graphs. Journal of Machine Learning Research, 8:1325–1368, 2007.
+Amit Singer. From graph to manifold Laplacian: The convergence rate. Applied and Computational Harmonic Analysis,
+   21(1):128–134, 2006.
+Mikhail Belkin and Partha Niyogi. Towards a theoretical foundation for Laplacian-based manifold methods. Journal of
+   Computer and System Sciences, 74(8):1289–1308, 2008.
+Nicolás García Trillos, Moritz Gerlach, Matthias Hein, and Dejan Slepčev. Error estimates for spectral convergence of the
+   graph Laplacian on random geometric graphs toward the Laplace–Beltrami operator. Foundations of Computational
+  Mathematics, 20(4):827–887, 2020.
+Jeff Calder and Nicolás García Trillos. Improved spectral convergence rates for graph Laplacians on ε-graphs and k-NN
+   graphs. Applied and Computational Harmonic Analysis, 60:123–175, 2022.
+Tyrus Berry and John Harlim. Variable bandwidth diffusion kernels. Applied and Computational Harmonic Analysis,
+  40(1):68–96, 2016.
+Mira Bernstein, Vin de Silva, John C. Langford, and Joshua B. Tenenbaum. Graph approximations to geodesics on
+   embedded manifolds. Technical report, Department of Psychology, Stanford University, 2000.
+Ming-Yen Cheng and Hau-Tieng Wu. Local linear regression on manifolds and its geometric interpretation. Journal of
+   the American Statistical Association, 108(504):1421–1434, 2013.
+Hau-Tieng Wu and Nan Wu. Think globally, fit locally under the manifold setup: Asymptotic analysis of locally linear
+   embedding. The Annals of Statistics, 46(6B):3805–3837, 2018.
+Tyrus Berry and Timothy Sauer. Local kernels and the geometric structure of data. Applied and Computational
+  Harmonic Analysis, 40(3):439–469, 2016.
+Manfredo P. do Carmo. Riemannian Geometry. Birkhäuser, Boston, 1992.
+Yu. A. Malkov and D. A. Yashunin. Efficient and robust approximate nearest neighbor search using hierarchical
+   navigable small world graphs. IEEE Transactions on Pattern Analysis and Machine Intelligence, 42(4):824–836,
+   2020.
+Edsger W. Dijkstra. A note on two problems in connexion with graphs. Numerische Mathematik, 1:269–271, 1959.
+Nathan Halko, Per-Gunnar Martinsson, and Joel A. Tropp. Finding structure with randomness: Probabilistic algorithms
+   for constructing approximate matrix decompositions. SIAM Review, 53(2):217–288, 2011.
+Joel A. Tropp. User-friendly tail bounds for sums of random matrices. Foundations of Computational Mathematics, 12
+   (4):389–434, 2012.
+Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, et al. SciPy 1.0: fundamental algorithms for scientific computing in
+   Python. Nature Methods, 17(3):261–272, 2020.
+Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort, et al. Scikit-learn: Machine learning in Python. Journal of
+  Machine Learning Research, 12:2825–2830, 2011.
+Stéfan van der Walt, Johannes L. Schönberger, Juan Nunez-Iglesias, François Boulogne, Joshua D. Warner, Neil Yager,
+   Emmanuelle Gouillart, and Tony Yu. scikit-image: image processing in Python. PeerJ, 2:e453, 2014.
+Elizaveta Levina and Peter J. Bickel. Maximum likelihood estimation of intrinsic dimension. In Advances in Neural
+   Information Processing Systems 17, pages 777–784, 2005.
+Patrice Y. Simard, Yann A. LeCun, John S. Denker, and Bernard Victorri. Transformation invariance in pattern
+   recognition—tangent distance and tangent propagation. In Neural Networks: Tricks of the Trade, volume 1524 of
+   Lecture Notes in Computer Science, pages 239–274. Springer, Berlin, Heidelberg, 1998.
+
+
+                                                           29
+                                                                                  P REPRINT - D ECEMBER 2, 2026
+
+
+Dengyong Zhou, Olivier Bousquet, Thomas Navin Lal, Jason Weston, and Bernhard Schölkopf. Learning with local
+  and global consistency. In Advances in Neural Information Processing Systems 16, pages 321–328, 2004.
+Xiaojin Zhu, Zoubin Ghahramani, and John Lafferty. Semi-supervised learning using Gaussian fields and harmonic
+  functions. In Proceedings of the 20th International Conference on Machine Learning (ICML), pages 912–919, 2003.
+Marek Gagolewski, Maciej Bartoszuk, and Anna Cena. Genie: A new, fast, and outlier-resistant hierarchical clustering
+  algorithm. Information Sciences, 363:8–23, 2016.
+Michael M. Bronstein, Joan Bruna, Yann LeCun, Arthur Szlam, and Pierre Vandergheynst. Geometric deep learning:
+  Going beyond Euclidean data. IEEE Signal Processing Magazine, 34(4):18–42, 2017.
+Eddie Aamari, Jisu Kim, Frédéric Chazal, Bertrand Michel, Alessandro Rinaldo, and Larry Wasserman. Estimating the
+  reach of a manifold. Electronic Journal of Statistics, 13(1):1359–1399, 2019.
+Jean-Daniel Boissonnat, André Lieutier, and Mathijs Wintraecken. The reach, metric distortion, geodesic convexity and
+  the variation of tangent spaces. Journal of Applied and Computational Topology, 3(1–2):29–58, 2019.
+Alfred Gray. The volume of a small geodesic ball of a Riemannian manifold. Michigan Mathematical Journal, 20(4):
+  329–344, 1974.
+Chandler Davis and William M. Kahan. The rotation of eigenvectors by a perturbation. III. SIAM Journal on Numerical
+  Analysis, 7(1):1–46, 1970.
+
+
+
+
+                                                         30
+
