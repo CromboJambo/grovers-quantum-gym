@@ -586,3 +586,53 @@ theorem dft_cosine_all_bins (n : ℕ) (hn : 0 < n) (f₀ : ℕ) (k : ℤ) :
         norm_num
       · -- Both false: ‖0 + 0‖ = 0
         simp
+
+
+/-- Euler's formula for real cosine: cos(x) = (e^{ix} + e^{-ix})/2 -/
+theorem cos_as_exponentials (x : ℝ) :
+    (Real.cos x : ℂ) = 0.5 * Complex.exp (Complex.I * x) + 0.5 * Complex.exp (-Complex.I * x) := by
+  have h1 : (Real.cos x : ℂ) = Complex.cos (x : ℂ) := by norm_cast
+  rw [h1, Complex.cos]
+  ring_nf
+
+/-- Test: Hann window as exponentials using the identity above -/
+theorem test_hann_exp_form (n : ℕ) (hn : 1 < n) (j : Fin n) :
+    0.5 * (1 - (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) : ℂ) =
+      0.5 - 0.25 * Complex.exp (Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) -
+            0.25 * Complex.exp (-Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) := by
+  have h1 : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
+      Complex.cos ((2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) := by norm_cast
+  rw [h1, Complex.cos]
+  ring_nf
+
+
+
+
+/-- Test: cosine signal as exponentials -/
+theorem test_cosine_exp_form (n : ℕ) (hn : 0 < n) (f₀ : ℕ) (j : Fin n) :
+    (Real.cos (2 * Real.pi * (f₀ : ℝ) * (j : ℝ) / (n : ℝ)) : ℂ) =
+      0.5 * Complex.exp (Complex.I * (2 * Real.pi * (f₀ : ℝ) * (j : ℝ) / (n : ℝ))) +
+            0.5 * Complex.exp (-Complex.I * (2 * Real.pi * (f₀ : ℝ) * (j : ℝ) / (n : ℝ))) := by
+  have h1 : (Real.cos (2 * Real.pi * (f₀ : ℝ) * (j : ℝ) / (n : ℝ)) : ℂ) =
+      Complex.cos ((2 * Real.pi * (f₀ : ℝ) * (j : ℝ) / (n : ℝ)) : ℂ) := by norm_cast
+  rw [h1, Complex.cos]
+  ring_nf
+
+/-- Geometric sum for complex exponential -/
+noncomputable def geometric_sum (n : ℕ) (β : ℝ) : ℂ :=
+  ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ))
+
+
+/-- Windowed DFT of a cosine decomposes into geometric sums at shifted frequencies. -/
+theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
+    ∑ j : Fin n,
+        (hann_window n hn j : ℂ) *
+        (cosine_signal n f₀ j : ℂ) *
+        omega n ((j : ℤ) * k) =
+      0.25 * geometric_sum n (k - (f₀ : ℝ)) +
+      0.25 * geometric_sum n (k + (f₀ : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k + (f₀ : ℝ)) / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) + 1 / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k + (f₀ : ℝ)) + 1 / ((n - 1) : ℝ)) := by sorry
+
