@@ -458,3 +458,131 @@ example : ‖dft 4 (cosine_signal 4 1) 1‖ = 2 := by
   norm_num
 
 end tests
+
+/-! ## All-bins characterization -/
+
+/-- The DFT of a pure cosine is supported exactly at the frequency bins congruent to ±f₀ mod n.
+    At each such bin, the magnitude is n/2, except when f₀ ≡ -f₀ (mod n) (DC or Nyquist),
+    where the two peaks coincide and the magnitude is n. -/
+theorem dft_cosine_all_bins (n : ℕ) (hn : 0 < n) (f₀ : ℕ) (k : ℤ) :
+    ‖dft n (cosine_signal n f₀) k‖ =
+      (if (n : ℤ) ∣ (k - ↑f₀) then (n : ℝ) / 2 else 0) +
+      (if (n : ℤ) ∣ (k + ↑f₀) then (n : ℝ) / 2 else 0) := by
+  -- Strategy: expand cosine as exponentials, split into two sums,
+  -- apply omega_sum to each.
+  unfold dft
+  -- Step 1: Rewrite cosine_signal using exponential form
+  have h_expand :
+      ∑ j : Fin n, (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * k) =
+        ∑ j : Fin n,
+          ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+            Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2) *
+          omega n ((j : ℤ) * k) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    have h_cos : (cosine_signal n f₀ j : ℂ) =
+        (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+         Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2 := by
+      exact_mod_cast cosine_as_exponentials n hn f₀ j
+    rw [h_cos]
+  -- Step 2: Split into two sums using linearity
+  have h_split :
+      ∑ j : Fin n,
+          ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+            Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2) *
+          omega n ((j : ℤ) * k) =
+        (∑ j : Fin n,
+           Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+           omega n ((j : ℤ) * k)) / 2 +
+        (∑ j : Fin n,
+           Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+           omega n ((j : ℤ) * k)) / 2 := by
+    calc
+      _ = ∑ j : Fin n,
+            ((Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+              omega n ((j : ℤ) * k)) / 2 +
+             (Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+              omega n ((j : ℤ) * k)) / 2) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        ring_nf
+      _ = ∑ j : Fin n,
+            (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * k)) / 2 +
+          ∑ j : Fin n,
+            (Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * k)) / 2 := by
+        rw [Finset.sum_add_distrib]
+      _ = (∑ j : Fin n,
+             Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * k)) / 2 +
+          (∑ j : Fin n,
+             Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+             omega n ((j : ℤ) * k)) / 2 := by
+        rw [Finset.sum_div, Finset.sum_div]
+  -- Step 3: First sum reduces to omega_sum with frequency (k - f₀)
+  have h_first :
+      ∑ j : Fin n,
+        Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * k) =
+        ∑ j : Fin n, omega n ((j : ℤ) * (k - ↑f₀)) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    -- Show: exp(2πi·f₀·j/n) · exp(-2πi·k·j/n) = exp(-2πi·(k-f₀)·j/n)
+    unfold omega
+    rw [← Complex.exp_add]
+    push_cast
+    field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+    ring_nf
+  -- Step 4: Second sum reduces to omega_sum with frequency (k + f₀)
+  have h_second :
+      ∑ j : Fin n,
+        Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+        omega n ((j : ℤ) * k) =
+        ∑ j : Fin n, omega n ((j : ℤ) * (k + ↑f₀)) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    -- Show: exp(-2πi·f₀·j/n) · exp(-2πi·k·j/n) = exp(-2πi·(k+f₀)·j/n)
+    unfold omega
+    rw [← Complex.exp_add]
+    push_cast
+    field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+    ring_nf
+  -- Step 5: Apply omega_sum to both sums
+  have h_first_omega :
+      ∑ j : Fin n, omega n ((j : ℤ) * (k - ↑f₀)) =
+        if (n : ℤ) ∣ (k - ↑f₀) then (n : ℂ) else 0 := by
+    apply omega_sum n hn
+  have h_second_omega :
+      ∑ j : Fin n, omega n ((j : ℤ) * (k + ↑f₀)) =
+        if (n : ℤ) ∣ (k + ↑f₀) then (n : ℂ) else 0 := by
+    apply omega_sum n hn
+  -- Step 6: Combine results
+  calc
+    ‖dft n (cosine_signal n f₀) k‖ =
+        ‖∑ j : Fin n, (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * k)‖ := by rfl
+    _ = ‖(∑ j : Fin n,
+            Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+            omega n ((j : ℤ) * k)) / 2 +
+        (∑ j : Fin n,
+            Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
+            omega n ((j : ℤ) * k)) / 2‖ := by
+      rw [h_expand, h_split]
+    _ = ‖(∑ j : Fin n, omega n ((j : ℤ) * (k - ↑f₀))) / 2 +
+        (∑ j : Fin n, omega n ((j : ℤ) * (k + ↑f₀))) / 2‖ := by
+      rw [h_first, h_second]
+    _ = ‖(if (n : ℤ) ∣ (k - ↑f₀) then (n : ℂ) else 0) / 2 +
+        (if (n : ℤ) ∣ (k + ↑f₀) then (n : ℂ) else 0) / 2‖ := by
+      rw [h_first_omega, h_second_omega]
+    _ = (if (n : ℤ) ∣ (k - ↑f₀) then (n : ℝ) / 2 else 0) +
+        (if (n : ℤ) ∣ (k + ↑f₀) then (n : ℝ) / 2 else 0) := by
+      -- Handle the four cases of the two if-statements
+      split_ifs with h1 h2
+      · -- Both true: ‖(n/2) + (n/2)‖ = n
+        norm_num
+      · -- First true, second false: ‖(n/2) + 0‖ = n/2
+        norm_num
+      · -- First false, second true: ‖0 + (n/2)‖ = n/2
+        norm_num
+      · -- Both false: ‖0 + 0‖ = 0
+        simp
