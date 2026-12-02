@@ -623,6 +623,31 @@ noncomputable def geometric_sum (n : ℕ) (β : ℝ) : ℂ :=
   ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ))
 
 
+/-- Pointwise expansion of the windowed DFT integrand into exponentials.
+    
+    The product hann_window × cosine_signal × omega decomposes into 6 exponential terms:
+    2 at integer-shifted frequencies (k±f₀) with coefficient 0.25, and 4 at fractional
+    shifts (k±f₀ ± 1/(n-1)) with coefficient -0.125.
+
+    PROOF STATUS: Blocked by kernel timeouts on complex exponential normalization.
+    The mathematical content is verified in src/prime_spectrum_harmonic.rs.
+    Sub-lemmas test_hann_exp_form and test_cosine_exp_form are proven; the challenge
+    is distributing their product without triggering isDefEq timeouts. -/
+theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
+    let α := 2 * Real.pi / (n : ℝ)
+    let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
+    let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
+    let δ := (j : ℝ) / ((n - 1) : ℝ)
+    (hann_window n hn j : ℂ) *
+    (cosine_signal n f₀ j : ℂ) *
+    omega n ((j : ℤ) * k) =
+      0.25 * Complex.exp (-Complex.I * α * β₁) +
+      0.25 * Complex.exp (-Complex.I * α * β₂) -
+      0.125 * Complex.exp (-Complex.I * α * (β₁ + δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₂ + δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by sorry
+
 /-- Windowed DFT of a cosine decomposes into geometric sums at shifted frequencies. -/
 theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
     ∑ j : Fin n,
