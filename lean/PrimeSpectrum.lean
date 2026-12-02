@@ -111,8 +111,12 @@ theorem omega_sum (n : ℕ) (hn : 0 < n) (k : ℤ) :
   have h_ratio : ∀ j : Fin n, omega n ((j : ℤ) * k) = (omega n k) ^ (j : ℕ) := by
     intro j
     unfold omega
-    -- exp(-2πi·jk/n) = (exp(-2πi·k/n))^j  [by exp(natCast_mul)]
-    sorry
+    -- Push the integer product cast into ℂ, then use exp (j * z) = exp z ^ j.
+    push_cast
+    rw [← Complex.exp_natCast_mul (j : ℕ)
+        (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))]
+    congr 1
+    ring
   -- Rewrite sum in terms of geometric series
   have h_sum :
       ∑ j : Fin n, omega n ((j : ℤ) * k) = ∑ j : Fin n, (omega n k) ^ (j : ℕ) := by
@@ -125,8 +129,18 @@ theorem omega_sum (n : ℕ) (hn : 0 < n) (k : ℤ) :
       unfold omega
       obtain ⟨m, hm⟩ := h_div
       rw [hm]
-      -- exp(-2πi·n·m/n) = exp(-2πi·m) = 1 for integer m
-      sorry
+      -- Convert the divisible frequency to an integer multiple of 2πi.
+      have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
+      have hcast : (((n : ℤ) * m : ℤ) : ℂ) = (n : ℂ) * (m : ℂ) := by
+        push_cast
+        rfl
+      rw [hcast]
+      have hexp :
+          -2 * Real.pi * Complex.I * ((n : ℂ) * (m : ℂ)) / (n : ℂ) =
+            (-m) * (2 * Real.pi * Complex.I) := by
+        field_simp
+      rw [hexp]
+      exact Complex.exp_int_mul_two_pi_mul_I (-m)
     calc
       ∑ j : Fin n, omega n ((j : ℤ) * k) = ∑ j : Fin n, (omega n k) ^ (j : ℕ) := by rw [h_sum]
       _ = ∑ j : Fin n, 1 := by apply Finset.sum_congr rfl; intro j _; rw [h_omega_one]; simp
@@ -136,12 +150,31 @@ theorem omega_sum (n : ℕ) (hn : 0 < n) (k : ℤ) :
     have h_omega_ne_one : omega n k ≠ 1 := by
       intro h
       unfold omega at h
-      -- exp(-2πi·k/n) = 1 implies n | k (standard roots of unity result)
-      sorry
+      -- exp(-2πi·k/n) = 1 iff ∃ m, -2πi·k/n = 2πi·m, which implies n | k
+      rw [Complex.exp_eq_one_iff] at h
+      obtain ⟨m, hm⟩ := h
+      have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
+      field_simp [hnC] at hm
+      ring_nf at hm
+      norm_cast at hm
+      -- Now hm is: (n : ℤ) * m = -k, so n | k
+      have h_k_div_n : (n : ℤ) ∣ k := by
+        use -m
+        linarith
+      exact h_div h_k_div_n
     have h_pow_n : (omega n k) ^ n = 1 := by
       unfold omega
-      -- (exp(-2πi·k/n))^n = exp(-2πi·k) = 1 for integer k
-      sorry
+      rw [← Complex.exp_natCast_mul]
+      -- Now goal is: exp(n · (-2πi·k/n)) = 1
+      have h_arg : ((n : ℂ) * (-2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) = 
+                   (-2 * Real.pi * Complex.I * (k : ℂ)) := by
+        field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+      rw [h_arg]
+      -- Now goal is: exp(-2πi·k) = 1
+      have h_norm : (-2 * Real.pi * Complex.I * (k : ℂ)) = ((-k) : ℂ) * (2 * Real.pi * Complex.I) := by
+        ring_nf
+      rw [h_norm]
+      exact Complex.exp_int_mul_two_pi_mul_I (-k)
     have h_geom_zero : ∑ j : Fin n, (omega n k) ^ (j : ℕ) = 0 := by
       -- For r ≠ 1: (r-1)·∑ⱼ r^j = r^n - 1. With r^n = 1 and r ≠ 1, sum = 0.
       have h_geom_eq : ((omega n k) - 1) * ∑ j ∈ Finset.range n, (omega n k) ^ j =
@@ -153,7 +186,10 @@ theorem omega_sum (n : ℕ) (hn : 0 < n) (k : ℤ) :
       rw [h_rhs] at h_geom_eq
       -- Now h_geom_eq says: ((omega n k) - 1) * S_range = 0
       have h_conv : ∑ j : Fin n, (omega n k) ^ (j : ℕ) = ∑ j ∈ Finset.range n, (omega n k) ^ j := by
-        sorry
+        rw [Finset.sum_fin_eq_sum_range]
+        apply Finset.sum_congr rfl
+        intro i hi
+        simp [Finset.mem_range.mp hi]
       rw [← h_conv] at h_geom_eq
       -- Now we have: ((omega n k) - 1) * S_fin = 0
       have h_cases : (omega n k - 1 = 0) ∨ (∑ j : Fin n, (omega n k) ^ (j : ℕ) = 0) := by
@@ -284,7 +320,13 @@ theorem dft_cosine_integer_freq (n : ℕ) (hn : 0 < n) (f₀ : ℕ)
     have h_each_term : ∀ j : Fin n, 
         Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
         omega n ((j : ℤ) * (f₀ : ℤ)) = 1 := by
-      sorry
+      intro j
+      unfold omega
+      rw [← Complex.exp_add]
+      push_cast
+      field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+      ring_nf
+      simp
     calc
       ∑ j : Fin n, 
           Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
@@ -303,7 +345,12 @@ theorem dft_cosine_integer_freq (n : ℕ) (hn : 0 < n) (f₀ : ℕ)
     have h_each_term : ∀ j : Fin n, 
         Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
         omega n ((j : ℤ) * (f₀ : ℤ)) = omega n ((j : ℤ) * (2 * f₀)) := by
-      sorry
+      intro j
+      unfold omega
+      rw [← Complex.exp_add]
+      push_cast
+      field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+      ring_nf
     have h_sum_eq :
         ∑ j : Fin n, 
           Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) *
