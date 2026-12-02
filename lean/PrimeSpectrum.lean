@@ -623,6 +623,19 @@ noncomputable def geometric_sum (n : ℕ) (β : ℝ) : ℂ :=
   ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ))
 
 
+-- Product-to-sum identity derived from cos_add and cos_sub
+theorem product_to_sum_cos (x y : ℝ) :
+    Real.cos x * Real.cos y = (Real.cos (x - y) + Real.cos (x + y)) / 2 := by
+  have h₁ : Real.cos (x + y) = Real.cos x * Real.cos y - Real.sin x * Real.sin y := by
+    rw [Real.cos_add]
+  have h₂ : Real.cos (x - y) = Real.cos x * Real.cos y + Real.sin x * Real.sin y := by
+    rw [Real.cos_sub]
+  have h_sum : Real.cos (x - y) + Real.cos (x + y) = 2 * Real.cos x * Real.cos y := by
+    rw [h₂, h₁]
+    ring_nf
+  rw [h_sum]
+  field_simp
+
 /-- Pointwise expansion of the windowed DFT integrand into exponentials.
     
     The product hann_window × cosine_signal × omega decomposes into 6 exponential terms:

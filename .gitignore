@@ -11,3 +11,4 @@ test-state-docs.db
 # Lean scratch files
 *.lean.bak
 debug_goals.lean
+unsloth-tmp/
