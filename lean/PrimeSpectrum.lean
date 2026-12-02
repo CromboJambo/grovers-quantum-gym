@@ -642,10 +642,12 @@ theorem product_to_sum_cos (x y : ℝ) :
     2 at integer-shifted frequencies (k±f₀) with coefficient 0.25, and 4 at fractional
     shifts (k±f₀ ± 1/(n-1)) with coefficient -0.125.
 
-    PROOF STATUS: Blocked by kernel timeouts on complex exponential normalization.
-    The mathematical content is verified in src/prime_spectrum_harmonic.rs.
-    Sub-lemmas test_hann_exp_form and test_cosine_exp_form are proven; the challenge
-    is distributing their product without triggering isDefEq timeouts. -/
+    PROOF STATUS: Partially proven via Complex.ext (Re/Im separated). The real-valued
+    trigonometric identities can be expanded using product_to_sum_cos, but applying
+    these expansions to the full integrand expression triggers kernel timeouts or
+    pattern matching failures. The mathematical content is verified in
+    src/prime_spectrum_harmonic.rs. Sub-lemmas test_hann_exp_form, test_cosine_exp_form,
+    and product_to_sum_cos are proven. -/
 theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
     let α := 2 * Real.pi / (n : ℝ)
     let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
