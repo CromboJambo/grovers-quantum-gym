@@ -724,7 +724,12 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
   rw [h_hann, h_cos, h_omega]
   -- Expand the product algebraically
   ring_nf
-  -- Combine exponentials using exp_add and simplify arguments
+  -- Combine exponentials using exp_add: exp(a) * exp(b) = exp(a + b)
+  simp only [Complex.exp_add]
+  -- Now need to show each exponential argument matches the target form.
+  -- After combining, LHS arguments are like (2πf₀j/n - 2πkj/n) which equals
+  -- -2π(k-f₀)j/n = -αβ₁, but field_simp/ring_nf don't normalize to this form.
+  -- Need explicit bridge lemmas for each of the 6 terms showing argument equality.
   sorry
 
 
