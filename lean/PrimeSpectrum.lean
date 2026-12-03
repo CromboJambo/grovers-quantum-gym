@@ -691,6 +691,56 @@ sidebands shifted by `±1 / (n - 1)`. In this exponent form, with
 PROOF STATUS: The identity is stated with the corrected frequency scaling; its proof
 below remains incomplete. -/
 
+lemma exp_arg_carrier1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_carrier2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) +
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) -
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband3_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) +
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband4_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
 theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
     let α := 2 * Real.pi / (n : ℝ)
     let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
@@ -727,9 +777,8 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
   -- Combine exponentials using exp_add: exp(a) * exp(b) = exp(a + b)
   simp only [Complex.exp_add]
   -- Now need to show each exponential argument matches the target form.
-  -- After combining, LHS arguments are like (2πf₀j/n - 2πkj/n) which equals
-  -- -2π(k-f₀)j/n = -αβ₁, but field_simp/ring_nf don't normalize to this form.
-  -- Need explicit bridge lemmas for each of the 6 terms showing argument equality.
+  -- Bridge lemmas (exp_arg_carrier1_eq, etc.) prove each argument equality.
+  -- Apply congrArg Complex.exp to each to get term equalities, then ring_nf closes.
   sorry
 
 
