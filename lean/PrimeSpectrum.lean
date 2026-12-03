@@ -672,13 +672,11 @@ theorem exp_sum_eq_geometric_sum (n : ℕ) (β : ℝ) :
 theorem exp_term_eq_omega (n : ℕ) (hn : 0 < n) (m : ℤ) (j : ℕ) :
     Complex.exp (-2 * Real.pi * Complex.I * ((m : ℝ) / (n : ℝ)) * (j : ℂ)) =
        omega n m ^ (j : ℕ) := by
--- Use the definition of omega and properties of complex exponentials
   unfold omega
-  simp [Complex.exp_neg, pow_mul]
-  -- The remaining goal is to show that the arguments are equal:
-  -- -2πi * (m/n) * j = -2πi * m * j / n
-  -- This follows from field properties
-  sorry
+  rw [← Complex.exp_mul_natCast]
+  congr 1
+  push_cast
+  field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
 
 
 
@@ -716,19 +714,17 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
       0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
     exact hann_as_exponentials n hn j
   have h_cos : (cosine_signal n f₀ j : ℂ) =
-      0.5 * Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
-      0.5 * Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) := by sorry
+      (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+       Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2 := by
+    exact cosine_as_exponentials n (by omega) f₀ j
   have h_omega : omega n ((j : ℤ) * k) =
        Complex.exp (-2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ)) := by
     unfold omega
     simp [mul_comm]
   rw [h_hann, h_cos, h_omega]
-  -- Now use the definitions of α, β₁, β₂, δ to simplify
-  -- α = 2π/n, so 2π/n * x = α*x for any x
-  -- The key identities are:
-  -- 2πj/(n-1) = α * (nj/(n-1)) = α*δ
-  -- 2π(k-f₀)j/n = α*(k-f₀)j = α*β₁
-  -- 2π(k+f₀)j/n = α*(k+f₀)j = α*β₂
+  -- Expand the product algebraically
+  ring_nf
+  -- Combine exponentials using exp_add and simplify arguments
   sorry
 
 
