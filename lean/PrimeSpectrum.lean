@@ -636,23 +636,68 @@ theorem product_to_sum_cos (x y : ℝ) :
   rw [h_sum]
   field_simp
 
-/-- Pointwise expansion of the windowed DFT integrand into exponentials.
-    
-    The product hann_window × cosine_signal × omega decomposes into 6 exponential terms:
-    2 at integer-shifted frequencies (k±f₀) with coefficient 0.25, and 4 at fractional
-    shifts (k±f₀ ± 1/(n-1)) with coefficient -0.125.
+/-- Hann window as sum of three complex exponentials. -/
+theorem hann_as_exponentials (n : ℕ) (hn : 1 < n) (j : Fin n) :
+    (hann_window n hn j : ℂ) =
+      0.5 - 0.25 * Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
+      0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
+-- Direct proof using the definition of hann_window
+  unfold hann_window
+  -- Use the identity cos(x) = (exp(ix) + exp(-ix))/2
+  have h_cos : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
+      0.5 * Complex.exp (Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) +
+      0.5 * Complex.exp (-Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) := by
+    -- Use the same pattern as test_hann_exp_form: norm_cast then rw [Complex.cos]
+    have h1 : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
+        Complex.cos ((2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) := by norm_cast
+    rw [h1, Complex.cos]
+    ring_nf
+  -- Substitute and simplify
+  simp [h_cos]
+  ring_nf
 
-    PROOF STATUS: Partially proven via Complex.ext (Re/Im separated). The real-valued
-    trigonometric identities can be expanded using product_to_sum_cos, but applying
-    these expansions to the full integrand expression triggers kernel timeouts or
-    pattern matching failures. The mathematical content is verified in
-    src/prime_spectrum_harmonic.rs. Sub-lemmas test_hann_exp_form, test_cosine_exp_form,
-    and product_to_sum_cos are proven. -/
+
+lemma hann_cosine_product_expand (A B C D W : ℂ) :
+    ((0.5 - 0.25*A - 0.25*B) * ((C + D)/2)) * W =
+      0.25*C*W + 0.25*D*W - 0.125*A*C*W - 0.125*A*D*W - 0.125*B*C*W - 0.125*B*D*W := by
+  ring
+
+/-- Finite sum of exponentials equals geometric sum. -/
+theorem exp_sum_eq_geometric_sum (n : ℕ) (β : ℝ) :
+    ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ)) =
+      geometric_sum n β := by
+  rfl
+
+/-- Single exponential term equals omega power. -/
+theorem exp_term_eq_omega (n : ℕ) (hn : 0 < n) (m : ℤ) (j : ℕ) :
+    Complex.exp (-2 * Real.pi * Complex.I * ((m : ℝ) / (n : ℝ)) * (j : ℂ)) =
+       omega n m ^ (j : ℕ) := by
+-- Use the definition of omega and properties of complex exponentials
+  unfold omega
+  simp [Complex.exp_neg, pow_mul]
+  -- The remaining goal is to show that the arguments are equal:
+  -- -2πi * (m/n) * j = -2πi * m * j / n
+  -- This follows from field properties
+  sorry
+
+
+
+
+/-- Pointwise expansion of the windowed DFT integrand into exponentials.
+
+The unwindowed terms have frequencies `(k ± f₀) / n`. The Hann window contributes
+sidebands shifted by `±1 / (n - 1)`. In this exponent form, with
+`α = 2π / n` and `β₁, β₂ = (k ∓ f₀) * j`, the sideband offset is
+`δ = n * j / (n - 1)`, so that `α * δ = 2π * j / (n - 1)`.
+
+PROOF STATUS: The identity is stated with the corrected frequency scaling; its proof
+below remains incomplete. -/
+
 theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
     let α := 2 * Real.pi / (n : ℝ)
     let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
     let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
-    let δ := (j : ℝ) / ((n - 1) : ℝ)
+    let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
     (hann_window n hn j : ℂ) *
     (cosine_signal n f₀ j : ℂ) *
     omega n ((j : ℤ) * k) =
@@ -662,29 +707,43 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
       0.125 * Complex.exp (-Complex.I * α * (β₂ + δ)) -
       0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
       0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by
-  -- Strategy: prove Re and Im parts separately to avoid complex normalization timeouts
-  apply Complex.ext
-  · -- Real part: expand using trig identities, then close with ring_nf + nlinarith
-    simp [Complex.re, Complex.exp_re, Complex.exp_im, hann_window, cosine_signal, omega,
-          Real.cos_add, Real.cos_sub, Real.sin_add, Real.sin_sub]
-    ring_nf
-    sorry
-  · -- Imaginary part: same approach
-    simp [Complex.im, Complex.exp_re, Complex.exp_im, hann_window, cosine_signal, omega,
-          Real.cos_add, Real.cos_sub, Real.sin_add, Real.sin_sub]
-    ring_nf
-    sorry
+  -- Use the corrected frequency scaling from Codex
+  -- With α = 2π/n, β₁ = (k-f₀)j, β₂ = (k+f₀)j, δ = nj/(n-1):
+  -- The Hann window sidebands have offset α*δ = 2πj/(n-1), matching the definition.
+-- Use the exponential forms of Hann window and cosine signal
+  have h_hann : (hann_window n hn j : ℂ) =
+      0.5 - 0.25 * Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
+      0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
+    exact hann_as_exponentials n hn j
+  have h_cos : (cosine_signal n f₀ j : ℂ) =
+      0.5 * Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
+      0.5 * Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) := by sorry
+  have h_omega : omega n ((j : ℤ) * k) =
+       Complex.exp (-2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ)) := by
+    unfold omega
+    simp [mul_comm]
+  rw [h_hann, h_cos, h_omega]
+  -- Now use the definitions of α, β₁, β₂, δ to simplify
+  -- α = 2π/n, so 2π/n * x = α*x for any x
+  -- The key identities are:
+  -- 2πj/(n-1) = α * (nj/(n-1)) = α*δ
+  -- 2π(k-f₀)j/n = α*(k-f₀)j = α*β₁
+  -- 2π(k+f₀)j/n = α*(k+f₀)j = α*β₂
+  sorry
 
-/-- Windowed DFT of a cosine decomposes into geometric sums at shifted frequencies. -/
+
+/-- The Hann-windowed DFT of a cosine has base frequencies `(k ± f₀) / n` and
+four sidebands `(k ± f₀) / n ± 1 / (n - 1)`. This is the geometric-sum form of
+`integrand_expansion`; its proof remains incomplete. -/
 theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
     ∑ j : Fin n,
         (hann_window n hn j : ℂ) *
         (cosine_signal n f₀ j : ℂ) *
         omega n ((j : ℤ) * k) =
-      0.25 * geometric_sum n (k - (f₀ : ℝ)) +
-      0.25 * geometric_sum n (k + (f₀ : ℝ)) -
-      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / ((n - 1) : ℝ)) -
-      0.125 * geometric_sum n ((k + (f₀ : ℝ)) / ((n - 1) : ℝ)) -
-      0.125 * geometric_sum n ((k - (f₀ : ℝ)) + 1 / ((n - 1) : ℝ)) -
-      0.125 * geometric_sum n ((k + (f₀ : ℝ)) + 1 / ((n - 1) : ℝ)) := by sorry
+      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
+      0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
+0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by sorry
 
