@@ -109,8 +109,10 @@ namespace D4Quotients
 /-- The quotient D₄/Z(D₄) has order 4.
 By Lagrange: |D₄/Z(D₄)| = |D₄|/|Z(D₄)| = 8/2 = 4. -/
 theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
-  have h1 : Nat.card D4 = 8 := by sorry -- |D₄| = 8
-  have h2 : Nat.card D4_center = 2 := by sorry -- |Z(D₄)| = 2
+  have h1 : Nat.card D4 = 8 := by
+    unfold D4
+    rw [DihedralGroup.nat_card]
+  have h2 : Nat.card D4_center = 2 := by sorry -- |Z(D₄)| = 2 (need center cardinality lemma)
   have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_center) * Nat.card D4_center :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup D4_center
   rw [h1, h2] at h3
