@@ -112,7 +112,9 @@ theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
   have h1 : Nat.card D4 = 8 := by
     unfold D4
     rw [DihedralGroup.nat_card]
-  have h2 : Nat.card D4_center = 2 := by sorry -- |Z(D₄)| = 2 (need center cardinality lemma)
+  have h2 : Nat.card D4_center = 2 := by
+    rw [D4_center, DihedralGroup.center_eq_closure_of_even_ne_two (by decide) (by decide)]
+    sorry -- need to show |⟨r²⟩| = 2
   have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_center) * Nat.card D4_center :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup D4_center
   rw [h1, h2] at h3
@@ -128,7 +130,15 @@ namespace Q8Quotients
 
 /-- The quotient Q₈/{±1} has order 4.
 By Lagrange: |Q₈/{±1}| = |Q₈|/|{±1}| = 8/2 = 4. -/
-theorem q8_center_order : Nat.card (Q8 ⧸ Q8_center) = 4 := by sorry
+theorem q8_center_order : Nat.card (Q8 ⧸ Q8_center) = 4 := by
+  have h1 : Nat.card Q8 = 8 := by
+    unfold Q8
+    rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
+  have h2 : Nat.card Q8_center = 2 := by sorry -- |Z(Q₈)| = 2
+  have h3 : Nat.card Q8 = Nat.card (Q8 ⧸ Q8_center) * Nat.card Q8_center :=
+    Subgroup.card_eq_card_quotient_mul_card_subgroup Q8_center
+  rw [h1, h2] at h3
+  omega
 
 /-- The quotient Q₈/⟨i⟩ has order 2.
 By Lagrange: |Q₈/⟨i⟩| = |Q₈|/|⟨i⟩| = 8/4 = 2. -/
