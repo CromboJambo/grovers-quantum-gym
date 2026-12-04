@@ -1079,10 +1079,370 @@ pub fn explore_homomorphism_q8(f: &Homomorphism<Q8, V4>) {
     explore_conjugacy::<S3>();
     explore_conjugacy::<D4>();
     explore_conjugacy::<Q8>();
-    f.display();
-    println!("\\n  Kernel is normal: {}", f.verify_kernel_normal());
-    println!("  Image is subgroup: {}", f.verify_image_subgroup());
-    f.first_isomorphism_theorem();
+
+    // ========================================================================
+    // SECOND AND THIRD ISOMORPHISM THEOREMS
+    // ========================================================================
+    println!("\\n============================================================================");
+    println!("SECOND AND THIRD ISOMORPHISM THEOREMS");
+    println!("============================================================================");
+
+    explore_iso_theorems::<S3>();
+    explore_iso_theorems::<D4>();
+    explore_iso_theorems::<Q8>();
+
+    // ========================================================================
+    // GROUP ACTIONS
+    // ========================================================================
+    println!("\\n============================================================================");
+    println!("GROUP ACTIONS");
+    println!("============================================================================");
+
+    explore_group_actions::<S3>();
+    explore_group_actions::<D4>();
+    explore_group_actions::<Q8>();
+
+    // ========================================================================
+    // HIDDEN SUBGROUP PROBLEM
+    // ========================================================================
+    println!("\\n============================================================================");
+    println!("HIDDEN SUBGROUP PROBLEM (HSP)");
+    println!("============================================================================");
+
+    explore_hsp::<S3>();
+    explore_hsp::<D4>();
+    explore_hsp::<Q8>();
+}
+
+// ============================================================================
+// SECOND AND THIRD ISOMORPHISM THEOREMS
+// ============================================================================
+
+/// Compute the product of two subgroups: H·N = {h·n | h ∈ H, n ∈ N}
+/// When N is normal in G, HN is a subgroup.
+pub fn subgroup_product<G: Group>(H: &[G::Element], N: &[G::Element]) -> Vec<G::Element> {
+    let mut products = BTreeSet::new();
+    for &h in H {
+        for &n in N {
+            products.insert(G::multiply(h, n));
+        }
+    }
+    products.into_iter().collect()
+}
+
+/// Compute the intersection of two subgroups.
+pub fn subgroup_intersection<G: Group>(H: &[G::Element], N: &[G::Element]) -> Vec<G::Element> {
+    let mut inter = BTreeSet::new();
+    for &h in H {
+        if N.contains(&h) {
+            inter.insert(h);
+        }
+    }
+    inter.into_iter().collect()
+}
+
+/// Compute left cosets of N within a subgroup S of G.
+/// Returns a Vec of BTreeSets, each being a left coset s·N for s in S.
+type CosetSet<E> = BTreeSet<E>;
+
+fn left_cosets_in<G: Group>(S: &[G::Element], N: &[G::Element]) -> Vec<CosetSet<G::Element>> {
+    let mut cosets = Vec::new();
+    let mut covered = BTreeSet::new();
+    
+    for &s in S {
+        if covered.contains(&s) { continue; }
+        
+        // Compute s·N
+        let mut coset = BTreeSet::new();
+        for &n in N {
+            coset.insert(G::multiply(s, n));
+        }
+        
+        // Only include elements that are in S
+        coset.retain(|&x| S.contains(&x));
+        
+        if !coset.is_empty() {
+            cosets.push(coset.clone());
+            for &x in &coset {
+                covered.insert(x);
+            }
+        }
+    }
+    
+    cosets
+}
+
+/// Find which coset contains a given element.
+fn find_coset_index<E: Ord + Copy>(cosets: &[CosetSet<E>], element: &E) -> Option<usize> {
+    cosets.iter().position(|c| c.contains(element))
+}
+
+/// Find the identity index in a multiplication table.
+fn find_identity_in_table(table: &Vec<Vec<usize>>) -> Option<usize> {
+    for i in 0..table.len() {
+        let mut is_identity = true;
+        for j in 0..table.len() {
+            if table[i][j] != j || table[j][i] != j {
+                is_identity = false;
+                break;
+            }
+        }
+        if is_identity { return Some(i); }
+    }
+    None
+}
+
+/// Second Isomorphism Theorem (DN Lemma):
+/// If H ≤ G and N ⊴ G, then:
+///   1. HN = {hn | h∈H, n∈N} is a subgroup of G
+///   2. H ∩ N ⊴ H
+///   3. HN/N ≅ H/(H∩N)
+pub fn second_isomorphism_theorem<G: Group>(H: &[G::Element], N: &[G::Element]) -> bool {
+    println!("\\n  Second Isomorphism Theorem (DN Lemma):");
+    println!("    H = [{}] (size {})", 
+        H.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), H.len());
+    println!("    N = [{}] (size {})", 
+        N.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), N.len());
+    
+    // Check N is normal in G
+    if !is_normal::<G>(N) {
+        println!("    ✗ N is not normal in {} — theorem does not apply", G::name());
+        return false;
+    }
+    
+    // Compute HN and H∩N
+    let hn = subgroup_product::<G>(H, N);
+    let h_intersect_n = subgroup_intersection::<G>(H, N);
+    
+    println!("    HN = [{}] (size {})", 
+        hn.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), hn.len());
+    println!("    H ∩ N = [{}] (size {})", 
+        h_intersect_n.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), h_intersect_n.len());
+    
+    // Verify HN is a subgroup
+    let hn_is_subgroup = is_subgroup::<G>(&hn);
+    println!("    HN is subgroup: {}", hn_is_subgroup);
+    
+    // Verify H∩N is normal in H (i.e., normal with respect to H's multiplication)
+    // For this we check that for all h in H, h·(H∩N)·h⁻¹ ⊆ H∩N
+    let h_intersect_n_normal_in_h = {
+        for &h in H {
+            let h_inv = G::inverse(h);
+            for &x in &h_intersect_n {
+                let conj = G::multiply(G::multiply(h, x), h_inv);
+                if !h_intersect_n.contains(&conj) {
+                    return false; // shouldn't happen but be safe
+                }
+            }
+        }
+        true
+    };
+    println!("    H ∩ N ⊴ H: {}", h_intersect_n_normal_in_h);
+    
+    // Construct multiplication tables for HN/N and H/(H∩N) directly
+    // HN/N: elements are cosets of N within HN
+    let hn_cosets = left_cosets_in::<G>(&hn, N);
+    let h_intersect_n_cosets = left_cosets_in::<G>(H, &h_intersect_n);
+    
+    let hn_order = hn_cosets.len();
+    let h_order = h_intersect_n_cosets.len();
+    println!("    |HN/N| = {}, |H/(H∩N)| = {}", hn_order, h_order);
+    
+    // Verify they have the same order (necessary condition)
+    if hn_order != h_order {
+        println!("    ✗ Orders don't match — not isomorphic");
+        return false;
+    }
+    
+    // Build multiplication table for HN/N
+    let mut hn_table = vec![vec![0; hn_order]; hn_order];
+    for i in 0..hn_order {
+        for j in 0..hn_order {
+            let rep_i = *hn_cosets[i].iter().next().unwrap();
+            let rep_j = *hn_cosets[j].iter().next().unwrap();
+            let product = G::multiply(rep_i, rep_j);
+            hn_table[i][j] = find_coset_index(&hn_cosets, &product).unwrap();
+        }
+    }
+    
+    // Build multiplication table for H/(H∩N)
+    let mut h_table = vec![vec![0; h_order]; h_order];
+    for i in 0..h_order {
+        for j in 0..h_order {
+            let rep_i = *h_intersect_n_cosets[i].iter().next().unwrap();
+            let rep_j = *h_intersect_n_cosets[j].iter().next().unwrap();
+            let product = G::multiply(rep_i, rep_j);
+            h_table[i][j] = find_coset_index(&h_intersect_n_cosets, &product).unwrap();
+        }
+    }
+    
+    // Find identity indices
+    let hn_identity = find_identity_in_table(&hn_table).unwrap();
+    let h_identity = find_identity_in_table(&h_table).unwrap();
+    
+    // Compare using identify_group
+    let hn_identified = identify_group(&hn_table, hn_identity);
+    let h_identified = identify_group(&h_table, h_identity);
+    
+    let isomorphic = hn_identified == h_identified;
+    println!("    HN/N identified as: {}", hn_identified);
+    println!("    H/(H∩N) identified as: {}", h_identified);
+    
+    if isomorphic {
+        println!("    ✓ SECOND ISOMORPHISM THEOREM VERIFIED: HN/N ≅ H/(H∩N)");
+    } else {
+        println!("    ✗ Invariants differ — not isomorphic!");
+    }
+    
+    isomorphic && hn_is_subgroup && h_intersect_n_normal_in_h
+}
+
+/// Third Isomorphism Theorem:
+/// If K ⊴ H ⊴ G, then (G/K)/(H/K) ≅ G/H
+pub fn third_isomorphism_theorem<G: Group>(K: &[G::Element], H: &[G::Element]) -> bool {
+    println!("\\n  Third Isomorphism Theorem:");
+    println!("    K = [{}] (size {})", 
+        K.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), K.len());
+    println!("    H = [{}] (size {})", 
+        H.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","), H.len());
+    
+    // Check K ⊴ G and H ⊴ G (H must be normal in G for G/H to exist)
+    if !is_normal::<G>(K) {
+        println!("    ✗ K is not normal in {} — theorem does not apply", G::name());
+        return false;
+    }
+    if !is_normal::<G>(H) {
+        println!("    ✗ H is not normal in {} — theorem does not apply", G::name());
+        return false;
+    }
+    
+    // Construct G/K and G/H
+    let g_k = QuotientGroup::<G>::new(K);
+    let g_h = QuotientGroup::<G>::new(H);
+    
+    let gk_order = g_k.cosets.len();
+    let gh_order = g_h.cosets.len();
+    println!("    |G/K| = {}, |G/H| = {}", gk_order, gh_order);
+    
+    // H/K is a subgroup of G/K (the cosets of K that are contained in H)
+    let h_over_k_elements: Vec<usize> = H.iter()
+        .filter_map(|&h| {
+            // Find which coset of K contains h
+            g_k.cosets.iter().position(|c| c.0.contains(&h))
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    
+    println!("    H/K in G/K has {} elements (cosets of K inside H)", h_over_k_elements.len());
+    
+    let n_cosets = gk_order;
+    let hk_order = h_over_k_elements.len();
+    
+    println!("    |(G/K)/(H/K)| should be {} / {} = {}", gk_order, hk_order, gk_order / hk_order);
+    println!("    |G/H| = {}", gh_order);
+    
+    if gk_order / hk_order != gh_order {
+        println!("    ✗ Order mismatch");
+        return false;
+    }
+    
+    // Verify via the First Isomorphism Theorem:
+    // The natural projection π: G/K → G/H has kernel H/K
+    // So by F1T: (G/K)/ker(π) ≅ im(π) = G/H
+    
+    // Construct the homomorphism π: G/K → G/H
+    // π(gK) = gH
+    
+    // Map each coset of K to its corresponding coset of H
+    let mut pi_mapping = Vec::new();
+    for coset_k in &g_k.cosets {
+        let rep = *coset_k.0.iter().next().unwrap();
+        // Find which coset of H contains rep
+        let h_coset_idx = g_h.cosets.iter().position(|c| c.0.contains(&rep)).unwrap();
+        pi_mapping.push(h_coset_idx);
+    }
+    
+    // Verify π is a homomorphism: π(a·b) = π(a)·π(b) in the quotient structures
+    let gk_table = g_k.multiplication_table();
+    let gh_table = g_h.multiplication_table();
+    let mut pi_is_hom = true;
+    for i in 0..n_cosets {
+        for j in 0..n_cosets {
+            let prod_in_gk = gk_table[i][j]; // index of coset (g_iK)(g_jK)
+            let expected = gh_table[pi_mapping[i]][pi_mapping[j]];
+            if pi_mapping[prod_in_gk] != expected {
+                pi_is_hom = false;
+                break;
+            }
+        }
+        if !pi_is_hom { break; }
+    }
+    
+    // Verify kernel of π is exactly H/K
+    let gh_identity = 0usize;
+    let kernel: Vec<usize> = (0..n_cosets).filter(|&i| pi_mapping[i] == gh_identity).collect();
+    
+    println!("    π: G/K → G/H is homomorphism: {}", pi_is_hom);
+    println!("    ker(π) has {} elements (should equal |H/K| = {})", kernel.len(), hk_order);
+    
+    if pi_is_hom && kernel.len() == hk_order {
+        println!("    ✓ THIRD ISOMORPHISM THEOREM VERIFIED: (G/K)/(H/K) ≅ G/H");
+        true
+    } else {
+        println!("    ✗ Verification failed");
+        false
+    }
+}
+
+/// Explore Second and Third Isomorphism Theorems for a group.
+pub fn explore_iso_theorems<G: Group>() {
+    println!("\\n--- {} : Second and Third Isomorphism Theorems ---", G::name());
+    
+    let all_subs = all_subgroups::<G>();
+    let normal_subs: Vec<Vec<G::Element>> = all_subs.iter()
+        .filter(|H| is_normal::<G>(H))
+        .cloned()
+        .collect();
+    
+    // Second Isomorphism Theorem: find pairs (H, N) where H ≤ G, N ⊴ G
+    println!("\\n  Testing Second Isomorphism Theorem for valid (H, N) pairs:");
+    let mut tested = 0;
+    for H in &all_subs {
+        for N in &normal_subs {
+            // Skip trivial cases and cases where H ≤ N or N ≤ H (those are covered by other theorems)
+            if H.len() < 2 || N.len() < 2 { continue; }
+            // Skip if H ⊆ N (then HN = N, H∩N = H, theorem gives N/N ≅ H/H which is trivial)
+            let h_subset_n = H.iter().all(|&h| N.contains(&h));
+            if h_subset_n { continue; }
+            
+            second_isomorphism_theorem::<G>(H, N);
+            tested += 1;
+        }
+    }
+    if tested == 0 {
+        println!("    (no non-trivial pairs found)");
+    }
+    
+    // Third Isomorphism Theorem: find chains K ⊴ H ⊴ G
+    println!("\\n  Testing Third Isomorphism Theorem for chains K ⊴ H ⊴ G:");
+    let mut tested3 = 0;
+    for K in &normal_subs {
+        for H in &normal_subs {
+            if K.len() < 2 || H.len() < 2 { continue; }
+            // Check K ⊆ H
+            let k_subset_h = K.iter().all(|&k| H.contains(&k));
+            if !k_subset_h { continue; }
+            // Skip trivial K = H
+            if K.len() == H.len() { continue; }
+            
+            third_isomorphism_theorem::<G>(K, H);
+            tested3 += 1;
+        }
+    }
+    if tested3 == 0 {
+        println!("    (no non-trivial chains found)");
+    }
 }
 
 // ============================================================================
@@ -1175,6 +1535,323 @@ pub fn explore_conjugacy<G: Group>() {
             H.len(), normal, union_cc);
         assert_eq!(normal, union_cc, 
             "Normality should be equivalent to being a union of conjugacy classes");
+    }
+}
+
+// ============================================================================
+// GROUP ACTIONS
+// ============================================================================
+
+/// A group action of G on a set X is a function act: G × X → X such that:
+///   1. act(e, x) = x for all x (identity fixes everything)
+///   2. act(g·h, x) = act(g, act(h, x)) for all g,h,x (compatibility)
+pub struct GroupAction<G: Group> {
+    pub name: &'static str,
+    /// action[g][x] = result of acting on element x by group element g
+    /// where g and x are indices into G::elements() or the acted-upon set
+    pub table: Vec<Vec<usize>>,
+    _phantom: std::marker::PhantomData<G::Element>,
+}
+
+impl<G: Group> GroupAction<G> {
+    /// Left multiplication action: G acts on itself by g·x = g*x
+    pub fn left_multiplication() -> Self {
+        let elems = G::elements();
+        let n = elems.len();
+        let mut table = vec![vec![0; n]; n];
+        for i in 0..n {
+            for j in 0..n {
+                let product = G::multiply(elems[i], elems[j]);
+                table[i][j] = elems.iter().position(|&e| e == product).unwrap();
+            }
+        }
+        Self { name: "Left multiplication on itself", table, _phantom: std::marker::PhantomData }
+    }
+    
+    /// Left coset action: G acts on the set of left cosets G/H by g·(xH) = (gx)H.
+    /// Returns a permutation representation where each group element maps to its permutation of cosets.
+    pub fn left_coset_permutations(H: &[G::Element]) -> Vec<Vec<usize>> {
+        let qg = QuotientGroup::<G>::new(H);
+        let n_cosets = qg.cosets.len();
+        
+        // For each group element g, compute the permutation it induces on G/H
+        let mut perms = Vec::new();
+        for &g in &G::elements() {
+            let mut perm = vec![0; n_cosets];
+            for (i, coset) in qg.cosets.iter().enumerate() {
+                let rep = *coset.0.iter().next().unwrap();
+                let product = G::multiply(g, rep);
+                // Find which coset contains g*rep
+                perm[i] = qg.cosets.iter().position(|c| c.0.contains(&product)).unwrap();
+            }
+            perms.push(perm);
+        }
+        perms
+    }
+    
+    /// Verify the action axioms.
+    pub fn verify(&self) -> bool {
+        let elems = G::elements();
+        let n = elems.len();
+        let e_idx = elems.iter().position(|&e| e == G::identity()).unwrap();
+        
+        // Axiom 1: identity fixes everything
+        for x in 0..n {
+            if self.table[e_idx][x] != x {
+                println!("    ✗ Identity does not fix element {}", x);
+                return false;
+            }
+        }
+        
+        // Axiom 2: compatibility act(g·h, x) = act(g, act(h, x))
+        for &g in &elems {
+            let gi = elems.iter().position(|&e| e == g).unwrap();
+            for &h in &elems {
+                let hi = elems.iter().position(|&e| e == h).unwrap();
+                let gh = G::multiply(g, h);
+                let ghi = elems.iter().position(|&e| e == gh).unwrap();
+                
+                for x in 0..n {
+                    let lhs = self.table[ghi][x];
+                    let rhs = self.table[gi][self.table[hi][x]];
+                    if lhs != rhs {
+                        println!("    ✗ Compatibility fails at g={}, h={}, x={}", gi, hi, x);
+                        return false;
+                    }
+                }
+            }
+        }
+        
+        true
+    }
+    
+    /// Compute the orbit of an element x under the action.
+    pub fn orbit(&self, x: usize) -> Vec<usize> {
+        let mut orbit = BTreeSet::new();
+        for g in 0..G::elements().len() {
+            orbit.insert(self.table[g][x]);
+        }
+        orbit.into_iter().collect()
+    }
+    
+    /// Compute the stabilizer of an element x under the action.
+    /// Stab(x) = {g ∈ G | act(g, x) = x}
+    pub fn stabilizer(&self, x: usize) -> Vec<G::Element> {
+        let mut stab = Vec::new();
+        for &g in &G::elements() {
+            let gi = G::elements().iter().position(|&e| e == g).unwrap();
+            if self.table[gi][x] == x {
+                stab.push(g);
+            }
+        }
+        stab
+    }
+    
+    /// Verify the Orbit-Stabilizer Theorem: |Orb(x)| · |Stab(x)| = |G|
+    pub fn verify_orbit_stabilizer(&self, x: usize) -> bool {
+        let orbit = self.orbit(x);
+        let stabilizer = self.stabilizer(x);
+        let product = orbit.len() * stabilizer.len();
+        let group_order = G::elements().len();
+        
+        println!("    Orbit-Stabilizer for x={}: |Orb|={} × |Stab|={} = {} (|G|={})", 
+            x, orbit.len(), stabilizer.len(), product, group_order);
+        
+        if product != group_order {
+            println!("    ✗ Orbit-Stabilizer theorem violated!");
+            return false;
+        }
+        println!("    ✓ |Orb(x)| · |Stab(x)| = |G|");
+        true
+    }
+    
+    /// Display all orbits and stabilizers.
+    pub fn display_orbits(&self) {
+        let n = G::elements().len();
+        let mut visited = vec![false; n];
+        
+        println!("  Orbits of {} action on itself:", self.name);
+        for x in 0..n {
+            if visited[x] { continue; }
+            let orbit = self.orbit(x);
+            for &y in &orbit {
+                visited[y] = true;
+            }
+            println!("    Orb({}) = [{}] (size {})", 
+                x, 
+                orbit.iter().map(|&i| G::display(G::elements()[i])).collect::<Vec<_>>().join(","),
+                orbit.len());
+            
+            let stab = self.stabilizer(x);
+            println!("    Stab({}) = [{}] (size {})", 
+                x,
+                stab.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","),
+                stab.len());
+        }
+    }
+}
+
+/// Explore group actions for a group.
+pub fn explore_group_actions<G: Group>() {
+    println!("\\n--- {} : Group Actions ---", G::name());
+    
+    // Left multiplication action
+    let lm = GroupAction::<G>::left_multiplication();
+    println!("\\n  Left Multiplication Action:");
+    if lm.verify() {
+        println!("    ✓ Action axioms verified");
+        lm.display_orbits();
+        
+        // For left multiplication, every orbit is all of G (transitive action)
+        // and every stabilizer is trivial {e}
+        // Verify this
+        let x = 0;
+        assert_eq!(lm.orbit(x).len(), G::elements().len(), "Left mult should be transitive");
+        assert_eq!(lm.stabilizer(x).len(), 1, "Left mult stabilizers should be trivial");
+        println!("    ✓ Left multiplication is transitive with trivial stabilizers");
+        
+        lm.verify_orbit_stabilizer(0);
+    } else {
+        println!("    ✗ Action axioms FAILED!");
+    }
+}
+
+// ============================================================================
+// HIDDEN SUBGROUP PROBLEM (HSP)
+// ============================================================================
+
+/// The Hidden Subgroup Problem:
+/// Given a finite group G and a function f: G → Y such that there exists
+/// an unknown subgroup H ⊴ G where f is constant on each left coset of H
+/// (i.e., f(g₁) = f(g₂) iff g₁H = g₂H), find H.
+///
+/// This is the general framework for Shor's algorithm (HSP on Z_n) and
+/// the abelian hidden subgroup problem solved by quantum Fourier sampling.
+pub struct HiddenSubgroupProblem<G: Group> {
+    pub group_name: &'static str,
+    /// The hidden function f: G → usize, constant on cosets of H
+    pub f: Vec<usize>,
+    /// The actual hidden subgroup (for verification)
+    pub hidden_subgroup: Vec<G::Element>,
+}
+
+impl<G: Group> HiddenSubgroupProblem<G> {
+    /// Create an HSP instance by hiding a subgroup H.
+    /// f(g) = index of the coset gH in G/H.
+    pub fn new(H: &[G::Element]) -> Option<Self> {
+        if !is_normal::<G>(H) {
+            // For non-normal H, we can still define f on left cosets
+            // but it won't be a homomorphism kernel
+        }
+        
+        let qg = QuotientGroup::<G>::new(H);
+        
+        // Build f: each element maps to its coset index
+        let mut f = Vec::new();
+        for &g in &G::elements() {
+            let coset_idx = qg.cosets.iter().position(|c| c.0.contains(&g)).unwrap();
+            f.push(coset_idx);
+        }
+        
+        Some(Self {
+            group_name: G::name(),
+            f,
+            hidden_subgroup: H.to_vec(),
+        })
+    }
+    
+    /// Display the HSP instance.
+    pub fn display(&self) {
+        println!("\\n  Hidden Subgroup Problem on {}:", self.group_name);
+        println!("    Hidden subgroup H = [{}] (size {})", 
+            self.hidden_subgroup.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","),
+            self.hidden_subgroup.len());
+        let num_values = self.f.iter().cloned().collect::<BTreeSet<_>>().len();
+        println!("    Function f: G → {} values:", num_values);
+        for (i, &g) in G::elements().iter().enumerate() {
+            println!("      f({}) = {}", G::display(g), self.f[i]);
+        }
+    }
+    
+    /// Verify that f is constant on cosets of H.
+    pub fn verify_constant_on_cosets(&self) -> bool {
+        for (i, &g1) in G::elements().iter().enumerate() {
+            for (j, &g2) in G::elements().iter().enumerate() {
+                if i >= j { continue; }
+                // Check if g1 and g2 are in the same coset of H
+                let g1_inv = G::inverse(g1);
+                let g1_inv_g2 = G::multiply(g1_inv, g2);
+                let same_coset = self.hidden_subgroup.contains(&g1_inv_g2);
+                
+                if same_coset != (self.f[i] == self.f[j]) {
+                    println!("    ✗ f not constant on cosets: {} and {}", i, j);
+                    return false;
+                }
+            }
+        }
+        true
+    }
+    
+    /// Solve the HSP by finding the kernel of f.
+    /// H = {g ∈ G | f(g) = f(e)}
+    pub fn solve(&self) -> Vec<G::Element> {
+        let e_value = self.f[0]; // f(identity) — identity is always first
+        let mut kernel = Vec::new();
+        for (i, &g) in G::elements().iter().enumerate() {
+            if self.f[i] == e_value {
+                kernel.push(g);
+            }
+        }
+        kernel
+    }
+    
+    /// Verify the solution matches the hidden subgroup.
+    pub fn verify_solution(&self) -> bool {
+        let solution = self.solve();
+        let expected: BTreeSet<G::Element> = self.hidden_subgroup.iter().cloned().collect();
+        let found: BTreeSet<G::Element> = solution.iter().cloned().collect();
+        
+        if expected == found {
+            println!("    ✓ HSP solved: recovered H of size {}", solution.len());
+            true
+        } else {
+            println!("    ✗ HSP solution mismatch!");
+            false
+        }
+    }
+    
+    /// Full HSP exploration for this instance.
+    pub fn explore(&self) -> bool {
+        self.display();
+        
+        let constant = self.verify_constant_on_cosets();
+        println!("    f is constant on cosets of H: {}", constant);
+        
+        if !constant { return false; }
+        
+        self.verify_solution()
+    }
+}
+
+/// Explore the Hidden Subgroup Problem for a group.
+pub fn explore_hsp<G: Group>() {
+    println!("\\n--- {} : Hidden Subgroup Problem ---", G::name());
+    
+    let all_subs = all_subgroups::<G>();
+    let normal_subs: Vec<Vec<G::Element>> = all_subs.iter()
+        .filter(|H| is_normal::<G>(H))
+        .cloned()
+        .collect();
+    
+    for H in &normal_subs {
+        if H.len() < 2 || H.len() == G::elements().len() { continue; } // skip trivial
+        
+        let hsp = HiddenSubgroupProblem::<G>::new(H);
+        if let Some(hsp) = hsp {
+            if !hsp.explore() {
+                println!("    ✗ HSP verification failed for H of size {}", H.len());
+            }
+        }
     }
 }
 
@@ -1638,6 +2315,122 @@ mod tests {
         let q8_classes = all_conjugacy_classes::<Q8>();
         let q8_center: Vec<_> = q8_classes.iter().filter(|c| c.len() == 1).flat_map(|c| c.clone()).collect();
         assert_eq!(q8_center.len(), 2);
+    }
+
+    // --- Second Isomorphism Theorem tests ---
+
+    #[test]
+    fn second_iso_theorem_s3() {
+        // S3: H = <(123)> (A3, size 3), N = <(10)> — but N is not normal!
+        // Use H = whole S3, N = A3 (normal)
+        let s3 = S3::elements();
+        let a3 = vec![s3[0], s3[1], s3[2]]; // e, (123), (132)
+        assert!(second_isomorphism_theorem::<S3>(&s3, &a3));
+    }
+
+    #[test]
+    fn second_iso_theorem_d4() {
+        // D4: H = <r90> (rotations, size 4), N = {e, r180} (center, normal)
+        let d4 = D4::elements();
+        let rotations = vec![d4[0], d4[1], d4[2], d4[3]]; // e, r90, r180, r270
+        let center = vec![d4[0], d4[2]]; // e, r180
+        assert!(second_isomorphism_theorem::<D4>(&rotations, &center));
+    }
+
+    // --- Third Isomorphism Theorem tests ---
+
+    #[test]
+    fn third_iso_theorem_d4() {
+        // D4: K = {e, r180} ⊴ H = <r90> (rotations) ⊴ D4
+        let d4 = D4::elements();
+        let k = vec![d4[0], d4[2]]; // e, r180
+        let h = vec![d4[0], d4[1], d4[2], d4[3]]; // rotations
+        assert!(third_isomorphism_theorem::<D4>(&k, &h));
+    }
+
+    #[test]
+    fn third_iso_theorem_q8() {
+        // Q8: K = {1, -1} ⊴ H = {±1, ±i} ⊴ Q8
+        let q8 = Q8::elements();
+        let k = vec![q8[0], q8[1]]; // 1, -1
+        let h = vec![q8[0], q8[1], q8[2], q8[3]]; // ±1, ±i
+        assert!(third_isomorphism_theorem::<Q8>(&k, &h));
+    }
+
+    // --- Group Action tests ---
+
+    #[test]
+    fn left_multiplication_action_s3() {
+        let lm = GroupAction::<S3>::left_multiplication();
+        assert!(lm.verify());
+        // Left multiplication is transitive
+        assert_eq!(lm.orbit(0).len(), 6);
+        // Stabilizers are trivial
+        assert_eq!(lm.stabilizer(0).len(), 1);
+        // Orbit-stabilizer theorem
+        assert!(lm.verify_orbit_stabilizer(0));
+    }
+
+    #[test]
+    fn left_multiplication_action_d4() {
+        let lm = GroupAction::<D4>::left_multiplication();
+        assert!(lm.verify());
+        assert_eq!(lm.orbit(0).len(), 8);
+        assert_eq!(lm.stabilizer(0).len(), 1);
+    }
+
+    #[test]
+    fn left_multiplication_action_q8() {
+        let lm = GroupAction::<Q8>::left_multiplication();
+        assert!(lm.verify());
+        assert_eq!(lm.orbit(0).len(), 8);
+        assert_eq!(lm.stabilizer(0).len(), 1);
+    }
+
+    // --- Hidden Subgroup Problem tests ---
+
+    #[test]
+    fn hsp_s3_hides_a3() {
+        // Hide A3 in S3 — f should be the sign homomorphism
+        let s3 = S3::elements();
+        let a3 = vec![s3[0], s3[1], s3[2]];
+        let hsp = HiddenSubgroupProblem::<S3>::new(&a3).unwrap();
+        assert!(hsp.verify_constant_on_cosets());
+        assert!(hsp.verify_solution());
+    }
+
+    #[test]
+    fn hsp_d4_hides_rotations() {
+        // Hide rotation subgroup in D4 — f should be orientation hom
+        let d4 = D4::elements();
+        let rotations = vec![d4[0], d4[1], d4[2], d4[3]];
+        let hsp = HiddenSubgroupProblem::<D4>::new(&rotations).unwrap();
+        assert!(hsp.verify_constant_on_cosets());
+        assert!(hsp.verify_solution());
+    }
+
+    #[test]
+    fn hsp_q8_hides_center() {
+        // Hide center {±1} in Q8 — f should be the quaternion projection
+        let q8 = Q8::elements();
+        let center = vec![q8[0], q8[1]];
+        let hsp = HiddenSubgroupProblem::<Q8>::new(&center).unwrap();
+        assert!(hsp.verify_constant_on_cosets());
+        assert!(hsp.verify_solution());
+    }
+
+    #[test]
+    fn hsp_solution_is_kernel() {
+        // The HSP solution should match the kernel of the corresponding homomorphism
+        let sign = sign_homomorphism();
+        let s3 = S3::elements();
+        let a3 = vec![s3[0], s3[1], s3[2]];
+        let hsp = HiddenSubgroupProblem::<S3>::new(&a3).unwrap();
+        
+        let hsp_solution: BTreeSet<<S3 as Group>::Element> = hsp.solve().into_iter().collect();
+        let kernel: BTreeSet<<S3 as Group>::Element> = sign.kernel().into_iter().collect();
+        
+        assert_eq!(hsp_solution, kernel);
     }
 
 }
