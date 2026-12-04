@@ -1068,10 +1068,114 @@ pub fn explore_homomorphism_d4(f: &Homomorphism<D4, Z2>) {
 }
 
 pub fn explore_homomorphism_q8(f: &Homomorphism<Q8, V4>) {
+
+    // ========================================================================
+    // CONJUGACY CLASSES
+    // ========================================================================
+    println!("\\n============================================================================");
+    println!("CONJUGACY CLASSES");
+    println!("============================================================================");
+
+    explore_conjugacy::<S3>();
+    explore_conjugacy::<D4>();
+    explore_conjugacy::<Q8>();
     f.display();
     println!("\\n  Kernel is normal: {}", f.verify_kernel_normal());
     println!("  Image is subgroup: {}", f.verify_image_subgroup());
     f.first_isomorphism_theorem();
+}
+
+// ============================================================================
+// CONJUGACY CLASSES
+// ============================================================================
+
+/// Compute the conjugacy class of an element g in G.
+/// ConjClass(g) = {hgh⁻¹ | h ∈ G}
+pub fn conjugacy_class<G: Group>(g: G::Element) -> Vec<G::Element> {
+    let mut cls = BTreeSet::new();
+    for &h in &G::elements() {
+        let h_inv = G::inverse(h);
+        let conjugate = G::multiply(G::multiply(h, g), h_inv);
+        cls.insert(conjugate);
+    }
+    cls.into_iter().collect()
+}
+
+/// Compute all conjugacy classes of G (partition of G).
+pub fn all_conjugacy_classes<G: Group>() -> Vec<Vec<G::Element>> {
+    let mut remaining: BTreeSet<G::Element> = G::elements().into_iter().collect();
+    let mut classes = Vec::new();
+    
+    while !remaining.is_empty() {
+        // Take the first element (deterministic order)
+        let g = *remaining.iter().next().unwrap();
+        let cls = conjugacy_class::<G>(g);
+        for &c in &cls {
+            remaining.remove(&c);
+        }
+        classes.push(cls);
+    }
+    
+    classes
+}
+
+/// Check if a subgroup is a union of conjugacy classes.
+/// This is equivalent to being normal (for finite groups).
+pub fn is_union_of_conjugacy_classes<G: Group>(H: &[G::Element]) -> bool {
+    for &h in H {
+        let cls = conjugacy_class::<G>(h);
+        if !cls.iter().all(|&c| H.contains(&c)) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Display all conjugacy classes of G.
+pub fn display_conjugacy_classes<G: Group>() {
+    let classes = all_conjugacy_classes::<G>();
+    println!("\\n  Conjugacy classes of {} ({} classes):", G::name(), classes.len());
+    for (i, cls) in classes.iter().enumerate() {
+        println!("    C{} = [{}] (size {})", 
+            i + 1,
+            cls.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(", "),
+            cls.len());
+    }
+    
+    // Class equation: |G| = sum of class sizes
+    let total: usize = classes.iter().map(|c| c.len()).sum();
+    println!("  Class equation: {} = {}", G::name(), 
+        classes.iter().map(|c| c.len().to_string()).collect::<Vec<_>>().join(" + "));
+    
+    // Center = elements whose conjugacy class has size 1
+    let center: Vec<G::Element> = classes.iter()
+        .filter(|c| c.len() == 1)
+        .flat_map(|c| c.clone())
+        .collect();
+    println!("  Center Z({}) = [{}] (size {})", 
+        G::name(),
+        center.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(", "),
+        center.len());
+}
+
+/// Verify the class equation and that normal subgroups are unions of conjugacy classes.
+pub fn explore_conjugacy<G: Group>() {
+    println!("\\n--- {} : Conjugacy Classes ---", G::name());
+    display_conjugacy_classes::<G>();
+    
+    // Verify: H is normal iff H is a union of conjugacy classes
+    println!("\\n  Verifying: H ⊴ G ⟺ H is a union of conjugacy classes");
+    for H in all_subgroups::<G>() {
+        let normal = is_normal::<G>(&H);
+        let union_cc = is_union_of_conjugacy_classes::<G>(&H);
+        let status = if normal == union_cc { "✓" } else { "✗ MISMATCH!" };
+        println!("    {} H=[{}] (size {}): normal={}, union_of_CC={}", 
+            status,
+            H.iter().map(|&e| G::display(e)).collect::<Vec<_>>().join(","),
+            H.len(), normal, union_cc);
+        assert_eq!(normal, union_cc, 
+            "Normality should be equivalent to being a union of conjugacy classes");
+    }
 }
 
 // ============================================================================
@@ -1468,6 +1572,72 @@ mod tests {
     fn first_isomorphism_theorem_q8() {
         let f = q8_to_v4();
         assert!(f.first_isomorphism_theorem());
+    }
+
+    // --- Conjugacy class tests ---
+
+    #[test]
+    fn s3_conjugacy_classes() {
+        // S3 has 3 conjugacy classes: {e}, {(123),(132)}, {(10),(20),(21)}
+        let classes = all_conjugacy_classes::<S3>();
+        assert_eq!(classes.len(), 3);
+        let mut sizes: Vec<usize> = classes.iter().map(|c| c.len()).collect();
+        sizes.sort();
+        assert_eq!(sizes, vec![1, 2, 3]); // {e}, {two 3-cycles}, {three transpositions}
+    }
+
+    #[test]
+    fn d4_conjugacy_classes() {
+        // D4 has 5 conjugacy classes: {e}, {r180}, {r90,r270}, {fh,fv}, {fd,fa}
+        let classes = all_conjugacy_classes::<D4>();
+        assert_eq!(classes.len(), 5);
+    }
+
+    #[test]
+    fn q8_conjugacy_classes() {
+        // Q8 has 5 conjugacy classes: {1}, {-1}, {i,-i}, {j,-j}, {k,-k}
+        let classes = all_conjugacy_classes::<Q8>();
+        assert_eq!(classes.len(), 5);
+    }
+
+    #[test]
+    fn normal_iff_union_of_conjugacy_classes() {
+        // Verify the equivalence for all subgroups of all three groups
+        for H in all_subgroups::<S3>() {
+            assert_eq!(is_normal::<S3>(&H), is_union_of_conjugacy_classes::<S3>(&H));
+        }
+        for H in all_subgroups::<D4>() {
+            assert_eq!(is_normal::<D4>(&H), is_union_of_conjugacy_classes::<D4>(&H));
+        }
+        for H in all_subgroups::<Q8>() {
+            assert_eq!(is_normal::<Q8>(&H), is_union_of_conjugacy_classes::<Q8>(&H));
+        }
+    }
+
+    #[test]
+    fn class_equation_s3() {
+        // |S3| = 6 = 1 + 2 + 3
+        let classes = all_conjugacy_classes::<S3>();
+        let total: usize = classes.iter().map(|c| c.len()).sum();
+        assert_eq!(total, 6);
+    }
+
+    #[test]
+    fn center_is_trivial_classes() {
+        // Center of S3 is trivial
+        let s3_classes = all_conjugacy_classes::<S3>();
+        let s3_center: Vec<_> = s3_classes.iter().filter(|c| c.len() == 1).flat_map(|c| c.clone()).collect();
+        assert_eq!(s3_center.len(), 1); // just identity
+
+        // Center of D4 is {e, r180}
+        let d4_classes = all_conjugacy_classes::<D4>();
+        let d4_center: Vec<_> = d4_classes.iter().filter(|c| c.len() == 1).flat_map(|c| c.clone()).collect();
+        assert_eq!(d4_center.len(), 2);
+
+        // Center of Q8 is {1, -1}
+        let q8_classes = all_conjugacy_classes::<Q8>();
+        let q8_center: Vec<_> = q8_classes.iter().filter(|c| c.len() == 1).flat_map(|c| c.clone()).collect();
+        assert_eq!(q8_center.len(), 2);
     }
 
 }
