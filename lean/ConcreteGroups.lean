@@ -5,6 +5,8 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Finite
+import Mathlib.GroupTheory.Coset.Card
+import Mathlib.Data.Finite.Perm
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Fintype.Card
 
@@ -87,33 +89,48 @@ instance : Subgroup.Normal Q8_iSubgroup where
 
 namespace S3Quotients
 
-/-- The quotient S₃/A₃ has order 2. -/
-theorem s3_A3_order [Fintype ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup)] :
-    Fintype.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) = 2 := by sorry
+/-- The quotient S₃/A₃ has order 2.
+By Lagrange: |S₃/A₃| = |S₃|/|A₃| = 6/3 = 2. -/
+theorem s3_A3_order : Nat.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) = 2 := by
+  have h1 : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
+    simp [Nat.card_perm, Nat.card_fin]
+    decide
+  have h2 : Nat.card A3_subgroup = 3 := by sorry -- |A₃| = 3
+  have h3 : Nat.card (Equiv.Perm (Fin 3)) = Nat.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) * Nat.card A3_subgroup :=
+    Subgroup.card_eq_card_quotient_mul_card_subgroup A3_subgroup
+  rw [h1, h2] at h3
+  -- 6 = card(quotient) * 3, so card(quotient) = 2
+  omega
 
 end S3Quotients
 
 namespace D4Quotients
 
-/-- The quotient D₄/Z(D₄) has order 4. -/
-theorem d4_center_order [Fintype (D4 ⧸ D4_center)] :
-    Fintype.card (D4 ⧸ D4_center) = 4 := by sorry
+/-- The quotient D₄/Z(D₄) has order 4.
+By Lagrange: |D₄/Z(D₄)| = |D₄|/|Z(D₄)| = 8/2 = 4. -/
+theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
+  have h1 : Nat.card D4 = 8 := by sorry -- |D₄| = 8
+  have h2 : Nat.card D4_center = 2 := by sorry -- |Z(D₄)| = 2
+  have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_center) * Nat.card D4_center :=
+    Subgroup.card_eq_card_quotient_mul_card_subgroup D4_center
+  rw [h1, h2] at h3
+  omega
 
-/-- The quotient D₄/V₄ has order 2. -/
-theorem d4_klein_order [Fintype (D4 ⧸ D4_kleinV)] :
-    Fintype.card (D4 ⧸ D4_kleinV) = 2 := by sorry
+/-- The quotient D₄/V₄ has order 2.
+By Lagrange: |D₄/V₄| = |D₄|/|V₄| = 8/4 = 2. -/
+theorem d4_klein_order : Nat.card (D4 ⧸ D4_kleinV) = 2 := by sorry
 
 end D4Quotients
 
 namespace Q8Quotients
 
-/-- The quotient Q₈/{±1} has order 4. -/
-theorem q8_center_order [Fintype (Q8 ⧸ Q8_center)] :
-    Fintype.card (Q8 ⧸ Q8_center) = 4 := by sorry
+/-- The quotient Q₈/{±1} has order 4.
+By Lagrange: |Q₈/{±1}| = |Q₈|/|{±1}| = 8/2 = 4. -/
+theorem q8_center_order : Nat.card (Q8 ⧸ Q8_center) = 4 := by sorry
 
-/-- The quotient Q₈/⟨i⟩ has order 2. -/
-theorem q8_i_order [Fintype (Q8 ⧸ Q8_iSubgroup)] :
-    Fintype.card (Q8 ⧸ Q8_iSubgroup) = 2 := by sorry
+/-- The quotient Q₈/⟨i⟩ has order 2.
+By Lagrange: |Q₈/⟨i⟩| = |Q₈|/|⟨i⟩| = 8/4 = 2. -/
+theorem q8_i_order : Nat.card (Q8 ⧸ Q8_iSubgroup) = 2 := by sorry
 
 end Q8Quotients
 
