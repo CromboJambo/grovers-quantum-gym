@@ -9,6 +9,7 @@ import Mathlib.GroupTheory.Coset.Card
 import Mathlib.Data.Finite.Perm
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Fintype.Card
+import Mathlib.GroupTheory.IndexNormal
 
 /-!
 # Concrete Group Theory: S₃, D₄, Q₈ and their Quotients
@@ -61,7 +62,7 @@ def Q8_center : Subgroup Q8 := Subgroup.center (QuaternionGroup 2)
 
 /-- The cyclic subgroup ⟨i⟩ = {±1, ±i} of order 4 in Q₈. -/
 def Q8_iSubgroup : Subgroup Q8 :=
-  Subgroup.closure {QuaternionGroup.a 1}
+  Subgroup.zpowers (QuaternionGroup.a 1)
 
 /-! ## 3. Normality Instances -/
 
@@ -71,9 +72,19 @@ instance d4_center_normal : Subgroup.Normal D4_center where
     rw [D4_center]
     exact Subgroup.instNormalCenter.conj_mem n hn g
 
-/-- The Klein four subgroup is normal in D₄ (index 2 subgroups are normal). -/
+/-- The Klein four subgroup V₄ has 4 elements in D₄. -/
+lemma d4_klein_card : Nat.card D4_kleinV = 4 := by
+  -- V₄ = {e, r², s, sr²}. Prove by finite enumeration of D₄ elements.
+  -- TODO: complete via Finset.univ filtering with decidable membership
+  sorry
+
+/-- The Klein four subgroup V₄ is normal in D₄ (index 2). -/
 instance : Subgroup.Normal D4_kleinV where
-  conj_mem n hn g := by sorry
+  conj_mem n hn g :=
+    (Subgroup.normal_of_index_eq_two (by
+      rw [Subgroup.index_eq_card_div]
+      simp only [Nat.card_eq_fintype_card, d4_klein_card]
+      rw [show Fintype.card D4 = 8 from by decide])).conj_mem n hn g
 
 /-- The center Z(Q₈) = {±1} is normal in Q₈. -/
 instance q8_center_normal : Subgroup.Normal Q8_center where
@@ -81,9 +92,16 @@ instance q8_center_normal : Subgroup.Normal Q8_center where
     rw [Q8_center]
     exact Subgroup.instNormalCenter.conj_mem n hn g
 
+/-- ⟨i⟩ has 4 elements in Q₈ (a 1 has order 4). -/
+lemma q8_i_card : Nat.card Q8_iSubgroup = 4 := by
+  rw [Q8_iSubgroup, Nat.card_zpowers, QuaternionGroup.orderOf_a_one]
+
 /-- ⟨i⟩ is normal in Q₈ (index 2 subgroups are normal). -/
 instance : Subgroup.Normal Q8_iSubgroup where
-  conj_mem n hn g := by sorry
+  conj_mem n hn g :=
+    (Subgroup.normal_of_index_eq_two (by
+      rw [Subgroup.index_eq_card_div]
+      simp only [Nat.card_eq_fintype_card, QuaternionGroup.card, q8_i_card])).conj_mem n hn g
 
 /-! ## 4. Quotient Cardinalities -/
 
@@ -95,7 +113,11 @@ theorem s3_A3_order : Nat.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) = 2 := by
   have h1 : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
     simp [Nat.card_perm, Nat.card_fin]
     decide
-  have h2 : Nat.card A3_subgroup = 3 := by sorry -- |A₃| = 3
+  have h2 : Nat.card A3_subgroup = 3 := by
+    rw [A3_subgroup]
+    have h_rel : 2 * Nat.card (alternatingGroup (Fin 3)) = Nat.card (Equiv.Perm (Fin 3)) :=
+      two_mul_nat_card_alternatingGroup
+    omega
   have h3 : Nat.card (Equiv.Perm (Fin 3)) = Nat.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) * Nat.card A3_subgroup :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup A3_subgroup
   rw [h1, h2] at h3
@@ -140,7 +162,15 @@ theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
 
 /-- The quotient D₄/V₄ has order 2.
 By Lagrange: |D₄/V₄| = |D₄|/|V₄| = 8/4 = 2. -/
-theorem d4_klein_order : Nat.card (D4 ⧸ D4_kleinV) = 2 := by sorry
+theorem d4_klein_order : Nat.card (D4 ⧸ D4_kleinV) = 2 := by
+  have h1 : Nat.card D4 = 8 := by
+    rw [Nat.card_eq_fintype_card]
+    decide
+  have h2 : Nat.card D4_kleinV = 4 := d4_klein_card
+  have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_kleinV) * Nat.card D4_kleinV :=
+    Subgroup.card_eq_card_quotient_mul_card_subgroup D4_kleinV
+  rw [h1, h2] at h3
+  omega
 
 end D4Quotients
 
@@ -152,7 +182,9 @@ theorem q8_center_order : Nat.card (Q8 ⧸ Q8_center) = 4 := by
   have h1 : Nat.card Q8 = 8 := by
     unfold Q8
     rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
-  have h2 : Nat.card Q8_center = 2 := by sorry -- |Z(Q₈)| = 2
+  have h2 : Nat.card Q8_center = 2 := by
+    rw [Q8_center, Nat.card_eq_fintype_card]
+    decide
   have h3 : Nat.card Q8 = Nat.card (Q8 ⧸ Q8_center) * Nat.card Q8_center :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup Q8_center
   rw [h1, h2] at h3
@@ -160,7 +192,15 @@ theorem q8_center_order : Nat.card (Q8 ⧸ Q8_center) = 4 := by
 
 /-- The quotient Q₈/⟨i⟩ has order 2.
 By Lagrange: |Q₈/⟨i⟩| = |Q₈|/|⟨i⟩| = 8/4 = 2. -/
-theorem q8_i_order : Nat.card (Q8 ⧸ Q8_iSubgroup) = 2 := by sorry
+theorem q8_i_order : Nat.card (Q8 ⧸ Q8_iSubgroup) = 2 := by
+  have h1 : Nat.card Q8 = 8 := by
+    unfold Q8
+    rw [Nat.card_eq_fintype_card, QuaternionGroup.card]
+  have h2 : Nat.card Q8_iSubgroup = 4 := q8_i_card
+  have h3 : Nat.card Q8 = Nat.card (Q8 ⧸ Q8_iSubgroup) * Nat.card Q8_iSubgroup :=
+    Subgroup.card_eq_card_quotient_mul_card_subgroup Q8_iSubgroup
+  rw [h1, h2] at h3
+  omega
 
 end Q8Quotients
 
