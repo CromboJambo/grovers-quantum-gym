@@ -44,8 +44,7 @@ This is Mathlib's `alternatingGroup` applied to Fin 3. -/
 def A3_subgroup : Subgroup (Equiv.Perm (Fin 3)) := alternatingGroup (Fin 3)
 
 /-- The center Z(D₄) = {r⁰, r²} — rotations by 0 and 180 degrees. -/
-def D4_center : Subgroup D4 :=
-  Subgroup.closure {DihedralGroup.r 2}
+def D4_center : Subgroup D4 := Subgroup.center (DihedralGroup 4)
 
 /-- The rotation subgroup C₄ = ⟨r⟩ — the cyclic subgroup of rotations in D₄. -/
 def D4_rotations : Subgroup D4 :=
@@ -56,8 +55,7 @@ def D4_kleinV : Subgroup D4 :=
   Subgroup.closure {DihedralGroup.r 2, DihedralGroup.sr 0, DihedralGroup.sr 2}
 
 /-- The center Z(Q₈) = {±1} = ⟨a²⟩ where a is the generator of order 4. -/
-def Q8_center : Subgroup Q8 :=
-  Subgroup.closure {QuaternionGroup.a 2}
+def Q8_center : Subgroup Q8 := Subgroup.center (QuaternionGroup 2)
 
 /-- The cyclic subgroup ⟨i⟩ = {±1, ±i} of order 4 in Q₈. -/
 def Q8_iSubgroup : Subgroup Q8 :=
@@ -66,16 +64,20 @@ def Q8_iSubgroup : Subgroup Q8 :=
 /-! ## 3. Normality Instances -/
 
 /-- The center Z(D₄) is normal in D₄ (centers are always normal). -/
-instance : Subgroup.Normal D4_center where
-  conj_mem n hn g := by sorry
+instance d4_center_normal : Subgroup.Normal D4_center where
+  conj_mem n hn g := by
+    rw [D4_center]
+    exact Subgroup.instNormalCenter.conj_mem n hn g
 
 /-- The Klein four subgroup is normal in D₄ (index 2 subgroups are normal). -/
 instance : Subgroup.Normal D4_kleinV where
   conj_mem n hn g := by sorry
 
 /-- The center Z(Q₈) = {±1} is normal in Q₈. -/
-instance : Subgroup.Normal Q8_center where
-  conj_mem n hn g := by sorry
+instance q8_center_normal : Subgroup.Normal Q8_center where
+  conj_mem n hn g := by
+    rw [Q8_center]
+    exact Subgroup.instNormalCenter.conj_mem n hn g
 
 /-- ⟨i⟩ is normal in Q₈ (index 2 subgroups are normal). -/
 instance : Subgroup.Normal Q8_iSubgroup where
