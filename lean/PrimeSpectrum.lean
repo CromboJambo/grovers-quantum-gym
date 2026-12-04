@@ -622,6 +622,433 @@ theorem test_cosine_exp_form (n : ℕ) (hn : 0 < n) (f₀ : ℕ) (j : Fin n) :
 noncomputable def geometric_sum (n : ℕ) (β : ℝ) : ℂ :=
   ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ))
 
+-- Product-to-sum identity derived from cos_add and cos_sub
+theorem product_to_sum_cos (x y : ℝ) :
+    Real.cos x * Real.cos y = (Real.cos (x - y) + Real.cos (x + y)) / 2 := by
+  have h₁ : Real.cos (x + y) = Real.cos x * Real.cos y - Real.sin x * Real.sin y := by
+    rw [Real.cos_add]
+  have h₂ : Real.cos (x - y) = Real.cos x * Real.cos y + Real.sin x * Real.sin y := by
+    rw [Real.cos_sub]
+  have h_sum : Real.cos (x - y) + Real.cos (x + y) = 2 * Real.cos x * Real.cos y := by
+    rw [h₂, h₁]
+    ring_nf
+  rw [h_sum]
+  field_simp
+
+/-- Hann window as sum of three complex exponentials. -/
+theorem hann_as_exponentials (n : ℕ) (hn : 1 < n) (j : Fin n) :
+    (hann_window n hn j : ℂ) =
+      0.5 - 0.25 * Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
+      0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
+-- Direct proof using the definition of hann_window
+  unfold hann_window
+  -- Use the identity cos(x) = (exp(ix) + exp(-ix))/2
+  have h_cos : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
+      0.5 * Complex.exp (Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) +
+      0.5 * Complex.exp (-Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) := by
+    -- Use the same pattern as test_hann_exp_form: norm_cast then rw [Complex.cos]
+    have h1 : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
+        Complex.cos ((2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) := by norm_cast
+    rw [h1, Complex.cos]
+    ring_nf
+  -- Substitute and simplify
+  simp [h_cos]
+  ring_nf
+
+
+lemma hann_cosine_product_expand (A B C D W : ℂ) :
+    ((0.5 - 0.25*A - 0.25*B) * ((C + D)/2)) * W =
+      0.25*C*W + 0.25*D*W - 0.125*A*C*W - 0.125*A*D*W - 0.125*B*C*W - 0.125*B*D*W := by
+  ring
+
+/-- Finite sum of exponentials equals geometric sum. -/
+theorem exp_sum_eq_geometric_sum (n : ℕ) (β : ℝ) :
+    ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ)) =
+      geometric_sum n β := by
+  rfl
+
+/-- Single exponential term equals omega power. -/
+theorem exp_term_eq_omega (n : ℕ) (hn : 0 < n) (m : ℤ) (j : ℕ) :
+    Complex.exp (-2 * Real.pi * Complex.I * ((m : ℝ) / (n : ℝ)) * (j : ℂ)) =
+       omega n m ^ (j : ℕ) := by
+  unfold omega
+  rw [← Complex.exp_mul_natCast]
+  congr 1
+  push_cast
+  field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
+
+
+
+
+/-- Pointwise expansion of the windowed DFT integrand into exponentials.
+
+The unwindowed terms have frequencies `(k ± f₀) / n`. The Hann window contributes
+sidebands shifted by `±1 / (n - 1)`. In this exponent form, with
+`α = 2π / n` and `β₁, β₂ = (k ∓ f₀) * j`, the sideband offset is
+`δ = n * j / (n - 1)`, so that `α * δ = 2π * j / (n - 1)`.
+
+PROOF STATUS: The identity is stated with the corrected frequency scaling; its proof
+below remains incomplete. -/
+
+lemma exp_arg_carrier1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_carrier2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) +
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) -
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband3_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) +
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+lemma exp_arg_sideband4_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
+    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
+      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
+      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
+    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
+      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
+  field_simp
+  ring_nf
+
+
+
+/-- Abstract form of the Hann-windowed DFT integrand expansion.
+Proves the identity at the level of abstract exponential arguments, avoiding
+the term-shape matching issues in the main proof. -/
+lemma hann_dft_integrand_identity (a b c d : ℂ) :
+    (-4 : ℂ) * Complex.exp (d + b - c) + (-4 : ℂ) * Complex.exp (d - b - c) +
+        (-4 : ℂ) * Complex.exp (-d + b - c) + (-4 : ℂ) * Complex.exp (-d - b - c) +
+        8 * Complex.exp (b - c) + 8 * Complex.exp (-b - c) =
+      8 * Complex.exp (b - c) + 8 * Complex.exp (-b - c) +
+          (-4 : ℂ) * Complex.exp (-d + b - c) + (-4 : ℂ) * Complex.exp (-d - b - c) +
+          (-4 : ℂ) * Complex.exp (d + b - c) + (-4 : ℂ) * Complex.exp (d - b - c) := by
+  -- Both sides have the same terms with the same coefficients, just in different orders.
+  -- Use ring to reorder summands and close the goal.
+  ring
+
+/-- Abstract identity for the Hann-windowed DFT integrand expansion.
+Proves that the product of a Hann window, cosine signal, and DFT kernel
+expands to the expected sum of carrier and sideband terms, using abstract
+variables x (sideband shift), y (carrier frequency), z (DFT frequency). -/
+lemma hann_dft_abstract_identity (x y z : ℂ) :
+    ((1 / 2 : ℂ) - (1 / 4 : ℂ) * Complex.exp x - (1 / 4 : ℂ) * Complex.exp (-x)) *
+      ((Complex.exp y + Complex.exp (-y)) / 2) * Complex.exp (-z) =
+      (1 / 4 : ℂ) * Complex.exp (y - z) + (1 / 4 : ℂ) * Complex.exp (-y - z) -
+        (1 / 8 : ℂ) * Complex.exp (x + y - z) - (1 / 8 : ℂ) * Complex.exp (x - y - z) -
+        (1 / 8 : ℂ) * Complex.exp (-x + y - z) - (1 / 8 : ℂ) * Complex.exp (-x - y - z) := by
+  -- Expand the product algebraically
+  ring_nf
+  -- Combine adjacent exponentials: exp(a) * exp(b) → exp(a + b)
+  simp only [← Complex.exp_add]
+  -- Now both sides have identical terms (just in different orders).
+  -- Use ring to reorder summands and close the goal.
+  ring
+
+set_option maxHeartbeats 0
+theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
+    let α := 2 * Real.pi / (n : ℝ)
+    let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
+    let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
+    let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+    (hann_window n hn j : ℂ) *
+    (cosine_signal n f₀ j : ℂ) *
+    omega n ((j : ℤ) * k) =
+      0.25 * Complex.exp (-Complex.I * α * β₁) +
+      0.25 * Complex.exp (-Complex.I * α * β₂) -
+      0.125 * Complex.exp (-Complex.I * α * (β₁ + δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₂ + δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
+      0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by
+  -- Use the abstract identity with concrete x, y, z values
+  let x : ℂ := 2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)
+  let y : ℂ := 2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)
+  let z : ℂ := 2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ)
+  -- Rewrite LHS using exponential forms
+  have h_hann : (hann_window n hn j : ℂ) =
+      0.5 - 0.25 * Complex.exp x - 0.25 * Complex.exp (-x) := by
+    rw [hann_as_exponentials n hn j]
+    simp [x]
+  have h_cos : (cosine_signal n f₀ j : ℂ) =
+      0.5 * Complex.exp y + 0.5 * Complex.exp (-y) := by
+    rw [cosine_as_exponentials n (by omega) f₀ j]
+    simp [y]
+  have h_omega : omega n ((j : ℤ) * k) = Complex.exp (-z) := by
+    unfold omega
+    simp [mul_comm, z]
+  rw [h_hann, h_cos, h_omega]
+  -- Apply the abstract identity
+  have h_id := hann_dft_abstract_identity x y z
+  rw [h_id]
+  -- Show each exponential argument equals the corresponding α·β expression
+  let α := 2 * Real.pi / (n : ℝ)
+  let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
+  let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
+  let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+  have h_n_ne : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have h_n_sub_one_ne : (n : ℂ) - 1 ≠ 0 := by
+    have hnR : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+    intro h
+    have hR : (n : ℝ) - 1 = 0 := by exact_mod_cast h
+    exact (ne_of_gt (sub_pos.mpr hnR)) hR
+  have h_aN : y - z = -Complex.I * α * β₁ := by
+    simp [α, β₁, x, y, z]
+    field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
+    ring_nf
+  have h_bN : -y - z = -Complex.I * α * β₂ := by
+    simp [α, β₂, x, y, z]
+    field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
+    ring_nf
+  have h_cN : x + y - z = -Complex.I * α * (β₁ - δ) := by
+    unfold α β₁ δ at *
+    push_cast
+    field_simp [h_n_ne, h_n_sub_one_ne]
+    ring_nf
+  have h_dN : x - y - z = -Complex.I * α * (β₂ - δ) := by
+    unfold α β₂ δ at *
+    push_cast
+    field_simp [h_n_ne, h_n_sub_one_ne]
+    ring_nf
+  have h_eN : -x + y - z = -Complex.I * α * (β₁ + δ) := by
+    unfold α β₁ δ at *
+    push_cast
+    field_simp [h_n_ne, h_n_sub_one_ne]
+    ring_nf
+  have h_fN : -x - y - z = -Complex.I * α * (β₂ + δ) := by
+    unfold α β₂ δ at *
+    push_cast
+    field_simp [h_n_ne, h_n_sub_one_ne]
+    ring_nf
+  -- Rewrite using argument equalities
+  rw [show Complex.exp (y - z) = Complex.exp (-Complex.I * α * β₁) from congr_arg Complex.exp h_aN]
+  rw [show Complex.exp (-y - z) = Complex.exp (-Complex.I * α * β₂) from congr_arg Complex.exp h_bN]
+  rw [show Complex.exp (x + y - z) = Complex.exp (-Complex.I * α * (β₁ - δ)) from congr_arg Complex.exp h_cN]
+  rw [show Complex.exp (x - y - z) = Complex.exp (-Complex.I * α * (β₂ - δ)) from congr_arg Complex.exp h_dN]
+  rw [show Complex.exp (-x + y - z) = Complex.exp (-Complex.I * α * (β₁ + δ)) from congr_arg Complex.exp h_eN]
+  rw [show Complex.exp (-x - y - z) = Complex.exp (-Complex.I * α * (β₂ + δ)) from congr_arg Complex.exp h_fN]
+  -- Reorder terms to match the goal
+  ring_nf
+
+/-- The Hann-windowed DFT of a cosine has base frequencies `(k ± f₀) / n` and
+four sidebands `(k ± f₀) / n ± 1 / (n - 1)`. This is the geometric-sum form of
+`integrand_expansion`; its proof remains incomplete. -/
+theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
+    ∑ j : Fin n,
+        (hann_window n hn j : ℂ) *
+        (cosine_signal n f₀ j : ℂ) *
+        omega n ((j : ℤ) * k) =
+      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
+      0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
+0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
+  -- Helper lemmas: show each exponential term matches a geometric_sum term form.
+  -- Strategy: prove the real-valued exponent equality first, then apply congrArg Complex.exp.
+  have h_ne_one : (n : ℝ) - 1 ≠ 0 := by
+    have hn' : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+    linarith
+  
+  have h_g1_real : ∀ (j : Fin n),
+      (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ)) =
+        2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ))) * (j : ℝ) := by
+    intro j
+    field_simp [show (n : ℝ) ≠ 0 by positivity]
+  
+  have h_g1 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) =
+        Complex.exp (-2 * Real.pi * Complex.I * (((k - (f₀ : ℝ)) / (n : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity]
+    norm_cast
+  
+  have h_g2_real : ∀ (j : Fin n),
+      (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ)) =
+        2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ))) * (j : ℝ) := by
+    intro j
+    field_simp [show (n : ℝ) ≠ 0 by positivity]
+  
+  have h_g2 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) =
+        Complex.exp (-2 * Real.pi * Complex.I * (((k + (f₀ : ℝ)) / (n : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity]
+    norm_cast
+  
+  have h_g3_real : ∀ (j : Fin n),
+      let β₁ := (k - (f₀ : ℝ)) * (j : ℝ)
+      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+      (2 * Real.pi / (n : ℝ)) * (β₁ + δ) = 2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
+    intro j
+    dsimp only
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+  
+  have h_g3 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+        (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
+        Complex.exp (-2 * Real.pi * Complex.I * 
+          ((((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+    norm_cast
+    ring_nf
+  
+  have h_g4_real : ∀ (j : Fin n),
+      let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
+      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+      (2 * Real.pi / (n : ℝ)) * (β₂ + δ) = 2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
+    intro j
+    dsimp only
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+  
+  have h_g4 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+        (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
+        Complex.exp (-2 * Real.pi * Complex.I * 
+          ((((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+    norm_cast
+    ring_nf
+  
+  have h_g5_real : ∀ (j : Fin n),
+      let β₁ := (k - (f₀ : ℝ)) * (j : ℝ)
+      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+      (2 * Real.pi / (n : ℝ)) * (β₁ - δ) = 2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
+    intro j
+    dsimp only
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+  
+  have h_g5 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+        (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
+        Complex.exp (-2 * Real.pi * Complex.I * 
+          ((((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+    norm_cast
+    ring_nf
+  
+  have h_g6_real : ∀ (j : Fin n),
+      let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
+      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
+      (2 * Real.pi / (n : ℝ)) * (β₂ - δ) = 2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
+    intro j
+    dsimp only
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+  
+  have h_g6 : ∀ (j : Fin n),
+      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+        (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
+        Complex.exp (-2 * Real.pi * Complex.I * 
+          ((((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
+    intro j
+    apply congrArg Complex.exp
+    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
+    norm_cast
+    ring_nf
+  
+  -- Main proof: rewrite summands using integrand_expansion, distribute sum, match geometric sums
+  have h_step1 : ∑ j : Fin n, (hann_window n hn j : ℂ) * (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * k) =
+      ∑ j : Fin n, 
+          (0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
+           0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
+    rw [Finset.sum_congr rfl (fun j _ => integrand_expansion n hn f₀ k j)]
+  
+  have h_step2 : ∑ j : Fin n, 
+          (0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
+           0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
+           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) =
+      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) + 
+      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
+    simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
+  
+  have h_step3 : 
+      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) + 
+      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
+      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
+          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
+          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) := by
+    simp [geometric_sum]
+    simp_all [h_g1, h_g2, h_g3, h_g4, h_g5, h_g6]
+  
+  have h_step4 : 
+      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
+          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
+          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) =
+      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
+          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
+          0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
+          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ))) := by
+    ring_nf
+  
+  exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
+
 
 /-- Generalized geometric sum with exponential envelope e^(σj).
 Each sample contributes q^j where q = exp(σ - 2πiβ).
@@ -851,7 +1278,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
     rw [Finset.sum_congr rfl (fun j _ => integrand_expansion_env n hn f₀ k σ j)]
   
   have h_step2 : ∑ j : Fin n, 
@@ -864,7 +1291,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))))) =
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) =
       0.25 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) + 
       0.25 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) - 
       0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
@@ -921,469 +1348,12 @@ theorem windowed_dft_cosine_decomposition_env_zero (n : ℕ) (hn : 1 < n) (f₀ 
     0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
   -- Use the generalized theorem with σ = 0, then reduce each env_geometric_sum to geometric_sum
   have h_gen := windowed_dft_cosine_decomposition_env n hn f₀ k 0
-  simp [Real.exp_zero, Real.mul_zero] at h_gen
+  simp [Real.exp_zero] at h_gen
+  -- Simplify the goal's LHS to remove the Real.exp (0 * j) factor
+  conv in (∑ j : Fin n, _) => simp [Real.exp_zero, one_mul]
   rw [h_gen]
   -- Now rewrite each env_geometric_sum n 0 β as geometric_sum n β
   repeat (rw [env_geometric_sum_zero_rate])
   ring_nf
 
-
--- Product-to-sum identity derived from cos_add and cos_sub
-theorem product_to_sum_cos (x y : ℝ) :
-    Real.cos x * Real.cos y = (Real.cos (x - y) + Real.cos (x + y)) / 2 := by
-  have h₁ : Real.cos (x + y) = Real.cos x * Real.cos y - Real.sin x * Real.sin y := by
-    rw [Real.cos_add]
-  have h₂ : Real.cos (x - y) = Real.cos x * Real.cos y + Real.sin x * Real.sin y := by
-    rw [Real.cos_sub]
-  have h_sum : Real.cos (x - y) + Real.cos (x + y) = 2 * Real.cos x * Real.cos y := by
-    rw [h₂, h₁]
-    ring_nf
-  rw [h_sum]
-  field_simp
-
-/-- Hann window as sum of three complex exponentials. -/
-theorem hann_as_exponentials (n : ℕ) (hn : 1 < n) (j : Fin n) :
-    (hann_window n hn j : ℂ) =
-      0.5 - 0.25 * Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
-      0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
--- Direct proof using the definition of hann_window
-  unfold hann_window
-  -- Use the identity cos(x) = (exp(ix) + exp(-ix))/2
-  have h_cos : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
-      0.5 * Complex.exp (Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) +
-      0.5 * Complex.exp (-Complex.I * (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ))) := by
-    -- Use the same pattern as test_hann_exp_form: norm_cast then rw [Complex.cos]
-    have h1 : (Real.cos (2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) =
-        Complex.cos ((2 * Real.pi * (j : ℝ) / ((n - 1) : ℝ)) : ℂ) := by norm_cast
-    rw [h1, Complex.cos]
-    ring_nf
-  -- Substitute and simplify
-  simp [h_cos]
-  ring_nf
-
-
-lemma hann_cosine_product_expand (A B C D W : ℂ) :
-    ((0.5 - 0.25*A - 0.25*B) * ((C + D)/2)) * W =
-      0.25*C*W + 0.25*D*W - 0.125*A*C*W - 0.125*A*D*W - 0.125*B*C*W - 0.125*B*D*W := by
-  ring
-
-/-- Finite sum of exponentials equals geometric sum. -/
-theorem exp_sum_eq_geometric_sum (n : ℕ) (β : ℝ) :
-    ∑ j : Fin n, Complex.exp (-2 * Real.pi * Complex.I * β * (j : ℂ)) =
-      geometric_sum n β := by
-  rfl
-
-/-- Single exponential term equals omega power. -/
-theorem exp_term_eq_omega (n : ℕ) (hn : 0 < n) (m : ℤ) (j : ℕ) :
-    Complex.exp (-2 * Real.pi * Complex.I * ((m : ℝ) / (n : ℝ)) * (j : ℂ)) =
-       omega n m ^ (j : ℕ) := by
-  unfold omega
-  rw [← Complex.exp_mul_natCast]
-  congr 1
-  push_cast
-  field_simp [Nat.cast_ne_zero.mpr (ne_of_gt hn)]
-
-
-
-
-/-- Pointwise expansion of the windowed DFT integrand into exponentials.
-
-The unwindowed terms have frequencies `(k ± f₀) / n`. The Hann window contributes
-sidebands shifted by `±1 / (n - 1)`. In this exponent form, with
-`α = 2π / n` and `β₁, β₂ = (k ∓ f₀) * j`, the sideband offset is
-`δ = n * j / (n - 1)`, so that `α * δ = 2π * j / (n - 1)`.
-
-PROOF STATUS: The identity is stated with the corrected frequency scaling; its proof
-below remains incomplete. -/
-
-lemma exp_arg_carrier1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
-  field_simp
-  ring_nf
-
-lemma exp_arg_carrier2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    -(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) := by
-  field_simp
-  ring_nf
-
-lemma exp_arg_sideband1_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) +
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
-      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
-  field_simp
-  ring_nf
-
-lemma exp_arg_sideband2_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) -
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) +
-      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
-  field_simp
-  ring_nf
-
-lemma exp_arg_sideband3_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) +
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) - (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
-      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
-  field_simp
-  ring_nf
-
-lemma exp_arg_sideband4_eq (n : ℕ) (f₀ k : ℕ) (j : Fin n) :
-    -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ) =
-    -(2 * Real.pi * Complex.I * (((k : ℂ) + (f₀ : ℂ)) * (j : ℂ)) / (n : ℂ)) -
-      2 * Real.pi * Complex.I * ((j : ℂ) / ((n - 1) : ℂ)) := by
-  field_simp
-  ring_nf
-
-
-
-/-- Abstract form of the Hann-windowed DFT integrand expansion.
-Proves the identity at the level of abstract exponential arguments, avoiding
-the term-shape matching issues in the main proof. -/
-lemma hann_dft_integrand_identity (a b c d : ℂ) :
-    (-4 : ℂ) * Complex.exp (d + b - c) + (-4 : ℂ) * Complex.exp (d - b - c) +
-        (-4 : ℂ) * Complex.exp (-d + b - c) + (-4 : ℂ) * Complex.exp (-d - b - c) +
-        8 * Complex.exp (b - c) + 8 * Complex.exp (-b - c) =
-      8 * Complex.exp (b - c) + 8 * Complex.exp (-b - c) +
-          (-4 : ℂ) * Complex.exp (-d + b - c) + (-4 : ℂ) * Complex.exp (-d - b - c) +
-          (-4 : ℂ) * Complex.exp (d + b - c) + (-4 : ℂ) * Complex.exp (d - b - c) := by
-  -- Both sides have the same terms with the same coefficients, just in different orders.
-  -- Use ring to reorder summands and close the goal.
-  ring
-
-/-- Abstract identity for the Hann-windowed DFT integrand expansion.
-Proves that the product of a Hann window, cosine signal, and DFT kernel
-expands to the expected sum of carrier and sideband terms, using abstract
-variables x (sideband shift), y (carrier frequency), z (DFT frequency). -/
-lemma hann_dft_abstract_identity (x y z : ℂ) :
-    ((1 / 2 : ℂ) - (1 / 4 : ℂ) * Complex.exp x - (1 / 4 : ℂ) * Complex.exp (-x)) *
-      ((Complex.exp y + Complex.exp (-y)) / 2) * Complex.exp (-z) =
-      (1 / 4 : ℂ) * Complex.exp (y - z) + (1 / 4 : ℂ) * Complex.exp (-y - z) -
-        (1 / 8 : ℂ) * Complex.exp (x + y - z) - (1 / 8 : ℂ) * Complex.exp (x - y - z) -
-        (1 / 8 : ℂ) * Complex.exp (-x + y - z) - (1 / 8 : ℂ) * Complex.exp (-x - y - z) := by
-  -- Expand the product algebraically
-  ring_nf
-  -- Combine adjacent exponentials: exp(a) * exp(b) → exp(a + b)
-  simp only [← Complex.exp_add]
-  -- Now both sides have identical terms (just in different orders).
-  -- Use ring to reorder summands and close the goal.
-  ring
-
-theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
-    let α := 2 * Real.pi / (n : ℝ)
-    let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
-    let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
-    let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-    (hann_window n hn j : ℂ) *
-    (cosine_signal n f₀ j : ℂ) *
-    omega n ((j : ℤ) * k) =
-      0.25 * Complex.exp (-Complex.I * α * β₁) +
-      0.25 * Complex.exp (-Complex.I * α * β₂) -
-      0.125 * Complex.exp (-Complex.I * α * (β₁ + δ)) -
-      0.125 * Complex.exp (-Complex.I * α * (β₂ + δ)) -
-      0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
-      0.125 * Complex.exp (-Complex.I * α * (β₂ - δ)) := by
-  -- Use the corrected frequency scaling from Codex
-  -- With α = 2π/n, β₁ = (k-f₀)j, β₂ = (k+f₀)j, δ = nj/(n-1):
-  -- The Hann window sidebands have offset α*δ = 2πj/(n-1), matching the definition.
--- Use the exponential forms of Hann window and cosine signal
-  have h_hann : (hann_window n hn j : ℂ) =
-      0.5 - 0.25 * Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
-      0.25 * Complex.exp (-2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) := by
-    exact hann_as_exponentials n hn j
-  have h_cos : (cosine_signal n f₀ j : ℂ) =
-      (Complex.exp (2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) +
-       Complex.exp (-2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ))) / 2 := by
-    exact cosine_as_exponentials n (by omega) f₀ j
-  have h_omega : omega n ((j : ℤ) * k) =
-       Complex.exp (-2 * Real.pi * Complex.I * ((k : ℂ) * (j : ℂ)) / (n : ℂ)) := by
-    unfold omega
-    simp [mul_comm]
-  -- Define the frequency parameters explicitly (matching the theorem statement)
-  let α := 2 * Real.pi / (n : ℝ)
-  let β₁ := ((k - (f₀ : ℝ)) * (j : ℝ))
-  let β₂ := ((k + (f₀ : ℝ)) * (j : ℝ))
-  let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-  -- Use the abstract identity lemma with concrete values for x, y, z.
-  let x : ℂ := 2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)
-  let y : ℂ := 2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)
-  let z : ℂ := 2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ)
-  -- Show the goal by expanding the LHS and matching each term with the RHS.
-  rw [h_hann, h_cos, h_omega]
-  -- Expand the product algebraically
-  ring_nf
-  -- Combine adjacent exponentials: exp(a) * exp(b) → exp(a + b)
-  simp only [← Complex.exp_add]
-  -- Now both sides have six exponential terms with coefficients.
-  -- Show each term on the LHS equals the corresponding term on the RHS.
-  -- The arguments differ by syntactic form but are mathematically equal.
-  -- Use congrArg Complex.exp for each argument equality.
-  have h_a1 : 2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * β₁ := by
-    simp [α, β₁]
-    field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
-    ring_nf
-  have h_a2 : -(2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ)) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * β₂ := by
-      simp [α, β₂]
-      field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
-      ring_nf
-  have h_n_sub_one_cast : ((n - 1 : ℕ) : ℂ) = (n : ℂ) - 1 := by
-    rw [Nat.cast_sub (by omega : 1 ≤ n)]
-    simp
-  have h_n_sub_one_ne : (n : ℂ) - 1 ≠ 0 := by
-    have hnR : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-    intro h
-    have hR : (n : ℝ) - 1 = 0 := by exact_mod_cast h
-    exact (ne_of_gt (sub_pos.mpr hnR)) hR
-  have h_n_ne : (n : ℂ) ≠ 0 := by
-    exact_mod_cast (show n ≠ 0 by omega)
-  have h_a3 : 2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) +
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * (β₁ - δ) := by
-      unfold α β₁ δ
-      push_cast
-      rw [← h_n_sub_one_cast]
-      field_simp [h_n_ne, h_n_sub_one_ne]
-      ring_nf
-  have h_a4 : 2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ) -
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * (β₂ - δ) := by
-      unfold α β₂ δ
-      push_cast
-      rw [← h_n_sub_one_cast]
-      field_simp [h_n_ne, h_n_sub_one_ne]
-      ring_nf
-  have h_a5 : -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) +
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * (β₁ + δ) := by
-      unfold α β₁ δ
-      push_cast
-      rw [← h_n_sub_one_cast]
-      field_simp [h_n_ne, h_n_sub_one_ne]
-      ring_nf
-  have h_a6 : -(2 * Real.pi * Complex.I * (j : ℂ) / ((n - 1) : ℂ)) -
-      2 * Real.pi * Complex.I * (f₀ : ℂ) * (j : ℂ) / (n : ℂ) -
-      2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (n : ℂ) =
-    -Complex.I * α * (β₂ + δ) := by
-      unfold α β₂ δ
-      push_cast
-      rw [← h_n_sub_one_cast]
-      field_simp [h_n_ne, h_n_sub_one_ne]
-      ring_nf
-  -- Normalize the bridge equations to match the expanded exponential arguments.
-  ring_nf at h_a1 h_a2 h_a3 h_a4 h_a5 h_a6
-  -- Rewrite each exponential term using the argument equalities
-  rw [congrArg Complex.exp h_a1, congrArg Complex.exp h_a2,
-      congrArg Complex.exp h_a3, congrArg Complex.exp h_a4,
-      congrArg Complex.exp h_a5, congrArg Complex.exp h_a6]
-  -- Now both sides have identical terms. Close with ring.
-  ring
-
-/-- The Hann-windowed DFT of a cosine has base frequencies `(k ± f₀) / n` and
-four sidebands `(k ± f₀) / n ± 1 / (n - 1)`. This is the geometric-sum form of
-`integrand_expansion`; its proof remains incomplete. -/
-theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
-    ∑ j : Fin n,
-        (hann_window n hn j : ℂ) *
-        (cosine_signal n f₀ j : ℂ) *
-        omega n ((j : ℤ) * k) =
-      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
-      0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
-      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
-      0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
-      0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
-0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
-  -- Helper lemmas: show each exponential term matches a geometric_sum term form.
-  -- Strategy: prove the real-valued exponent equality first, then apply congrArg Complex.exp.
-  have h_ne_one : (n : ℝ) - 1 ≠ 0 := by
-    have hn' : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-    linarith
-  
-  have h_g1_real : ∀ (j : Fin n),
-      (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ)) =
-        2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ))) * (j : ℝ) := by
-    intro j
-    field_simp [show (n : ℝ) ≠ 0 by positivity]
-  
-  have h_g1 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) =
-        Complex.exp (-2 * Real.pi * Complex.I * (((k - (f₀ : ℝ)) / (n : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity]
-    norm_cast
-  
-  have h_g2_real : ∀ (j : Fin n),
-      (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ)) =
-        2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ))) * (j : ℝ) := by
-    intro j
-    field_simp [show (n : ℝ) ≠ 0 by positivity]
-  
-  have h_g2 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) =
-        Complex.exp (-2 * Real.pi * Complex.I * (((k + (f₀ : ℝ)) / (n : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity]
-    norm_cast
-  
-  have h_g3_real : ∀ (j : Fin n),
-      let β₁ := (k - (f₀ : ℝ)) * (j : ℝ)
-      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-      (2 * Real.pi / (n : ℝ)) * (β₁ + δ) = 2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
-    intro j
-    dsimp only
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-  
-  have h_g3 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-        (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
-        Complex.exp (-2 * Real.pi * Complex.I * 
-          ((((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
-  
-  have h_g4_real : ∀ (j : Fin n),
-      let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
-      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-      (2 * Real.pi / (n : ℝ)) * (β₂ + δ) = 2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
-    intro j
-    dsimp only
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-  
-  have h_g4 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-        (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
-        Complex.exp (-2 * Real.pi * Complex.I * 
-          ((((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
-  
-  have h_g5_real : ∀ (j : Fin n),
-      let β₁ := (k - (f₀ : ℝ)) * (j : ℝ)
-      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-      (2 * Real.pi / (n : ℝ)) * (β₁ - δ) = 2 * Real.pi * (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
-    intro j
-    dsimp only
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-  
-  have h_g5 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-        (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
-        Complex.exp (-2 * Real.pi * Complex.I * 
-          ((((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
-  
-  have h_g6_real : ∀ (j : Fin n),
-      let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
-      let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
-      (2 * Real.pi / (n : ℝ)) * (β₂ - δ) = 2 * Real.pi * (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) * (j : ℝ) := by
-    intro j
-    dsimp only
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-  
-  have h_g6 : ∀ (j : Fin n),
-      Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-        (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
-        Complex.exp (-2 * Real.pi * Complex.I * 
-          ((((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) : ℂ) * (j : ℂ)) := by
-    intro j
-    apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
-  
-  -- Main proof: rewrite summands using integrand_expansion, distribute sum, match geometric sums
-  have h_step1 : ∑ j : Fin n, (hann_window n hn j : ℂ) * (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * k) =
-      ∑ j : Fin n, 
-          (0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
-           0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
-    rw [Finset.sum_congr rfl (fun j _ => integrand_expansion n hn f₀ k j)]
-  
-  have h_step2 : ∑ j : Fin n, 
-          (0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
-           0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
-           0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))))) =
-      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) + 
-      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
-    simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
-  
-  have h_step3 : 
-      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) + 
-      0.25 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k + (f₀ : ℝ)) * (j : ℝ))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) =
-      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
-          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
-          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) := by
-    simp [geometric_sum]
-    simp_all [h_g1, h_g2, h_g3, h_g4, h_g5, h_g6]
-  
-  have h_step4 : 
-      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
-          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
-          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) =
-      0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
-          0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
-          0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ))) := by
-    ring_nf
-  
-  exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
 

@@ -108,6 +108,22 @@ namespace D4Quotients
 
 /-- The quotient D₄/Z(D₄) has order 4.
 By Lagrange: |D₄/Z(D₄)| = |D₄|/|Z(D₄)| = 8/2 = 4. -/
+lemma d4_r2_order : orderOf ((DihedralGroup.r 2 : D4)) = 2 := by
+  -- (r²)² = 1 so order divides 2; r² ≠ 1 so order ≠ 1; hence order = 2
+  have h_dvd : orderOf ((DihedralGroup.r 2 : D4)) ∣ 2 := by
+    apply orderOf_dvd_of_pow_eq_one
+    decide
+  have h_ne_one : (DihedralGroup.r 2 : D4) ≠ 1 := by decide
+  have h_le_two : orderOf ((DihedralGroup.r 2 : D4)) ≤ 2 :=
+    Nat.le_of_dvd (by norm_num) h_dvd
+  have h_pos : 0 < orderOf ((DihedralGroup.r 2 : D4)) := orderOf_pos _
+  have h_not_one : orderOf ((DihedralGroup.r 2 : D4)) ≠ 1 := by
+    intro h
+    have h_eq : (DihedralGroup.r 2 : D4) = 1 := by
+      rw [orderOf_eq_one_iff] at h
+      exact h
+    exact h_ne_one h_eq
+  omega
 theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
   have h1 : Nat.card D4 = 8 := by
     unfold D4
@@ -116,8 +132,7 @@ theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
     rw [D4_center, DihedralGroup.center_eq_closure_of_even_ne_two (by decide) (by decide)]
     rw [Nat.card_zpowers]
     -- orderOf (r²) = 2 since r has order 4
-    have h_order : orderOf ((DihedralGroup.r 2 : D4)) = 2 := by sorry
-    exact h_order
+    exact d4_r2_order
   have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_center) * Nat.card D4_center :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup D4_center
   rw [h1, h2] at h3
