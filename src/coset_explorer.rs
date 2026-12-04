@@ -617,8 +617,9 @@ impl<G: Group> QuotientGroup<G> {
         // Check if abelian
         let abelian = (0..n).all(|i| (0..n).all(|j| table[i][j] == table[j][i]));
 
-        println!("    Quotient G/H verified as group of order {} ({})", 
-            n, if abelian { "ABELIAN" } else { "NON-ABELIAN" });
+        let identified = identify_group(&table, id);
+        println!("    Quotient G/H verified as group of order {} ({}) — isomorphic to {}", 
+            n, if abelian { "ABELIAN" } else { "NON-ABELIAN" }, identified);
 
         // Print the multiplication table with coset labels
         println!("    Quotient multiplication table (row * col):\n");
@@ -646,6 +647,92 @@ impl<G: Group> QuotientGroup<G> {
     fn coset_label(&self, i: usize) -> String {
         let rep = *self.cosets[i].0.iter().next().unwrap();
         G::display(rep)
+    }
+}
+
+/// Compute the order of an element given a multiplication table.
+fn element_order(table: &Vec<Vec<usize>>, idx: usize, identity: usize) -> usize {
+    let mut current = idx;
+    for k in 1..=table.len() {
+        current = table[current][identity]; // This is wrong — need to multiply by self
+        break;
+    }
+    // Proper implementation: repeatedly multiply by self
+    let mut current = idx;
+    for k in 1..=table.len() {
+        if current == identity {
+            return k;
+        }
+        current = table[current][idx];
+    }
+    table.len() // shouldn't happen for a group
+}
+
+/// Compute isomorphism invariants from a multiplication table.
+struct GroupInvariants {
+    order: usize,
+    abelian: bool,
+    element_orders: Vec<usize>,  // sorted list of orders of all elements
+    center_size: usize,
+}
+
+fn compute_invariants(table: &Vec<Vec<usize>>, identity: usize) -> GroupInvariants {
+    let n = table.len();
+    
+    // Check abelian
+    let abelian = (0..n).all(|i| (0..n).all(|j| table[i][j] == table[j][i]));
+    
+    // Element orders
+    let mut element_orders: Vec<usize> = (0..n).map(|i| {
+        let mut current = i;
+        for k in 1..=n {
+            if current == identity {
+                return k;
+            }
+            current = table[current][i];
+        }
+        n
+    }).collect();
+    element_orders.sort();
+    
+    // Center size: elements that commute with everything
+    let center_size = (0..n).filter(|&i| (0..n).all(|j| table[i][j] == table[j][i])).count();
+    
+    GroupInvariants { order: n, abelian, element_orders, center_size }
+}
+
+/// Identify a finite group (order ≤ 8) from its multiplication table invariants.
+/// Returns the standard name of the isomorphism class.
+pub fn identify_group(table: &Vec<Vec<usize>>, identity: usize) -> &'static str {
+    let inv = compute_invariants(table, identity);
+    
+    match inv.order {
+        1 => "trivial",
+        2 => "Z2",
+        3 => "Z3",
+        4 if inv.abelian && inv.element_orders.contains(&4) => "Z4",
+        4 if inv.abelian => "V4 (Klein four-group)",
+        5 => "Z5",
+        6 if inv.abelian => "Z6",
+        6 if !inv.abelian => "S3",
+        7 => "Z7",
+        8 if inv.abelian && inv.element_orders.contains(&8) => "Z8",
+        8 if inv.abelian && inv.element_orders.contains(&4) => "Z4 x Z2",
+        8 if inv.abelian => "Z2 x Z2 x Z2",
+        8 if !inv.abelian && inv.center_size == 2 && 
+            (inv.element_orders.iter().filter(|&&o| o == 2).count()) == 5 => "D4",
+        8 if !inv.abelian && inv.center_size == 2 && 
+            (inv.element_orders.iter().filter(|&&o| o == 2).count()) == 1 => "Q8",
+        _ => "unknown (order > 8 or unrecognized)",
+    }
+}
+
+/// Add isomorphism identification to QuotientGroup.
+impl<G: Group> QuotientGroup<G> {
+    /// Identify what familiar group this quotient is isomorphic to.
+    pub fn identify(&self) -> &'static str {
+        let table = self.multiplication_table();
+        identify_group(&table, self.identity_idx)
     }
 }
 
@@ -919,5 +1006,79 @@ mod tests {
                 assert_eq!(qg.cosets.len() * H.len(), 8);
             }
         }
+    }
+
+    // --- Isomorphism identification tests ---
+
+    #[test]
+    fn identify_s3_abelianization_as_z2() {
+        let a3 = vec![S3Elem([0, 1, 2]), S3Elem([1, 2, 0]), S3Elem([2, 0, 1])];
+        let qg = QuotientGroup::<S3>::new(&a3);
+        assert_eq!(qg.identify(), "Z2");
+    }
+
+    #[test]
+    fn identify_d4_quotients() {
+        // D4 / Z(D4) ≅ V4
+        let center = vec![D4Elem::R0, D4Elem::R180];
+        let qg_v4 = QuotientGroup::<D4>::new(&center);
+        assert_eq!(qg_v4.identify(), "V4 (Klein four-group)");
+
+        // D4 / <r90> ≅ Z2
+        let rotations = vec![D4Elem::R0, D4Elem::R90, D4Elem::R180, D4Elem::R270];
+        let qg_z2 = QuotientGroup::<D4>::new(&rotations);
+        assert_eq!(qg_z2.identify(), "Z2");
+    }
+
+    #[test]
+    fn identify_q8_quotients() {
+        // Q8 / {±1} ≅ V4
+        let center = vec![Q8Elem::One, Q8Elem::NegOne];
+        let qg_v4 = QuotientGroup::<Q8>::new(&center);
+        assert_eq!(qg_v4.identify(), "V4 (Klein four-group)");
+
+        // Q8 / {±1, i, -i} ≅ Z2
+        let h_ij = vec![Q8Elem::One, Q8Elem::NegOne, Q8Elem::I, Q8Elem::NegI];
+        let qg_z2 = QuotientGroup::<Q8>::new(&h_ij);
+        assert_eq!(qg_z2.identify(), "Z2");
+    }
+
+    #[test]
+    fn identify_original_groups() {
+        // Verify the identification works on the original groups too
+        let s3_elems = S3::elements();
+        let s3_id = S3::identity();
+        let id_idx = s3_elems.iter().position(|&e| e == s3_id).unwrap();
+        let table: Vec<Vec<usize>> = (0..s3_elems.len()).map(|i| {
+            (0..s3_elems.len()).map(|j| {
+                let prod = S3::multiply(s3_elems[i], s3_elems[j]);
+                s3_elems.iter().position(|&e| e == prod).unwrap()
+            }).collect()
+        }).collect();
+        assert_eq!(identify_group(&table, id_idx), "S3");
+
+        // D4
+        let d4_elems = D4::elements();
+        let d4_id = D4::identity();
+        let d4_id_idx = d4_elems.iter().position(|&e| e == d4_id).unwrap();
+        let d4_table: Vec<Vec<usize>> = (0..d4_elems.len()).map(|i| {
+            (0..d4_elems.len()).map(|j| {
+                let prod = D4::multiply(d4_elems[i], d4_elems[j]);
+                d4_elems.iter().position(|&e| e == prod).unwrap()
+            }).collect()
+        }).collect();
+        assert_eq!(identify_group(&d4_table, d4_id_idx), "D4");
+
+        // Q8
+        let q8_elems = Q8::elements();
+        let q8_id = Q8::identity();
+        let q8_id_idx = q8_elems.iter().position(|&e| e == q8_id).unwrap();
+        let q8_table: Vec<Vec<usize>> = (0..q8_elems.len()).map(|i| {
+            (0..q8_elems.len()).map(|j| {
+                let prod = Q8::multiply(q8_elems[i], q8_elems[j]);
+                q8_elems.iter().position(|&e| e == prod).unwrap()
+            }).collect()
+        }).collect();
+        assert_eq!(identify_group(&q8_table, q8_id_idx), "Q8");
     }
 }
