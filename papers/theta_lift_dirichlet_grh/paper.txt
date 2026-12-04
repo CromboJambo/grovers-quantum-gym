@@ -1,0 +1,3799 @@
+From Prime Sums to Gram Determinants: Worked Examples in a
+Theta-Lift Approach to Dirichlet GRH
+Michel Planat
+Institut FEMTO-ST, CNRS UMR 6174
+Université Marie et Louis Pasteur, Besançon, France
+2 December 2026
+Correspondence: michel.planat@femto-st.fr
+
+arXiv:2612.05457v1 [math.NT] 3 Dec 2026
+
+Abstract
+We explain the size-versus-divisibility mechanism in a theta-lift approach to Dirichlet GRH
+through a comparison of characters of conductors 3, 4, 5 and 8. The worked examples distinguish
+prime-power counts, derivative budgets, residue restrictions and place-dependent thresholds. Five
+explicit obstructions collect the consequences of conflating these roles. The ramp is introduced
+as the gain left after paying the cheaper of two coupling costs; the appendix L-values make the
+centering constant concrete before its CM-period normalization. We retain the gain identity, rationalnormalization lemma and conditional determinant estimate, together with rank-two examples of
+denominator correction and determinant cancellation. A conditional implication lists the construction
+and analytic inputs still needed for the zero theorem. The actual theta construction, its determinant
+lower bound and the analytic pole-exclusion criterion remain attributed inputs. Exact-arithmetic
+checkers accompany all finite examples.
+
+Keywords: Dirichlet characters; theta lifts; Gram determinants; prime sums; mathematical exposition.
+
+Introduction
+A prime-power count and a Gram determinant appear to measure different objects. In the theta-lift
+approach discussed here, local divisibility produces a prime sum, an archimedean norm supplies the
+competing size bound, and an arithmetic determinant estimate compares both with the same main term.
+This note explains that accounting through explicit characters, finite kernels and rational matrices.
+The route through the argument can be stated in human terms. First count selected prime powers
+and smooth their staircase. A derivative budget then meets a threshold at a partner place: only the
+excess survives. Repeated theta lifts are required to turn this excess into divisibility, while a Gaussian
+norm and a fixed period set the size budget. Short integral forms and a lower determinant comparison
+must refer to the same family. Their common main term can then be removed, leaving a one-sided
+prime-remainder bound. A separate analytic criterion is required to turn that bound into a statement
+about zeros. The actual theta construction and the analytic criterion remain attributed inputs.
+The gain identity and normalization follow Adriazola’s reconstruction [1], especially Sections 9.3–9.4
+and Theorem 12.1. Rubinstein’s outline [2] explains the Frobenius partners, the ramp cost, the
+Gaussian norm, the CM period and the determinant lower bound. Eto’s introduction [3] supplies the
+formal-group model and a projection example. The formal-source reference is the readable grh edition
+at revision 72fead102f663d5c7a407964a13dc0cf9d977207 [4]. Claims about that development’s
+verification are not independently certified here. The present exposition makes no new unconditional
+RH claim. A mechanism-level comparison with Stepanov [5] appears in Section 6.
+The teaching method is comparative. The conductors 3, 4, 5 and 8 separate features that one example
+can hide: an even conductor can carry an odd character; the quadratic field can be real or imaginary;
+the ramified prime can be 2, 3 or 5; every ramified power contributes, whereas only odd inert powers
+do. The complete examples in Appendices A–C are therefore part of the central explanation. Appendix
+C is a controlled comparison: it holds the conductor, ramified prime, budgets, partner convention and
+label weights fixed while changing only the prime character.
+
+1
+
+Character
+χ3
+χ4
+χ5
+χ+
+χ−
+
+Conductor
+
+Parity
+
+3
+4
+5
+8
+8
+
+odd
+odd
+even
+even
+odd
+
+Quadratic field
+√
+Q( −3)
+Q(i)
+√
+Q(√5)
+Q(√ 2)
+Q( −2)
+
+Ramified prime
+
+Inert classes
+
+3
+2
+5
+2
+2
+
+2 (mod 3)
+3 (mod 4)
+2, 3 (mod 5)
+3, 5 (mod 8)
+5, 7 (mod 8)
+
+The comparison also exposes choices that change the problem. Proposition S collects five explicit
+obstructions to conflating the character conductor, the optional residue modulus, the place labels, the
+quadratic field and the label weight character. The appendices give the full computations behind those
+obstructions. Their classical L-values and CM curves are worked illustrations; the purpose is to show
+exactly which arithmetic role each object serves.
+For a first reading, Sections 1.1–1.5 and the prime-counting and kernel calculations in the appendices
+provide the elementary route. Section 1.6 leads with the two-cost explanation of the ramp, and
+Section 1.7 uses the appendix L-values to make the centering constant explicit before giving its period
+normalization. Their technical remarks explain where algebraic number fields and local valuations
+enter. Sections 2–5 then retain the gain identity, rational normalization and conditional determinant
+argument in that order; Section 6 explains multiplicity and the remaining analytic link. Sections 7–9
+delimit the claims, display the five inputs of the conditional implication to Dirichlet GRH, and record
+reproducibility. The symbol table in Section 1.10 remains available for reference.
+
+1 From characters to budgets and cutoffs
+1.1 A character and a place weight have different jobs
+A Dirichlet character is a multiplicative function on the invertible residue classes, extended by zero
+to nonunits. Its nonzero values are roots of unity. The simplest nontrivial example we will use is the
+quadratic character modulo 3:
+
+χ3 (n) =
+
+
+
+
+0,
+
+1,
+
+
+
+−1,
+
+n ≡ 0 (mod 3),
+n ≡ 1 (mod 3),
+n ≡ 2 (mod 3).
+
+The source’s quadratic character χd acts on the integer n in the prime sum. The positive integer κ(τ )
+instead assigns an order budget or threshold to a place τ . In general κ is not multiplicative and is not
+a Dirichlet character. A positive weight profile can nevertheless be expressed using characters of the
+place group; our two-place example below does exactly this.
+The initial teaching model has prime-character modulus 3 and place-label modulus 4; Appendix A
+uses prime-character modulus 4 and a separate place-label modulus 5. Appendix B treats the even
+quadratic character modulo 5 using an abstract label group, and Appendix C compares the primitive
+quadratic characters of discriminants +8 and -8. These small data do not satisfy the full admissibility
+conditions of the theta construction. Their purpose is to make the arithmetic kernels explicit.
+
+1.2 What the modified von Mangoldt function counts
+The von Mangoldt function Λ(n) equals log p when n is a positive power of a prime p, and is zero
+otherwise. Define
+λd (n) = Λ(n)(1 − χd (n)),
+
+λd,q (n) = 1n≡1
+
+(mod q) λd (n).
+
+The optional residue modulus q is coprime to d, as in the source; q = 1 means no residue-class
+restriction.
+2
+
+For a quadratic character, the factor 1 − χd gives weight two at odd powers of inert primes, zero at
+split prime powers and even powers of inert primes, and weight one at powers of the ramified prime.
+This is a weighted count of prime powers.
+For χ3 , some first values are:
+n
+
+Λ(n)
+
+χ3 (n)
+
+λ3 (n)
+
+2
+3
+4
+5
+7
+8
+9
+11
+
+log 2
+log 3
+log 2
+log 5
+log 7
+log 2
+log 3
+log 11
+
+−1
+0
+1
+−1
+1
+−1
+0
+−1
+
+2 log 2
+log 3
+0
+2 log 5
+0
+2 log 2
+log 3
+2 log 11
+
+An integer such as 6 has weight zero because it is not a prime power. At 4 the weight vanishes for a
+different reason: the quadratic character has returned to +1.
+
+1.3 From a summatory count to a smoothed error
+Let z denote a genuine prime-sum cutoff, and put
+Ad,q (z) =
+
+X
+
+λd,q (n).
+
+n≤z
+
+This is a staircase: every selected prime power adds its weight. The smoothed remainder is
+Rd,q (z) =
+
+X
+
+
+
+λd,q (n)
+
+n≤z
+
+1 1
+−
+n z
+
+
+
+−
+
+log z
+− cd,q .
+φ(q)
+
+The constant c depends on the fixed character and modulus and is chosen with the source’s centering
+convention. It is not adjusted separately at each cutoff.
+The smoothing has an elementary integral interpretation:
+Z z
+
+Rd,q (z) =
+1
+
+Ad,q (t) − t/φ(q)
+dt − cd,q .
+t2
+
+Indeed, the jump at n contributes its weight throughout the interval from n to z, and integrating t−2
+over that interval gives 1/n − 1/z. Thus R measures an integrated discrepancy from the expected
+prime-power count.
+For example, without a residue-class restriction,
+A3,1 (6) = 2 log 2 + log 3 + 2 log 5,
+
+X
+n≤6
+
+
+
+λ3 (n)
+
+1 1
+−
+n 6
+
+
+
+=
+
+1
+1
+2
+log 2 + log 3 +
+log 5.
+3
+6
+15
+
+These expressions precede the subtraction of the logarithmic main term and centering constant.
+
+3
+
+1.4 What y means in the place-dependent kernel
+The source uses the same letter y in different functions. In R(y), it is a cutoff. In S(y, τ ), it is a budget
+whose ratio to a place weight determines the effective cutoff. Write the latter budget as Y here to keep
+these roles visible:
+τ ′ = u(−n)τ,
+
+S(Y, τ ) =
+
+X
+
+
+
+λd (n)
+
+n≤a
+
+Y
+− κ(τ ′ ) ,
+n
++
+
+
+0 ≤ Y ≤ a.
+
+The positive part means “keep the excess if it is positive; otherwise put zero.” A term can contribute
+only if
+n<
+
+Y
+.
+κ(τ ′ )
+
+Y is the available numerator budget. The weight at the shifted place supplies the threshold. The
+shifted place τ ′ depends on n, so a fixed starting place need not have one fixed effective cutoff.
+A constant-weight prototype makes the rescaling transparent. If every threshold is K and z = Y/K lies
+between 1 and a, then
+Y
+λd (n)
+−K
+n
+n≤a
+X
+
+
+
+
+
+1 1
+=Y
+λd (n)
+−
+n z
++
+n≤z
+
+
+X
+
+Z z
+
+
+
+=Y
+1
+
+Ad,1 (t)
+dt.
+t2
+
+It is the same integrated prime count, evaluated at the rescaled cutoff Y/K. Varying place weights
+replace that one threshold by a controlled family of thresholds.
+
+1.5 Two places encoded by a simple character
+Take the place-label group Φ = (Z/4Z)× = {1, 3}. Its nontrivial character η4 has η4 (1) = 1 and η4 (3)
+= −1. Give the places the positive weights
+κ(τ ) = 7 − 5η4 (τ ),
+
+κ(1) = 2,
+
+κ(3) = 12.
+
+A simple character describes the weight profile, while the profile itself is a positive integer-valued
+function. In particular κ(1) is 2 rather than 1.
+The two characters have different domains and jobs: χ3 controls the prime-power weights of the integer
+n; η4 describes the place weights. For odd n, u(−n) is its residue class modulo 4; for even n use the
+source’s fallback convention u(−n) = 1.
+In general, a and b are order budgets, x = a/b is the primary prime cutoff, and x1 > x is a second,
+larger prime cutoff. In this example set a = 60, b = 12 and x1 = 30, so x = 5. Take Φa = {1} and Φb
+= {3}. Then the thresholds are b at the b-place and a/x1 elsewhere:
+Shifted place τ ′
+3
+1
+
+κ(τ ′)
+
+Effective cutoff for Y = a = 60
+
+12
+2
+
+60/12 = 5
+60/2 = 30
+
+At n = Y /κ(τ ′ ), the ramp Y /n − κ(τ ′ ) is zero. For Y = a, the two cutoff endpoints are therefore x and
+x1 , encoded inside the same kernel.
+Now set the starting place to τ = 3 and choose Y = κ(3) = 12. Since the smallest threshold is 2, only
+n < 6 can contribute. Among those integers with nonzero λ3 , the complete calculation is:
+
+4
+
+n
+
+Shifted place
+u(−n)3
+
+Threshold
+
+Positive ramp
+
+Weighted
+contribution
+
+2
+3
+5
+
+3
+3
+1
+
+12
+12
+2
+
+0
+0
+12/5 − 2 = 2/5
+
+0
+0
+4 log(5)/5
+
+Therefore
+
+S(12, 3) =
+
+4
+log 5 > 0,
+5
+
+S(2, 1) = 0 .
+
+(E)
+
+Here Y equals the starting place weight in both evaluations. The first is positive because the contributing
+term lands at the other, smaller-weight place. The second is zero because no prime power of nonzero
+weight can fit its smaller budget.
+In the actual source,
+a
+a
++ b−
+1Φb (τ ).
+x1
+x1
+
+
+κ(τ ) =
+
+
+
+The set Φb is a prescribed sparse subset, not generally a single full character class. The two-place
+character formula explains the mechanism without replacing that source construction.
+1.5.1 Five distinctions exposed by the comparison
+Proposition S (Five explicit obstructions to conflating the data). In the finite kernels of this
+note, the following replacements can change the weighted count, destroy an own-budget gain, or fail
+the stated field conditions:
+1. identifying the optional residue modulus with the prime-character conductor and retaining only
+its class 1;
+2. reusing the character modulus as a place-label modulus without checking the partner action and
+the extension degree;
+3. substituting a real quadratic character for the source’s imaginary quadratic auxiliary character;
+4. using the quadratic prime-power rule for a quartic character, including after pairing conjugates;
+5. choosing an odd quadratic character from the prime sum to describe the label weight profile
+without checking the own-budget kernel.
+Each failure is exhibited by the explicit examples below. The conclusion concerns the roles and
+compatibility of the data. Numerical moduli, or character functions on different domains, can coincide
+in some teaching models, as Appendices B and C illustrate.
+Proof. (i) For the character of conductor 4, every integer in class 1 modulo 4 has character value 1. Its
+modified von Mangoldt weight is therefore zero. The resulting zero count cannot have the logarithmic
+baseline used for a coprime optional residue modulus (Appendix A.3).
+(ii) With the two labels and weights of Section 1.5, replace the prime character by the one of conductor
+4 and retain the even fallback 1. Every nonzero term either is a power of 2 or has residue 3 modulo
+4. The partner fixes the starting label, so every own-budget ramp is zero, as in (A7). At field level,
+K = Q(i) satisfies K(ζ4 ) = K, so adjoining those roots of unity adds no embeddings. This example
+concerns the own-budget evaluations; longer-budget evaluations can be nonzero (Appendix A.5).
+(iii) The even quadratic character modulo 5 belongs to the real field in Appendix B.1. The imaginary
+field obtained by changing the sign has discriminant −20, and its character is the product in (B2),
+5
+
+of conductor 20. The values at 2 and 3 already distinguish the characters, hence their prime-power
+weights.
+(iv) The quartic character in Appendix B.8 gives complex weights before conjugate pairing. After
+pairing, its factors at successive powers of 2 are 2, 4, 2, 0, while the quadratic factors are 2, 0, 2, 0, as in
+(B17). The even-power contribution differs.
+(v) For the negative-discriminant character of conductor 8, use the alternative profile in Appendix C.8
+and the declared even fallback. At every weighted odd prime power the character of its negative is 1,
+so the partner preserves the threshold. The own-budget ramp vanishes term by term, giving (C17). □
+The calculations supporting this proposition are given in full in the appendices. They are elementary
+obstructions, not a classification of admissible theta data. In particular, equality of numerical moduli
+alone is not the reason an example fails.
+
+1.6 Why a partner produces a ramp
+Read the ramp as what remains after paying the cheaper of two costs. An active direction with order
+a is coupled to a partner with prescribed order K = κ(−pe τ ). Rubinstein explains two ways to remove
+the coupling: a cost a/pe on the active side, or a cost K on the partner side. At the level of the leading
+valuation accounting, the cheaper cost is their minimum. The remaining gain is therefore
+a
+a
+− min e , K
+e
+p
+p
+
+
+
+
+
+
+=
+
+a
+−K
+pe
+
+
+
+.
++
+
+This explains the shape of the ramp. Proving that compatible correction matrices attain the claimed
+gain for all relevant couplings, primes and twists, with bounded losses, is a further arithmetic estimate.
+The minimum identity alone does not construct those matrices.
+Return to the numerical example. For Y = 12, starting place 3, and n = 5, the partner has weight 2.
+The gross budget is 12/5, the cheaper removal cost is 2, and the surviving ramp is 2/5. Multiplying
+by the prime-power weight λ3 (5) = 2 log 5 gives 4 log 5/5. For n = 2 and n = 3 the partner weight is
+12, so the cheaper cost exhausts the gross budget and the ramp is zero. This reinterprets the existing
+table; it does not claim that its small numbers arise from actual theta couplings.
+Appendices A.2 and B.2 give the concrete contrast behind this accounting: every ramified power
+contributes, whereas only odd powers of an inert prime contribute. The cost identity explains the
+positive part; the two technical remarks below explain the source’s partner labels and a one-variable
+divisibility rate. The source must still prove the compatible coupled estimate.
+Technical remark on the partner labels. In the cost identity above, K denotes a threshold. In
+the following source notation it denotes the quadratic field.
+√
+A place is more than a label in the actual construction. Let K = Q( −d) and let E = K(ζqpl ) be the
+cyclotomic CM field used to organize the coordinates. After fixing one complex embedding of K, the
+units τ modulo qpl label its extensions by specifying ζqpl 7→ e2πiτ /qpl . The theta kernel has variables
+attached to these coordinates. Differentiating at a place means differentiating in its assigned variables;
+it does not mean differentiating the prime variable n.
+Here qpl denotes the place-label modulus. It differs from the optional residue modulus q in Section 1.3.
+In the actual construction a fixed congruence modulus divides the place-label modulus. Our teaching
+example uses character modulus 3, place-label modulus 4, and no congruence restriction in its prime
+sum.
+At an inert prime p, Frobenius acts on K by complex conjugation and on roots of unity by the p-power
+map. For odd e, the resulting coordinate relation involves the partner −pe τ , together with complex
+conjugation of the partner coordinate. This is the origin of the partner label in the theta couplings;
+it is not an arbitrary permutation chosen to obtain a prime sum. See Rubinstein, Lemma 6.1 and
+
+6
+
+equation (12.13). In admissible data every prime dividing qpl splits, so inert prime powers act on the
+unit labels. Our two-place example in Section 1.5 also uses the specified fallback for even integers; that
+convention belongs to the teaching kernel and does not make it admissible theta data.
+Technical remark on the one-variable formal-group model. Eto’s Proposition 5.1 gives a useful
+model before the coupled theta estimate. At an inert prime, after a suitable unramified base extension,
+use a coordinate for the CM formal group with logarithm
+ℓ(X) =
+
+X
+
+2j
+
+p−j X p .
+
+j≥0
+
+This is the height-two formal group over Zp , or height one as a formal module over the unramified
+quadratic extension. These heights are structural integers, unrelated to the main term H. If θ is an
+integral formal power series and ∂ = d/dℓ, choose ϖ with vp (ϖ) = 1/(p2 − 1). The series ℓ(ϖX)/ϖ
+has integral coefficients and linear coefficient 1, so its compositional inverse is integral. For an integer
+r ≥ 1, taking an rth derivative therefore gives
+vp (∂ r θ(0)) ≥ vp (r!) −
+
+r
+
+≥
+
+p2 − 1
+
+p
+p2 − 1
+
+r − ⌊logp r⌋ − 1.
+
+The factorial gain exceeds the rescaling cost by the rate
+X
+1
+1
+p
+p−e .
+− 2
+= 2
+=
+p−1 p −1
+p − 1 e≥1, e odd
+
+αp :=
+
+Thus odd prime powers already appear in the one-variable model. Eto denotes this rate by γp ; we use
+αp to distinguish it from our full chain gain γp . This model explains a rate with a logarithmic loss. It
+does not assert the coupled theta bound, nor the sharper floor theorem for special elliptic functions.
+
+1.7 Why the size uses a Gaussian norm and a CM period
+The prime sum records divisibility. To compare it with size, one must specify the norm and the scale
+of the function being differentiated. Rubinstein’s Section 7 explains why both choices matter.
+For polynomials in one complex variable use the Gaussian inner product
+1
+⟨P, Q⟩G =
+π
+
+Z
+
+2
+
+P (z)Q(z)e−|z| dA(z).
+
+C
+
+Angular integration makes distinct monomials orthogonal; radial integration gives a factorial:
+2
+r
+
+X
+
+s
+
+⟨z , z ⟩G = δrs r!,
+
+r
+
+cr z
+
+r
+
+=
+G
+
+X
+
+|cr |2 r!.
+
+r
+
+Consequently a Taylor monomial has squared length
+2
+
+|f (r) (0)|2
+f (r) (0) r
+z
+=
+.
+r!
+r!
+G
+For a nonzero illustrative derivative of size roughly r! times a geometric factor, this leaves one factorial
+in the squared norm, rather than two. Its leading logarithmic size is then r log r. In the elliptic CM
+model the sum of twice the forced inert-prime valuations has the same leading order. This explains
+why the Gaussian norm makes a matching comparison possible.
+
+7
+
+The qualifier “illustrative” matters. A meromorphic elliptic function can be studied through its nearest
+poles. The theta function differentiated in the actual construction is entire, and its derivative bounds
+come from Gaussian growth. Its local exponential factor also couples variables at different places. The
+divisibility rate for a lemniscatic elliptic function cannot simply be assigned to every theta derivative.
+The precise many-variable estimate, with its losses, remains a source input; see Rubinstein, Section 6,
+“Two kinds of CM functions,” and Section 12.
+There is a second caution: division by r! in the Gaussian norm is not free at finite primes. The rational
+number |f (r) (0)|2 /r! need not be integral even when the derivative is integral. Matching sizes is not
+yet a product-formula argument. This is why the later normalization and index estimates must keep
+track of denominators.
+The period controls the next, linear term in the order. Replacing a normalized function F (z) by F (z/ω)
+multiplies its rth derivative by ω −r , and changes the logarithm of its squared Taylor-monomial length
+by −2r log |ω|. The scale of the CM lattice therefore cannot be discarded.
+For the modulus-one smoothed prime sum, the fixed centering constant is
+
+cd,1 =
+
+L′
+(1, χd ) − γEuler − 1.
+L
+
+The centering constant in the worked examples. For a character χ, write Fχ (s) = L(s, χ) and
+use the same convention cχ = Fχ′ (1)/Fχ (1) − γEuler − 1. Appendices A.4, B.4 and C.4 give the following
+concrete denominators:
+Character
+χ4
+χ5
+χ+
+χ−
+
+Fχ (1)
+
+cχ + γEuler + 1
+
+π/4 √
+2 log ϕ/
+√ 5√
+log(1 + √2)/ 2
+π/(2 2)
+
+4β ′ (1)/π
+′
+√ 5′ L5 (1)/(2 log ϕ)
+√
+2 L+√
+(1)/ log(1 + 2)
+2 2 L′− (1)/π
+√
+
+√
+Here ϕ = (1 + 5)/2. The logarithmic and angular integrals in Appendix C have the same denominator,
+so they make the distinction between real and imaginary fields visible in one calculation. These L-values
+give the denominators of the logarithmic derivatives; they do not evaluate the derivatives in the last
+column. A value at 1 alone does not determine the centering constant.
+The reason for introducing that constant here is the matching of the next term in the order. The
+source’s fixed period scale gives the relation below, whose normalization is explained in the technical
+remark. Its role can already be read from Stirling’s formula.
+With G0 = log(M rdE /(2π)),
+log(M/Ω) = 1 + cd,1 + G0 .
+Inserting this fixed normalization into the derivative-size budget of the next subsection and using
+Stirling’s formula gives
+j(r) = log(r!) + r log(M/Ω) = r log r + r(cd,1 + G0 ) + O(log(r + 1)).
+The −r in Stirling’s formula cancels the displayed +1. The same constant cd,1 now appears in the size
+budget and the prime-sum baseline. This is the concrete reason that the two sides can match beyond
+their leading factorial terms. The remaining terms from the levels and place weights are handled by the
+prescribed auxiliary prime and the actual construction estimates (Rubinstein, equations (12.8)–(12.11));
+the period formula does not finish that work.
+
+8
+
+Technical remark on the source CM-period normalization. The normalization backing the
+preceding matching relation is the following.
+For a prime d > 3 with d ≡ 3 (mod 4), Rubinstein’s Chowla–Selberg normalization satisfies
+
+
+|ωCS |2 = 2π 2 exp γEuler −
+
+L′
+(1, χd ) .
+L
+
+
+Here L(s, χd ) is the Dirichlet L-function and γEuler is Euler’s constant, distinct from the local gain
+γp . An actual geometric CM period also carries specified algebraic and field-normalization factors.
+These must be accounted for, rather than absorbed into an adjustable scalar. Rubinstein’s equations
+(7.10)–(7.11) package the scale used by the source as
+L′
+2π
+Ω = exp γEuler − (1, χd )
+,
+L
+rdE
+rdE = | disc(E )|1/[E :Q] .
+
+
+
+
+Combining these two displayed normalizations gives the useful identity
+
+Ω=
+
+|ωCS |2
+.
+π rdE
+
+This relates the two specified scales; the algebraic factors of an actual geometric CM period still require
+the source’s normalization.
+In the rest of the note, L without arguments denotes log b, while L(s, χd ) retains its usual meaning as
+a Dirichlet L-function.
+
+1.8 How these budgets enter the determinant comparison
+Return now to the source’s admissible data and its character χd . There are two uses of S:
+Evaluation
+
+Budget being tested
+
+Role
+
+S(a, τ ) at the a-places
+
+The common long budget a
+
+S(κ(τ ), τ ) at all places
+
+The prescribed budget at each
+starting place
+
+Its excess over the expected
+value enters TD
+Its divisibility contribution
+enters the common main height
+H
+
+The numerator in the second row is κ(τ ), but the subtracted threshold remains κ(u(−n)τ ). These
+must not be identified.
+Let m be the number of lifts, k the initial unitary rank, Φ the infinite places, Φa the a-places, A their
+number, and f = |Φ|. Put a = xb and L = log b, where x is the primary cutoff and x1 > x is the larger
+cutoff. The source’s derivative-size budget and long-budget baseline are
+
+
+j(h) = log(h!) + h log(M/Ω),
+
+
+
+1 X
+S0 = a log a −
+log κ(τ ) + cd,1  .
+f τ ∈Φ
+
+Here M is the prescribed product of two level primes and Ω is the fixed CM period normalization.
+The factorial term records the differentiation cost in the Taylor estimates; the second term records
+order-dependent scaling. The function j is a size budget, not the exact norm of every derivative.
+
+9
+
+The baseline S0 subtracts the mean logarithmic threshold, equivalently the logarithm of the geometric
+mean of the place weights. Its centering constant is the same fixed c used for the modulus-one prime
+sum. The two quantities compared later are
+TD =
+
+X
+
+
+
+S(a, τ ) − S0 ,
+
+H = mk
+
+τ ∈Φa
+
+X
+
+
+
+j(κ(τ )) − S(κ(τ ), τ ) .
+
+τ ∈Φ
+
+The source’s mainAmount is H, and its totalRemainder is TD . The term H is fixed by the same datum
+on both sides of the comparison. It is not a Néron–Tate height and cannot be fitted afterwards to
+make the bounds match.
+The lift count m is an arithmetic multiplicity parameter. It is different from the order of vanishing of a
+local auxiliary function in the finite-field Stepanov method [5].
+The first term j(κ(τ )) measures the archimedean size budget for a derivative of the prescribed order.
+The second, S(κ(τ ), τ ), measures the corresponding arithmetic gain. Their difference, summed and
+multiplied by mk, defines H. This is why the same place weights appear on both sides of the comparison.
+The local gains are recorded prime by prime. For an inert prime p let Ip be the positive odd exponents
+and vp = 1; for the ramified prime p = d take all positive exponents and vd = 1/2. Define
+X Y
+
+sp (Y, τ ) = vp
+
+e∈Ip
+
+pe
+
+e
+
+− κ(u(−p )τ )
+
+,
++
+
+
+
+
+
+γp = m 
+
+
+
+X
+
+sp (a, τ ) + k
+
+τ ∈Φa
+
+G=
+
+X
+
+sp (κ(τ ), τ ) ,
+
+τ ∈Φ
+
+X
+
+γp log p.
+
+p∈P
+
+The set P consists of the nonsplit primes p < x1 . The prescribed weights satisfy a/x1 ≤ κ(τ ) ≤ a, and
+the sums use 0 ≤ y ≤ a. Thus every ramp at p ≥ x1 vanishes, and the positive place weights make the
+exponent sums finite. Split primes contribute zero. The exponent γp is a prescribed chain gain; the
+formulas alone do not prove that the theta chain attains it.
+
+1.9 A dictionary for Rubinstein’s outline
+The following quantities describe the same accounting in the two expositions. The dictionary concerns
+their definitions and normalizations; it does not transfer a proof of the retained construction inputs.
+This note
+
+Rubinstein
+
+Meaning
+
+S(Y, τ )
+
+sfin (y, τ )
+
+S0
+TD
+
+smain
+rem
+
+j(r)
+H
+V
+DT
+∆
+
+s∞ (r)
+hmain = h
+E
+D
+δ
+
+Place-dependent sum of
+prime-power ramps
+Long-budget baseline
+Sum of the signed excesses at
+active places
+Derivative-size budget
+Common main term
+Final error allowance
+Target dimension
+Logarithmic index allowance
+
+Rubinstein also uses H for a Gram determinant. In this note H always denotes the common main term;
+a Gram determinant will be denoted D. Our E in Proposition 2 is a separate local normalization-error
+10
+
+sum, not Rubinstein’s final error allowance. The elementary modulus q in Section 1.3 must likewise
+be distinguished from the place-label modulus qpl . The integer n indexes prime powers in Sections
+1–2, but denotes the size of the selected target family in Section 5. The summatory function Ad,q (z)
+differs from the integer A = |Φa |; z is a real cutoff in Section 1.3 and a complex integration variable
+in Section 1.7. We use U for the scalar error allowance and reserve U and its indexed versions for
+correction matrices.
+
+11
+
+1.10 Symbols at a glance
+Symbol
+
+Role in this note
+
+χd (n); η4 (τ )
+
+Quadratic character on integers; character used to
+encode the two-place teaching profile
+Prime-sum integer; place label (n later counts target
+forms in Section 5)
+Prescribed positive order at a place; numerator budget
+supplied to the ramp
+Quadratic-character parameter; residue modulus;
+place-label modulus
+Order budgets; primary cutoff; second, larger cutoff
+Summatory prime-power count; its centered smoothed
+remainder at real cutoff z
+Place-dependent ramp sum; its long-budget baseline
+Number of lifts; initial unitary rank
+Number of places; number of active a-places
+Product of prescribed level primes; fixed CM scale
+Derivative-size budget; common main term used on
+both sides
+Signed excess of long-budget prime sums at the active
+places
+P
+Prescribed gain at p; weighted sum p γp log p
+Local error; its log-prime weighted sum; rounding
+allowance
+Common rational normalization; local square
+row-correction matrix
+Logarithmic scale; scalar local-error allowance; final
+norm-error allowance
+Short integral source form; normalized translated
+Poincaré map
+Field automorphism; squared terminal-class norm with
+conjugated coordinates
+Target dimension; number of selected independent
+target forms
+Logarithmic squared-covolume budget; logarithmic
+index budget; per-dimension index allowance
+Gram determinant; explicit row-correction matrix in
+the rational examples
+
+n; τ ∈ Φ
+κ(τ ); Y
+d; q; qpl
+a, b; x = a/b; x1
+Ad,q (z); Rd,q (z)
+S(Y, τ ); S0
+m; k
+f = |Φ|; A = |Φa |
+M; Ω
+j(r); H
+TD
+γp ; G
+ϵp ; E; W
+cB ; Up,ι
+L = log b; U = f aL3 ; V = f aL4
+Fsrc ; Pg
+σ; Nσ
+DT ; n in Section 5
+C; ∆; J
+D; U
+
+12
+
+2 The gain identity produces the signed excess
+Proposition 1. With the preceding definitions,
+2G = m
+
+X
+
+S(a, τ ) + mk
+
+τ ∈Φa
+
+X
+
+S(κ(τ ), τ ),
+
+τ ∈Φ
+
+and consequently
+X
+
+H − mTD + 2G = mAS0 + mk
+
+j(κ(τ )) .
+
+(1)
+
+τ ∈Φ
+
+Proof. At an inert prime, 1 − χd (pe ) equals two for odd e and zero for even e. At p = d it equals one.
+These are precisely twice the local weights defining sp . Regrouping the von Mangoldt sum by prime
+powers gives the first identity. Substitute it, H and TD into the left side of (1). The sums S(a, τ ) and
+S(κ(τ ), τ ) cancel, leaving its right side.
+This is Adriazola’s equation (9.5), corresponding to the source lemmas two_mul_sum_gain_mul_log
+and mainAmount_sub_add_two_mul_sum_gain. The factor one half at the ramified prime is required.
+Omitting it doubles the ramified contribution and breaks the identity.
+Equation (1) is the bookkeeping bridge: subtracting the finite gain from the chain’s archimedean
+jet budget produces −mTD together with the common height H. It is distinct from the substantive
+estimate asserting that the constructed chains possess that budget and gain.
+
+3 A common rational normalization and its local corrections
+The local gains generally hold on submodules of controlled index. This is why the construction needs
+both a norm bound and an index bound.
+A simple lattice example explains the distinction. The lattices Z and pZ have the same rank, but pZ
+has index p in Z. Its basis vector p has squared length p2 . More generally, for a full-rank sublattice M
+of a Euclidean lattice L with index I,
+covol(M ) = I covol(L),
+
+det Gram(M ) = I 2 det Gram(L).
+
+The Gram determinant is the squared volume of the parallelepiped spanned by the basis. On the
+logarithmic scale, clearing an index I costs 2 log I. It does not remove a vector-space dimension.
+The source’s IndexLe assertion is a uniform local correction budget for the given family and its allowed
+twists. It is more elaborate than a single global sublattice, but its correction matrices have the same
+squared-determinant effect. This explains the coefficient two on the index budget in the determinant
+comparison.
+Proposition 2. Fix a finite family of source vectors and linear lift maps indexed by allowed twists
+ξ. Suppose that for each prime p and identification ι, one integral square correction matrix Up,ι with
+nonzero determinant puts the row combinations into a submodule on which every allowed twist has
+normalized valuation at least γp − ϵp . The same matrix must work for all those twists. Suppose the
+nonzero gain and error data are supported on a finite set P ′. Put
+qp = ⌊γp − ϵp ⌋,
+
+cB =
+
+Y
+
+p−qp ,
+
+E=
+
+p∈P ′
+
+X
+p∈P ′
+
+ϵp log p,
+
+W =
+
+X
+
+log p.
+
+p∈P ′
+
+Then those same row combinations of the normalized lifts are integral at p for every allowed twist.
+Any prescribed bound on the valuations of their correction determinants is unchanged. Moreover,
+13
+
+log cB ≤ −G + E + W.
+
+(2)
+
+Proof. The normalization subtracts qp from the p-adic valuation. Thus the corrected vectors have
+valuation at least
+γp − ϵp − ⌊γp − ϵp ⌋ ∈ [0, 1).
+Linearity keeps the row matrix unchanged when the lift is multiplied by cB . Integrality therefore
+follows, with the original determinant cost. For (2), use −⌊t⌋ ≤ −t + 1 and sum with the positive
+weights log p. At primes outside P ′ the scalar is a unit and the assumed integral corrections remain
+valid.
+The rational number cB is chosen once. It is fixed by every complex field automorphism. Correction
+matrices may depend on the prime and identification, but they precede the allowed twist. This preserves
+the quantifier order needed by the twisted lattice.
+There is no assertion that cB makes every lifted integral source vector integral without corrections.
+The source’s IndexLe assertion measures the remaining cost of correcting the actual selected family.
+Passing from source correction bounds to all selected translates is another required input.
+
+4 Why the squared norm cancels the gain
+Inequalities written with log N are understood as the corresponding squared-norm bounds N ≤
+exp(bound), allowing zero images. Suppose an integral spanning family has an unnormalized squared
+norm bound at every translate and conjugate of the form
+log Nσ (unnormalized lift) ≤ H − mTD + 2G + E∞ .
+Multiplication by cB adds 2 log cB . Proposition 2 therefore gives
+log Nσ (normalized lift) ≤ H − mTD + E∞ + 2E + 2W.
+
+(3)
+
+The gain disappears with its exact coefficient. A single log cB would leave an uncancelled copy of G.
+Adriazola’s normalization has
+U = f aL3 ,
+
+V = f aL4 ,
+
+E∞ = x99 + 2U ,
+
+E ≤ U,
+
+W ≤ b.
+
+The remaining error in (3) is at most x99 + 4U + 2b. The construction-scale conditions used here
+include x ≥ 1, f ≥ 1, a = xb, L ≥ 128 and, crucially, x99 ≤ b. Adriazola states after equation (9.12)
+that this last bound follows from the stronger admissibility inequalities
+106 log x ≤ log x1 ,
+
+106 log x1 ≤ L = log b.
+
+Indeed 99 log x ≤ 1012 log x ≤ L. Since b ≤ f a, the full comparison is
+x99 + 4U + 2b ≤ f a(3 + 4L3 ) ≤ f aL4 = V.
+The condition L ≥ 128 alone does not imply x99 ≤ b. These scale conditions establish the shortform bound; Theorem 3 below assumes that bound and needs only the conditions stated in its own
+hypotheses.
+14
+
+Write Fsrc for a selected short integral source form and Pg for the normalized Poincaré map followed
+by the allowed translate indexed by g in the finite residue group. Thus Pg Fsrc is a target form, not
+a prime-counting function. For a field automorphism σ, Nσ denotes its squared terminal-class norm
+after the trivial-twist chain and application of σ to the prescribed algebraic coordinates. With this
+notation, Adriazola’s equation (9.12) gives the short-form conclusion
+log Nσ (Pg Fsrc ) ≤ H − mTD + V .
+
+(4)
+
+The common seesaw scalar has already been removed before this normalization, as described in Section
+9.2 of Adriazola. It must not be reintroduced as an adjustable factor when comparing the determinant
+bounds.
+The status of (4) is conditional on the actual short generators, chain-size estimate, local gain submodules,
+projection estimate, and normalization compatibility. Equations (1)–(3) explain their algebraic
+interaction.
+
+5 The conditional determinant estimate
+Theorem 3. Suppose a single datum supplies an independent family of n target forms in dimension
+DT , together with the same H in the short-form and long-form estimates. Assume DT > 0, m ≥ 1,
+H ≥ 0, V > 0, b ≥ 3 and L = log b ≥ 128. Suppose the logarithmic squared-covolume budget C and
+index budget ∆ satisfy
+DT
+≤ n ≤ DT ,
+2
+∆ ≤ DT J,
+
+C ≤ n(H − mTD + V ),
+J = 10U log(1 + 2b2 ),
+
+DT (H − 3V ) ≤ C + 2∆,
+U = f aL3 ,
+
+V = f aL4 .
+
+Then
+mTD ≤ f aL5 .
+
+(5)
+
+Proof. Combining the two covolume bounds gives
+nmTD ≤ (n − DT )H + (n + 3DT )V + 2DT J ≤ DT (4V + 2J).
+The sign H ≥ 0 and n ≤ DT discard the first term. Since DT ≤ 2n and 4V + 2J ≥ 0,
+mTD ≤ 8V + 4J.
+For b ≥ 3, 1 + 2b2 ≤ b3 , so J ≤ 30U L = 30V . Thus
+mTD ≤ 128V = 128f aL4 ≤ f aL5 .
+No sign assumption on TD is used. Nor does the short-form Hadamard bound require H − mTD + V
+to be positive: the bound on each squared length is its positive exponential.
+This is the conditional determinant synthesis of Adriazola’s Theorem 12.1. The index enters twice
+because the covolume convention is squared. The arithmetic work lies in obtaining the hypotheses for
+the same family with the same H, rather than in the subtraction.
+
+15
+
+5.1 What the determinant lower bound has to supply
+Chebyshev’s principle compares the size of an integer with the prime powers forced to divide it. A
+Gram determinant extends that comparison to many independent vectors. If v1 , . . . , vn are independent
+in a positive definite hermitian space, then
+D = det(⟨vi , vj ⟩) > 0,
+
+D≤
+
+n
+Y
+
+∥vi ∥2 .
+
+i=1
+
+The second assertion is Hadamard’s inequality. It explains the upper bound C ≤ n(H − mTD + V )
+once the short lifted vectors have been constructed at every conjugate.
+The lower bound is not the reverse of Hadamard. The product formula for a nonzero algebraic number
+compares its archimedean sizes with its finite valuations. Without further arithmetic information it
+does not produce the particular term DT H. Controlling denominators alone also does not identify that
+main term. Rubinstein emphasizes this distinction at the end of Section 9: Theorem C must establish
+a lower bound relative to the same H supplied by the upper-bound construction.
+There are two different rank requirements. The elementary subtraction in Theorem 3 uses only
+n ≥ DT /2. In Rubinstein’s setup, equation (8.1) and property (H3) of Section 8 impose a much fuller
+family for the subsequent use of Theorem C,
+n ≥ (1 − 4/b2 )DT .
+Its proof completes the selected family to a basis. Having few missing vectors makes the size and
+denominator costs of that completion small. One must not replace this source hypothesis by n ≥ DT /2
+merely because the final subtraction uses the weaker inequality. Our theorem assumes the required
+lower bound; it does not establish when that lower bound is available.
+
+5.2 One fixed determinant and locally chosen twists
+Rubinstein’s Section 14 explains the quantifiers behind the lower bound. The product formula is
+applied to one fixed, untwisted Gram determinant of a completed basis. To estimate its valuation at a
+chosen finite place, the proof compares it with a suitable twisted determinant. The auxiliary twist may
+depend on that place. The number to which the product formula is applied does not change.
+The index estimate must therefore hold simultaneously for the allowed twists after the local row
+correction has been chosen. This is precisely the order of quantifiers retained in Proposition 2. A
+correction chosen separately for each twist is weaker and need not have the same cost; Section 7 gives
+the elementary obstruction.
+The remaining comparison involves auxiliary theta lifts, ratios of Hecke L-values, congruence denominators and Euler-system bounds. Rubinstein outlines this structure rather than proving Theorems
+A, B and C in full (his page 6). Our note retains those arithmetic inputs as well. Explaining their
+purpose is different from deriving them.
+
+5.3 Projection, integral correction and a Gram determinant
+The following calculation completes Eto’s projection example [3, Section 2.5]. It uses the ordinary
+Euclidean inner product on Q2 . Let
+!
+
+u = (1, 2),
+
+v = (2, −1),
+
+1 1 2
+P =
+,
+5 2 4
+
+16
+
+!
+
+1 4 −2
+Q=I −P =
+.
+5 −2 1
+
+The vectors u, v are orthogonal with squared length 5. Direct multiplication gives P 2 = P , Q2 = Q
+and P Q = 0, so P, Q are the two orthogonal projections. They do not increase lengths. Nevertheless,
+for e1 = (1, 0),
+1
+z1 = P e1 = (1, 2),
+5
+
+1
+z2 = Qe1 = (4, −2),
+5
+
+z1 + z2 = e1 .
+
+The two rational vectors are independent. Their Gram matrix and determinant are
+!
+
+1/5 0
+,
+0 4/5
+
+G=
+
+D = det G =
+
+4
+.
+25
+
+Positivity and independence alone have not made the determinant at least 1: the vectors have
+denominators. Clearing both vectors individually by 5 would work, but would use a row matrix of
+determinant 25. A smaller common correction is
+!
+
+U=
+
+5 0
+,
+1 1
+
+w1 = 5z1 = u,
+
+w2 = z1 + z2 = e1 .
+
+It has determinant 5, and both corrected vectors are integral. The complete determinant calculation is
+!
+
+T
+
+U GU =
+
+5 1
+,
+1 1
+
+det(U GU T ) = 4 = (det U )2 D.
+
+The correction is optimal for the module generated by these two listed vectors. Indeed, az1 + bz2 is
+integral exactly when a + 4b ≡ 0 (mod 5). This condition has index 5 in the coefficient lattice Z2 , and
+the rows of U generate it. Thus the logarithmic index cost is log 5, and the squared-volume cost is
+2 log 5.
+For this example the product-formula lower bound reads
+log D + 2 log 5 = log 4 ≥ 0.
+This explains both the denominator correction and its coefficient two. It supplies no prescribed positive
+main term DT H: in this Euclidean integer-coordinate setting a positive integral Gram determinant
+has nonnegative logarithm, while Theorem C must establish a much more specific lower bound for its
+constructed family.
+
+5.4 One fixed determinant and two local comparison maps
+We can also make the changing local comparison explicit without changing the global number. Take
+three rational maps on the same source Q2 :
+T0 = diag(1/3, 1/5),
+
+T3 = diag(1, 1/5),
+
+T5 = diag(1/3, 1).
+
+These are elementary comparison maps, not automorphic twists. For the fixed source basis e1 , e2 , put
+Di = det(TiT Ti ). Then
+D0 =
+
+1
+,
+225
+
+D3 =
+
+1
+,
+25
+
+1
+D5 = .
+9
+
+At the prime 3, T3 sends the basis into Z23 and D3 is a 3-adic unit. At 5 the corresponding statements
+hold for T5 . Thus the local ratios recover the two valuations of the same reference determinant:
+17
+
+Local place
+
+Integral comparison
+
+Determinant ratio
+
+Valuation of the
+reference determinant
+
+3
+5
+
+T3
+T5
+
+D0 /D3 = 1/9
+D0 /D5 = 1/25
+
+v3 (D0 ) = −2
+v5 (D0 ) = −2
+
+At every other finite prime the reference determinant is a unit. The product formula for this one
+rational number gives
+log |D0 | = −2 log 3 − 2 log 5.
+It is legitimate to use a different comparison at each prime because the identities estimate local
+valuations of the fixed D0 . Applying a product formula to a collection of unrelated, changing numbers
+would not do this.
+The simultaneous row corrections can be seen as well. At 3 take U3 = diag(3, 1), and at 5 take
+U5 = diag(1, 5). At its designated prime each matrix clears the rows for all three maps, not only for the
+chosen comparison. Their local determinant valuations are 1, so the total logarithmic index allowance
+is ∆ = log 3 + log 5. Globally U = diag(3, 5) corrects the reference family to the standard basis, giving
+log D0 + 2∆ = 0.
+In the theta argument the comparison ratios and their scalars must be proved, and the same local
+correction must serve the permitted twists. The small example explains the quantifiers and the product
+formula; it does not supply those arithmetic ratios or the main term DT H.
+
+5.5 What local sharpness does and does not say
+The upper construction needs lower bounds for valuations. The lower determinant comparison also
+needs controlled sharpness: suitable coefficients must not be excessively divisible. Eto describes this
+complementary source statement in Section 5.3, and its use in Section 7.2. The coefficient can depend
+on the prime.
+Even the order of quantifiers is visible with two integers. Among the listed coefficients a1 = 3, a2 = 5,
+for each p ∈ {3, 5} there exists an i with vp (ai ) = 0. But neither listed coefficient is a unit at both
+primes. The sum 8 is a common unit; forming it changes the coefficient being tested and its size.
+Existence of local witnesses does not itself give a common witness with every required degree and norm
+bound.
+Nor does sharpness of entries imply sharpness of a determinant. For any prime p and integer N ≥ 1,
+the matrix
+
+BN =
+
+1
+1
+1 1 + pN
+
+!
+
+has all entries p-adic units, but det BN = pN . Its columns are independent and its Euclidean Gram
+determinant is p2N . Cancellation can make the determinant arbitrarily more divisible than its individual
+entries suggest.
+The source must therefore connect its coefficient witnesses to specific nonzero periods and determinant
+identities, while retaining the same norm normalization and denominator bounds. This is the arithmetic
+content behind the shared main term. The elementary examples now account for projection, integrality,
+local comparisons and cancellation; they also show why none of these alone proves Theorem C.
+
+18
+
+6 What arithmetic multiplicity means here
+A theta lift here is a linear integral transform built from a fixed theta kernel, carrying forms from
+one automorphic space to another. A chain of m lifts composes m such transforms. The analogy
+with Stepanov concerns the accumulation of arithmetic divisibility along that chain; it does not mean
+differentiating the prime variable n.
+The three roles of m are now visible. The prescribed local gain γp is linear in m. The gain identity
+converts that into mTD . After the normalized determinant comparison, division by m supplies the
+saving in the smoothed prime remainder.
+Keep the quadratic character parameter d fixed and use q for the residue modulus of Section 1.3 (the
+source writes this modulus as q0 ). Thus Rd,q is exactly the previously defined smoothed remainder.
+For the larger cutoff x1 , the source’s two-cutoff identity and place-count normalization give
+φ(q)L6
++ |Rd,q (x1 )| + L|Rd,1 (x1 )|.
+m
+√
+√
+The admissible data require x ≤ m ≤ 2 x and permit L ≤ 2xε at sufficiently large cutoffs. Hence
+their first term is at most
+Rd,q (x) ≤
+
+64φ(q)x−1/2+6ε .
+Rubinstein’s Sections 10 and 14 explain the compatibility of this choice with reported construction
+costs. The comparison-operator estimates have total cost O(f m2 bL2 ); the denominator estimates and
+the exceptional auxiliary-prime cost have bounds of order O(f m2 bL). Against allowances V = f xbL4
+√
+and U = f xbL3 , respectively, taking m of order x leaves logarithmic room. These are upper-bound
+estimates imported from the construction, not independently established bounds in this note. They
+explain a permissible scale; they do not prove that every construction must incur those costs or that
+the scale is universally optimal.
+The larger-cutoff errors and the analytic implication for Dirichlet zeros remain separate inputs. No
+optimization theorem asserting a universal cost Ax/m + Bm is derived here.
+The direct size-versus-divisibility explanation is Chebyshev’s principle, as Rubinstein stresses. The
+comparison with Stepanov is complementary and precise at the level of mechanism: an auxiliary
+construction gains more vanishing or divisibility as its multiplicity parameter grows, while a common
+size budget bounds what remains. On the arithmetic side, the gain includes controlled local index
+costs and simultaneous twist corrections. It is not an identification of a hyperelliptic curve, a Jacobian
+height pairing, or a Frobenius spectrum inside the source.
+
+6.1 Why a one-sided remainder bound reaches the zero theorem
+For a Dirichlet character ψ, the function L(s, ψ) = n≥1 ψ(n)n−s is initially defined for Re s > 1 and
+then continued analytically, with the usual pole for the principal character. Dirichlet GRH places its
+zeros in 0 < Re s < 1 on Re s = 1/2.
+P
+
+The required analytic implication is the one-sided criterion explained by Rubinstein, Sections 1–4, and
+Eto, Section 3. The smoothed remainder is signed: the arithmetic comparison bounds it from above,
+and does not give a two-sided estimate. If R(x) ≤ xβ−1 eventually, then
+eβt − et R(et ) ≥ 0
+for sufficiently large t. Landau’s principle applies to the transform of this positive majorant. The
+meromorphic transform of the smoothed prime sum is expressed through logarithmic derivatives of
+
+19
+
+Dirichlet L-functions, whose zeros give poles. The residue signs are part of the argument; a one-sided
+upper bound alone would not justify absolute convergence of the Mellin transform of R.
+The auxiliary quadratic twists enter with the opposite sign and could cancel the pole one wants to
+exclude. For each hypothetical zero to the right of 1/2, the cited zero-density argument selects one
+fixed admissible quadratic character whose twists have no zeros in the relevant box. The construction
+supplies the prime-remainder bound for that fixed choice. The positivity criterion then excludes the
+hypothetical zero. The functional equation supplies reflection across the critical line. These analytic
+results complete the logical route from the conditional arithmetic comparison to Dirichlet GRH; they
+are explained here as attributed inputs, not reproved.
+
+7 Counterexamples that delimit the statement
+A gain on a submodule is not a gain on every source vector. Let the source be Zp , the good
+submodule pZp , and the lift the identity. Valuation at least one holds on the good submodule. The
+normalizer p−1 does not send the source vector 1 to an integral vector. Multiplying the row by p
+repairs this, at determinant cost p. Discarding that index cost would make Proposition 2 false.
+Corrections that depend on the twist can require a larger common budget. In Z2p consider
+two normalized maps sending a vector to its first coordinate divided by p and its second coordinate
+divided by p. Their integral preimages each have index p. The intersection is pZ2p , of index p2 . Each
+map separately has a correction of determinant valuation one, but every common square row correction
+has determinant valuation at least two. Thus “for every twist there exists a correction of cost one”
+does not imply “there exists one correction of cost one for every twist.”
+Rounding towards zero is not the floor. If γp − ϵp = −1/2, the correct exponent is −1. Rounding
+it to zero leaves a negative residual valuation and can fail to clear denominators.
+A mismatch of main heights survives cancellation. Replacing H in the long-form estimate by a
+different H′ adds DT (H − H′) to the remainder budget. Agreement of terminology or dimensions does
+not eliminate that term. The construction must establish the same normalization.
+These are structural controls, not proposed defects of the source.
+
+8 Scope and attribution
+Component
+
+Status
+
+Prime-power regrouping and the signed gain
+identity
+Common rational normalization
+
+Algebraic proof above; exact toy checks include
+inert and ramified contributions
+Proved under the stated local gain and correction
+hypotheses
+Exact consequence of the normalization and
+retained raw norm bound
+Proved above from same-family and same-height
+inputs
+Retained construction inputs
+
+Squared-norm gain cancellation
+Conditional determinant inequality
+Actual gains, spanning, rank and determinant
+lower bounds for theta data
+Simultaneous validity on one datum at every
+large cutoff
+Gaussian monomial norm, ramp identity and
+one-variable rate
+Projection, rank-two Gram and two-prime
+comparison examples
+
+Required by Adriazola’s Corollary 12.2
+Elementary derivations above; formal-group
+model attributed to Eto
+Exact calculations in Sections 5.3–5.5
+
+20
+
+Component
+
+Status
+
+Even-conductor character, partner degeneracy
+and four-place gain
+Even quadratic character, quartic characters and
+genus-two CM example
+
+Elementary calculations in Appendix A; no
+admissible theta realization claimed
+Finite gain calculations and elementary integral
+in Appendix B; geometric CM example separate
+from the source construction
+Elementary calculations in Appendix C; finite
+kernels not asserted to be source-admissible theta
+data
+Explained from Rubinstein; construction
+normalizations and estimates retained
+Not established by these reductions
+No such claim
+
+Paired conductor-8 characters, L-values and CM
+endomorphism
+Period matching and reported quadratic chain
+costs
+Square-root scale as an optimal choice
+New number-field hyperelliptic RH or BSD
+consequence
+
+Adriazola’s Appendix E records seventeen remaining hypothesis groups for the written reconstruction,
+with substantial deductions inside several groups. This is not a claim of seventeen defects in the Lean
+argument. For the analytic conclusion, the inputs must hold simultaneously on one selected datum at
+each sufficiently large cutoff for each fixed permissible parameter pair and scale exponent.
+Rubinstein [2] and Eto [3] explain the common-main-term architecture, period matching and the role
+of Theorem C. The present contribution is an explicit sequence of worked examples and algebraic
+reductions: the modulo-3 prime-power count, the two-place kernel, the normalization with its quantifier
+order, and the rank-two determinant calculations. These calculations clarify how the construction
+inputs are used. Their underlying algebra is standard.
+CM elliptic curves occur here as sources of functions, periods and local divisibility. This role does not
+identify their own Hasse–Weil zero problem or BSD invariants with the Dirichlet prime-sum problem.
+The finite-field Stepanov comparison concerns a mechanism of auxiliary construction and competing
+costs. No higher-genus geometric realization or universal optimality theorem is established here.
+
+8.1 The five inputs in one conditional implication
+The following statement records the quantifiers and separates the construction from its elementary
+consequences. It does not assert that the inputs have been established here.
+Theorem H (Conditional route to Dirichlet GRH). Assume the following five inputs for the
+auxiliary pairs (d, q) permitted by the source, with the quadratic character fixed when the cutoff varies.
+(H1) Simultaneous data and scales. For every fixed permitted pair and every sufficiently small
+ε > 0, at every sufficiently large integer cutoff x there is one datum satisfying all quantitative
+√
+√
+hypotheses of Sections 4–5, with x ≤ m ≤ 2 x and L ≤ 2xε . The datum may depend on the
+cutoff, but it is shared by all estimates at that cutoff.
+(H2) The upper construction. For that datum the source forms, spanning and rank assertions,
+local gains and simultaneous denominator corrections satisfy the inputs of Sections 2–4, producing
+the short integral family with bound (4).
+(H3) The lower comparison. That same family, with the same main height, satisfies the determinant and index hypotheses of Theorem 3, including its dimension and nonnegativity hypotheses.
+(H4) The two-cutoff analytic conversion. The conversion in Section 6 applies to the bound (5)
+for these data. In addition, their larger-cutoff errors obey
+|Rd,q (x1 )| + L|Rd,1 (x1 )| ≤ Cd,q,ε x−1/2+6ε
+at all sufficiently large integer cutoffs, where the constant is independent of the cutoff.
+21
+
+(H5) Fixed-twist pole exclusion. For every hypothetical nontrivial Dirichlet zero ρ with Re ρ >
+1/2, the analytic criterion and zero-density selection described in Section 6.1 provide a fixed
+permitted pair and a number 1/2 < β < Re ρ for which an eventual upper bound Rd,q (t) ≤ tβ−1
+is impossible. The chosen pair is independent of t.
+Then Dirichlet GRH follows.
+Proof. For a fixed permitted pair, (H1)–(H3) allow Theorem 3 at each large integer cutoff. The
+conversion and the scale calculation of Section 6, together with (H4), give
+Rd,q (x) ≤ 64φ(q) + Cd,q,ε x−1/2+6ε .
+
+
+This uses only the signed upper estimate and imposes no positivity condition on the total remainder.
+The integer-cutoff bound extends to real cutoffs. The prime-power weights lie between 0 and twice
+the von Mangoldt function, so Ad,q (t) ≤ 2t log t for t ≥ 2. The staircase-integral formula gives, almost
+everywhere,
+Ad,q (t)
+1
+2 log t + 1
+′
+′
+Rd,q
+(t) =
+−
+,
+|Rd,q
+(t)| ≤
+.
+2
+t
+φ(q)t
+t
+Thus interpolation over one unit interval adds only O(log t/t). For a hypothetical zero, take the
+fixed pair and β in (H5), and then choose 6ε < β − 1/2. The strict exponent gap absorbs the fixed
+constants and the interpolation error, yielding Rd,q (t) ≤ tβ−1 eventually, a contradiction. The Dirichlet
+functional equation reflects any nontrivial zero left of the critical line to one on the right, completing
+the implication. □
+The unproved content is explicit in the assumptions: the actual upper and lower constructions, their
+simultaneous applicability, the larger-cutoff control and the fixed-twist analytic criterion. The examples
+and normalization lemmas explain how those inputs would be used; the classical analytic inputs in
+(H4)–(H5) are still retained, not reproved in this revision.
+
+9 Reproducibility
+The supplementary archive contains six exact-arithmetic mathematical checkers in Python and
+JavaScript, expected outputs, a verification register and a SHA-256 manifest. The checks cover
+the prime-power regrouping, floor normalization, squared-norm cancellation, signed determinant inequality, the modulo-3 smoothing and ramp examples, the modulus-4, modulus-5 and modulus-8
+character calculations in Appendices A–C, and the rank-two calculations of Section 5. The modulus-4
+and modulus-5 checkers each compare local prime-power gains with the full kernel at 244 budget/place
+pairs; the modulus-8 checker does this for both characters, giving 488 pairs. The modulus-5 checker also
+verifies the quartic character table, the two-cutoff formulas, the algebraic identities used to evaluate its
+Dirichlet L-function at 1, and the cyclotomic relations of the geometric example. For modulus 8, the
+paired integral antiderivatives, residue-class projectors, two-cutoff sums, gain vectors and the algebraic
+formulas for a CM two-isogeny are also checked. The ramified half-weights occur at 2 in Appendices A
+and C and at 5 in Appendix B. These algebraic checks do not certify analytic remainder estimates or
+the source construction. Equalities between prime sums are compared through rational coefficients of
+logarithms of primes. The scripts use standard libraries and do not require a Lean installation.
+These checks detect errors in the worked examples and support their transcription. They do not
+construct admissible theta data or verify the source’s analytic estimates. No new Lean build, kernel
+replay or declaration-closure audit was performed for this note. The retained construction hypotheses
+have the status specified in Section 8. The source revision and correspondence are recorded in reference
+[4] and in the supplementary source register.
+An additional structural check preserves every pre-reorganization display-math block, the bodies of
+Sections 2–7, the mathematical bodies of Appendices A–C and the complete scope/status table. Its
+purpose is to detect accidental changes during reordering. The manuscript is identified by its SHA-256
+hash in a plain text record; the ancillary directory contains no duplicate TeX sources.
+22
+
+10 Conclusion
+The initial staircase counts selected prime powers. Smoothing integrates that count; the place-dependent
+ramp separates the large differentiation order from the effective prime cutoff. In the actual construction,
+the ramp records divisibility left after paying for a coupling to a Frobenius partner. The Gaussian
+norm and the fixed CM-period scale supply the matching size budget.
+The lifts repeat the prime-sum excess m times. Short integral source forms, enough independent
+translates, and the arithmetic lower determinant bound must concern the same family. Only then can
+their common main term be eliminated. The remaining index appears twice because the determinant
+is a squared volume. Taking the permitted m of square-root size gives the required saving in the
+normalized prime remainder; the separately retained analytic reduction converts that bound into the
+Dirichlet zero statement.
+The comparison across conductors is part of this explanation. Modulus 4 isolates the ramified power
+rule and a degenerate partner action; modulus 5 separates a real quadratic character from quartic
+characters and CM geometry; modulus 8 holds all finite budgets fixed while changing the character.
+Proposition S collects the resulting obstructions. The paired conductor-8 integrals give concrete
+denominators for the logarithmic derivatives that enter the shared centering. Their values do not
+determine the source’s period or its determinant lower bound.
+The dependency structure can be read in one diagram. The top row consists of retained construction
+inputs. The determinant subtraction and its normalization are proved in this note; the final analytic
+implication is attributed to the source expositions.
+A
+B
+C
+Short integral
+Enough independent
+Periods, twists and
+lifted forms
+translates
+denominator bounds
+
+XX
+XXX
+
+
+
+XXX
+
+XXX
+
+
+
+XXX
+9
+z ?
+Same family and same main term
+Determinant comparison
+
+?
+mTD ≤ f aL5
+
+√
+
+?
+
+m ≍ x: one-sided prime-remainder bound
+Analytic reduction: the Dirichlet zero theorem
+
+The worked examples establish what the symbols mean and why denominators, simultaneous corrections
+and sharpness cannot be suppressed. The main arithmetic theorem remains recognizable as an input
+with a precise task: produce the lower bound relative to the same H. This is the endpoint of the
+exposition, with the construction estimates and analytic inputs still attributed to their sources.
+
+23
+
+Appendix A. An even conductor: the quadratic character modulo 4
+This example follows the route of Section 1 with a different prime character. It also shows why the
+character modulus, the optional residue modulus and the place-label modulus must be chosen separately.
+All prime sums and local gain identities below are finite elementary calculations. The example does
+not instantiate the source’s full admissibility conditions.
+The residue and partner calculations below give cases (i) and (ii) of Proposition S. Their full numerical
+details remain part of the comparison.
+
+A.1 The character, its parity and its field
+Write χ4 for the primitive quadratic character of conductor 4:
+
+
+χ4 (n) =
+
+−4
+n
+
+
+
+=
+
+
+
+
+0,
+
+1,
+
+
+
+−1,
+
+2 | n,
+n ≡ 1 (mod 4),
+n ≡ 3 (mod 4).
+
+The subscript denotes its conductor, not a prime discriminant parameter of the source. Multiplicativity
+follows from the multiplication table of (Z/4Z)× ; extension by zero handles even factors. The value
+χ4 (3) = −1 rules out induction from either proper divisor 1 or 2 of 4. Although its conductor is even,
+the character itself is odd, since χ4 (−1) = −1. Its quadratic field is K = Q(i), of discriminant −4.
+These conventions agree with the LMFDB entry 4.3 [6].
+The prime 2 ramifies in Z[i], as 2 = −i(1 + i)2 . An odd prime splits when p ≡ 1 (mod 4) and is inert
+when p ≡ 3 (mod 4): the criterion is whether X 2 + 1 has a root modulo p. Thus the prime character
+encodes the square CM field, while the subsequent place character will encode a different, positive
+weight profile.
+
+A.2 Every power of the ramified prime contributes
+Set λ4 (n) = Λ(n)(1 − χ4 (n)). For a prime power,
+
+
+
+log 2,
+
+p = 2, e ≥ 1,
+λ4 (p ) = 2 log p, p ≡ 3 (mod 4), e odd,
+
+
+0,
+otherwise.
+e
+
+(A1)
+
+It vanishes at integers which are not prime powers. In particular, χ4 (2e ) = 0 for every e ≥ 1; it never
+returns to 1 at an even power. This distinguishes the ramified prime 2 from inert odd primes.
+n
+
+Λ(n)
+
+χ4 (n)
+
+λ4 (n)
+
+2
+3
+4
+5
+6
+7
+8
+9
+11
+16
+
+log 2
+log 3
+log 2
+log 5
+0
+log 7
+log 2
+log 3
+log 11
+log 2
+
+0
+−1
+0
+1
+0
+−1
+0
+1
+−1
+0
+
+log 2
+2 log 3
+log 2
+0
+0
+2 log 7
+log 2
+0
+2 log 11
+log 2
+
+Reason
+ramified
+inert, odd exponent
+ramified
+split
+not a prime power
+inert, odd exponent
+ramified
+inert, even exponent
+inert, odd exponent
+ramified
+
+A.3 Counting, smoothing and an optional congruence
+With no congruence restriction, put
+A4,1 (z) =
+
+X
+n≤z
+
+λ4 (n),
+
+1 1
+B4 (z) =
+λ4 (n)
+−
+.
+n
+z
+n≤z
+X
+
+24
+
+
+
+
+
+At the cutoff 10, the contributing integers are exactly 2, 3, 4, 7 and 8. Therefore
+A4,1 (10) = 3 log 2 + 2 log 3 + 2 log 7,
+23
+7
+3
+B4 (10) =
+log 2 +
+log 3 +
+log 7.
+40
+15
+35
+
+(A2)
+
+For example, the coefficient of log 2 in the second line is 1/2 + 1/4 + 1/8 − 3/10 = 23/40. As in Section
+1.3, integrating the staircase gives the exact identity
+Z z
+
+B4 (z) =
+1
+
+A4,1 (t)
+dt.
+t2
+
+An integer at the upper endpoint has zero smoothing weight. For a constant threshold K0 > 0, and
+1 ≤ Y /K0 ≤ a,
+
+
+X
+Y
+λ4 (n)
+− K0
+= Y B4 (Y /K0 ).
+(A3)
+n
++
+n≤a
+This rescaling is an identity of finite sums, independent of any estimate for the prime count.
+For comparison, take the permitted optional modulus q = 3, coprime to 4, and restrict to n ≡ 1
+(mod 3). At the same cutoff the contributing integers are 4 and 7, giving
+A4,3 (10) = log 2 + 2 log 7,
+
+1
+3
+3
+1
+−
+=
+log 2 +
+log 7.
+λ4 (n)
+n 10
+20
+35
+n≤10
+
+
+X
+
+(A4)
+
+n≡1 (3)
+
+The analogous restriction n ≡ 1 (mod 4) would kill the entire weighted count, because χ4 (n) = 1 there.
+It cannot be used with the source’s baseline log z/φ(4). This is one concrete reason for retaining the
+coprimality condition on the optional modulus.
+
+A.4 The Dirichlet beta function fixes the centering
+The character’s Dirichlet L-function is
+β(s) := L(s, χ4 ) =
+
+(−1)r
+,
+s
+(2r
++
+1)
+r≥0
+X
+
+Re s > 1.
+
+Applying the standard Euler product [7] gives, in the same half-plane,
+β(s) =
+
+Y
+
+(1 − p−s )−1
+
+p≡1 (4)
+
+Y
+
+(1 + p−s )−1 .
+
+p≡3 (4)
+
+Taking logarithmic derivatives and subtracting yields
+X λ4 (n)
+ζ′
+β′
+− (s) + (s) =
+ζ
+β
+ns
+n≥1
+X p−s log p
+log 2
+= s
++2
+.
+2 −1
+1 − p−2s
+p≡3 (4)
+
+(A5)
+
+Expanding the geometric series on the last line recovers (A1), including every power of 2. Also
+β(1) = π/4, by the alternating arctangent series, so its logarithmic derivative is defined at 1. With the
+centering convention of Section 1.7, the remainder is
+β′
+(1) − γEuler − 1,
+R4,1 (z) = B4 (z) − log z − c4,1 ,
+β
+23
+7
+3
+R4,1 (10) =
+log 2 +
+log 3 +
+log 7 − log 10 − c4,1 .
+40
+15
+35
+
+c4,1 =
+
+(A6)
+
+The constant belongs to the fixed character; it cannot be chosen anew at cutoff 10. Formula (A5)
+identifies the elementary analytic object. It does not establish a remainder estimate or the analytic
+reduction of Section 6.1.
+25
+
+A.5 Why reusing the place modulus 4 gives zero
+Temporarily reuse the two labels {1, 3}, the weights κ(1) = 2, κ(3) = 12, and the convention u(−n) = −n
+(mod 4) for odd n, u(−n) = 1 for even n. Call this teaching kernel Se4 , to distinguish it from the one
+below. Whenever λ4 (n) ̸= 0, either n = 2e , so the fallback is 1, or n = pe ≡ 3 (mod 4), so −n ≡ 1.
+Every contributing integer consequently fixes its starting place. For n ≥ 2,
+
+
+κ(τ )
+− κ(u(−n)τ )
+=
+n
++
+
+
+
+
+κ(τ )
+− κ(τ )
+= 0,
+n
++
+
+
+and hence
+Se4 (κ(τ ), τ ) = 0
+
+(τ = 1, 3).
+
+(A7)
+
+The longer-budget kernel need not vanish. The vanishing in (A7) concerns precisely the own-budget
+evaluations entering the main height.
+There is a field-level distinction as well: for K = Q(i), K(ζ4 ) = K. The two unit classes modulo 4
+cannot label two extensions of one fixed embedding of K. Moreover, 2 ramifies rather than splits. Thus
+this reuse of the teaching labels neither models the source’s place field nor tests the source’s theta
+estimates. It illustrates that changing the prime character can change the partner action even when
+the displayed weight table stays the same.
+
+A.6 A separate place modulus gives a nonzero example
+Now take the place-label modulus qpl = 5, while keeping the prime character χ4 and taking no optional
+congruence restriction. The prime 5 splits in K, since 5 = (2 + i)(2 − i). Also K(ζ5 ) = Q(ζ20 ) has
+degree 4 over K, so its four extensions of a fixed embedding can indeed be labelled by Φ = (Z/5Z)× .
+Use the quadratic place character η5 (1) = η5 (4) = 1, η5 (2) = η5 (3) = −1, and set
+τ
+1 2 3 4
+.
+κ(τ ) 2 12 12 2
+
+κ(τ ) = 7 − 5η5 (τ ),
+
+Here η5 only specifies the place weights: the prime-power weights remain λ4 . In particular this is still
+the modulus-4 prime-character example.
+Take a = 60, b = 12, x = 5, x1 = 30, Φa = {1, 4}, Φb = {2, 3}, and define
+Y
+S4 (Y, τ ) =
+λ4 (n)
+− κ(u(−n)τ ) ,
+n
++
+n≤60
+X
+
+
+
+(
+
+
+
+u(−n) =
+
+−n
+1,
+
+(mod 5),
+
+5 ∤ n,
+5 | n.
+
+(A8)
+
+The fallback never contributes: multiples of 5 with nonzero Λ(n) are powers of the split prime 5 and
+have λ4 (n) = 0. Thus every nonzero term uses a unit partner, including the powers of the ramified
+prime 2.
+At Y = 12, only n < 6 can contribute. For starting place 2, the complete list of candidates with
+nonzero prime-power weight is
+n u(−n)2 κ(u(−n)2) (12/n − κ)+ contribution
+2
+1
+2
+4
+4 log 2
+.
+4
+2
+2
+4 log 3
+3
+4
+2
+12
+0
+0
+Because η5 (−1) = 1, starting places with the same η5 -value have the same kernel. We obtain
+S4 (12, 2) = S4 (12, 3) = 4 log 2 + 4 log 3,
+
+S4 (2, 1) = S4 (2, 4) = 0 .
+
+(A9)
+
+The gain is positive when a large starting budget lands at a smaller partner threshold. This datum has
+a compatible split place modulus, but its tiny budgets and its choice of half the places as b-places do
+not satisfy the full source admissibility requirements.
+26
+
+A.7 The two cutoffs inside one long-budget sum
+At starting place 1, the partner threshold is 12 for n ≡ 2, 3 (mod 5), and 2 for n ≡ 1, 4 (mod 5). The
+respective effective cutoffs at Y = 60 are 5 and 30. The nonzero contributions are exactly
+n κ(u(−n)) (60/n − κ)+ contribution
+2
+12
+18
+18 log 2
+12
+8
+16 log 3
+3
+.
+4
+2
+13
+13 log 2
+11
+2
+38/11
+(76/11) log 11
+16
+2
+7/4
+(7/4) log 2
+19
+2
+22/19
+(44/19) log 19
+Consequently
+S4 (60, 1) = S4 (60, 4) =
+
+131
+76
+44
+log 2 + 16 log 3 +
+log 11 +
+log 19 .
+4
+11
+19
+
+(A10)
+
+For an explicit residue-class formulation, define
+B4;5,r (z) =
+
+X
+n≤z
+n≡r (5)
+
+1 1
+λ4 (n)
+.
+−
+n z
+
+
+
+
+Partitioning the integers in (A8) into their residue classes gives
+S4 (60, 1) = 60 B4;5,2 (5) + B4;5,3 (5)
+
+(A11)
+
+
+
++ B4;5,1 (30) + B4;5,4 (30) .
+
+This is the two-cutoff identity before centering. Each residue class has its own endpoint; replacing all
+four by a common cutoff would change the sum. No asymptotic distribution statement is needed for
+(A10) or (A11).
+
+A.8 Local regrouping and the half-weight at 2
+For this finite model, define
+1X Y
+s2 (Y, τ ) =
+− κ(u(−2e )τ ) ,
+2 e≥1 2e
++
+
+
+
+
+X Y
+
+sp (Y, τ ) =
+
+e≥1
+e odd
+
+p
+
+− κ(u(−pe )τ )
+e
+
+
+
+(p ≡ 3
+
+(mod 4)).
+
++
+
+For 0 ≤ Y ≤ 60, the weights κ ≥ 2 make all active prime powers smaller than 30, and (A1) proves
+S4 (Y, τ ) = 2s2 (Y, τ ) log 2 + 2
+
+X
+
+sp (Y, τ ) log p.
+
+(A12)
+
+p≡3 (4)
+
+The prime requiring the factor 1/2 is 2. Substituting the conductor 4 for the source’s ramified prime
+parameter would be wrong.
+To check the whole gain accounting, set m = k = 1 and form
+γp =
+
+X
+τ ∈{1,4}
+
+sp (60, τ ) +
+
+X
+
+sp (κ(τ ), τ ),
+
+G=
+
+X
+
+γp log p,
+
+p
+
+τ ∈Φ
+
+where split primes have sp = 0. Direct local summation gives
+p
+2 3
+11
+19
+;
+γp 147/4 20 76/11 44/19
+27
+
+γp = 0 at all other primes.
+
+For example, s2 (60, 1) = (18 + 13 + 7/4)/2 = 131/8, and s2 (12, 2) = 4/2 = 2. The two equal low-weight
+places and the two equal high-weight places give γ2 = 2(131/8) + 2(2) = 147/4. Equations (A9)–(A12)
+verify the prime-power gain regrouping concretely:
+2G = 2S4 (60, 1) + 2S4 (12, 2)
+147
+152
+88
+=
+log 2 + 40 log 3 +
+log 11 +
+log 19.
+2
+11
+19
+
+(A13)
+
+This calculation verifies the prescribed gain coefficients. Realizing them as valuations of actual theta
+lifts remains the construction problem of the main text.
+
+A.9 A concrete CM model and the extent of the example
+The square CM symmetry also has the elementary elliptic model
+E : y 2 = x3 − x,
+
+ι(x, y) = (−x, iy),
+
+ι2 (x, y) = (x, −y).
+
+Substitution verifies that ι preserves the equation. It fixes the point at infinity, so its square is the
+elliptic involution [−1], providing the Z[i]-action. The usual invariant formula gives j(E) = 1728; the
+model is LMFDB 32.a3 [6]. This supplies a concrete square-CM counterpart to the local discussion
+of Section 1.7. Its degree-two Hasse–Weil L-function and the degree-one Dirichlet function β(s) are
+different objects.
+The transferable calculations are the complete prime-power weights, the smoothed count, the dependence
+of the ramp on a separate partner action, and the half-weight at the ramified prime. The special-period
+normalization displayed in Section 1.7 for prime d > 3 is not asserted here for discriminant −4. Neither
+the elliptic model nor the finite gain identity supplies the source’s simultaneous theta construction,
+determinant lower bound or analytic zero-exclusion argument.
+
+28
+
+Appendix B. Modulus 5: an even character and four residue classes
+Modulus 5 adds a change of parity, a real quadratic unit and a pair of complex characters to the worked
+examples. We first keep the quadratic character, so that the prime-power weights remain nonnegative.
+We then compute its smoothing and a finite place-dependent kernel, before distinguishing the quartic
+characters and a related genus-two CM model.
+The field and quartic-character comparisons give cases (iii) and (iv) of Proposition S. The integral
+calculation also supplies a concrete denominator for the centering table in Section 1.7.
+
+B.1 The quadratic field is real
+The nonprincipal quadratic character is
+n
+5
+
+ 
+
+χ5 (n) =
+
+5
+,
+n
+
+ 
+
+=
+
+n mod 5 0 1
+2
+3 4
+.
+χ5 (n)
+0 1 −1 −1 1
+
+(B1)
+
+The second symbol is the Kronecker
+symbol. Unlike χ3 and χ
+√
+√4 , this primitive character is√even:
+χ5 (−1) = 1. Its field is K5 = Q( 5), with discriminant +5, not Q( −5); see [8]. Writing ϕ = (1+ 5)/2,
+its ring of integers is Z[ϕ], and ϕ is a unit of norm −1. The polynomial X 2 − X − 1 has discriminant 5.
+Thus 5 ramifies, and the primes in classes 1 and 4 split, while those in classes 2 and 3 are inert. In
+particular 2 is inert.
+Changing to the imaginary field changes the conductor:
+√
+disc Q( −5) = −20,
+χ−20 = χ4 χ5 .
+
+(B2)
+
+Here the signed subscript denotes the discriminant. The character is primitive of conductor 20 and
+odd. For example, χ−20 (2) = 0, χ−20 (3) = 1, whereas χ5 (2) = χ5 (3) = −1. The two prime-counting
+kernels are different. The CM construction in the main text therefore cannot be specialized by simply
+replacing its imaginary quadratic character with χ5 .
+
+B.2 Odd inert powers and all powers of 5
+Define λ5 (n) = Λ(n)(1 − χ5 (n)). Multiplicativity gives the complete prime-power rule
+
+
+
+log 5,
+
+p = 5, e ≥ 1,
+λ5 (p ) = 2 log p, p ≡ 2, 3 (mod 5), e odd,
+
+
+0,
+otherwise.
+e
+
+(B3)
+
+As usual, integers which are not prime powers have weight zero. Some first values are
+n χ5 (n) λ5 (n)
+2
+−1 2 log 2
+3
+−1 2 log 3
+4
+1
+0
+5
+0
+log 5
+7
+−1 2 log 7
+8
+−1 2 log 2
+9
+1
+0
+11
+1
+0
+13
+−1 2 log 13
+25
+0
+log 5
+
+reason
+inert
+inert
+even inert exponent
+ramified
+.
+inert
+odd inert exponent
+even inert exponent
+split
+inert
+ramified
+
+Although 2 has order four in the unit group modulo 5, its quadratic character has order two: χ5 (2e ) =
+(−1)e . This distinction will matter for the quartic characters in Section B.8.
+
+29
+
+B.3 An exact count and its smoothing
+Put
+A5,1 (z) =
+
+X
+
+λ5 (n),
+
+B5 (z) =
+
+n≤z
+
+X
+
+
+
+λ5 (n)
+
+n≤z
+
+1 1
+.
+−
+n z
+
+
+At cutoff 10, exactly 2, 3, 5, 7 and 8 contribute, so
+A5,1 (10) = 4 log 2 + 2 log 3 + log 5 + 2 log 7,
+17
+7
+1
+3
+B5 (10) =
+log 2 +
+log 3 +
+log 5 +
+log 7.
+20
+15
+10
+35
+
+(B4)
+
+The coefficient 17/20 is 2(1/2 − 1/10) + 2(1/8 − 1/10). Integrating the staircase as before,
+Z z
+
+A5,1 (t)
+dt
+t2
+
+B5 (z) =
+1
+
+(z ≥ 1).
+
+(B5)
+
+The optional restriction n ≡ 1 (mod 4) is coprime to the character conductor. At cutoff 10 it retains
+only the term at 5:
+1
+1
+λ5 (n)
+−
+n 10
+n≤10
+
+
+X
+
+A5,4 (10) = log 5,
+
+
+
+=
+
+1
+log 5.
+10
+
+n≡1 (4)
+
+In contrast, restricting to class 1 or 4 modulo 5 kills every weighted term, because the quadratic
+character is 1 on those classes.
+
+B.4 A golden-ratio value, derived by integration
+Write L5 (s) = L(s, χ5 ). The defining series and Euler product [7] give, for Re s > 1,
+L5 (s) =
+
+X
+
+(5r + 1)−s − (5r + 2)−s − (5r + 3)−s + (5r + 4)−s ,
+
+
+r≥0
+
+X p−s log p
+ζ′
+L′
+log 5
+− (s) + 5 (s) = s
++2
+.
+ζ
+L5
+5 −1
+1 − p−2s
+p≡2,3 (5)
+
+(B6)
+
+The value at 1 can be evaluated without a class-number formula. The partial sums of χ5 are bounded,
+so its series at 1 converges; integrating the generating series and taking its Abel limit gives
+Z 1
+
+L5 (1) =
+0
+
+1 − t − t2 + t3
+dt =
+1 − t5
+
+Z 1
+0
+
+1 − t2
+dt.
+1 + t + t2 + t3 + t4
+
+Since ϕ2 = ϕ + 1, the denominator factors as
+1 + t + t2 + t3 + t4 = (t2 + ϕt + 1)(t2 + (1 − ϕ)t + 1).
+Both factors are positive on [0, 1], and direct differentiation shows
+√
+t2 + ϕt + 1
+5(1 − t2 )
+d
+log 2
+=
+.
+dt
+t + (1 − ϕ)t + 1
+1 + t + t2 + t3 + t4
+The ratio at 1 is (2 + ϕ)/(3 − ϕ) = ϕ2 , and at 0 it is 1. Consequently
+L5 (1) =
+
+2 log ϕ
+√
+>0 .
+5
+
+(B7)
+
+This also makes the logarithmic derivative at 1 well-defined. In the centering convention already used,
+c5,1 =
+
+L′5
+(1) − γEuler − 1,
+L5
+
+R5,1 (z) = B5 (z) − log z − c5,1 .
+
+(B8)
+
+The real unit in (B7) does not supply the imaginary-CM period normalization of Section 1.7. Nor does
+evaluating L5 (1) provide an estimate for the remainder in (B8).
+30
+
+B.5 Correlating prime classes and place labels
+For a finite teaching kernel take the abstract label group Φ = (Z/5Z)× and choose
+κ(τ ) = 7 − 5χ5 (τ ),
+a = 60,
+
+b = 12,
+
+x = 5,
+
+κ(1) = κ(4) = 2,
+x1 = 30,
+
+κ(2) = κ(3) = 12,
+
+Φa = {1, 4},
+
+Φb = {2, 3}.
+
+Here the restriction of the same quadratic character to the label group specifies the positive place
+weights. Its occurrence in λ5 (n) still has a separate job. Define
+(
+
+−n (mod 5), 5 ∤ n,
+1,
+5 | n,
+
+
+X
+Y
+S5 (Y, τ ) =
+λ5 (n)
+− κ(u(−n)τ ) ,
+0 ≤ Y ≤ 60.
+n
++
+n≤60
+u(−n) =
+
+(B9)
+
+Every contributing inert power has χ5 (n) = −1. Since χ5 (−1) = 1, its partner has the opposite weight
+class from the starting label. Powers of 5 instead fix the label under the specified fallback. At Y = 12,
+starting at label 2, the complete list of candidates with nonzero weight and n < 6 is
+n u(−n)2 κ(u(−n)2) (12/n − κ)+ contribution
+2
+1
+2
+4
+8 log 2
+.
+3
+4
+2
+2
+4 log 3
+2
+12
+0
+0
+5
+Thus
+S5 (12, 2) = S5 (12, 3) = 8 log 2 + 4 log 3,
+
+S5 (2, 1) = S5 (2, 4) = 0 .
+
+(B10)
+
+The extra 4 log 2 relative to (A9) comes from 2 being inert here and ramified there.
+These are abstract labels, not four CM extensions of K5 . Indeed K5 is real and is already contained in
+Q(ζ5 ); that cyclotomic field has degree 2 over K5 . Also 5 is ramified and does not act on the unit labels.
+Unlike the fallback in Appendix A’s final model, the fallback here affects nonzero terms. Replacing it
+by 2 adds (2/5) log 5 to S5 (12, 2). Formula (B9) therefore specifies a finite arithmetic model, without
+asserting source admissibility.
+
+B.6 Two cutoffs and an explicit ramified correction
+Separate the ramified smoothing:
+B5ram (z) = log 5
+
+X 1
+5e ≤z
+
+1
+−
+.
+5e z
+
+
+For this paragraph the finite sums B5 (z) and B5ram (z) are defined for every z > 0, and are zero when
+z < 1. The partner rule gives, for 0 < Y ≤ 60,
+S5 (Y, 1) = S5 (Y, 4) = Y [B5 (Y /12) − B5ram (Y /12) + B5ram (Y /2)] ,
+S5 (Y, 2) = S5 (Y, 3) = Y [B5 (Y /2) − B5ram (Y /2) + B5ram (Y /12)] .
+
+(B11)
+
+At a low-weight starting label, inert terms see the larger threshold 12, and ramified terms see threshold
+2. At a high-weight label their roles reverse. This proves (B11) term by term, including zero-weight
+endpoints.
+At Y = 60, starting at label 1, the complete nonzero calculation is
+n κ(u(−n)) (60/n − κ)+ contribution
+2
+12
+18
+36 log 2
+.
+3
+12
+8
+16 log 3
+5
+2
+10
+10 log 5
+25
+2
+2/5
+(2/5) log 5
+31
+
+It follows that
+S5 (60, 1) = S5 (60, 4) = 36 log 2 + 16 log 3 +
+
+52
+log 5 .
+5
+
+(B12)
+
+In (B11), this corresponds to
+B5ram (5) = 0,
+
+B5ram (30) =
+
+
+
+1
+13
+1
+1
+1
+log 5 =
+−
++
+−
+log 5.
+5 30 25 30
+75
+
+
+The other starting class gives a second explicit long-budget value:
+92
+328
+log 3 +
+log 7
+9
+7
+68
+52
+28
++
+log 13 +
+log 17 +
+log 23.
+13
+17
+23
+
+S5 (60, 2) = S5 (60, 3) = 67 log 2 +
+
+(B13)
+
+In particular there is no ramified contribution in (B13): the first power 5 is exactly its ramified cutoff,
+and every higher power exceeds it. The distinction between a budget and its class-dependent cutoffs is
+visible in both directions.
+
+B.7 Regrouping at the ramified prime 5
+For the kernel (B9), set
+1X Y
+− κ(u(−5e )τ ) ,
+2 e≥1 5e
++
+
+
+s5 (Y, τ ) =
+sp (Y, τ ) =
+
+X Y
+e≥1
+e odd
+
+pe
+
+
+
+e
+
+
+
+− κ(u(−p )τ )
+
+(p ≡ 2, 3
+
+(mod 5)).
+
++
+
+Every active prime power is smaller than 30, and (B3) gives
+X
+
+S5 (Y, τ ) = 2s5 (Y, τ ) log 5 + 2
+
+sp (Y, τ ) log p.
+
+(B14)
+
+p≡2,3 (5)
+
+Taking m = k = 1 and the label sets in Section B.5, define
+γp =
+
+X
+τ ∈{1,4}
+
+sp (60, τ ) +
+
+X
+
+sp (κ(τ ), τ ),
+
+G=
+
+X
+
+γp log p,
+
+p
+
+τ ∈Φ
+
+with sp = 0 at split primes. The nonzero gain vector is
+p
+2 3
+5
+.
+γp 44 20 52/5
+For example, s5 (60, 1) = (10 + 2/5)/2 = 26/5, and the own-budget ramified terms vanish. Hence the
+two low-weight labels give γ5 = 52/5. Combining (B10) and (B12),
+2G = 2S5 (60, 1) + 2S5 (12, 2)
+104
+= 88 log 2 + 40 log 3 +
+log 5.
+5
+
+(B15)
+
+The factor one-half occurs at 5 here, whereas it occurred at 2 in Appendix A. These are prescribed
+gain coefficients of the finite kernel; no theta realization is inferred from their regrouping.
+
+32
+
+B.8 What the quartic characters change
+The full character group modulo 5 is generated by ρ(2) = i. With χ0 the principal character, its table
+on the units is
+1
+2
+3
+4 parity
+χ0
+1
+1
+1
+1 even
+ρ
+1
+i −i −1 odd .
+χ5 = ρ2 1 −1 −1
+1 even
+ρ
+1 −i
+i −1 odd
+All four characters are extended by zero to multiples of 5; the properties of the quartic pair agree with
+[8]. Orthogonality gives
+1n≡r (5) =
+
+X
+1 3
+ρj (r)ρj (n),
+4 j=0
+
+r ∈ {1, 2, 3, 4},
+
+ρ0 := χ0 .
+
+(B16)
+
+Thus each single residue class requires the full character group, whereas the union of the two inert
+classes uses only (χ0 − χ5 )/2.
+Using Λ(n)(1 − ρ(n)) instead of λ5 (n) produces complex coefficients, already at 2 and 3. Pairing
+conjugates makes the coefficients real and nonnegative, but changes the count: at successive powers of
+2 the factors are
+e mod 4
+1 2 3 0
+e
+(B17)
+1 − χ5 (2 )
+2 0 2 0 .
+2 − ρ(2e ) − ρ(2e ) 2 4 2 0
+The extra even-power contribution cannot be suppressed by treating the quartic character as a quadratic
+one. A corresponding local gain model would need its own justification.
+
+B.9 A genus-two CM counterpart and the source boundary
+There is a concrete geometric setting for the fifth-root symmetry. The smooth projective model of
+C : y 2 = x5 − 1,
+
+σ(x, y) = (ζ5 x, y)
+
+has genus two. Its holomorphic differentials satisfy
+σ ∗ (dx/y) = ζ5 dx/y,
+
+σ ∗ (x dx/y) = ζ52 x dx/y.
+
+The induced endomorphism of its Jacobian therefore generates a copy of Q(ζ5 ) in the geometric rational
+endomorphism algebra. Its degree is four, twice the Jacobian dimension, giving complex multiplication;
+see McMullen, Theorem 14.3 [9]. For v = σ + σ −1 , the cyclotomic relation gives
+v 2 + v − 1 = 0,
+(v + 1)2 − (v + 1) − 1 = 0.
+(B18)
+√
+Thus the real quadratic subfield is Q( 5), and the same unit polynomial as in (B7) appears inside the
+endomorphism algebra. This is a geometric connection between the real field and a quartic CM field,
+not an identification of their L-functions. The Jacobian’s Hasse–Weil L-function has degree four over
+Q, while L5 (s) has degree one.
+Finally, the target character and the auxiliary character in the source have different roles. The Dirichlet
+L-functions of χ5 , ρ and ρ are legitimate targets of the stated Dirichlet GRH endpoint. The auxiliary
+imaginary quadratic character used to obtain a prime-remainder bound is chosen separately. The real
+quadratic example above illustrates elementary accounting; the genus-two Jacobian illustrates CM
+geometry. Neither replaces the source’s simultaneous theta construction, period comparison or analytic
+zero-exclusion argument.
+
+33
+
+Appendix C. The primitive quadratic characters modulo 8
+This last worked example compares two primitive quadratic characters with the same conductor and
+the same ramified prime. Their parity, inert classes and quadratic fields differ. We keep the label
+weights fixed when comparing the finite kernels, so that a change in the prime character can be followed
+through every contribution.
+The alternative weight profile gives case (v) of Proposition S; the paired integrals supply the real and
+imaginary denominators used in Section 1.7. The fixed-weight comparison isolates the prime character
+throughout.
+
+C.1 Two primitive characters, one real field and one CM field
+Use the signed discriminants to distinguish
+8
+,
+n
+
+ 
+
+χ+ (n) :=
+
+
+
+χ− (n) :=
+
+−8
+.
+n
+
+
+These are Kronecker symbols and both vanish at even integers. The complete character group modulo
+8, restricted to the units, is
+
+χ0
+χ4
+χ+
+χ−
+
+1
+3
+5
+7 parity conductor
+1
+1
+1
+1 even
+1
+.
+1 −1
+1 −1 odd
+4
+1 −1 −1
+1 even
+8
+1
+1 −1 −1 odd
+8
+
+(C1)
+
+Here χ0 is the principal character modulo 8, and χ4 is the character of Appendix A viewed modulo 8.
+In particular χ− = χ4 χ+ . The values at 1 and 5 differ for each of χ± , although 1 ≡ 5 (mod 4). Thus
+neither character is induced from modulus 4, or from a divisor of 4; both have conductor 8.
+Their fields are
+
+√
+√
+K− = Q( −2),
+disc(K± ) = ±8.
+K+ = Q( 2),
+√
+√
+Indeed their integer rings are Z[ ±2], whose bases 1, ±2 have discriminants ±8. The field K+ is
+real and K− is imaginary quadratic, hence CM. For ζ8 = e2πi/8 , the identities
+√
+√
+ζ8 + ζ8−1 = 2,
+ζ8 + ζ83 = −2,
+ζ82 = i
+place both fields inside the biquadratic field Q(ζ8 ). The conventions agree with the character and field
+records in [10]. The word “even” for modulus 8 does not determine the parity of either character.
+
+C.2 The same ramified prime, different inert classes
+For odd primes the splitting rules are
+
+K+
+K−
+
+split classes modulo 8 inert classes modulo 8
+.
+1, 7
+3, 5
+1, 3
+5, 7
+
+The prime 2 ramifies in both fields: up to a unit, its ideal is the square of the ideal generated by
+Define λ± (n) = Λ(n)(1 − χ± (n)). The common prime-power rule is
+
+
+
+log 2,
+
+p = 2, e ≥ 1,
+λ± (p ) = 2 log p, p odd, χ± (p) = −1, e odd,
+
+
+0,
+otherwise.
+e
+
+34
+
+√
+
+±2.
+
+(C2)
+
+It vanishes at non-prime-powers. In particular
+n λ+ (n) λ− (n)
+2
+log 2
+log 2
+3 2 log 3
+0
+4
+log 2
+log 2
+5 2 log 5 2 log 5
+7
+0
+2 log 7
+.
+8
+log 2
+log 2
+9
+0
+0
+11 2 log 11
+0
+13 2 log 13 2 log 13
+log 2
+log 2
+16
+25
+0
+0
+All powers of 2 contribute even though the discriminant has absolute value 23 . There is no third-power
+restriction on the ramified exponents.
+
+C.3 Counting and smoothing side by side
+Set
+A± (z) =
+
+X
+
+λ± (n),
+
+B± (z) =
+
+n≤z
+
+X
+
+
+
+λ± (n)
+
+n≤z
+
+1 1
+.
+−
+n z
+
+
+At the same cutoff 10,
+A+ (10) = 3 log 2 + 2 log 3 + 2 log 5,
+A− (10) = 3 log 2 + 2 log 5 + 2 log 7,
+23
+7
+1
+B+ (10) =
+log 2 +
+log 3 + log 5,
+40
+15
+5
+1
+3
+23
+log 2 + log 5 +
+log 7.
+B− (10) =
+40
+5
+35
+
+(C3)
+
+For example the common coefficient of log 2 is 1/2 + 1/4 + 1/8 − 3/10 = 23/40. As before,
+Z z
+
+B± (z) =
+1
+
+A± (t)
+dt
+t2
+
+(z ≥ 1).
+
+(C4)
+
+An optional residue modulus must be odd to be coprime to conductor 8. With n ≡ 1 (mod 3) and
+cutoff 10, the positive-discriminant example retains only 4, while the negative-discriminant example
+3
+3
+3
+log 2 and 20
+log 2 + 35
+log 7. This restriction
+retains 4 and 7. Their smoothed sums are respectively 20
+is separate from both the character conductor and the label modulus below.
+
+C.4 A logarithm and an angle from the same denominator
+Let L± (s) = L(s, χ± ). For Re s > 1, logarithmic differentiation of the Euler product [7] gives
+L′
+ζ′
+log 2
+− (s) + ± (s) = s
++2
+ζ
+L±
+2 −1
+
+X
+p odd
+χ± (p)=−1
+
+p−s log p
+.
+1 − p−2s
+
+(C5)
+
+The ramified Euler term is identical; the inert-prime sums differ. At 1, bounded character partial sums
+justify the same Abel-limit integration used in Appendix B:
+1 1 − t2
+1 − t 2 − t4 + t6
+L+ (1) =
+dt
+=
+dt,
+4
+1 − t8
+0
+0 1+t
+Z 1
+Z 1
+1 + t 2 − t 4 − t6
+1 + t2
+L− (1) =
+dt
+=
+dt.
+4
+1 − t8
+0
+0 1+t
+
+Z 1
+
+Z
+
+35
+
+(C6)
+
+√
+2t + 1)(t2 − 2t + 1). Differentiation gives
+√
+√
+d
+2 2(1 − t2 )
+t2 + 2t + 1
+=
+.
+log 2 √
+dt
+1 + t4
+t − 2t + 1
+√
+√
+√
+Both factors are positive on [0, 1]. At 1 their ratio is (2 + 2)/(2 − 2) = (1 + 2)2 , and at 0 it is 1.
+For the second integral, on 0 ≤ t < 1,
+√
+√
+d
+2t
+2(1 + t2 )
+arctan
+=
+.
+dt
+1 − t2
+1 + t4
+For the first integral factor 1 + t4 = (t2 +
+
+√
+
+Its angle increases from 0 to π/2 as t tends to 1. Consequently
+√
+log(1 + 2)
+π
+√
+L(1, χ+ ) =
+,
+L(1, χ− ) = √ .
+(C7)
+2
+2 2
+√
+The first value involves the real unit 1 + 2, of norm −1; the second is an angular value. Both are
+positive. Their centering constants are separately fixed by
+L′±
+(1) − γEuler − 1,
+L±
+
+c± =
+
+R± (z) = B± (z) − log z − c± .
+
+(C8)
+
+A common conductor does not identify these constants. Nor do the closed forms (C7) establish a
+prime-remainder estimate.
+
+C.5 A common weight profile isolates the character change
+Take the abstract label group Φ = (Z/8Z)× and the same weights for both kernels:
+
+a = 60,
+
+η(τ ) = χ+ (τ ),
+
+κ(τ ) = 7 − 5η(τ ),
+
+κ(1) = κ(7) = 2,
+
+κ(3) = κ(5) = 12,
+
+b = 12,
+
+x = 5,
+
+x1 = 30,
+
+Φa = {1, 7},
+
+Φb = {3, 5}.
+
+Define the finite kernels by
+(
+
+−n (mod 8), n odd,
+1,
+n even,
+
+
+X
+Y
+S± (Y, τ ) =
+λ± (n)
+− κ(u(−n)τ ) ,
+0 ≤ Y ≤ 60.
+n
++
+n≤60
+u(−n) =
+
+(C9)
+
+At Y = 12, starting label 3, only n < 6 can contribute. The complete list of candidates with nonzero
+weight for at least one character is
+n u(−n)3 κ(u(−n)3) (12/n − κ)+ λ+ (n) times ramp λ− (n) times ramp
+2
+3
+12
+0
+0
+0
+.
+3
+7
+2
+2
+4 log 3
+0
+4
+3
+12
+0
+0
+0
+5
+1
+2
+2/5
+(4/5) log 5
+(4/5) log 5
+In particular,
+S+ (12, 3) = 4 log 3 +
+
+4
+log 5,
+5
+
+S− (12, 3) =
+
+4
+log 5 .
+5
+
+(C10)
+
+For each sign the value at starting label 5 is the same, since it has the same weight character. The
+own-budget values at labels 1 and 7 are zero. Here the prime character changes the coefficient at 3
+while every label threshold remains fixed.
+These four labels are an arithmetic model. Both K± are subfields of Q(ζ8 ), with [Q(ζ8 ) : K± ] = 2, so
+the four units cannot label four extensions of one fixed embedding of either quadratic field. Also the
+prime 2 ramifies and uses the specified fallback. Thus (C9) does not claim source admissibility.
+36
+
+C.6 The two cutoffs and the common ramified contribution
+For r ∈ {1, 3, 5, 7}, put
+B±;r (z) =
+
+X
+n≤z
+n≡r (8)
+
+1 1
+λ± (n)
+,
+−
+n z
+
+
+
+
+C2 (z) = log 2
+
+X 1
+2e ≤z
+
+1
+−
+.
+e
+2
+z
+
+
+Define these finite sums for z > 0, with empty sums zero. For 0 < Y ≤ 60, the even label character
+η = χ+ gives
+S± (Y, 1) = S± (Y, 7) = Y B±;3 (Y /12) + B±;5 (Y /12)
+
+
++ B±;1 (Y /2) + B±;7 (Y /2) + C2 (Y /2) ,
+
+(C11)
+
+S± (Y, 3) = S± (Y, 5) = Y B±;3 (Y /2) + B±;5 (Y /2)
+
+
++ B±;1 (Y /12) + B±;7 (Y /12) + C2 (Y /12) .
+This follows by partitioning odd integers by residue and treating powers of 2 separately. At a low-weight
+starting label, classes 3 and 5 see threshold 12 and classes 1 and 7 see threshold 2; at a high-weight
+label these thresholds reverse. At Y = 60 the two cutoffs are therefore 5 and 30.
+For starting label 1, every nonzero contribution in at least one of the two kernels appears below:
+n (60/n − κ(u(−n)))+ contribution to S+ contribution to S−
+2
+28
+28 log 2
+28 log 2
+3
+8
+16 log 3
+0
+4
+13
+13 log 2
+13 log 2
+.
+7
+46/7
+0
+(92/7) log 7
+8
+11/2
+(11/2) log 2
+(11/2) log 2
+7/4
+(7/4) log 2
+(7/4) log 2
+16
+23
+14/23
+0
+(28/23) log 23
+At 5 the ramp is zero, even though both prime-power weights are nonzero. Summing the table gives
+193
+log 2 + 16 log 3,
+4
+92
+28
+193
+log 2 +
+log 7 +
+log 23.
+S− (60, 1) =
+4
+7
+23
+
+S+ (60, 1) =
+
+(C12)
+
+The shared ramified coefficient can also be read from
+
+
+C2 (30) =
+
+1 1 1
+1
+4
+193
++ + +
+−
+log 2 =
+log 2,
+2 4 8 16 30
+240
+
+
+C2 (5) =
+
+7
+log 2.
+20
+
+Thus 60C2 (30) = (193/4) log 2 in (C12), while the ramified part of each high-label value S± (60, 3) is
+60C2 (5) = 21 log 2. The residue-dependent inert contributions remain different.
+
+C.7 Local half-weights and two complete gain vectors
+For each sign define
+1X Y
+− κ(u(−2e )τ ) ,
+2 e≥1 2e
++
+
+
+s2,± (Y, τ ) =
+sp,± (Y, τ ) =
+
+
+
+X Y
+e≥1
+e odd
+
+p
+
+− κ(u(−pe )τ )
+e
+
+
+
+(χ± (p) = −1).
++
+
+At split primes put sp,± = 0. The prime-power rule (C2) then proves
+S± (Y, τ ) = 2
+
+X
+
+sp,± (Y, τ ) log p.
+
+p
+
+37
+
+(C13)
+
+The ramified half-weight is at the prime 2, not at the conductor 8, and not at the exponent 3 in the
+discriminant. Taking m = k = 1, form the prescribed gains
+X
+
+γp,± =
+
+sp,± (60, τ ) +
+
+X
+
+sp,± (κ(τ ), τ ),
+
+G± =
+
+X
+
+γp,± log p.
+
+p
+
+τ ∈Φ
+
+τ ∈{1,7}
+
+All nonzero coefficients are displayed here:
+p
+2 3
+5
+7
+23
+γp,+ 193/4 20 4/5
+0
+0 .
+γp,− 193/4 0 4/5 92/7 28/23
+
+(C14)
+
+For instance s2,± (60, 1) = 193/8, and all own-budget ramified terms vanish, so the two low-weight
+labels give γ2,± = 193/4. Combining (C10)–(C14),
+2G+ = 2S+ (60, 1) + 2S+ (12, 3) =
+
+193
+8
+log 2 + 40 log 3 + log 5,
+2
+5
+
+2G− = 2S− (60, 1) + 2S− (12, 3)
+193
+8
+184
+56
+=
+log 2 + log 5 +
+log 7 +
+log 23.
+2
+5
+7
+23
+
+(C15)
+
+These identities check the entire finite gain accounting for both characters, without changing the order
+budgets or place weights.
+
+C.8 Parity acts on the partner as well as on the character
+Every unit modulo 8 has square 1. Thus the unit group and its character group are both C2 × C2 ; all
+characters are real and have order at most two. This contrasts with the cyclic group modulo 5 and its
+quartic characters. The full table (C1) gives the individual class projectors
+1n≡r (8) =
+
+1
+(χ0 (n) + χ4 (r)χ4 (n) + χ+ (r)χ+ (n) + χ− (r)χ− (n)) ,
+4
+
+r ∈ Φ.
+
+(C16)
+
+There is a second role for parity in the kernel itself. If we changed the weight profile to b
+κ(τ ) = 7−5χ− (τ ),
+then at every odd prime power of nonzero λ− -weight,
+χ− (−n) = χ− (−1)χ− (n) = (−1)(−1) = 1.
+Its partner would have the same threshold as the starting label. The even fallback also preserves it.
+Therefore the kernel Sb− defined using this alternative profile satisfies
+Sb− ( b
+κ(τ ), τ ) = 0
+
+(τ ∈ Φ).
+
+(C17)
+
+b (τ )/n − κ
+b (τ ))+ = 0. This explains why the common even label character
+Indeed every term has ramp (κ
+was kept fixed in (C9): choosing the prime character itself as the weight character for each sign would
+change two parts of the example at once.
+
+38
+
+C.9 An explicit CM endomorphism for the negative discriminant
+For K− , a concrete elliptic model is
+E : y 2 = x3 + 4x2 + 2x,
+Put u =
+
+√
+
+j(E) = 8000.
+
+−2. The degree-two endomorphism
+
+
+−2
+
+2
+2
+, u−3 y 1 − 2
+x+4+
+x
+x
+
+
+
+
+α(x, y) = u
+
+
+
+
+
+(C18)
+
+is recorded in [11]. Its formula factors through the two-isogeny
+2
+2
+(x, y) 7−→ x + 4 + , y 1 − 2
+x
+x
+
+
+
+
+
+
+onto E ′ : Y 2 = X 3 − 8X 2 + 8X, followed by the inverse of the isomorphism (x, y) 7→ (u2 x, u3 y) from
+E to E ′ . Substitution checks the equations. For ω = dx/y,
+α∗ ω = uω,
+
+(α2 )∗ ω = −2ω.
+
+Endomorphisms√act faithfully on√differentials in characteristic zero, so α2 = [−2]. This exhibits the
+CM action of Z[ −2], while 1 + 2 in (C7) belongs to the real field K+ . The degree-two Hasse–Weil
+L-function of E remains distinct from the degree-one Dirichlet function L− (s).
+Having a CM field does not itself produce the source’s admissible theta datum. In particular, its
+odd-prime period normalization in Section 1.7 is not asserted here for discriminant −8, and the finite
+ramified half-weight does not prove a local theta estimate at 2. The two characters are legitimate
+Dirichlet targets; the source’s auxiliary character, simultaneous construction and analytic zero-exclusion
+inputs retain their separate roles.
+
+39
+
+Use of AI-based tools
+OpenAI ChatGPT was used extensively in mathematical exploration, the construction of examples
+and checking programs, and drafting and editing this exposition. The supplied reconstruction and
+explanatory sources were consulted as identified above. An AI-based audit using Anthropic Claude
+was supplied by the author; its mathematical and expository comments were evaluated during revision.
+The accompanying programs check the stated elementary calculations; they do not certify the full
+source proof. Responsibility for the submitted text and its claims rests with the human author.
+
+References
+1. Jimmie Adriazola, The Alpöge–Claude Argument for the Riemann Hypothesis, 26 November 2026, 117
+pp. Public reconstruction repository, canonical manuscript. The edition cited is identified by its date, page
+count and supplementary source hash; the repository may subsequently change.
+2. Michael O. Rubinstein, An outline of the shortened proof of the Riemann hypothesis, version 1.5.7, 29
+November 2026, 49 pp. Author’s PDF.
+3. Tokuhiro Eto, The Shortened Lean Proof of the Riemann Hypothesis: An Introduction for Non-specialists,
+1 December 2026, 25 pp., Hexagon 2612.00107v1. Versioned preprint.
+4. Readable grh Lean source, revision 72fead102f663d5c7a407964a13dc0cf9d977207. Pinned source
+tree. Relevant files: ArchimedeanSize.lean, ShortAndEnough.lean, MainInequality.lean and
+OneSidedBound.lean; paths and declaration names are listed in the supplementary source register.
+5. S. A. Stepanov, “On the number of points of a hyperelliptic curve over a finite prime field,” Mathematics
+of the USSR-Izvestiya 3 (1969), no. 5, 1103–1114. DOI: 10.1070/IM1969v003n05ABEH000834.
+6. The LMFDB Collaboration, The L-functions and Modular Forms Database, Dirichlet character 4.3 and
+elliptic curve 32.a3. https://www.lmfdb.org/Character/Dirichlet/4/3 and https://www.lmfdb.org/Elliptic
+Curve/Q/32/a/3, consulted 2 December 2026.
+7. NIST Digital Library of Mathematical Functions, Sections 27.8 (Dirichlet characters) and 25.15 (Dirichlet
+L-functions), especially equations 25.15.1–25.15.2. https://dlmf.nist.gov/27.8 and https://dlmf.nist.gov/
+25.15, consulted 2 December 2026.
+8. The LMFDB Collaboration, The L-functions and Modular Forms Database, Dirichlet characters 5.4,
+5.2 and 20.19, and number field 2.2.5.1. https://www.lmfdb.org/Character/Dirichlet/5/4, https:
+//www.lmfdb.org/Character/Dirichlet/5/2, https://www.lmfdb.org/Character/Dirichlet/20/19 and
+https://www.lmfdb.org/NumberField/2.2.5.1, consulted 2 December 2026.
+9. C. McMullen, Complex Analysis on Riemann Surfaces, Math 213b, Harvard University, Section 14,
+especially Theorem 14.3, printed pp. 119–120. https://people.math.harvard.edu/~ctm/home/text/class/h
+arvard/213b/19/html/home/course/course.pdf, consulted 2 December 2026.
+10. The LMFDB Collaboration, The L-functions and Modular Forms Database, Dirichlet characters 8.5
+and 8.3, and number fields 2.2.8.1 and 2.0.8.1. https://www.lmfdb.org/Character/Dirichlet/8/5,
+https://www.lmfdb.org/Character/Dirichlet/8/3, https://www.lmfdb.org/NumberField/2.2.8.1 and
+https://www.lmfdb.org/NumberField/2.0.8.1, consulted 2 December 2026.
+11. G. Bisson, Constructing irreducible polynomials using isogenies, COUNT Conference, Luminy, 1 March
+2023, Proposition 4.1(ii) (attributed there to Silverman, 1994). https://gaati.org/bisson/res/count23.pdf,
+consulted 2 December 2026.
+
+40
+
+
