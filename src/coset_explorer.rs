@@ -759,6 +759,322 @@ pub fn explore_quotients<G: Group>() where G::Element: Copy {
 }
 
 // ============================================================================
+// HOMOMORPHISMS + FIRST ISOMORPHISM THEOREM
+// ============================================================================
+
+/// A group homomorphism from G to H.
+///
+/// This is the concrete finite analogue of Lean's `MonoidHom` / `GroupHom`.
+/// Stores the mapping as a function (represented by its action on all elements).
+pub struct Homomorphism<G: Group, K: Group> {
+    pub domain_name: &'static str,
+    pub codomain_name: &'static str,
+    /// f(g) for each g in G::elements(), indexed the same way.
+    pub mapping: Vec<K::Element>,
+    _phantom: std::marker::PhantomData<G::Element>,
+}
+
+impl<G: Group, K: Group> Homomorphism<G, K> {
+    /// Construct a homomorphism from its action on generators or all elements.
+    /// Verifies it's actually a homomorphism (preserves multiplication).
+    pub fn new(mapping_fn: impl Fn(G::Element) -> K::Element + Copy) -> Self {
+        let elems = G::elements();
+        let mapping: Vec<K::Element> = elems.iter().map(|&g| mapping_fn(g)).collect();
+        
+        // Verify homomorphism property: f(a*b) = f(a)*f(b)
+        for &a in &elems {
+            for &b in &elems {
+                let f_ab = mapping_fn(G::multiply(a, b));
+                let fa_fb = K::multiply(mapping_fn(a), mapping_fn(b));
+                assert_eq!(f_ab, fa_fb, 
+                    "Not a homomorphism: f({} * {}) = {} but f({}) * f({}) = {}",
+                    G::display(a), G::display(b), K::display(f_ab),
+                    G::display(a), G::display(b), K::display(fa_fb));
+            }
+        }
+        
+        Self {
+            domain_name: G::name(),
+            codomain_name: K::name(),
+            mapping,
+            _phantom: std::marker::PhantomData,
+        }
+    }
+
+    /// Apply the homomorphism to an element.
+    pub fn apply(&self, g: G::Element) -> K::Element {
+        let idx = G::elements().iter().position(|&x| x == g).unwrap();
+        self.mapping[idx]
+    }
+
+    /// Kernel of f: {g in G | f(g) = e_K}
+    pub fn kernel(&self) -> Vec<G::Element> {
+        let k_id = K::identity();
+        G::elements().into_iter()
+            .filter(|&g| self.apply(g) == k_id)
+            .collect()
+    }
+
+    /// Image of f: {f(g) | g in G}
+    pub fn image(&self) -> Vec<K::Element> {
+        let mut img = BTreeSet::new();
+        for &g in &G::elements() {
+            img.insert(self.apply(g));
+        }
+        img.into_iter().collect()
+    }
+
+    /// Verify the kernel is a normal subgroup.
+    pub fn verify_kernel_normal(&self) -> bool {
+        let ker = self.kernel();
+        is_subgroup::<G>(&ker) && is_normal::<G>(&ker)
+    }
+
+    /// Verify the image is a subgroup of K.
+    pub fn verify_image_subgroup(&self) -> bool {
+        let img = self.image();
+        is_subgroup::<K>(&img)
+    }
+
+    /// First Isomorphism Theorem: G/ker(f) ≅ im(f).
+    /// 
+    /// Constructs the quotient G/ker(f), then builds an explicit isomorphism
+    /// φ: G/ker(f) → im(f) by φ(g·ker(f)) = f(g), and verifies it's a
+    /// well-defined bijective homomorphism.
+    pub fn first_isomorphism_theorem(&self) -> bool {
+        let ker = self.kernel();
+        let img = self.image();
+        
+        println!("\\n  First Isomorphism Theorem: {} / ker(f) ≅ im(f)", self.domain_name);
+        println!("    f: {} → {}", self.domain_name, self.codomain_name);
+        println!("    ker(f) = [{}] (size {})", 
+            ker.iter().map(|&g| G::display(g)).collect::<Vec<_>>().join(", "), ker.len());
+        println!("    im(f) = [{}] (size {})", 
+            img.iter().map(|&k| K::display(k)).collect::<Vec<_>>().join(", "), img.len());
+        
+        // Verify kernel is normal and image is a subgroup
+        assert!(self.verify_kernel_normal(), "Kernel must be normal");
+        assert!(self.verify_image_subgroup(), "Image must be a subgroup");
+        
+        // Build the quotient G/ker(f)
+        let qg = QuotientGroup::<G>::new(&ker);
+        
+        // Build explicit isomorphism φ: G/ker(f) → im(f)
+        // φ(coset_i) = f(rep_i) where rep_i is the canonical representative of coset_i
+        let mut phi: Vec<usize> = Vec::new(); // phi[i] = index in img of f(rep_i)
+        for i in 0..qg.cosets.len() {
+            let rep = *qg.cosets[i].0.iter().next().unwrap();
+            let f_rep = self.apply(rep);
+            let img_idx = img.iter().position(|&k| k == f_rep).expect("f(rep) must be in image");
+            phi.push(img_idx);
+        }
+        
+        // Verify φ is well-defined: if g and g' are in the same coset, f(g) = f(g')
+        println!("    Verifying φ is well-defined (same coset → same image)...");
+        let mut well_defined = true;
+        for &g in &G::elements() {
+            for &g_prime in &G::elements() {
+                // Same coset iff g⁻¹g' ∈ ker(f)
+                let ginvgp = G::multiply(G::inverse(g), g_prime);
+                if ker.contains(&ginvgp) {
+                    if self.apply(g) != self.apply(g_prime) {
+                        println!("    ⚠️  φ NOT well-defined: {} and {} in same coset but f differs", 
+                            G::display(g), G::display(g_prime));
+                        well_defined = false;
+                    }
+                }
+            }
+        }
+        if well_defined {
+            println!("    ✓ φ is well-defined");
+        }
+        
+        // Verify φ is bijective
+        let mut seen = BTreeSet::new();
+        for &p in &phi {
+            seen.insert(p);
+        }
+        let bijective = seen.len() == img.len() && seen.len() == qg.cosets.len();
+        println!("    φ is {}jective ({} cosets → {} image elements)", 
+            if bijective { "bi" } else { "neither sur nor in" },
+            qg.cosets.len(), img.len());
+        
+        // Verify φ preserves multiplication: φ(a*b) = φ(a) * φ(b)
+        // where * on the left is quotient multiplication and * on the right is image multiplication
+        println!("    Verifying φ preserves multiplication...");
+        let mut hom_preserving = true;
+        for i in 0..qg.cosets.len() {
+            for j in 0..qg.cosets.len() {
+                let prod_idx = qg.mul(i, j);
+                let phi_prod = phi[prod_idx];
+                
+                // φ(a) * φ(b) in the image: find indices and multiply in K
+                let fa = img[phi[i]];
+                let fb = img[phi[j]];
+                let prod_in_k = K::multiply(fa, fb);
+                let prod_img_idx = img.iter().position(|&k| k == prod_in_k).unwrap();
+                
+                if phi_prod != prod_img_idx {
+                    println!("    ⚠️  φ does NOT preserve multiplication at ({}, {})", i, j);
+                    hom_preserving = false;
+                }
+            }
+        }
+        if hom_preserving {
+            println!("    ✓ φ is a homomorphism");
+        }
+        
+        let success = well_defined && bijective && hom_preserving;
+        if success {
+            let identified = identify_group(&qg.multiplication_table(), qg.identity_idx);
+            println!("    ✓ FIRST ISOMORPHISM THEOREM VERIFIED: {} / ker(f) ≅ im(f) ({})", 
+                self.domain_name, identified);
+        } else {
+            println!("    ✗ First isomorphism theorem verification FAILED");
+        }
+        
+        success
+    }
+
+    /// Print the homomorphism table.
+    pub fn display(&self) {
+        println!("\\n  Homomorphism f: {} → {}", self.domain_name, self.codomain_name);
+        for (g, f_g) in G::elements().iter().zip(self.mapping.iter()) {
+            println!("    f({}) = {}", G::display(*g), K::display(*f_g));
+        }
+    }
+}
+
+// ============================================================================
+// CONCRETE HOMOMORPHISM EXAMPLES
+// ============================================================================
+
+/// Sign homomorphism: S3 → Z2 (trivial group of order 2 represented as {0,1} mod 2)
+/// 
+/// This is the abelianization map. Its kernel is A3 (the alternating subgroup),
+/// and F1T gives S3/A3 ≅ Z2.
+
+/// Z2 as a group: elements {0, 1} with addition mod 2.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
+pub struct Z2Elem(pub u8);
+
+impl fmt::Display for Z2Elem {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+#[derive(Debug)]
+pub struct Z2;
+
+impl Group for Z2 {
+    type Element = Z2Elem;
+    
+    fn name() -> &'static str { "Z2" }
+    fn elements() -> Vec<Self::Element> { vec![Z2Elem(0), Z2Elem(1)] }
+    fn identity() -> Self::Element { Z2Elem(0) }
+    fn multiply(a: Self::Element, b: Self::Element) -> Self::Element { 
+        Z2Elem((a.0 + b.0) % 2) 
+    }
+    fn inverse(e: Self::Element) -> Self::Element { e } // every element is self-inverse
+    fn display(e: Self::Element) -> String { format!("{}", e) }
+}
+
+/// Sign homomorphism S3 → Z2.
+/// Even permutations (e, 123, 132) map to 0; odd permutations (transpositions) map to 1.
+pub fn sign_homomorphism() -> Homomorphism<S3, Z2> {
+    Homomorphism::<S3, Z2>::new(|p: S3Elem| {
+        // Count inversions to determine parity
+        let mut inversions = 0;
+        for i in 0..3 {
+            for j in (i+1)..3 {
+                if p.0[i] > p.0[j] { inversions += 1; }
+            }
+        }
+        Z2Elem((inversions % 2) as u8)
+    })
+}
+
+/// Determinant-like homomorphism D4 → Z2.
+/// Rotations map to 0, reflections map to 1.
+pub fn d4_orientation_hom() -> Homomorphism<D4, Z2> {
+    Homomorphism::<D4, Z2>::new(|e: D4Elem| {
+        match e {
+            D4Elem::R0 | D4Elem::R90 | D4Elem::R180 | D4Elem::R270 => Z2Elem(0),
+            _ => Z2Elem(1), // all reflections
+        }
+    })
+}
+
+/// Quaternions → V4 via Q8/{±1}.
+/// Map each quaternion to its coset in the quotient.
+/// We represent this as a homomorphism to a group isomorphic to V4.
+/// For simplicity, use Z2 × Z2 represented as pairs.
+
+/// Z2 × Z2 (Klein four-group)
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
+pub struct V4Elem(pub (u8, u8));
+
+impl fmt::Display for V4Elem {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "({}, {})", self.0 .0, self.0 .1)
+    }
+}
+
+#[derive(Debug)]
+pub struct V4;
+
+impl Group for V4 {
+    type Element = V4Elem;
+    
+    fn name() -> &'static str { "V4" }
+    fn elements() -> Vec<Self::Element> { 
+        vec![V4Elem((0,0)), V4Elem((1,0)), V4Elem((0,1)), V4Elem((1,1))] 
+    }
+    fn identity() -> Self::Element { V4Elem((0, 0)) }
+    fn multiply(a: Self::Element, b: Self::Element) -> Self::Element { 
+        V4Elem(((a.0 .0 ^ b.0 .0), (a.0 .1 ^ b.0 .1))) 
+    }
+    fn inverse(e: Self::Element) -> Self::Element { e } // all self-inverse
+    fn display(e: Self::Element) -> String { format!("{}", e) }
+}
+
+/// Projection Q8 → V4 = Q8/{±1}.
+/// 1, -1 ↦ (0,0); i, -i ↦ (1,0); j, -j ↦ (0,1); k, -k ↦ (1,1)
+pub fn q8_to_v4() -> Homomorphism<Q8, V4> {
+    Homomorphism::<Q8, V4>::new(|e: Q8Elem| {
+        match e {
+            Q8Elem::One | Q8Elem::NegOne => V4Elem((0, 0)),
+            Q8Elem::I | Q8Elem::NegI => V4Elem((1, 0)),
+            Q8Elem::J | Q8Elem::NegJ => V4Elem((0, 1)),
+            Q8Elem::K | Q8Elem::NegK => V4Elem((1, 1)),
+        }
+    })
+}
+
+/// Explore a homomorphism: display it, verify kernel/image properties, run F1T.
+pub fn explore_homomorphism(f: &Homomorphism<S3, Z2>) {
+    f.display();
+    println!("\\n  Kernel is normal: {}", f.verify_kernel_normal());
+    println!("  Image is subgroup: {}", f.verify_image_subgroup());
+    f.first_isomorphism_theorem();
+}
+
+pub fn explore_homomorphism_d4(f: &Homomorphism<D4, Z2>) {
+    f.display();
+    println!("\\n  Kernel is normal: {}", f.verify_kernel_normal());
+    println!("  Image is subgroup: {}", f.verify_image_subgroup());
+    f.first_isomorphism_theorem();
+}
+
+pub fn explore_homomorphism_q8(f: &Homomorphism<Q8, V4>) {
+    f.display();
+    println!("\\n  Kernel is normal: {}", f.verify_kernel_normal());
+    println!("  Image is subgroup: {}", f.verify_image_subgroup());
+    f.first_isomorphism_theorem();
+}
+
+// ============================================================================
 // MAIN EXPLORATION
 // ============================================================================
 
@@ -891,6 +1207,25 @@ pub fn explore_all() {
     println!("  to the whole coset, verify the subgroup is normal AND the property is");
     println!("  coset-invariant. The tests above show exactly where this breaks down.");
     println!("============================================================");
+
+    // ========================================================================
+    // HOMOMORPHISMS + FIRST ISOMORPHISM THEOREM
+    // ========================================================================
+    println!("\n============================================================================");
+    println!("HOMOMORPHISMS + FIRST ISOMORPHISM THEOREM");
+    println!("============================================================================");
+
+    println!("\n--- Sign Homomorphism: S3 → Z2 ---");
+    let sign = sign_homomorphism();
+    explore_homomorphism(&sign);
+
+    println!("\n--- Orientation Homomorphism: D4 → Z2 ---");
+    let d4_or = d4_orientation_hom();
+    explore_homomorphism_d4(&d4_or);
+
+    println!("\n--- Quaternion Projection: Q8 → V4 ---");
+    let q8_proj = q8_to_v4();
+    explore_homomorphism_q8(&q8_proj);
 }
 
 #[cfg(test)]
@@ -1081,4 +1416,58 @@ mod tests {
         }).collect();
         assert_eq!(identify_group(&q8_table, q8_id_idx), "Q8");
     }
+
+    // --- Homomorphism + First Isomorphism Theorem tests ---
+
+    #[test]
+    fn sign_hom_is_valid() {
+        let f = sign_homomorphism();
+        assert!(f.verify_kernel_normal());
+        assert!(f.verify_image_subgroup());
+        // Kernel should be A3 (size 3)
+        assert_eq!(f.kernel().len(), 3);
+        // Image should be all of Z2 (size 2)
+        assert_eq!(f.image().len(), 2);
+    }
+
+    #[test]
+    fn first_isomorphism_theorem_s3() {
+        let f = sign_homomorphism();
+        assert!(f.first_isomorphism_theorem());
+    }
+
+    #[test]
+    fn d4_orientation_hom_is_valid() {
+        let f = d4_orientation_hom();
+        assert!(f.verify_kernel_normal());
+        assert!(f.verify_image_subgroup());
+        // Kernel should be rotations (size 4)
+        assert_eq!(f.kernel().len(), 4);
+        // Image should be all of Z2 (size 2)
+        assert_eq!(f.image().len(), 2);
+    }
+
+    #[test]
+    fn first_isomorphism_theorem_d4() {
+        let f = d4_orientation_hom();
+        assert!(f.first_isomorphism_theorem());
+    }
+
+    #[test]
+    fn q8_to_v4_is_valid() {
+        let f = q8_to_v4();
+        assert!(f.verify_kernel_normal());
+        assert!(f.verify_image_subgroup());
+        // Kernel should be {±1} (size 2)
+        assert_eq!(f.kernel().len(), 2);
+        // Image should be all of V4 (size 4)
+        assert_eq!(f.image().len(), 4);
+    }
+
+    #[test]
+    fn first_isomorphism_theorem_q8() {
+        let f = q8_to_v4();
+        assert!(f.first_isomorphism_theorem());
+    }
+
 }
