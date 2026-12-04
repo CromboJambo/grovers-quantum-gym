@@ -114,7 +114,10 @@ theorem d4_center_order : Nat.card (D4 ⧸ D4_center) = 4 := by
     rw [DihedralGroup.nat_card]
   have h2 : Nat.card D4_center = 2 := by
     rw [D4_center, DihedralGroup.center_eq_closure_of_even_ne_two (by decide) (by decide)]
-    sorry -- need to show |⟨r²⟩| = 2
+    rw [Nat.card_zpowers]
+    -- orderOf (r²) = 2 since r has order 4
+    have h_order : orderOf ((DihedralGroup.r 2 : D4)) = 2 := by sorry
+    exact h_order
   have h3 : Nat.card D4 = Nat.card (D4 ⧸ D4_center) * Nat.card D4_center :=
     Subgroup.card_eq_card_quotient_mul_card_subgroup D4_center
   rw [h1, h2] at h3
