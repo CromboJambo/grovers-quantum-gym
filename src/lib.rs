@@ -76,4 +76,5 @@ pub use grover::{GroverOracle, grover_search, linear_search};
 pub use shor::{classical_period_finding, shor_factor};
 pub mod experiment_r;
 pub mod ring_lwe;
+pub mod coset_explorer;
 pub use experiment_r::run_experiment_r;
