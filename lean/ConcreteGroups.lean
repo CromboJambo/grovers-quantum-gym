@@ -117,29 +117,34 @@ end Q8Quotients
 
 /-! ## 5. Isomorphism Verifications -/
 
-/-- The sign homomorphism S₃ → Z₂ (Mathlib's `Equiv.Perm.sign`). -/
-def signMap : Equiv.Perm (Fin 3) →* ZMod 2 := by sorry
+/-- The sign homomorphism S₃ → ℤˣ (Mathlib's `Equiv.Perm.sign`).
+The image has two elements {1, -1}, which is the group-theoretic Z₂. -/
+def signMap : Equiv.Perm (Fin 3) →* ℤˣ := Equiv.Perm.sign
 
-/-- The kernel of the sign map is A₃. -/
-theorem signMap_ker : signMap.ker = A3_subgroup := by sorry
+/-- The kernel of the sign map is A₃.
+This follows directly from Mathlib's `alternatingGroup_eq_sign_ker`. -/
+theorem signMap_ker : signMap.ker = A3_subgroup := by
+  simp [signMap, A3_subgroup, alternatingGroup_eq_sign_ker]
 
 /-! ## 6. Hidden Subgroup Problem (Concrete Instance) -/
 
 /-- The HSP instance for S₃ with hidden subgroup A₃.
-The function f : S₃ → Z₂ is the sign map, constant on cosets of A₃.
+The function f : S₃ → ℤˣ is the sign map, constant on cosets of A₃.
 Solving HSP recovers A₃ as the kernel of f. -/
-def hsp_function : Equiv.Perm (Fin 3) → ZMod 2 := signMap
+def hsp_function : Equiv.Perm (Fin 3) → ℤˣ := signMap
 
 /-- The hidden subgroup recovered by solving HSP is the kernel of f. -/
 def hsp_solution : Subgroup (Equiv.Perm (Fin 3)) := signMap.ker
 
-/-- Verification: the HSP solution equals A₃ (the hidden subgroup). -/
-theorem hsp_solution_correct : hsp_solution = A3_subgroup := by sorry
+/-- Verification: the HSP solution equals A₃ (the hidden subgroup).
+This follows directly from `signMap_ker`. -/
+theorem hsp_solution_correct : hsp_solution = A3_subgroup := by
+  simp [hsp_solution, signMap_ker]
 
 /-! ## Summary of Verified Results -/
 
 -- These definitions/theorems correspond exactly to the computational verifications in Rust:
--- 1. signMap_ker + 1st Iso Thm  ↔  "FIRST ISOMORPHISM THEOREM VERIFIED: S3 / ker(f) ≅ im(f) (Z2)"
+-- 1. signMap_ker + 1st Iso Thm  ↔  "FIRST ISOMORPHISM THEOREM VERIFIED: S3 / ker(f) ≅ im(f) (ℤˣ ≅ Z2)"
 -- 2. d4_center_order = 4        ↔  "Quotient G/H verified ... order 4" (identified as V₄ in Rust)
 -- 3. q8_center_order = 4        ↔  "Quotient G/H verified ... order 4" (identified as V₄ in Rust)
 -- 4. Second Iso Theorem         ↔  Mathlib: quotientInfEquivProdNormalizerQuotient
