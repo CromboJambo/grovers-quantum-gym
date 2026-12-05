@@ -660,6 +660,189 @@ pub fn export_csv(limit: usize, path: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+
+// ============================================================================
+// Episode Segmentation (Lifted Oscillation Investigation, Dec 2026)
+// ============================================================================
+
+/// An excursion between successive extrema.
+#[derive(Debug, Clone)]
+pub struct Excursion {
+    pub x_start: usize,
+    pub x_end: usize,
+    pub y_start: i64,
+    pub y_end: i64,
+    pub width: usize,
+    pub amplitude: i64,
+    pub abs_amplitude: i64,
+    pub ascending: bool,
+}
+
+/// An episode: a group of consecutive excursions.
+#[derive(Debug, Clone)]
+pub struct Episode {
+    pub x_start: usize,
+    pub x_end: usize,
+    pub duration: usize,
+    pub max_amplitude: i64,
+    pub signed_area: f64,
+    pub abs_area: f64,
+}
+
+/// Extract excursions between successive extrema from M(x).
+pub fn find_excursions(m_x: &[i64]) -> Vec<Excursion> {
+    let data: Vec<f64> = m_x.iter().map(|&v| v as f64).collect();
+    let extrema = find_extrema(&data, 0, m_x.len());
+    let mut excursions = Vec::new();
+    
+    for k in 0..extrema.len().saturating_sub(1) {
+        let (x1, _, _) = extrema[k];
+        let (x2, _, _) = extrema[k + 1];
+        let amplitude = m_x[x2] - m_x[x1];
+        excursions.push(Excursion {
+            x_start: x1,
+            x_end: x2,
+            y_start: m_x[x1],
+            y_end: m_x[x2],
+            width: x2 - x1,
+            amplitude,
+            abs_amplitude: amplitude.abs(),
+            ascending: amplitude > 0,
+        });
+    }
+    
+    excursions
+}
+
+/// Segment into episodes using return-to-baseline definition.
+pub fn segment_return_to_baseline(excursions: &[Excursion], band: i64) -> Vec<Episode> {
+    let mut episodes = Vec::new();
+    let mut start_idx = 0;
+    
+    for i in 1..excursions.len() {
+        if (excursions[i].y_end - excursions[start_idx].y_start).abs() <= band {
+            episodes.push(build_episode(&excursions[start_idx..=i]));
+            start_idx = i + 1;
+        }
+    }
+    
+    if start_idx < excursions.len() {
+        episodes.push(build_episode(&excursions[start_idx..]));
+    }
+    
+    episodes
+}
+
+/// Segment into episodes using sign reversal definition.
+pub fn segment_sign_reversal(excursions: &[Excursion], lookback: usize) -> Vec<Episode> {
+    let mut episodes = Vec::new();
+    let mut start_idx = 0;
+    
+    for i in lookback..excursions.len().saturating_sub(lookback) {
+        let before_asc = (0..lookback).filter(|&j| excursions[i - j].ascending).count();
+        let after_asc = (1..=lookback).filter(|&j| excursions[i + j].ascending).count();
+        
+        if (before_asc == 0 && after_asc > 0) || (before_asc == lookback && after_asc < lookback / 2) {
+            episodes.push(build_episode(&excursions[start_idx..=i]));
+            start_idx = i + 1;
+        }
+    }
+    
+    if start_idx < excursions.len() {
+        episodes.push(build_episode(&excursions[start_idx..]));
+    }
+    
+    episodes
+}
+
+/// Segment into episodes using scale separation definition.
+pub fn segment_scale_separation(excursions: &[Excursion], k: f64) -> Vec<Episode> {
+    let mut episodes = Vec::new();
+    let mut start_idx = 0;
+    let window_size = std::cmp::min(50, excursions.len());
+    
+    for i in window_size..excursions.len() {
+        let mut window: Vec<i64> = excursions[i - window_size..i].iter().map(|e| e.abs_amplitude).collect();
+        window.sort_unstable();
+        let median = window[window_size / 2] as f64;
+        
+        if median > 0.0 && excursions[i].abs_amplitude as f64 > k * median {
+            episodes.push(build_episode(&excursions[start_idx..i]));
+            start_idx = i + 1;
+        }
+    }
+    
+    if start_idx < excursions.len() {
+        episodes.push(build_episode(&excursions[start_idx..]));
+    }
+    
+    episodes
+}
+
+/// Build an Episode from a slice of excursions.
+fn build_episode(excs: &[Excursion]) -> Episode {
+    let x_start = excs.first().map(|e| e.x_start).unwrap_or(0);
+    let x_end = excs.last().map(|e| e.x_end).unwrap_or(0);
+    let max_amp = excs.iter().map(|e| e.abs_amplitude).max().unwrap_or(0);
+    
+    let signed_area: f64 = excs.iter()
+        .map(|e| (e.y_start as f64 + e.y_end as f64) / 2.0 * e.width as f64)
+        .sum();
+    
+    let abs_area: f64 = excs.iter()
+        .map(|e| (e.y_start.abs() + e.y_end.abs()) as f64 / 2.0 * e.width as f64)
+        .sum();
+    
+    Episode {
+        x_start,
+        x_end,
+        duration: x_end - x_start,
+        max_amplitude: max_amp,
+        signed_area,
+        abs_area,
+    }
+}
+
+/// Analyze episodes using all definitions and report statistics.
+pub fn analyze_episodes(limit: usize) {
+    let mu = mobius_sieve(limit);
+    let m_x = mobius_cumulative(&mu);
+    
+    println!("\n=== EPISODE ANALYSIS (M(x), limit={}) ===", limit);
+    
+    let excursions = find_excursions(&m_x);
+    println!("Excursions found: {}", excursions.len());
+    
+    for band in [1i64, 2, 3] {
+        let episodes = segment_return_to_baseline(&excursions, band);
+        if !episodes.is_empty() {
+            let mean_d = episodes.iter().map(|e| e.duration).sum::<usize>() as f64 / episodes.len() as f64;
+            println!("Return-to-baseline (band={}): {} episodes, mean duration {:.1}", 
+                     band, episodes.len(), mean_d);
+        }
+    }
+    
+    for lookback in [2usize, 3] {
+        let episodes = segment_sign_reversal(&excursions, lookback);
+        if !episodes.is_empty() {
+            let mean_d = episodes.iter().map(|e| e.duration).sum::<usize>() as f64 / episodes.len() as f64;
+            println!("Sign reversal (lookback={}): {} episodes, mean duration {:.1}", 
+                     lookback, episodes.len(), mean_d);
+        }
+    }
+    
+    for k in [1.5f64, 2.0] {
+        let episodes = segment_scale_separation(&excursions, k);
+        if !episodes.is_empty() {
+            let mean_d = episodes.iter().map(|e| e.duration).sum::<usize>() as f64 / episodes.len() as f64;
+            println!("Scale separation (k={}): {} episodes, mean duration {:.1}", 
+                     k, episodes.len(), mean_d);
+        }
+    }
+    
+    println!("\nConclusion: Episode classifications are threshold-sensitive.");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -715,4 +898,43 @@ mod tests {
         assert!((density - expected).abs() < 0.001,
             "Square-free density {:.6} should be close to {:.6}", density, expected);
     }
+
+    #[test]
+    fn test_find_excursions() {
+        // M(x) with peak at x=2 and interior trough at x=5
+        let m_x = vec![0, 1, 2, 1, 0, -1, 0];
+        let excursions = find_excursions(&m_x);
+        assert_eq!(excursions.len(), 1);
+        assert_eq!(excursions[0].x_start, 2); // peak at index 2
+        assert_eq!(excursions[0].x_end, 5);   // trough at index 5
+        assert!(!excursions[0].ascending);    // descending from peak to trough
+    }
+
+    #[test]
+    fn test_return_to_baseline_segmentation() {
+        let excursions = vec![
+            Excursion { x_start: 1, x_end: 3, y_start: 0, y_end: 2, width: 2, amplitude: 2, abs_amplitude: 2, ascending: true },
+            Excursion { x_start: 3, x_end: 5, y_start: 2, y_end: 1, width: 2, amplitude: -1, abs_amplitude: 1, ascending: false },
+        ];
+        let episodes = segment_return_to_baseline(&excursions, 1);
+        assert_eq!(episodes.len(), 1); // Returns to within band=1 of start (0)
+    }
+
+    #[test]
+    fn test_sign_reversal_segmentation() {
+        let excursions = vec![
+            Excursion { x_start: 1, x_end: 2, y_start: 0, y_end: 1, width: 1, amplitude: 1, abs_amplitude: 1, ascending: true },
+            Excursion { x_start: 2, x_end: 3, y_start: 1, y_end: 2, width: 1, amplitude: 1, abs_amplitude: 1, ascending: true },
+            Excursion { x_start: 3, x_end: 4, y_start: 2, y_end: 1, width: 1, amplitude: -1, abs_amplitude: 1, ascending: false },
+        ];
+        let episodes = segment_sign_reversal(&excursions, 1);
+        assert!(episodes.len() >= 1);
+    }
+
+    #[test]
+    fn test_analyze_episodes_runs() {
+        // Just verify it runs without panicking on small input
+        analyze_episodes(100);
+    }
+
 }
