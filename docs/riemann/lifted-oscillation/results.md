@@ -1,7 +1,8 @@
 # Lifted Oscillation Model — Investigation Results
 
-Date: 2026-12-05
-Status: Hypothesis investigated, partially supported as geometry, falsified as information carrier.
+Date: 2026-12-05 (updated with geometric characterization)
+Status: Hypothesis investigated. Hidden-variable interpretation falsified;
+geometric representation preserved as descriptive tool.
 
 ## Deliverable 1: Current Model Reconstruction
 
@@ -19,25 +20,21 @@ At N=100,000 (verified 2026-12-05):
 - E(100000) = 1.29
 
 Multiscale analysis shows M(x) amplitudes scale as √w across window sizes
-(w=16 to w=8192), consistent with random-walk-like behavior. Extrema are
-dense: ~22,365 in [100, 100000] with mean spacing 4.5.
+(w=16 to w=8192). **Note**: this is local window fluctuation scaling, not
+the global bound M(x) = O(x^{1/2+ε}) relevant to RH. The former concerns
+fluctuations within windows of size w; the latter is a uniform bound over
+all sufficiently large x. They are related but distinct statements.
 
 ## Deliverable 2: Geometric Visualization
 
-Two visualizations produced (PNG):
+Three visualizations produced (PNG, in this directory):
 
-**`/tmp/lifted_oscillation_viz.png`** — Three panels:
-1. The staircase M(x) over [5000, 8000] with ramps drawn between extrema
-2. The square-free residual E(x) over the same range
-3. Hypothetical lifted trajectory showing loops connecting staircase steps
-
-**`/tmp/lifted_oscillation_analysis.png`** — Four panels:
-1. M(x) with elliptical loop segments between consecutive extrema (zoomed [10000, 15000])
-2. Distribution of loop areas (∝ |ΔM|·√Δx) vs segment length — log scale
-3. **Asymmetry plot**: ΔM vs ΔE over segments, split by starting extremum type
-   - From peaks: slope = -0.307 (when M drops from peak, E tends to rise)
-   - From troughs: slope = +0.308 (when M rises from trough, E tends to rise too)
-4. Loop orientation signal vs E(x): orientation correlates at ρ = -0.042
+- `viz-staircase-loops.png` — staircase M(x) with elliptical loop segments
+  between extrema, plus E(x) comparison
+- `viz-analysis.png` — 4-panel analysis from initial investigation
+- `viz-geometry-characterization.png` — 6-panel geometric characterization
+  (new): distance distributions, amplitude distributions, stationarity
+  check, M(x) span growth, ascending/descending comparison, predictive test
 
 ## Deliverable 3: Two Mathematical Parameterizations
 
@@ -88,91 +85,171 @@ loop "depth." Each loop encloses area ∝ |ΔM|·√Δx.
 | Extrema positions | ✅ Yes | ✅ Yes |
 | Continuous trajectory | ✅ Yes | ✅ Yes |
 | Hidden variable | θ(t): phase angle | z(t): loop depth |
-| New information? | ❌ W(T) ∝ M(T) | ❌ See falsification below |
-| Loop area meaning | N/A (no loops in projection) | ∝ |ΔM|·√Δx per segment |
+| New information? | ❌ W(T) ∝ M(T) | ❌ See below |
+| Loop area meaning | N/A (no loops in projection) | ∝ \|ΔM\|·√Δx per segment |
 
 **Key finding**: Neither parameterization adds information beyond what's
 already encoded in M(x). The hidden variables are deterministic functions
-of the observable data.
+of the observable data. Adding a dimension to a representation does not
+necessarily add a dimension to the underlying information.
 
-## Deliverable 5: Falsification Experiment
+## Deliverable 5: Falsification Experiment (Initial)
 
 ### Question
 Do the hidden loops carry arithmetic information NOT present in the 2D
 projection M(x)?
 
-### Method
-1. **Random trajectory test**: Generate 1000 random elliptical trajectories
-   connecting the same extrema with random loop radii b_k ~ Uniform(0, √Δx).
-   Compare loop area distributions to the "real" trajectory.
-   
-2. **Orientation correlation test**: Compute a loop orientation signal
-   (+1 ascending segments, -1 descending) and correlate with E(x).
-
 ### Results
 
-**Test 1 (Random trajectories)**:
-- Real loop areas: mean = 0.831
-- Random loop area means: mean = 0.416 ± 0.002
-- Z-score: 6685.7 (extremely significant)
-- **BUT**: This is a bias in the parameterization (real b_k = √Δx always,
-  random b_k < √Δx). Not a meaningful signal.
+**Test 1 (Random trajectories)**: The enormous Z-score (6685) was a
+parameterization bias — real b_k = √Δx always, random b_k < √Δx. Not an
+arithmetic discovery. Correctly rejected.
 
 **Test 2 (Orientation correlation)**:
 - Correlation(loop orientation, E(x)): ρ = **-0.042**
-- Correlation(M(x), E(x)): ρ = **+0.355**
+- Correlation(M(x), E(x)): ρ = **+0.355** (positive, not negative)
 - The hidden orientation carries essentially NO information about E beyond
   what M already provides.
 
-**Test 3 (Asymmetry detection)**:
-- Corr(ΔM, ΔE) from peaks: -0.307
-- Corr(ΔM, ΔE) from troughs: +0.308
-- The sign flip is expected from the conditional distribution of ΔM
-  (predominantly negative after peaks, positive after troughs). This is
-  a consequence of M-E anti-correlation, not evidence for hidden structure.
+**Correction**: The initial report incorrectly characterized the M-E
+relationship as "anti-correlation." The overall correlation is positive
+(ρ = +0.355). The conditional slopes from peaks (-0.307) and troughs (+0.308)
+change sign due to the conditional distribution of ΔM (predominantly negative
+after peaks, positive after troughs), but this does not imply overall
+anti-correlation.
 
 ### Verdict
 
-**The lifted oscillation hypothesis is falsified as an information carrier.**
+The loops are a valid *geometric representation* of the staircase but carry
+no independent arithmetic information. The hidden variables are fully
+determined by M(x).
 
-The loops are a valid *geometric representation* of the staircase — they
-provide a continuous interpolation between discrete steps and make the
-oscillatory structure visually apparent. However:
+---
 
-1. The hidden phase/depth variables are deterministic functions of M(x).
-2. They do not correlate with E(x) or any other arithmetic quantity more
-   strongly than M(x) itself does.
-3. The apparent asymmetry (peaks vs troughs) is explained by the known
-   M-E anti-correlation and the conditional distribution of increments.
+## Follow-Up: Geometric Characterization of Observable Oscillations
 
-**What survives**: The geometric picture is useful for *visualization* and
-for thinking about the staircase as a trajectory with local structure
-(segments between extrema, loop areas as a measure of oscillation energy).
-The quantity |ΔM|·√Δx per segment is a reasonable proxy for "oscillation
-energy" in that region.
+Per feedback: investigate the geometry as a descriptive mathematical object,
+not as a carrier of hidden information.
 
-**What does not survive**: The idea that there is a hidden dimension θ or z
-that carries arithmetic information invisible in the 2D projection. Any
-such information would have to be computable from M(x) alone, since both
-parameterizations are deterministic functions of the observable data.
+### 1. Inter-Extremum Distances
 
-### Connection to Riemann Hypothesis
+In [1, 50000]: 22,365 extrema (11,188 peaks, 11,177 troughs).
 
-The doc correctly warns against reinterpreting Re(s)=1/2 as a "half-turn."
-The lifted model does not provide a geometric derivation of RH. The √x
-scaling of M(x) amplitudes (observed in multiscale analysis) is consistent
-with RH's prediction M(x) = O(x^{1/2+ε}), but this scaling is visible in
-the 2D projection already — no lifting required.
+| Statistic | Value |
+|-----------|-------|
+| Mean distance | 2.24 |
+| Median | 2 |
+| Std | 1.11 |
+| Range | 1–9 |
+| P5/P25/P75/P95 | 1 / 1 / 3 / 4 |
 
-## Summary
+Distribution is heavily concentrated at small values: 66% of distances are
+1 or 2. The maximum distance of 9 occurs once. This reflects the fact that
+M(x) changes by at most 1 per step, creating rapid oscillation.
 
-The lifted oscillation model is a useful *visualization tool* and a valid
-*geometric reinterpretation* of the Möbius staircase. It does not reveal
-new arithmetic structure or provide a path to proving RH. The loops are
-real as geometry (segments between extrema with measurable areas), but they
-are not "hidden" in any informational sense — they are fully determined by
-the observable M(x).
+### 2. Excursion Amplitudes and Widths
 
-The most interesting quantitative finding is the per-segment oscillation
-energy |ΔM|·√Δx, which could be useful for characterizing local arithmetic
-behavior without invoking hidden dimensions.
+| Statistic | Value |
+|-----------|-------|
+| Signed amplitude mean | +0.001 (essentially zero) |
+| \|Amplitude\| mean | 1.36 |
+| \|Amplitude\| median | 1 |
+| \|Amplitude\| max | 3 |
+
+Amplitude distribution: ±1 dominates (71% of excursions), ±2 next (22%),
+±3 rare (7%). This is expected since M(x) steps by at most 1.
+
+### 3. Signed and Absolute Area
+
+- Signed area mean: -0.079, std: 28.6 (heavy tails from long-range excursions)
+- Positive fraction: 41%
+- Absolute area (total variation) mean: 2.36, median: 2, max: 4
+
+The signed area has heavy tails because it measures cumulative deviation
+from the starting level over the excursion — a few excursions span large
+M(x) ranges even when short in x.
+
+### 4. Curvature Proxy
+
+Using second difference d²M/dx² at excursion midpoints:
+- Mean: -0.006 (essentially zero)
+- Std: 1.28
+- Zero fraction: 25%
+
+The curvature proxy is noisy and doesn't reveal clear structure — consistent
+with M(x) being a discrete random-walk-like process rather than a smooth
+curve with meaningful curvature.
+
+### 5. Ascending vs Descending Excursions
+
+| Property | Ascending (n=11,188) | Descending (n=11,176) |
+|----------|---------------------|----------------------|
+| Mean width | 2.238 | 2.233 |
+| Median width | 2 | 2 |
+| Mean \|Amp\| | 1.360 | 1.359 |
+| Median \|Amp\| | 1 | 1 |
+| Mean signed area | +1.159 | -1.319 |
+
+**No significant asymmetry** in width or amplitude between ascending and
+descending excursions. The signed area difference (+1.16 vs -1.32) is
+expected by construction (area relative to starting level).
+
+### 6. Scaling Across x-Ranges
+
+| Range | Excursions | Mean width | Mean \|Amp\| | M(x) span |
+|-------|-----------|------------|---------------|-----------|
+| [100, 1000] | 408 | 2.194 | 1.333 | 19 |
+| [1000, 5000] | 1,782 | 2.243 | 1.365 | 48 |
+| [5000, 15000] | 4,455 | 2.244 | 1.364 | 85 |
+| [15000, 30000] | 6,746 | 2.223 | 1.352 | 123 |
+| [30000, 50000] | 8,927 | 2.240 | 1.362 | 184 |
+
+**Local oscillation statistics are stationary** across x-ranges (mean width
+constant at ~2.24, mean \|amplitude\| constant at ~1.36), while the M(x)
+span grows approximately as √x. This is consistent with random-walk-like
+behavior: local step properties are scale-invariant, but the overall range
+expands with √x.
+
+### 7. Predictive Power Test (Holdout)
+
+Split: train on [1, 40000], test on [40000, 50000].
+
+- Mean width: train=2.240, test=2.220
+- Width distribution χ² test: χ²=5.99, df=8 → **NOT significant** (p > 0.05)
+- \|Amplitude\| distribution χ² test: χ²=2.05, df=2 → **NOT significant**
+
+The excursion statistics from the training range do NOT provide predictive
+power about the holdout range beyond what stationarity already implies.
+The geometry is descriptive, not predictive.
+
+## Summary and Corrections
+
+### What was corrected:
+1. **M-E correlation**: ρ(M,E) = +0.355 (positive), not anti-correlation.
+   The conditional sign flip between peaks and troughs reflects the
+   conditional distribution of increments, not a global anti-correlation.
+2. **√w scaling**: Local window fluctuation scaling is distinct from the
+   global RH-relevant bound M(x) = O(x^{1/2+ε}). The former is observed;
+   the latter remains unproven.
+3. **Loop area Z-score**: Parameterization bias, not arithmetic discovery.
+   The quantity \|ΔM\|·√Δx is a descriptive statistic (area proxy), not
+   "oscillation energy" without further physical/mathematical interpretation.
+
+### What survives from the original intuition:
+The geometry is useful as a **descriptive representation**. It makes certain
+properties easier to investigate and reason about:
+- Local oscillation structure (extrema, excursions)
+- Stationarity of local statistics across x-ranges
+- The separation between local step properties (scale-invariant) and global
+  range growth (~√x)
+
+The continuous trajectory representation may make it easier to classify
+oscillations into meaningful units — e.g., grouping consecutive excursions
+into "episodes" based on amplitude or duration thresholds. This is an open
+question worth pursuing.
+
+### Final verdict:
+The lifted oscillation hypothesis (hidden dimension carrying independent
+arithmetic information) is **falsified**. The geometric representation is
+**valid and useful as a descriptive tool**, but it does not reveal new
+arithmetic structure beyond what's computable from M(x) alone.
