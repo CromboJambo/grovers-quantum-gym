@@ -72,11 +72,62 @@ instance d4_center_normal : Subgroup.Normal D4_center where
     rw [D4_center]
     exact Subgroup.instNormalCenter.conj_mem n hn g
 
+
+/-- The four elements of the Klein four subgroup V₄ in D₄. -/
+def v4_set : Set D4 := {1, DihedralGroup.r 2, DihedralGroup.sr 0, DihedralGroup.sr 2}
+
+/-- Membership characterization for the Klein four subgroup:
+x ∈ D4_kleinV iff x is one of {1, r², sr⁰, sr²}.
+Proved via Subgroup.closure_induction showing the set is closed under 1, mul, inv. -/
+lemma d4_kleinV_mem_iff (x : D4) : x ∈ D4_kleinV ↔ x = 1 ∨ x = DihedralGroup.r 2 ∨ x = DihedralGroup.sr 0 ∨ x = DihedralGroup.sr 2 := by
+  constructor
+  · -- Forward: x ∈ closure {r 2, sr 0, sr 2} → x is one of the four elements
+    intro hx
+    refine Subgroup.closure_induction ?_ ?_ ?_ ?_ hx
+    · -- Generators are in the set
+      intro g hg
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hg
+      rcases hg with rfl | rfl | rfl <;> simp
+    · -- Identity is in the set
+      simp
+    · -- Closed under multiplication
+      intros x y _ _ hpx pyx
+      rcases hpx with rfl | rfl | rfl | rfl <;>
+      rcases pyx with rfl | rfl | rfl | rfl <;>
+      (try simp only [DihedralGroup.r_mul_r, DihedralGroup.sr_mul_r, DihedralGroup.r_mul_sr,
+                 DihedralGroup.sr_mul_sr, DihedralGroup.r.injEq, DihedralGroup.sr.injEq,
+                 DihedralGroup.r_zero]) <;>
+      (try decide) <;> grind
+    · -- Closed under inverse
+      intro x _ hpx
+      rcases hpx with rfl | rfl | rfl | rfl <;>
+      (try simp only [DihedralGroup.inv_r, DihedralGroup.inv_sr, DihedralGroup.r.injEq,
+                 DihedralGroup.sr.injEq, DihedralGroup.r_zero]) <;>
+      (try decide) <;> grind
+  · -- Reverse: each of the four elements is in the closure
+    intro hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact Subgroup.one_mem D4_kleinV
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+
 /-- The Klein four subgroup V₄ has 4 elements in D₄. -/
 lemma d4_klein_card : Nat.card D4_kleinV = 4 := by
-  -- V₄ = {e, r², s, sr²}. Prove by finite enumeration of D₄ elements.
-  -- TODO: complete via Finset.univ filtering with decidable membership
-  sorry
+  have h_mem : ∀ x : D4, x ∈ D4_kleinV ↔ x = 1 ∨ x = DihedralGroup.r 2 ∨ x = DihedralGroup.sr 0 ∨ x = DihedralGroup.sr 2 := d4_kleinV_mem_iff
+  -- Establish decidability of membership so Lean can find Fintype ↥D4_kleinV
+  have h_dec : DecidablePred (fun x => x ∈ D4_kleinV) := by
+    intro x
+    classical
+    exact Classical.dec _
+  haveI := h_dec
+  -- For a subgroup of a finite group, Nat.card equals Fintype.card of the carrier subtype
+  rw [Nat.card_eq_fintype_card]
+  -- Rewrite Fintype.card of the subtype as Finset cardinality
+  rw [Fintype.card_subtype]
+  -- Count the elements using Finset.filter over all of D4
+  simp only [h_mem]
+  decide
 
 /-- The Klein four subgroup V₄ is normal in D₄ (index 2). -/
 instance : Subgroup.Normal D4_kleinV where
@@ -111,7 +162,7 @@ namespace S3Quotients
 By Lagrange: |S₃/A₃| = |S₃|/|A₃| = 6/3 = 2. -/
 theorem s3_A3_order : Nat.card ((Equiv.Perm (Fin 3)) ⧸ A3_subgroup) = 2 := by
   have h1 : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
-    simp [Nat.card_perm, Nat.card_fin]
+    simp
     decide
   have h2 : Nat.card A3_subgroup = 3 := by
     rw [A3_subgroup]
