@@ -71,8 +71,14 @@ pub mod wheeler;
 pub mod yang_mills;
 pub mod geodesic_tensor_diffusion;
 
+// ML training data export
+pub mod ml_export;
+
+// Shor-Grover composition layer
+pub mod composition;
+
 // Re-export main types for convenience
-pub use grover::{GroverOracle, grover_search, linear_search};
+pub use grover::{GroverOracle, grover_search, grover_search_detailed, linear_search};
 pub use shor::{classical_period_finding, shor_factor};
 pub mod experiment_r;
 pub mod ring_lwe;

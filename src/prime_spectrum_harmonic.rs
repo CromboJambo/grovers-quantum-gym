@@ -193,6 +193,70 @@ pub fn detect_zeta_zero_peaks(primes: &[u64], num_bins: usize) -> (usize, Vec<(f
     (significant, details)
 }
 
+/// Generate ML training records from prime spectrum harmonic analysis.
+pub fn generate_prime_spectrum_training_records() -> Vec<crate::ml_export::GymTrainingRecord> {
+    use crate::ml_export::GymTrainingRecord;
+
+    let mut records = Vec::new();
+
+    // Use primes up to 10,000 for manageable computation
+    let primes = sieve(10_000);
+    let num_bins = 256;
+
+    // Record: Zeta-zero peak detection in prime spectrum
+    let (significant_count, details) = detect_zeta_zero_peaks(&primes, num_bins);
+    let h_values: Vec<f64> = primes.iter().map(|&p| harmonic_phase_of_prime(p)).collect();
+    let h_min = h_values[0];
+    let h_max = *h_values.iter().max_by(|a, b| a.partial_cmp(b).unwrap()).unwrap();
+
+    records.push(
+        GymTrainingRecord::new(
+            "prime_spectrum_harmonic",
+            format!("Compute the power spectrum of {} primes (up to 10000) in harmonic phase space with {} bins. Check which of the first 15 zeta zeros show significant peaks (P/mean > 2).", primes.len(), num_bins),
+            serde_json::json!({"max_prime": 10_000, "num_primes": primes.len(), "num_bins": num_bins}),
+            serde_json::json!({
+                "h_range": [h_min, h_max],
+                "zeta_zero_heights_checked": ZETA_ZERO_HEIGHTS,
+                "significant_peaks": significant_count,
+                "total_zeta_zeros_checked": ZETA_ZERO_HEIGHTS.len(),
+                "peak_details": details.iter().map(|&(T, freq, ratio)| {
+                    serde_json::json!({"zeta_zero_T": T, "dft_freq": freq, "power_ratio": ratio})
+                }).collect::<Vec<_>>(),
+            }),
+            vec!["number_theory".into(), "riemann".into(), "prime_spectra".into()],
+        )
+        .with_ground_truth(serde_json::json!({
+            "verification": format!("{} of {} zeta zeros show P/mean > 2 in real primes", significant_count, ZETA_ZERO_HEIGHTS.len()),
+            "null_model_expectation": "Random points at same density should show ~0/15 significant peaks",
+            "theoretical_basis": "Zeta zeros create oscillations in prime counting function; visible as spectral peaks in H-phase space",
+        })),
+    );
+
+    // Record: Harmonic phase of first 20 primes
+    let first_20: Vec<u64> = primes.iter().take(20).copied().collect();
+    let h_phases: Vec<f64> = first_20.iter().map(|&p| harmonic_phase_of_prime(p)).collect();
+
+    records.push(
+        GymTrainingRecord::new(
+            "prime_spectrum_harmonic",
+            "Compute the harmonic phase H_p = ln(p) + gamma for the first 20 primes. Report each prime and its phase.".to_string(),
+            serde_json::json!({"num_primes": 20}),
+            serde_json::json!({
+                "primes": first_20,
+                "harmonic_phases": h_phases,
+                "euler_gamma": EULER_GAMMA,
+            }),
+            vec!["number_theory".into(), "harmonic_phase".into()],
+        )
+        .with_ground_truth(serde_json::json!({
+            "verification": "H_p = ln(p) + gamma is exact definition",
+            "example": format!("H_2 = ln(2) + {} = {:.6}", EULER_GAMMA, (2.0f64).ln() + EULER_GAMMA),
+        })),
+    );
+
+    records
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

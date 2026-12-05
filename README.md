@@ -112,6 +112,18 @@ can you also find it? Grover's algorithm says: sort of — but only √N faster,
 The boundary between verification and discovery remains one of the deepest open
 questions in computer science.
 
+There's a second question the gym is investigating: what happens when quantum
+primitives meet at their interfaces? Shor finds periodic structure through the
+Fourier transform. Grover amplifies probability amplitude through rotation. Both
+extract parameters from interference patterns — frequency in one case, oscillation
+angle in the other. The composition question isn't "does Shor plus Grover beat
+Shor alone?" (asymptotically, no). It's: what does the interface look like? Can
+period-finding parameterize amplitude amplification? Does structure discovered by
+one primitive change the search landscape for another?
+
+The stations are atoms. The interesting chemistry happens when you try to pipe
+their outputs into each other and see what breaks.
+
 ## Architecture
 
 ```

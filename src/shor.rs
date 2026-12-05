@@ -26,6 +26,11 @@ fn gcd(mut a: u64, mut b: u64) -> u64 {
 
 /// Compute modular exponentiation: (base^exp) mod modulus
 fn mod_pow(base: u64, exp: u64, modulus: u64) -> u64 {
+    mod_pow_public(base, exp, modulus)
+}
+
+/// Public modular exponentiation for use by other modules (e.g., composition layer).
+pub fn mod_pow_public(base: u64, exp: u64, modulus: u64) -> u64 {
     if modulus == 1 {
         return 0;
     }
@@ -119,6 +124,137 @@ pub fn shor_factor(n: u64) -> Option<(u64, u64)> {
     }
 
     None
+}
+
+/// Detailed Shor period-finding result with full modular exponentiation sequence.
+pub struct ShorPeriodResult {
+    pub n: u64,
+    pub a: u64,
+    pub period: u64,
+    /// The sequence [a^0 mod N, a^1 mod N, ..., a^(r-1) mod N] showing the periodic pattern.
+    pub sequence: Vec<u64>,
+    /// Verification that a^period ≡ 1 (mod N).
+    pub verification: String,
+    /// Factorization result if period leads to factors.
+    pub factors: Option<(u64, u64)>,
+}
+
+/// Find the period of f(x) = a^x mod N with full sequence capture.
+pub fn shor_period_detailed(a: u64, n: u64) -> Option<ShorPeriodResult> {
+    if gcd(a, n) > 1 {
+        return None; // a and n must be coprime
+    }
+
+    let mut seen = std::collections::HashMap::new();
+    let mut x = 1u64;
+    let mut i = 0u64;
+    let mut sequence = Vec::new();
+
+    loop {
+        if let Some(&prev_i) = seen.get(&x) {
+            let period = i - prev_i;
+            // The sequence from prev_i to i-1 is one full period
+            let seq = sequence[prev_i as usize..].to_vec();
+
+            // Verify: a^period ≡ 1 (mod N)
+            let verify_val = mod_pow(a, period, n);
+            let verification = format!("{}^{} = {} (mod {})", a, period, verify_val, n);
+
+            // Try to extract factors if period is even
+            let factors = if period % 2 == 0 {
+                let half_period = period / 2;
+                let x_half = mod_pow(a, half_period, n);
+                if (x_half as i64 + 1) % (n as i64) != 0 {
+                    let p = gcd((x_half + 1) % n, n);
+                    if p > 1 && p < n {
+                        Some((p, n / p))
+                    } else {
+                        let q = gcd((x_half + n - 1) % n, n);
+                        if q > 1 && q < n {
+                            Some((q, n / q))
+                        } else {
+                            None
+                        }
+                    }
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+
+            return Some(ShorPeriodResult {
+                n,
+                a,
+                period,
+                sequence: seq,
+                verification,
+                factors,
+            });
+        }
+        seen.insert(x, i);
+        sequence.push(x);
+        x = mod_pow(a, i + 1, n);
+        i += 1;
+        if i > n * 2 {
+            return None; // Safety bound
+        }
+    }
+}
+
+/// Generate ML training records from Shor's period-finding across parameter space.
+pub fn generate_shor_training_records() -> Vec<crate::ml_export::GymTrainingRecord> {
+    use crate::ml_export::GymTrainingRecord;
+
+    let mut records = Vec::new();
+
+    // Composite numbers with interesting periods (small enough for fast computation)
+    let configs: Vec<(u64, Vec<u64>)> = vec![
+        (15, vec![2, 7]),      // 3*5, periods of 4
+        (21, vec![2, 4]),      // 3*7
+        (35, vec![2, 3]),      // 5*7
+        (55, vec![2, 3]),      // 5*11
+        (77, vec![2, 3]),      // 7*11
+        (91, vec![2, 3]),      // 7*13
+        (143, vec![2, 3]),     // 11*13
+    ];
+
+    for (n, a_values) in configs {
+        for &a in &a_values {
+            if gcd(a, n) > 1 {
+                continue; // Skip non-coprime pairs
+            }
+
+            let Some(result) = shor_period_detailed(a, n) else { continue };
+
+            records.push(
+                GymTrainingRecord::new(
+                    "shor",
+                    format!(
+                        "Find the period of f(x) = {}^x mod {}. Compute the sequence [{}^0, {}^1, ..., {}^(r-1)] mod {}, \
+                         identify the period r where {}^r ≡ 1 (mod {}), and extract factors if possible.",
+                        a, n, a, a, a, n, a, n
+                    ),
+                    serde_json::json!({"N": n, "a": a}),
+                    serde_json::json!({
+                        "period": result.period,
+                        "sequence_mod_N": result.sequence,
+                        "verification": result.verification,
+                        "factors": result.factors.map(|(p, q)| format!("{} = {} * {}", n, p, q)),
+                        "multiplicative_order": result.period,
+                    }),
+                    vec!["quantum".into(), "shor".into(), "period_finding".into()],
+                )
+                .with_ground_truth(serde_json::json!({
+                    "verification_method": "direct modular exponentiation: compute a^r mod N and check == 1",
+                    "expected_period_divides_lambda_n": format!("period {} must divide λ(N) for N={}", result.period, n),
+                    "sequence_length_equals_period": result.sequence.len() == result.period as usize,
+                })),
+            );
+        }
+    }
+
+    records
 }
 
 #[cfg(test)]

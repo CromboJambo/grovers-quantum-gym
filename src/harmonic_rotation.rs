@@ -106,6 +106,99 @@ pub fn gamma_approximation(n: u64) -> f64 {
 /// Precomputed literal since powf is not const-evaluable.
 pub const ROTATION_SPACING_RATIO: f64 = 535.491_655_524_734_8;
 
+/// Generate ML training records from harmonic rotation computations.
+pub fn generate_harmonic_rotation_training_records() -> Vec<crate::ml_export::GymTrainingRecord> {
+    use crate::ml_export::GymTrainingRecord;
+
+    let mut records = Vec::new();
+
+    // Record 1: Euler-Mascheroni constant convergence
+    for n in [10u64, 100, 1_000, 10_000] {
+        let h_n = harmonic_sum(n);
+        let gamma_approx = h_n - (n as f64).ln();
+        let error = (gamma_approx - EULER_GAMMA).abs();
+
+        records.push(
+            GymTrainingRecord::new(
+                "harmonic_rotation",
+                format!("Compute H_{} = sum(1/k for k=1..{}) and estimate Euler-Mascheroni constant gamma as H_n - ln(n). Report the approximation and error.", n, n),
+                serde_json::json!({"n": n}),
+                serde_json::json!({
+                    "H_n": h_n,
+                    "ln_n": (n as f64).ln(),
+                    "gamma_approximation": gamma_approx,
+                    "true_gamma": EULER_GAMMA,
+                    "absolute_error": error,
+                    "error_bound_theoretical": 1.0 / (2.0 * n as f64),
+                }),
+                vec!["number_theory".into(), "harmonic".into(), "euler_mascheroni".into()],
+            )
+            .with_ground_truth(serde_json::json!({
+                "verification": format!("H_{} - ln({}) must converge to gamma = {:.10} from above", n, n, EULER_GAMMA),
+                "convergence_rate": "O(1/n) — error halves when n doubles",
+                "approximation_greater_than_gamma": gamma_approx > EULER_GAMMA,
+            })),
+        );
+    }
+
+    // Record 2: Log-spaced rotation points
+    let rotation_pts = rotation_points(3);
+    if rotation_pts.len() >= 3 {
+        let ratio_1 = rotation_pts[1] as f64 / rotation_pts[0] as f64;
+        let ratio_2 = rotation_pts[2] as f64 / rotation_pts[1] as f64;
+
+        records.push(
+            GymTrainingRecord::new(
+                "harmonic_rotation",
+                "Find the n values where harmonic rotation completes 1st, 2nd, and 3rd full turns (H_n crosses 2*pi*k). Compute spacing ratios and compare to e^(2*pi).".to_string(),
+                serde_json::json!({"num_rotations": 3}),
+                serde_json::json!({
+                    "rotation_points": rotation_pts,
+                    "ratio_2_over_1": ratio_1,
+                    "ratio_3_over_2": ratio_2,
+                    "theoretical_ratio_e_2pi": ROTATION_SPACING_RATIO,
+                    "deviation_ratio_1": (ratio_1 - ROTATION_SPACING_RATIO) / ROTATION_SPACING_RATIO * 100.0,
+                    "deviation_ratio_2": (ratio_2 - ROTATION_SPACING_RATIO) / ROTATION_SPACING_RATIO * 100.0,
+                }),
+                vec!["number_theory".into(), "harmonic".into(), "logarithmic_spacing".into()],
+            )
+            .with_ground_truth(serde_json::json!({
+                "verification": format!("H_{} must equal 2*pi (first full rotation)", rotation_pts[0]),
+                "theoretical_basis": "H_n ≈ ln(n) + gamma, so n_k ≈ e^(2*pi*k - gamma), ratio = e^(2*pi)",
+                "expected_ratio": ROTATION_SPACING_RATIO,
+            })),
+        );
+    }
+
+    // Record 3: Cumulative root product identity
+    for (base, n) in [(10.0f64, 5u64), (2.0f64, 8u64), (std::f64::consts::E, 10u64)] {
+        let p_n = cumulative_root_product(base, n);
+        let via_product: f64 = (1..=n).map(|k| base.powf(1.0 / k as f64)).product();
+
+        records.push(
+            GymTrainingRecord::new(
+                "harmonic_rotation",
+                format!("Verify identity: product of base^(1/k) for k=1..{} equals base^(H_{}). Compute both ways for base={}.", n, n, base),
+                serde_json::json!({"base": base, "n": n}),
+                serde_json::json!({
+                    "via_power_identity": p_n,
+                    "via_direct_product": via_product,
+                    "H_n": harmonic_sum(n),
+                    "difference": (p_n - via_product).abs(),
+                }),
+                vec!["number_theory".into(), "harmonic".into(), "identity_verification".into()],
+            )
+            .with_ground_truth(serde_json::json!({
+                "verification": "P_n = base^(H_n) is an exact identity from exponent addition",
+                "expected_difference": 0.0,
+                "tolerance": 1e-10,
+            })),
+        );
+    }
+
+    records
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

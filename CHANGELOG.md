@@ -27,6 +27,22 @@ All notable changes to shor-grover-exploration are documented here.
 **Reference material:**
 - `papers/vp_vnp/` — reference copy of *VP != VNP over every field* (Claude / Anthropic, 2026): paper PDF + extracted text + attribution/verification note. Proofs written by Claude (model), provider Anthropic; source `anthropics/formal-math` (PR #51).
 - `src/p_vs_np.rs` station output now cites the paper with model/provider credit.
+
+**Narrative:**
+- Updated "The Big Idea" in README to frame the gym's active investigation: composition of quantum primitives at their interfaces (period-finding parameterizing amplitude amplification), not just individual algorithm demonstrations.
+
+**ML Training Data Export (`ml_export.rs`):**
+- `GymTrainingRecord` struct — structured record with station, timestamp, instruction, parameters, output, ground_truth, tags
+- `to_sft_pair()` — converts records to (instruction, output) format compatible with QLoRA SFT pipeline
+- `export_to_jsonl()` / `append_to_jsonl()` — write records as JSONL for the training-data-dump pipeline
+- CLI flag: `--generate-training-data [PATH]` (default: /home/crombo/training-data-dump/gym_data/)
+- **Grover station:** `grover_search_detailed()` + `generate_grover_training_records()` — 12 records across N∈{16,64,256,1024}, k∈{1,2,4,8} with probability curves and verified speedup ratios
+- **Shor station:** `shor_period_detailed()` + `generate_shor_training_records()` — 14 records across N∈{15,21,35,55,65,91,143}, a∈{2,3,7} with modular exponentiation sequences, verified periods (a^r ≡ 1 mod N), and factor extraction
+- **Harmonic rotation station:** `generate_harmonic_rotation_training_records()` — 8 records covering Euler-Mascheroni constant convergence (n=10..10000), log-spaced rotation points with e^(2π) ratio verification, and cumulative root product identity checks
+- **Prime spectrum harmonic station:** `generate_prime_spectrum_training_records()` — 2 records: zeta-zero peak detection in prime power spectra (P/mean > 2 significance test) and harmonic phase computation for first 20 primes
+- **Shor-Grover composition station:** `composition.rs` — the interface exhibit. `PeriodicStructure`, `AmplifiedState`, `ShorPeriodFinder`, `GroverAmplifier`, `PeriodBasedOracle`. Demonstrates why composing Shor's frequency-domain output with Grover's amplitude-space amplification is hard: converting period to oracle is trivial but makes Grover redundant; the real challenge is representing Fourier structure as rotation without already knowing the answer. 4 training records (direct composition + Grover period verification).
+- Total: 40 training records per generation run, all with independently verifiable ground truth
+- Updated `/home/crombo/training-data-dump/run_training_on_ftw3.sh` to auto-load gym_data/*.jsonl and handle both decision-making and gym data formats in `prepare_dataset()`
 ## [0.1.1] - 2026-11-23
 
 ### Added

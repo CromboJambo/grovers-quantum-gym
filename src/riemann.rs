@@ -20,6 +20,7 @@ pub const STATION: crate::StationMeta = crate::StationMeta {
 
 
 mod integer_structure;
+pub mod mobius_oscillation;
 mod prime_gaps;
 pub mod rh_verification;
 mod zeta_analysis;

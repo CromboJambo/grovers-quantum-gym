@@ -25,6 +25,11 @@ struct Cli {
     /// Generate shell completions and exit
     #[arg(long, value_enum)]
     completions: Option<Shell>,
+
+    /// Generate ML training data (JSONL) from stations and write to path.
+    /// Default: /home/crombo/training-data-dump/gym_data/
+    #[arg(long, num_args = 0..=1, default_missing_value = "/home/crombo/training-data-dump/gym_data", require_equals = false)]
+    generate_training_data: Option<String>,
 }
 
 fn should_run(selected: &Option<String>, name: &str) -> bool {
@@ -41,6 +46,51 @@ fn main() {
     if let Some(shell) = cli.completions {
         let mut cmd = Cli::command();
         generate(shell, &mut cmd, "shor-grover-exploration", &mut io::stdout());
+        return;
+    }
+
+    // Handle ML training data generation
+    if let Some(output_dir) = &cli.generate_training_data {
+        use shor_grover_exploration::ml_export::{export_to_jsonl, GymTrainingRecord};
+        
+        std::fs::create_dir_all(output_dir).ok();
+        
+        let mut all_records: Vec<GymTrainingRecord> = Vec::new();
+        
+        // Grover's search training data
+        let grover_records = shor_grover_exploration::grover::generate_grover_training_records();
+        println!("Generated {} Grover training records", grover_records.len());
+        all_records.extend(grover_records);
+
+        // Shor's period-finding training data
+        let shor_records = shor_grover_exploration::shor::generate_shor_training_records();
+        let composition_records = shor_grover_exploration::composition::generate_composition_training_records();
+        println!("Generated {} composition records", composition_records.len());
+        println!("Generated {} Shor training records", shor_records.len());
+        all_records.extend(shor_records);
+        all_records.extend(composition_records);
+
+        // Harmonic rotation training data
+        let harmonic_records = shor_grover_exploration::harmonic_rotation::generate_harmonic_rotation_training_records();
+        println!("Generated {} harmonic rotation training records", harmonic_records.len());
+        all_records.extend(harmonic_records);
+
+        // Prime spectrum harmonic training data
+        let prime_records = shor_grover_exploration::prime_spectrum_harmonic::generate_prime_spectrum_training_records();
+        println!("Generated {} prime spectrum training records", prime_records.len());
+        all_records.extend(prime_records);
+        
+        // Write to JSONL
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let output_path = format!("{}/gym_training_{}.jsonl", output_dir, timestamp);
+        
+        match export_to_jsonl(&all_records, &output_path) {
+            Ok(()) => println!("Wrote {} records to {}", all_records.len(), output_path),
+            Err(e) => eprintln!("Failed to write training data: {}", e),
+        }
         return;
     }
 

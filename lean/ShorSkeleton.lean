@@ -181,17 +181,94 @@ def shor_order_finding_hsp (N a r : ℕ) [NeZero N] (hr : 0 < r)
       intro h_eq
       -- Step 1: equality in ZMod N of values in [0,N) implies nat equality
       have h_cong : (a ^ (x.val % r)) % N = (a ^ (y.val % r)) % N := by
-        sorry -- TODO: use ZMod.val_inj or Nat.modEq_iff_dvd
+        -- f(x) = ↑((a^(x.val%r))%N) and f(y) = ↑((a^(y.val%r))%N) in ZMod N
+        -- If f(x) = f(y), apply ZMod.val to both sides (gives nat equality)
+        -- Then simplify using ZMod.val_natCast: (↑n : ZMod m).val = n % m
+        have h_val_eq := congr_arg ZMod.val h_eq
+        simp only [ZMod.val_natCast, Nat.mod_mod] at h_val_eq
+        exact h_val_eq
       -- Step 2: injectivity on [0,r) gives x.val % r = y.val % r
       have h_xmod : x.val % r = y.val % r :=
         pow_mod_injective_on_range a N r hr h_coprime h_order (x.val % r) (y.val % r)
           (Nat.mod_lt x.val hr) (Nat.mod_lt y.val hr) h_cong
       -- Step 3: x ≡ y [MOD r] means x - y ∈ ⟨r⟩ in ZMod (N*r)
-      sorry -- TODO: Nat.ModEq to AddSubgroup membership
+      have h_mem : x - y ∈ periodSubgroup (N * r) r := by
+        -- From x.val % r = y.val % r, we know x.val ≡ y.val [MOD r]
+        have h_modEq : x.val ≡ y.val [MOD r] := by
+          rw [Nat.ModEq]
+          exact h_xmod
+        -- Convert to divisibility: (r : ℤ) ∣ ((y.val : ℤ) - (x.val : ℤ))
+        have h_dvd_yx : (r : ℤ) ∣ ((y.val : ℤ) - (x.val : ℤ)) := Nat.modEq_iff_dvd.mp h_modEq
+        -- Divisibility is symmetric up to sign
+        have h_dvd_xy : (r : ℤ) ∣ ((x.val : ℤ) - (y.val : ℤ)) := by
+          obtain ⟨q, hq⟩ := h_dvd_yx
+          exact ⟨-q, by linarith [hq]⟩
+        obtain ⟨q, hq⟩ := h_dvd_xy
+        -- Now x - y = q • (r : ZMod (N*r)) in ZMod (N*r)
+        -- First unfold periodSubgroup to closure {r}, then use zmultiples_eq_closure
+        dsimp [periodSubgroup]
+        rw [← AddSubgroup.zmultiples_eq_closure]
+        exact AddSubgroup.mem_zmultiples_iff.mpr ⟨q, by
+          -- Show q • (r : ZMod (N*r)) = x - y
+          have hx : x = (x.val : ℤ) := by
+            apply Fin.ext_iff.mpr
+            simp [ZMod.val]
+          have hy : y = (y.val : ℤ) := by
+            apply Fin.ext_iff.mpr
+            simp [ZMod.val]
+          rw [hx, hy]
+          -- Goal: q • r = ((x.val : ℤ)) - ((y.val : ℤ))
+          have h_lhs : q • (r : ZMod (N*r)) = ((q * r : ℤ)) := by simp
+          rw [h_lhs]
+          -- Rewrite RHS using ring homomorphism property of coercion
+          rw [← Int.cast_sub]
+          -- Now goal: ↑(q*r) = ↑((x.val : ℤ) - (y.val : ℤ))
+          apply congrArg _
+          linarith [hq]
+        ⟩
+      exact h_mem
     · -- Reverse: x - y ∈ ⟨r⟩ → f(x) = f(y)
       intro h_mem
       -- x - y ∈ ⟨r⟩ means x ≡ y [MOD r], so x.val % r = y.val % r
-      sorry -- TODO: extract congruence from membership and show f(x) = f(y)
+      dsimp [periodSubgroup] at h_mem
+      rw [← AddSubgroup.zmultiples_eq_closure] at h_mem
+      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp h_mem
+      -- From x - y = k • r in ZMod (N*r), we get (x.val : ℤ) - (y.val : ℤ) ≡ 0 [MOD r]
+      -- So x.val ≡ y.val [MOD r], which means x.val % r = y.val % r
+      have h_mod_eq : x.val % r = y.val % r := by
+        -- Key: express x - y as integer difference in ZMod (N*r)
+        -- For any x : ZMod n, we have x = (x.val : ℕ) by natCast_zmod_val
+        have hx : x = (x.val : ℕ) := ZMod.natCast_zmod_val x
+        have hy : y = (y.val : ℕ) := ZMod.natCast_zmod_val y
+        rw [hx, hy] at hk
+        -- Now hk: k • r = ((x.val : ℕ)) - ((y.val : ℕ))
+        -- Show that this equals the integer difference coerced to ZMod
+        have h_sub : (((x.val : ℕ)) : ZMod (N*r)) - (((y.val : ℕ)) : ZMod (N*r)) = ((((x.val : ℤ) - (y.val : ℤ))) : ZMod (N*r)) := by norm_cast
+        rw [h_sub] at hk
+        -- Now hk: k • r = ((x.val : ℤ) - (y.val : ℤ))
+        have h_kr : k • (r : ZMod (N*r)) = ((k * r : ℤ)) := by simp
+        rw [h_kr] at hk
+        -- Now hk: ↑(k*r) = ↑((x.val : ℤ) - (y.val : ℤ)), so k*r ≡ (x.val-y.val) [ZMOD (N*r)]
+        have h_cong : (k * r : ℤ) ≡ ((x.val : ℤ) - (y.val : ℤ)) [ZMOD (N*r)] :=
+          (ZMod.intCast_eq_intCast_iff (k * r) ((x.val : ℤ) - (y.val : ℤ)) (N*r)).mp hk
+        -- Get divisibility: (N*r) ∣ (x.val-y.val) - k*r
+        have h_dvd_Nr : (N * r : ℤ) ∣ ((x.val : ℤ) - (y.val : ℤ)) - k * r := by
+          rw [Int.modEq_iff_dvd] at h_cong
+          exact h_cong
+        obtain ⟨m, hm⟩ := h_dvd_Nr
+        -- So (x.val : ℤ) - (y.val : ℤ) = k*r + m*(N*r) = (k + m*N)*r
+        have h_dvd_r : (r : ℤ) ∣ ((x.val : ℤ) - (y.val : ℤ)) := by
+          exact ⟨k + m * N, by linarith [hm]⟩
+        -- Convert to divisibility in the other direction for Nat.modEq_iff_dvd
+        have h_dvd_yx : (r : ℤ) ∣ ((y.val : ℤ) - (x.val : ℤ)) := by
+          obtain ⟨m', hm'⟩ := h_dvd_r
+          exact ⟨-m', by linarith [hm']⟩
+        -- Now x.val ≡ y.val [MOD r] by definition
+        have h_modEq : x.val ≡ y.val [MOD r] := Nat.modEq_iff_dvd.mpr h_dvd_yx
+        -- ModEq is defined as equality of mods
+        simpa [Nat.ModEq] using h_modEq
+      -- Now show f(x) = f(y) using the equality of mods
+      congr
 
 /-! ## 3. Quantum Fourier Transform on Finite Abelian Groups -/
 
