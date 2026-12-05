@@ -26,13 +26,18 @@ The investigation proceeded through five stages:
 - Predictive arithmetic information from geometric features (χ² tests not significant)
 - Loop orientation as an independent signal (ρ=-0.042 vs M's ρ=+0.355)
 
-## Unresolved
+## Unresolved → Resolved
 
-**Weak mean-reverting tendency:** Actual M(x) returns to baseline ~50% faster than shuffled-μ for return-to-baseline and persistence definitions. However, shuffling destroys all temporal and arithmetic dependence. A stronger test would compare against null models preserving local autocorrelation structure (e.g., AR(1) fits to the increment sequence, or block-shuffled μ preserving short-range correlations). If the signal survives those controls, it warrants another investigation. If not, close it too.
+**Weak mean-reverting tendency:** Tested against dependence-preserving null models:
+- Block-shuffle (size=10): Z = 0.85 (not significant)
+- Block-shuffle (size=50): Z = 0.54 (not significant)  
+- Local permutation (max displacement=5): Z = -0.90 (not significant, opposite direction)
+
+The earlier "faster return to baseline" finding was an artifact of the shuffled-μ null destroying all local structure. With short-range correlations preserved, actual M(x) is statistically indistinguishable from null. **Closed.**
 
 ## Conclusion
 
-No evidence that the proposed geometry reveals arithmetic structure beyond the observed Möbius trajectory. The representation changed; the information did not.
+No evidence that the proposed geometry reveals arithmetic structure beyond the observed Möbius trajectory. The representation changed; the information did not. All open threads resolved: the weak mean-reverting tendency does not survive dependence-preserving null models.
 
 ## Rule for future investigations
 

@@ -344,7 +344,7 @@ This file establishes the formal connection between:
 4. Concrete instances (D₄/V₄, period-finding)
 
 Future work to complete the formalization:
-- Complete the 6 sorries (number-theoretic cancellation + subgroup membership conversions)
+
 - Prove the qft_coset_annihilator theorem (QFT maps coset states to annihilator)
 - Formalize the classical post-processing (continued fractions) that extracts r
   from QFT measurement outcomes
