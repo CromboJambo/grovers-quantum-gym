@@ -22,8 +22,10 @@ This elevates the computational verification in src/grover_coset_search.rs from
 "checked on this instance" to "proven for all equivariant skeleton functions."
 -/
 
+import ConcreteGroups
 import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic
 
 open MulAction
@@ -225,3 +227,122 @@ slot permutations with σ = id (skeleton = program), we get a concrete HSP insta
 where two refactorings produce the same program iff they differ by an element of
 the stabilizer. This matches the computational verification in src/grover_coset_search.rs.
 -/
+
+/-! ## Concrete Instantiation: D₄/V₄ Shor's Algorithm Instance -/
+
+/-!
+This section instantiates the HSP framework with G = D₄ (dihedral group of order 8)
+and hidden subgroup H = V₄ (Klein four subgroup). This is the canonical toy model for
+Shor's algorithm on finite groups: period-finding reduces to finding the hidden subgroup.
+
+The setup:
+- G = D₄ acts on the quotient Q = D₄/V₄ by left multiplication on cosets
+- P = S = Q (the quotient group)
+- σ = id_Q (identity map, trivially equivariant)
+- p₀ = 1_Q (the identity coset)
+
+Then f(g) = σ(g · p₀) = gV₄, and the HSP promise gives:
+  f(x) = f(y) ↔ x⁻¹y ∈ Stab(σ(p₀)) = Stab(V₄) = V₄
+
+This is exactly the Shor's algorithm HSP instance: given oracle access to
+f(g) = gV₄, find the hidden subgroup V₄.
+-/
+
+/-! ### Setup: D₄ and V₄ from mathlib -/
+
+/-- D₄ as the dihedral group of order 8 (symmetries of a square). -/
+abbrev D4 := DihedralGroup 4
+
+/-- The Klein four subgroup V₄ of D₄: {1, r², sr⁰, sr²}. -/
+def D4_kleinV : Subgroup D4 :=
+  Subgroup.closure {DihedralGroup.r 2, DihedralGroup.sr 0, DihedralGroup.sr 2}
+
+/-- Membership characterization for V₄ in D₄. -/
+lemma d4_kleinV_mem_iff (x : D4) : x ∈ D4_kleinV ↔ x = 1 ∨ x = DihedralGroup.r 2 ∨ x = DihedralGroup.sr 0 ∨ x = DihedralGroup.sr 2 := by
+  constructor
+  · -- Forward: x ∈ closure {r 2, sr 0, sr 2} → x is one of the four elements
+    intro hx
+    refine Subgroup.closure_induction ?_ ?_ ?_ ?_ hx
+    · -- Generators are in the set
+      intro g hg
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hg
+      rcases hg with rfl | rfl | rfl <;> simp
+    · -- Identity is in the set
+      simp
+    · -- Closed under multiplication
+      intros x y _ _ hpx pyx
+      rcases hpx with rfl | rfl | rfl | rfl <;>
+      rcases pyx with rfl | rfl | rfl | rfl <;>
+      (try simp only [DihedralGroup.r_mul_r, DihedralGroup.sr_mul_r, DihedralGroup.r_mul_sr,
+                 DihedralGroup.sr_mul_sr, DihedralGroup.r.injEq, DihedralGroup.sr.injEq,
+                 DihedralGroup.r_zero]) <;>
+      (try decide) <;> grind
+    · -- Closed under inverse
+      intro x _ hpx
+      rcases hpx with rfl | rfl | rfl | rfl <;>
+      (try simp only [DihedralGroup.inv_r, DihedralGroup.inv_sr, DihedralGroup.r.injEq,
+                 DihedralGroup.sr.injEq, DihedralGroup.r_zero]) <;>
+      (try decide) <;> grind
+  · -- Reverse: each of the four elements is in the closure
+    intro hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact Subgroup.one_mem D4_kleinV
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+    · exact Subgroup.subset_closure (by simp [Finset.mem_insert, Finset.mem_singleton])
+
+/-- V₄ has exactly 4 elements. -/
+lemma d4_klein_card : Nat.card D4_kleinV = 4 := by
+  have h_mem : ∀ x : D4, x ∈ D4_kleinV ↔ x = 1 ∨ x = DihedralGroup.r 2 ∨ x = DihedralGroup.sr 0 ∨ x = DihedralGroup.sr 2 := d4_kleinV_mem_iff
+  have h_dec : DecidablePred (fun x => x ∈ D4_kleinV) := by
+    intro x
+    classical
+    exact Classical.dec _
+  haveI := h_dec
+  rw [Nat.card_eq_fintype_card]
+  rw [Fintype.card_subtype]
+  simp only [h_mem]
+  decide
+
+/-- The Klein four subgroup V₄ is normal in D₄ (index 2). -/
+instance : Subgroup.Normal D4_kleinV where
+  conj_mem n hn g :=
+    (Subgroup.normal_of_index_eq_two (by
+      rw [Subgroup.index_eq_card_div]
+      simp only [Nat.card_eq_fintype_card, d4_klein_card]
+      rw [show Fintype.card D4 = 8 from by decide])).conj_mem n hn g
+
+/-- The quotient group Q = D₄/V₄. -/
+abbrev D4QuotV4 := D4 ⧸ D4_kleinV
+
+/-! ### The HSP Instance -/
+
+/-- The HSP function for the D₄/V₄ instance: f(g) = gV₄.
+    This is the quotient map — exactly what Shor's algorithm queries. -/
+def d4_hsp_function : D4 → D4QuotV4 := fun g => QuotientGroup.mk' D4_kleinV g
+
+/-! ### Main Result: HSP Promise for D₄/V₄ -/
+
+/-- The HSP promise for the D₄/V₄ instance:
+    f(x) = f(y) ↔ x⁻¹y ∈ V₄
+    This is exactly the Shor's algorithm condition on finite groups. -/
+theorem d4_hsp_promise (x y : D4) :
+    d4_hsp_function x = d4_hsp_function y ↔ x⁻¹ * y ∈ D4_kleinV := by
+  -- Unfold the definition so mk'_eq_mk' can match
+  unfold d4_hsp_function
+  rw [QuotientGroup.mk'_eq_mk']
+  constructor
+  · intro h
+    obtain ⟨z, hz_mem, h_eq⟩ := h
+    -- From x * z = y with z ∈ V₄, we get x⁻¹ * y = x⁻¹ * (x * z) = z ∈ V₄
+    have h_target : x⁻¹ * y = z := by
+      calc
+        x⁻¹ * y = x⁻¹ * (x * z) := by rw [h_eq]
+        _ = z := by simp
+    rw [h_target]
+    exact hz_mem
+  · intro h
+    -- If x⁻¹y ∈ V₄, let z = x⁻¹y. Then z ∈ V₄ and x * z = x * (x⁻¹ * y) = y
+    refine ⟨x⁻¹ * y, h, ?_⟩
+    simp
+
