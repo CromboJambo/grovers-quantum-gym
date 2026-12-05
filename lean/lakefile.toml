@@ -44,3 +44,6 @@ name = "PrimeSpectrum"
 
 [[lean_lib]]
 name = "ConcreteGroups"
+
+[[lean_lib]]
+name = "ShorSkeleton"
