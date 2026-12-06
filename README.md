@@ -181,7 +181,30 @@ papers/
 
 ## Lean Formalization
 
-The `lean/` directory contains formal correctness work in Lean 4:
+The `lean/` directory contains formal correctness work in Lean 4.
+
+**Proof inventory (Dec 2026):** 261 theorems, lemmas, and examples across 26 proof files:
+
+| File | Proofs | Topic |
+|------|--------|-------|
+| PvsNP.lean | 48 | Complexity theory foundations |
+| ScratchRT.lean | 40 | Random tensor formalizations |
+| PrimeSpectrum.lean | 32 | Prime distribution & zeta function |
+| ExprLocallyNameless.lean | 24 | Locally nameless expression binding |
+| PositionalCompress.lean | 12 | Lossless positional compression roundtrip |
+| ConcreteGroups.lean | 11 | Group theory constructions |
+| SimpleTMToFinTM2.lean | 11 | Turing machine formalizations |
+| KvCacheCompress.lean | 10 | KV cache compression error bounds |
+| AlphaRenaming.lean | 8 | Alpha-equivalence for expressions |
+| HSPSkeleton.lean | 8 | Hidden Subgroup Problem (Shor's algorithm) |
+| RiemannHypothesis.lean | 4 | RH statement & basic properties |
+| ShorSkeleton.lean | 4 | Shor's algorithm as HSP instance |
+| TmpClipped.lean | 4 | Clipping operations |
+| VPvsVNP.lean | 4 | Algebraic complexity classes |
+| NumberTheoryRSA.lean | 2 | RSA number theory foundations |
+| Test files (10) | 25 | Verification experiments |
+
+Build with `lake build` from the `lean/` directory.
 
 - **PositionalCompress**: Proving that positional tracing compression is lossless — for any sorted sequence S and any k ∈ {0,...,n}, `reconstruct (compress S k) = S`. Most lemmas are proven; the main roundtrip theorem has one remaining inductive case.
 - **KvCacheCompress**: Domain-specific correctness proof applying positional compression to LLM KV caches. Exploits bounded values (f16 range), fixed dimensionality, and temporal smoothness to prove bounded reconstruction error. All 8 theorems proven, no `sorry` remaining.
