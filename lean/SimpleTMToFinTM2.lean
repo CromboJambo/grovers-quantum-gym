@@ -266,11 +266,11 @@ theorem rightStack_invariant {M : SimpleTM} {c : Config M}
   -- Goal now: (if idx < length then drop idx ws else []).getD i blank = tapeAt
   by_cases h_stack_ne : idx < c.tapeWindow.length
   · -- Stack non-empty
-    simp only [if_pos h_stack_ne] at *  -- left side becomes (drop idx ws).getD i blank
+    simp only [ite_eq_left h_stack_ne] at *  -- left side becomes (drop idx ws).getD i blank
     by_cases h_pos_in_window : 0 ≤ rel ∧ rel < ↑c.tapeWindow.length
     · -- Position in window:
       have h_nonneg_rel : 0 ≤ rel := by omega
-      simp only [if_pos h_pos_in_window] at *  -- right side becomes c.tapeWindow[rel.toNat]!
+      simp only [ite_eq_left h_pos_in_window] at *  -- right side becomes c.tapeWindow[rel.toNat]!
       rw [h_rel_eq] at *
       norm_cast at *
       -- Simplify (↑(idx+i)).toNat to idx+i since it's non-negative
@@ -287,7 +287,7 @@ theorem rightStack_invariant {M : SimpleTM} {c : Config M}
       have h_i_ge : i ≥ (List.drop idx c.tapeWindow).length := by
         simp [List.length_drop]; omega
       rw [List.getD_eq_default (l := List.drop idx c.tapeWindow) (n := i) (d := M.blank) h_i_ge]
-      simp only [if_neg h_pos_in_window]
+      simp only [ite_eq_right h_pos_in_window]
   · -- Stack empty
     simp only [ite_eq_right h_stack_ne] at *  -- left side becomes [].getD i blank
     by_cases h_pos_in_window : 0 ≤ rel ∧ rel < ↑c.tapeWindow.length
@@ -297,7 +297,7 @@ theorem rightStack_invariant {M : SimpleTM} {c : Config M}
       norm_cast at h_pos_in_window
       omega
     · -- Position outside window and stack empty:
-      simp only [List.getD_nil, if_neg h_pos_in_window]
+      simp only [List.getD_nil, ite_eq_right h_pos_in_window]
 
 /-- **Left stack invariant**: When the head lies within the represented window,
     the i-th element of the left tape stack (with blank default) equals the tape
@@ -329,7 +329,7 @@ theorem leftStack_invariant {M : SimpleTM} {c : Config M}
     have h_rhs_neg : ¬(0 ≤ (c.head - 1 - ↑i) - c.windowStart ∧
         ((c.head - 1 - ↑i) - c.windowStart) < ↑c.tapeWindow.length) := by
       rw [h_head_eq_ws]
-      push_neg; omega
+      push Not; omega
     simp only [ite_eq_right h_rhs_neg]
   · -- Case 2: head > windowStart
     have h_gt : c.head > c.windowStart := by contrapose! h_head_eq_ws; omega
@@ -435,7 +435,7 @@ theorem writeAt_within_bounds {M : SimpleTM} {c : Config M} (pos : Int) (sym : B
     (c.writeAt M pos sym).windowStart = c.windowStart ∧
     (c.writeAt M pos sym).head = c.head := by
   dsimp [Config.writeAt, Config.expandToInclude]
-  rw [if_pos ⟨h_lo, h_hi⟩]
+  rw [ite_eq_left ⟨h_lo, h_hi⟩]
   simp
 
 /-- When the head is within window bounds and the TM moves right, the right tape
@@ -481,7 +481,7 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
     -- new rel = new len → rightTapeStack = []
     have h_rhs_nil : rightTapeStack M (Config.step M c) = [] := by
       dsimp [rightTapeStack]
-      rw [if_neg (by rw [h_ws_pres]; omega)]
+      rw [ite_eq_right (by rw [h_ws_pres]; omega)]
       simp [h_new_rel, h_new_len]
     rw [h_lhs_nil, h_rhs_nil]
   · -- Case 2: head within window (not at end)
@@ -491,8 +491,8 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
     -- LHS: (drop idx ws).tail = drop (idx+1) ws
     have h_lhs : (rightTapeStack M c).tail = List.drop (idx + 1) c.tapeWindow := by
       dsimp [rightTapeStack]
-      rw [if_neg (by omega : ¬ c.head < c.windowStart)]
-      rw [if_pos h_idx_lt_len]
+      rw [ite_eq_right (by omega : ¬ c.head < c.windowStart)]
+      rw [ite_eq_left h_idx_lt_len]
       have h_drop_tail : ∀ (n : ℕ) (l : List Bool),
           (List.drop n l).tail = List.drop (n + 1) l := by
         intro n
@@ -522,7 +522,7 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
     -- RHS: drop (idx+1) (setELEM ws idx x) = drop (idx+1) ws
     have h_rhs : rightTapeStack M (Config.step M c) = List.drop (idx + 1) c.tapeWindow := by
       dsimp [rightTapeStack]
-      rw [if_neg (by rw [h_ws_pres]; omega : ¬ (Config.step M c).head < (Config.step M c).windowStart)]
+      rw [ite_eq_right (by rw [h_ws_pres]; omega : ¬ (Config.step M c).head < (Config.step M c).windowStart)]
       have h_idx_new : ((Config.step M c).head - (Config.step M c).windowStart).toNat = idx + 1 := by
         rw [h_new_rel]
         simp [Int.toNat_natCast]
@@ -540,6 +540,17 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
 
 
 
+
+/-- Helper: `decide (d = HeadDir.R) = false` forces `d = HeadDir.L`. Stated for an
+    abstract `d` so unification is insensitive to whether simp normalized the
+    head-position projection to `M.delta` or left it as `M.5`. -/
+lemma headDir_L_of_decide_false {d : HeadDir} (h : decide (d = HeadDir.R) = false) : d = HeadDir.L := by
+  cases d with
+  | L => rfl
+  | R =>
+    have hc : decide (HeadDir.R = HeadDir.R) = true := by decide
+    rw [hc] at h
+    exact Bool.noConfusion h
 
 theorem simOneStep {M : SimpleTM} {c : Config M}
     (h_not_accept : ¬ c.isAccepting M)
@@ -630,11 +641,19 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
       | false => rfl
       | true => exact False.elim (h_dir hm)
-    simp only [h_dir_false] at *
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · -- l = some mainLabel (both direction branches have this label)
-      split_ifs <;> rfl
-    · -- var.1 = (Config.step M c).state
+    -- Derive the direction in UNFOLDED form so it rewrites the goal's raw `if`
+    -- condition (mirrors branch 1's h_dir_R). The helper lemma keeps this proof
+    -- insensitive to `M.5` vs `M.delta` normalization inside simp. Copy first:
+    -- don't mutate h_dir_false, later bullets still use it.
+    have h_dir_L : (M.5 c.state ((rightTapeStack M c).head?.getD M.blank)).2.2 = HeadDir.L := by
+      have hf := h_dir_false
+      simp [movingRight, readAndCompute] at hf
+      exact headDir_L_of_decide_false hf
+    -- Resolve the direction `if` in all remaining goals; this also closes the
+    -- `l = some mainLabel` conjunct outright, so only three goals remain.
+    simp [h_dir_L] at *
+    refine ⟨?_, ?_, ?_⟩
+    · -- var.1 = (Config.step M c).state  (direction-independent)
       dsimp [Config.step]
       have h_sym_eq : (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
         have h1 : (rightTapeStack M c).head?.getD M.blank = (rightTapeStack M c).getD 0 M.blank := by
@@ -646,12 +665,18 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
           simp
         rw [h1, h2]
       aesop
-    · -- stk 0 = rightTapeStack M (step M c)
-      simp [h_dir_false, Function.update, rightTapeStack]
+    · -- stk 0 = rightTapeStack M (step M c): needs a left-direction analogue of
+      -- rightStack_after_step_right (window-boundary arithmetic); structural sorry.
       sorry
-    · -- stk 2 = leftTapeStack M (step M c)
+    · -- stk 2 = leftTapeStack M (step M c): pop-2 leaves lts.tail, but the RHS
+      -- unfolds to window arithmetic that aesop cannot close (exhaustive search
+      -- fails). Remaining obligations, all about `Config.step` under a LEFT move:
+      --   1. head ≤ ws case: (step).head ≤ (step).windowStart ∨ (step).tapeWindow = []
+      --   2. ws < head, head = ws+1: (take (min 1 len) tw).dropLast = []
+      --   3. ws < head: take/dropLast min-index alignment for the new window.
+      -- Needs a left-direction analogue of rightStack_after_step_right; structural sorry.
       simp [leftTapeStack, Function.update]
-      aesop
+      sorry
 
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,

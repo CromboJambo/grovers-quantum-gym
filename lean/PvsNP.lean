@@ -277,7 +277,6 @@ theorem polyTimeCompositionBound {p q : Polynomial ℕ} (hp : 0 < p.natDegree) (
   have hq : q.eval (p.eval n + 1) = (q.comp (p + Polynomial.C 1)).eval n := by
     simp [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_C]
   rw [hq, Polynomial.eval_add]
-  rfl
 
 /-- Reductions are transitive: if L ≤ₚ M and M ≤ₚ N then L ≤ₚ N.
 
@@ -344,6 +343,11 @@ structure Config (M : SimpleTM) where
   tapeWindow : List Bool                  -- tape contents in the visible window
   windowStart: Int                        -- tape position corresponding to tapeWindow[0]
 
+-- Needed for `table[i]!` (List.getD) in `validTable`; indices are always in range
+-- there (table.length = T + 1), so the default value is never observed.
+instance (M : SimpleTM) : Inhabited (Config M) where
+  default := { state := M.start, head := 0, tapeWindow := [], windowStart := 0 }
+
 /-- The full tape symbol at a given absolute position. -/
 def Config.tapeAt (M : SimpleTM) (c : Config M) (pos : Int) : Bool :=
   let rel := pos - c.windowStart
@@ -351,7 +355,7 @@ def Config.tapeAt (M : SimpleTM) (c : Config M) (pos : Int) : Bool :=
 
 /-- One step of the TM. Updates state, head position, and tape symbol under head. -/
 def Config.step (M : SimpleTM) (c : Config M) : Config M :=
-  let symbol := c.tapeAt M c c.head
+  let symbol := Config.tapeAt M c c.head
   let (newState, newSymbol, dir) := M.delta c.state symbol
   let newHead := if dir = HeadDir.L then c.head - 1 else c.head + 1
   -- Update tape: write newSymbol at head position
@@ -359,7 +363,7 @@ def Config.step (M : SimpleTM) (c : Config M) : Config M :=
   let newWindow :
     List Bool :=
     if 0 ≤ rel ∧ rel < c.tapeWindow.length
-    then List.set! c.tapeWindow rel newSymbol
+    then c.tapeWindow.take rel.toNat ++ [newSymbol] ++ c.tapeWindow.drop (rel.toNat + 1)
     else c.tapeWindow  -- head moved outside window; in a real impl we'd extend
   { state := newState,
     head := newHead,
@@ -398,7 +402,7 @@ def acceptsInSteps (M : SimpleTM) (T : ℕ) (w : BitString) : Prop :=
 
 /-! ### Cell Variable Encoding -/
 
-/-- For each cell (t, i) in the computation table, we create Boolean variables:
+/- For each cell (t, i) in the computation table, we create Boolean variables:
     - `headVar(t,i)`: is the head at position i at time t?
     - `stateVar(t,i,s)`: is the machine in state s with head at (t,i)?
     - `symVar(t,i,b)`: is the tape symbol at (t,i) equal to b?
@@ -406,7 +410,6 @@ def acceptsInSteps (M : SimpleTM) (T : ℕ) (w : BitString) : Prop :=
     With q states and binary tape, each cell uses 1 + q + 2 = q+3 variables.
     Total variables: (q+3) × (T+1) × (2T+n+1) — polynomial in T and n. -/
 
-/-- Offset for head variables at cell (t,i). -/
 /-- Offset a position to a non-negative index: i ∈ [-T, n+T] ↦ i+T ∈ [0, n+2T]. -/
 def posOffset (T : ℕ) (i : Int) : ℕ := (i + T).toNat
 
@@ -596,15 +599,15 @@ def gadget_transition (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : B
 
   -- All "head leaves i" constraints (one per state/symbol pair)
   let headLeaves : List BoolFormula :=
-    states.bind (fun q => symbols.map (fun s => transHeadLeaves M T n t i q s))
+    states.flatMap (fun q => symbols.map (fun s => transHeadLeaves M T n t i q s))
 
   -- All "arrives from left" constraints
   let fromLeft : List BoolFormula :=
-    states.bind (fun q => symbols.map (fun s => transArriveFromLeft M T n t i q s))
+    states.flatMap (fun q => symbols.map (fun s => transArriveFromLeft M T n t i q s))
 
   -- All "arrives from right" constraints
   let fromRight : List BoolFormula :=
-    states.bind (fun q => symbols.map (fun s => transArriveFromRight M T n t i q s))
+    states.flatMap (fun q => symbols.map (fun s => transArriveFromRight M T n t i q s))
 
   -- No-head-nearby constraint
   let noHead := transNoHeadNearby M T n t i
@@ -630,10 +633,10 @@ def gadget_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int
   let states : List (Fin M.q) := List.range M.q |>.map (fun k => ⟨k, by omega⟩)
   -- For each pair of distinct states q1 ≠ q2: ¬(stateVar(q1) ∧ stateVar(q2))
   let pairs : List BoolFormula :=
-    states.bind (fun q1 => states.filter (fun q2 => q1 ≠ q2) |>.map (fun q2 =>
+    states.flatMap (fun q1 => states.filter (fun q2 => q1 ≠ q2) |>.map (fun q2 =>
       BoolFormula.not (BoolFormula.and
         (BoolFormula.var (stateVar M T n t i q1))
-        (BoolFormula.var (stateVar M T n t i q2))))))
+        (BoolFormula.var (stateVar M T n t i q2)))))
   List.foldr BoolFormula.and BoolFormula.tt pairs
 
 /-- **Gadget: Symbol consistency.** For each cell (t,i), exactly one symbol variable is true. -/
@@ -653,10 +656,9 @@ def gadget_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : I
 def gadget_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
   let positions : List Int := List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)
   let allCells : List BoolFormula :=
-    List.bind (fun t => positions.map (fun i =>
+    (List.range (T + 1)).flatMap (fun t => positions.map (fun i =>
       BoolFormula.and (gadget_stateUniqueness M T n t i)
                       (gadget_symbolConsistency M T n t i)))
-              (List.range (T + 1))
   List.foldr BoolFormula.and BoolFormula.tt allCells
 
 /-- **The Cook-Levin formula:** Conjunction of all gadgets.
@@ -667,7 +669,7 @@ def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
   let n := w.length
   let positions : List Int := List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)
   let transitions : List BoolFormula :=
-    List.bind (fun t => positions.map (fun i => gadget_transition M T n t i)) (List.range T)
+    (List.range T).flatMap (fun t => positions.map (fun i => gadget_transition M T n t i))
   BoolFormula.and (gadget_initial M w T)
     (BoolFormula.and
       (List.foldr BoolFormula.and BoolFormula.tt transitions)
@@ -725,13 +727,6 @@ def formulaVarCount (f : BoolFormula) : ℕ :=
   | BoolFormula.or f₁ f₂ => formulaVarCount f₁ + formulaVarCount f₂
   | BoolFormula.tt | BoolFormula.ff => 0
 
-/-- Size of the Cook-Levin formula is polynomial in T and n.
-    Each cell uses (1 + q + 2) = q+3 variables.
-    Total cells: (T+1) × (2T+n+1).
-    Total variables: (q+3)(T+1)(2T+n+1) = O(q·T² + q·T·n).
-
-    The number of clauses is proportional to the number of cells × transitions,
-    which is also polynomial. -/
 /-- Bound on variable count in a single initial gadget cell. -/
 def gadgetInitialCellVarCountBound (M : SimpleTM) (T : ℕ) (w : BitString) (i : Int) :
     formulaVarCount (gadget_initial_cell M w T i) ≤ 3 * (M.q + 3) := by
@@ -750,12 +745,21 @@ def gadgetTransitionVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) (t : Fin T)
   ring_nf
   omega
 
+/-- Structural induction on lists — replacement for the removed
+    `List.length_induction` (nil + cons-with-ih cases). -/
+theorem listStructInduction {α : Type*} {P : List α → Prop} (h0 : P [])
+    (hs : ∀ x xs, P xs → P (x :: xs)) : ∀ l : List α, P l := by
+  intro l
+  induction l with
+  | nil => exact h0
+  | cons x xs ih => exact hs x xs ih
+
 /-- Bound on variable count in the accept gadget. -/
 def gadgetAcceptVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
     formulaVarCount (gadget_accept M T n) ≤ (2 * T + n + 1) * 2 * (M.q + 3) := by
   dsimp [gadget_accept]
   -- foldr OR of (headVar ∧ stateVar) terms, one per position
-  apply List.length_induction
+  apply listStructInduction
   · simp [formulaVarCount, BoolFormula.tt]
   · intro x xs ih
     simp [List.foldr, formulaVarCount, BoolFormula.or, BoolFormula.and] at ih ⊢
@@ -777,7 +781,7 @@ def cookLevinFormulaSizeBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
   have h_init : formulaVarCount (gadget_initial M w T) ≤ 
       (2 * T + n + 1) * 3 * (M.q + 3) := by
     dsimp [gadget_initial]
-    apply List.length_induction
+    apply listStructInduction
     · simp [formulaVarCount, BoolFormula.tt]
     · intro x xs ih
       simp [List.foldr, formulaVarCount, BoolFormula.and] at ih ⊢
@@ -792,9 +796,9 @@ def cookLevinFormulaSizeBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
       T * (2 * T + n + 1) * 10 * (M.q + 3) := by
     -- Each transition gadget has bounded var count; sum over all gadgets
     induction T with
-    | zero => simp [List.range_zero, List.bind_nil]
+    | zero => simp [List.range_zero, List.flatMap_nil]
     | succ T' ih =>
-      simp [List.range_succ, List.bind_cons, Nat.succ_eq_add_one]
+      simp [List.range_succ, List.flatMap_cons, Nat.succ_eq_add_one]
       ring_nf
       omega
   -- Bound accept gadget
@@ -942,7 +946,7 @@ def tableAssignment (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable
       v = stateVar M T n t.val i s ∧ table[t]!.head = i ∧ table[t]!.state = s) ∨
     -- Or a symbol variable
     (∃ (t : Fin (T + 1)) (i : Int) (b : Bool), -T ≤ i ∧ i ≤ n + T ∧
-      v = symVar M T n t.val i b ∧ table[t]!.tapeAt M (table[t]!) i = b)
+      v = symVar M T n t.val i b ∧ Config.tapeAt M table[t]! i = b)
 
 /-- **Lemma:** The table assignment satisfies the initial gadget.
     If row 0 of the table is the correct initial configuration, then
@@ -959,7 +963,7 @@ def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
   have hstate0 : table[0]!.state = M.start := by rw [hrow0]; dsimp [Config.initial]; simp
   -- tapeAt(0, i) matches the expected symbol
   def expectedSym (i : Int) : Bool := if 0 ≤ i ∧ i < n then w[i.toNat]! else M.blank
-  have htapeAt : ∀ i : Int, table[0]!.tapeAt M (table[0]!) i = expectedSym i := by
+  have htapeAt : ∀ i : Int, Config.tapeAt M table[0]! i = expectedSym i := by
     intro i
     rw [hrow0]
     dsimp [Config.initial, Config.tapeAt, expectedSym]
@@ -1060,7 +1064,7 @@ def tableAssignment_stateVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : Computa
 def tableAssignment_symVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
     (t : Fin (T + 1)) (i : Int) (b : Bool) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.var (symVar M T n t.val i b)) (tableAssignment M T n table) ↔
-    table[t]!.tapeAt M (table[t]!) i = b := by
+    Config.tapeAt M table[t]! i = b := by
   constructor
   · rintro ⟨t', j, hj_bounds, hv, htape⟩
     have hinj := symVar_injective M T n t t' i j b b' hi hj_bounds hv
@@ -1125,7 +1129,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
     push_neg at h
     simp [implies, evalFormula] at h
     -- h says: premise is true AND conclusion is false
-    have hprem : table[t]!.head = i ∧ table[t]!.state = q ∧ table[t]!.tapeAt M (table[t]!) i = s := by
+    have hprem : table[t]!.head = i ∧ table[t]!.state = q ∧ Config.tapeAt M table[t]! i = s := by
       simp_all [tableAssignment_headVar, tableAssignment_stateVar, tableAssignment_symVar]
       <;> aesop
     have hconcl_false : ¬(¬evalFormula (BoolFormula.var (headVar M T n (t+1) i)) (tableAssignment M T n table) ∧
@@ -1134,7 +1138,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
     -- From premise: head at i, state q, symbol s
     have hhead_t : table[t]!.head = i := hprem.1
     have hstate_t : table[t]!.state = q := hprem.2.1
-    have hsym_t : table[t]!.tapeAt M (table[t]!) i = s := hprem.2.2
+    have hsym_t : Config.tapeAt M table[t]! i = s := hprem.2.2
     -- After step: head moves to i±1, so not at i
     have hstep' : table[t+1]! = (table[t]!).step M := by
       apply hstep_t; omega
@@ -1145,10 +1149,10 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
       split_ifs at * <;> omega
     -- Symbol at i after step: since head was at i and moved away, 
     -- the tape window was updated with s' at position i
-    have hsym_t1 : table[t+1]!.tapeAt M (table[t+1]!) i = s' := by
+    have hsym_t1 : Config.tapeAt M table[t+1]! i = s' := by
       simp only [Config.step, Config.tapeAt] at *
       -- The step writes s' at the old head position (i) in the tape window
-      split_ifs at * <;> simp_all [List.set!] <;> omega
+      split_ifs at * <;> simp_all <;> omega
     -- Now show conclusion holds: no head at i, symbol s'
     have hconcl : evalFormula (BoolFormula.and 
         (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
@@ -1194,9 +1198,9 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
         (try { intro heq; apply hno_i; omega }) <;>
         omega
     -- Symbol unchanged at i (head never visited i)
-    have hsym_unchanged : table[t+1]!.tapeAt M (table[t+1]!) i = table[t]!.tapeAt M (table[t]!) i := by
+    have hsym_unchanged : Config.tapeAt M table[t+1]! i = Config.tapeAt M table[t]! i := by
       simp only [Config.step, Config.tapeAt] at *
-      split_ifs at * <;> simp_all [List.set!] <;> omega
+      split_ifs at * <;> simp_all <;> omega
     tauto
 
   -- Cases 3&4: transArriveFromLeft/Right are similar in structure.
@@ -1223,7 +1227,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
       simp [implies, evalFormula] at *
       -- Premise: head at i-1, state q, symbol s, and d = R
       have hprem : table[t]!.head = i - 1 ∧ table[t]!.state = q ∧ 
-                   table[t]!.tapeAt M (table[t]!) (i - 1) = s := by
+                   Config.tapeAt M table[t]! (i - 1) = s := by
         simp_all [tableAssignment_headVar, tableAssignment_stateVar, tableAssignment_symVar]
         <;> aesop
       have hstep' : table[t+1]! = (table[t]!).step M := by apply hstep_t; omega
@@ -1237,9 +1241,9 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
         simp only [Config.step, Config.tapeAt] at *
         split_ifs at * <;> simp_all
       -- Symbol at i unchanged (head was at i-1, not i)
-      have hsym_i : table[t+1]!.tapeAt M (table[t+1]!) i = table[t]!.tapeAt M (table[t]!) i := by
+      have hsym_i : Config.tapeAt M table[t+1]! i = Config.tapeAt M table[t]! i := by
         simp only [Config.step, Config.tapeAt] at *
-        split_ifs at * <;> simp_all [List.set!] <;> omega
+        split_ifs at * <;> simp_all <;> omega
       simp_all [tableAssignment_headVar, tableAssignment_stateVar, tableAssignment_symVar]
       <;> aesop
   · -- x ∈ fromRight
@@ -1252,7 +1256,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
       by_contra h; push_neg at h
       simp [implies, evalFormula] at *
       have hprem : table[t]!.head = i + 1 ∧ table[t]!.state = q ∧ 
-                   table[t]!.tapeAt M (table[t]!) (i + 1) = s := by
+                   Config.tapeAt M table[t]! (i + 1) = s := by
         simp_all [tableAssignment_headVar, tableAssignment_stateVar, tableAssignment_symVar]
         <;> aesop
       have hstep' : table[t+1]! = (table[t]!).step M := by apply hstep_t; omega
@@ -1263,9 +1267,9 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
       have hstate_qp : table[t+1]!.state = q' := by
         simp only [Config.step, Config.tapeAt] at *
         split_ifs at * <;> simp_all
-      have hsym_i : table[t+1]!.tapeAt M (table[t+1]!) i = table[t]!.tapeAt M (table[t]!) i := by
+      have hsym_i : Config.tapeAt M table[t+1]! i = Config.tapeAt M table[t]! i := by
         simp only [Config.step, Config.tapeAt] at *
-        split_ifs at * <;> simp_all [List.set!] <;> omega
+        split_ifs at * <;> simp_all <;> omega
       simp_all [tableAssignment_headVar, tableAssignment_stateVar, tableAssignment_symVar]
       <;> aesop
   · -- x = noHead

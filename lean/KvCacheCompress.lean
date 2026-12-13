@@ -117,97 +117,101 @@ theorem kv_reconstruction_error_bound (n head_dim anchor_interval : ℕ)
     |decode_kv_cache n head_dim anchor_interval h_n_pos
       (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t d - cache t d| ≤
       (distance_to_last_anchor n anchor_interval t : ℝ) * δ / 2 := by
-  -- Prove by induction on position
-  have h_main (m : ℕ) (hm : m < n) :
+  -- Prove by induction on position. The ∀-binder form keeps the Fin proof term
+  -- syntactically aligned with the goal, so no proof-irrelevance glue is needed.
+  have h_main : ∀ (m : ℕ) (hm : m < n),
       |decode_kv_cache n head_dim anchor_interval h_n_pos
         (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, hm⟩ d -
        cache ⟨m, hm⟩ d| ≤
        (distance_to_last_anchor n anchor_interval ⟨m, hm⟩ : ℝ) * δ / 2 := by
-    induction' m with m ih_general
-    · -- Base case: m = 0 is always an anchor
-      have h_zero_mod : (0 : ℕ) % anchor_interval = 0 := by simp
-      have h_exact := decode_at_anchor_is_exact n head_dim anchor_interval h_n_pos h_anchor hδ cache ⟨0, hm⟩ d h_zero_mod
+    intro m
+    induction m with
+    | zero =>
+      intro hm
+      -- Position 0 is always an anchor: reconstruction is exact and distance is 0
+      have h_exact := decode_at_anchor_is_exact n head_dim anchor_interval h_n_pos h_anchor hδ
+        cache ⟨0, hm⟩ d (by simp)
       rw [h_exact]
-      simp [distance_to_last_anchor, abs_of_nonneg, zero_mul]
-    · -- Inductive step: m + 1
-      have h_m1_lt : m + 1 < n := by omega
-      have h_m_lt : m < n := by omega
-      let t_cur : Fin n := ⟨m + 1, h_m1_lt⟩
-      let t_prev : Fin n := ⟨m, h_m_lt⟩
-      have h_ih := ih_general (by omega)
+      simp only [distance_to_last_anchor, Nat.zero_mod, sub_self, abs_zero, Nat.cast_zero,
+        zero_mul, zero_div]
+      exact le_rfl
+    | succ m ih =>
+      intro hm
       by_cases h_is_anchor : (m + 1) % anchor_interval = 0
-      · -- If anchor: exact
-        have h_exact := decode_at_anchor_is_exact n head_dim anchor_interval h_n_pos h_anchor hδ cache t_cur d h_is_anchor
+      · -- If anchor: reconstruction is exact and distance is 0
+        have h_exact := decode_at_anchor_is_exact n head_dim anchor_interval h_n_pos h_anchor hδ
+          cache ⟨m + 1, hm⟩ d h_is_anchor
         rw [h_exact]
-        simp [distance_to_last_anchor, h_is_anchor, abs_of_nonneg, zero_mul]
+        have h_dist_zero : (distance_to_last_anchor n anchor_interval ⟨m + 1, hm⟩ : ℝ) = 0 := by
+          simp [distance_to_last_anchor, h_is_anchor]
+        rw [h_dist_zero]
+        simp only [sub_self, abs_zero, Nat.cast_zero, zero_mul, zero_div]
+        exact le_rfl
       · -- If not anchor: use induction hypothesis + triangle inequality
+        have h_m_lt : m < n := by omega
+        -- Decode unfolds one step at a non-anchor position
         have h_decode_rec : decode_kv_cache n head_dim anchor_interval h_n_pos
-            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_cur d =
+            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m + 1, hm⟩ d =
             decode_kv_cache n head_dim anchor_interval h_n_pos
-              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d +
-            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache).deltas t_cur d := by
-          simp [decode_kv_cache, encode_kv_cache, h_is_anchor]
-          split_ifs <;> simp_all
-        have h_delta_def : (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache).deltas t_cur d =
-            quantize_delta hδ (cache t_cur d - cache t_prev d) := by
+              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d +
+            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache).deltas ⟨m + 1, hm⟩ d := by
+          conv => lhs; rw [decode_kv_cache]
+          simp [h_is_anchor]
+          try rfl
+        have h_delta_def : (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache).deltas ⟨m + 1, hm⟩ d =
+            quantize_delta hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d) := by
           simp [encode_kv_cache, h_is_anchor]
-          split_ifs <;> simp_all
+          try rfl
         rw [h_decode_rec, h_delta_def]
         -- Error decomposition: new_error = prev_error + quantization_error
         have h_err_decomp :
             (decode_kv_cache n head_dim anchor_interval h_n_pos
-              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d +
-             quantize_delta hδ (cache t_cur d - cache t_prev d)) - cache t_cur d =
+              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d +
+             quantize_delta hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d)) - cache ⟨m + 1, hm⟩ d =
               (decode_kv_cache n head_dim anchor_interval h_n_pos
-                (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d - cache t_prev d) +
-              (quantize_delta hδ (cache t_cur d - cache t_prev d) - (cache t_cur d - cache t_prev d)) := by
+                (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d - cache ⟨m, h_m_lt⟩ d) +
+              (quantize_delta hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d) - (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d)) := by
           ring
         rw [h_err_decomp]
-        -- Triangle inequality: |a + b| ≤ |a| + |b|
+        -- Distance to last anchor increases by exactly 1 when stepping off an anchor
+        have h_mod : (m + 1) % anchor_interval = m % anchor_interval + 1 := by
+          have hai : 1 < anchor_interval := by
+            by_contra h
+            have hai1 : anchor_interval = 1 := by omega
+            rw [hai1] at h_is_anchor
+            exact h_is_anchor (Nat.mod_one _)
+          have h₁ : m % anchor_interval < anchor_interval := Nat.mod_lt _ (by omega)
+          have hone : 1 % anchor_interval = 1 := Nat.mod_eq_of_lt hai
+          have h₂ : m % anchor_interval + 1 < anchor_interval := by
+            by_contra hge
+            have hzero : (m + 1) % anchor_interval = 0 := by
+              rw [Nat.add_mod, hone]
+              have hsum : m % anchor_interval + 1 = anchor_interval := by omega
+              rw [hsum, Nat.mod_self]
+            exact h_is_anchor hzero
+          rw [Nat.add_mod, hone, Nat.mod_eq_of_lt h₂]
+        have h_dist_rel : distance_to_last_anchor n anchor_interval ⟨m + 1, hm⟩ =
+            distance_to_last_anchor n anchor_interval ⟨m, h_m_lt⟩ + 1 := by
+          simp [distance_to_last_anchor, h_mod]
+        -- Triangle inequality chain
         calc
           |(decode_kv_cache n head_dim anchor_interval h_n_pos
-            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d - cache t_prev d) +
-           (quantize_delta hδ (cache t_cur d - cache t_prev d) - (cache t_cur d - cache t_prev d))| ≤
+             (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d - cache ⟨m, h_m_lt⟩ d) +
+            (quantize_delta hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d) - (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d))| ≤
               |decode_kv_cache n head_dim anchor_interval h_n_pos
-                (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d - cache t_prev d| +
-              |quantize_delta hδ (cache t_cur d - cache t_prev d) - (cache t_cur d - cache t_prev d)| := by
-            -- Triangle inequality for absolute values: |a + b| ≤ |a| + |b|
-            have a := decode_kv_cache n head_dim anchor_interval h_n_pos
-              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d - cache t_prev d
-            have b := quantize_delta hδ (cache t_cur d - cache t_prev d) - (cache t_cur d - cache t_prev d)
-            -- Prove |a + b| ≤ |a| + |b| using basic properties
-            calc
-              |a + b| ≤ |a| + |b| := by
-                -- Use nlinarith which should handle abs automatically
-                nlinarith [abs_nonneg a, abs_nonneg b]
+                (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d - cache ⟨m, h_m_lt⟩ d| +
+              |quantize_delta hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d) - (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d)| :=
+            abs_add_le _ _
           _ ≤ |decode_kv_cache n head_dim anchor_interval h_n_pos
-            (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t_prev d - cache t_prev d| + δ / 2 := by
-            gcongr
-            exact quantize_delta_bound hδ (cache t_cur d - cache t_prev d)
-          _ ≤ (distance_to_last_anchor n anchor_interval t_prev : ℝ) * δ / 2 + δ / 2 := by
-            gcongr
-            exact h_ih
-          _ = ((distance_to_last_anchor n anchor_interval t_prev : ℝ) + 1) * δ / 2 := by ring
-          -- Distance to last anchor increases by 1 when not at anchor
-          _ ≤ (distance_to_last_anchor n anchor_interval t_cur : ℝ) * δ / 2 := by
-            have h_dist_rel : distance_to_last_anchor n anchor_interval t_cur =
-                distance_to_last_anchor n anchor_interval t_prev + 1 := by
-              simp [distance_to_last_anchor]
-              -- When (m+1) % anchor_interval ≠ 0, we have (m+1) % anchor_interval = m % anchor_interval + 1
-              have h_mod_succ : (m + 1) % anchor_interval = m % anchor_interval + 1 := by
-                rw [Nat.add_mod]
-                -- Need: m % anchor_interval + 1 < anchor_interval
-                have h_lt : m % anchor_interval + 1 < anchor_interval := by
-                  by_contra h_ge
-                  have h_eq : m % anchor_interval + 1 ≥ anchor_interval := by omega
-                  have h_mod_zero : (m + 1) % anchor_interval = 0 := by
-                    rw [Nat.add_mod] at *
-                    omega
-                  exact (h_is_anchor h_mod_zero)
-                omega
-              simp [Nat.mod_eq_of_lt h_lt]
-            simp [h_mod_succ]
-            ring
+              (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) ⟨m, h_m_lt⟩ d - cache ⟨m, h_m_lt⟩ d| + δ / 2 := by
+            linarith [quantize_delta_bound hδ (cache ⟨m + 1, hm⟩ d - cache ⟨m, h_m_lt⟩ d)]
+          _ ≤ (distance_to_last_anchor n anchor_interval ⟨m, h_m_lt⟩ : ℝ) * δ / 2 + δ / 2 :=
+            add_le_add_left (ih h_m_lt) _
+          _ = ((distance_to_last_anchor n anchor_interval ⟨m, h_m_lt⟩ : ℝ) + 1) * δ / 2 := by ring
+          _ ≤ (distance_to_last_anchor n anchor_interval ⟨m + 1, hm⟩ : ℝ) * δ / 2 := by
+            rw [h_dist_rel]
+            push_cast
+            linarith
   exact h_main t.val t.isLt
 
 /-- Corollary: maximum error over the entire cache is bounded by
@@ -228,9 +232,14 @@ theorem kv_max_error_bound (n head_dim anchor_interval : ℕ)
       (encode_kv_cache n head_dim anchor_interval h_n_pos h_anchor hδ cache) t d - cache t d|
         ≤ (distance_to_last_anchor n anchor_interval t : ℝ) * δ / 2 := h_err_bound
     _ ≤ ((anchor_interval - 1) : ℝ) * δ / 2 := by
-      have h_le : (distance_to_last_anchor n anchor_interval t : ℕ) ≤ anchor_interval - 1 :=
-        Nat.le_sub_one_of_lt h_dist_lt
-      gcongr <;> try linarith [hδ]
+      have h_le : (distance_to_last_anchor n anchor_interval t : ℝ) ≤ ((anchor_interval - 1) : ℝ) := by
+        exact_mod_cast Nat.le_sub_one_of_lt h_dist_lt
+      calc
+        (distance_to_last_anchor n anchor_interval t : ℝ) * δ / 2 =
+            (distance_to_last_anchor n anchor_interval t : ℝ) * (δ / 2) := by ring
+        _ ≤ ((anchor_interval - 1) : ℝ) * (δ / 2) :=
+            mul_le_mul_of_nonneg_right h_le (by linarith [hδ])
+        _ = ((anchor_interval - 1) : ℝ) * δ / 2 := by ring
 
 /-! ## Propagation to Attention Scores -/
 
@@ -245,29 +254,38 @@ theorem attention_score_lipschitz {head_dim : ℕ}
     (max_q : ℝ) (h_max_q : ∀ d, |q d| ≤ max_q) :
     |attention_score scale q k' - attention_score scale q k| ≤
       |scale| * (head_dim : ℝ) * max_q * err := by
+  -- The score difference factors as scale · Σ_d q_d (k'_d - k_d)
+  have h_diff : attention_score scale q k' - attention_score scale q k =
+      scale * ∑ d : Fin head_dim, q d * (k' d - k d) := by
+    simp only [attention_score]
+    rw [← mul_sub, ← Finset.sum_sub_distrib]
+    refine congrArg (HMul.hMul scale) ?_
+    refine Finset.sum_congr rfl (fun d _ => ?_)
+    ring
   calc
     |attention_score scale q k' - attention_score scale q k|
-        = |scale * ∑ d : Fin head_dim, q d * (k' d - k d)| := by
-          simp [attention_score]
-          ring
+        = |scale| * |∑ d : Fin head_dim, q d * (k' d - k d)| := by
+          rw [h_diff, abs_mul]
     _ ≤ |scale| * ∑ d : Fin head_dim, |q d * (k' d - k d)| := by
-      calc
-        |scale * ∑ d : Fin head_dim, q d * (k' d - k d)| = |scale| * |∑ d : Fin head_dim, q d * (k' d - k d)| := abs_mul scale _
-        _ ≤ |scale| * ∑ d : Fin head_dim, |q d * (k' d - k d)| := by
-          gcongr
-          -- Triangle inequality for finite sums: |∑ f| ≤ ∑ |f|
-          exact Finset.abs_sum_le_sum_abs (Finset.univ : Finset (Fin head_dim)) _
+          refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg scale)
+          exact Finset.abs_sum_le_sum_abs (fun d => q d * (k' d - k d)) Finset.univ
+    _ = |scale| * ∑ d : Fin head_dim, |q d| * |k' d - k d| := by
+          congr 1
+          refine Finset.sum_congr rfl (fun d _ => ?_)
+          exact abs_mul (q d) (k' d - k d)
     _ ≤ |scale| * ∑ d : Fin head_dim, max_q * err := by
-      calc
-        |scale| * ∑ d : Fin head_dim, |q d * (k' d - k d)| ≤ |scale| * ∑ d : Fin head_dim, max_q * err := by
-          gcongr
-          exact Finset.sum_le_sum (Finset.univ : Finset (Fin head_dim)) fun d _ =>
-            calc
-              |q d * (k' d - k d)| = |q d| * |k' d - k d| := abs_mul (q d) (k' d - k d)
-              _ ≤ max_q * |k' d - k d| := by gcongr; exact h_max_q d
-              _ ≤ max_q * err := by gcongr; exact h_perturb d
+          refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg scale)
+          refine Finset.sum_le_sum (fun d _ => ?_)
+          calc
+            |q d| * |k' d - k d| ≤ max_q * |k' d - k d| :=
+              mul_le_mul_of_nonneg_right (h_max_q d) (abs_nonneg _)
+            _ ≤ max_q * err :=
+              mul_le_mul_of_nonneg_left (h_perturb d) (le_trans (abs_nonneg (q d)) (h_max_q d))
     _ = |scale| * (head_dim : ℝ) * max_q * err := by
-      simp [Finset.sum_const, Finset.card_fin]
+          have h_sum : ∑ d : Fin head_dim, max_q * err = (head_dim : ℝ) * (max_q * err) := by
+            simp [Finset.sum_const]
+          rw [h_sum]
+          ring
 
 /-- End-to-end: compressed KV cache produces attention scores within bounded tolerance. -/
 theorem kv_compression_attention_tolerance (n head_dim anchor_interval : ℕ)
@@ -330,14 +348,13 @@ theorem delta_error_bound_no_clipping
   -- Triangle inequality for finite sums: |∑ f| ≤ ∑ |f|
   calc
     |∑ i : Fin n, (quantize_delta hδ (delta_i i) - delta_i i)| ≤
-        ∑ i : Fin n, |quantize_delta hδ (delta_i i) - delta_i i| := by
-      exact Finset.abs_sum_le_sum_abs (Finset.univ : Finset (Fin n)) _
-    _ ≤ ∑ i : Fin n, δ / 2 := by
-      gcongr
-      intro i
-      exact h_each i
+        ∑ i : Fin n, |quantize_delta hδ (delta_i i) - delta_i i| :=
+      Finset.abs_sum_le_sum_abs (fun i => quantize_delta hδ (delta_i i) - delta_i i) Finset.univ
+    _ ≤ ∑ i : Fin n, δ / 2 :=
+      Finset.sum_le_sum (fun i _ => h_each i)
     _ = (n : ℝ) * δ / 2 := by
       simp [Finset.sum_const, Finset.card_fin]
+      ring
 
 /-! ## Feedback Delta Encoding -/
 
@@ -396,6 +413,8 @@ theorem delta_error_bound_feedback
         d + δ / 2 = d / δ * δ + δ / 2 := by rw [h_div_mul]
         _ = (d / δ + 1/2) * δ := by ring
         _ < ((k : ℝ) + 1) * δ := mul_lt_mul_of_pos_right h_floor_lt hδ
+    have h_expand : ((k : ℝ) + 1) * δ = (k : ℝ) * δ + δ := by ring
+    linarith
   
   -- Combine using the definition of quantize_delta
   have h_quant_eq : quantize_delta hδ d = (k : ℝ) * δ := by
@@ -425,7 +444,7 @@ The connection to KV cache compression:
   - For isotropic sampling on a flat d-subspace of ℝ^D, M ∝ P_x (tangent projector)
 
 Reference: papers/geodesic_tensor_diffusion/paper.pdf
--/-
+-/
 
 /-- A collection of displacement vectors (deltas) from a point. -/
 abbrev DeltaCollection (n D : ℕ) := Fin n → Fin D → ℝ
@@ -461,7 +480,7 @@ theorem second_moment_diagonal_nonneg (n D : ℕ) (deltas : DeltaCollection n D)
 
 /-! ## GTD Connection to KV Cache Deltas -/
 
-/-- **Key insight:** The deltas in KV cache compression (δ_t = v[t] - v[t-1])
+/- **Key insight:** The deltas in KV cache compression (δ_t = v[t] - v[t-1])
     are displacement vectors on the embedding manifold. Their second moment
     estimates the local metric tensor, which tells us:
     

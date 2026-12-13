@@ -1,4 +1,8 @@
 module
+import Mathlib.Data.Nat.Totient
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 ## Number Theory for RSA — Euler's Totient and Subexponential Complexity
@@ -12,16 +16,11 @@ Connections to November 2026:
 - A better constant in the same asymptotic class would compress RSA key sizes
 -/
 
-import Mathlib.NumberTheory.ArithmeticFunction
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic
-
-open Nat Real Filter ArithmeticFunction
+open Nat Real Filter
 
 /-! ## Euler's Totient Function -/
 
-/-- **Euler's totient function** φ(n): counts positive integers ≤ n that are
+/- **Euler's totient function** φ(n): counts positive integers ≤ n that are
     coprime to n. For RSA with n = p·q (distinct primes), φ(n) = (p-1)(q-1).
 
     Mathlib already has `Nat.totient`, so we work with that directly. -/
@@ -36,13 +35,12 @@ theorem totient_mul_of_coprime {m n : ℕ} (h : Nat.Coprime m n) :
 /-- For RSA modulus n = p·q with distinct primes: φ(n) = (p-1)(q-1). -/
 theorem totient_rsa_modulus {p q : ℕ} [hp : Fact p.Prime] [hq : Fact q.Prime] (hne : p ≠ q) :
     Nat.totient (p * q) = (p - 1) * (q - 1) := by
-  haveI : Fact (Nat.Coprime p q) := ⟨Nat.coprime_of_prime hp hq.ne'⟩
-  rw [totient_mul_of_coprime]
-  simp [Nat.totient_prime hp, Nat.totient_prime hq]
+  have hcop : Nat.Coprime p q := (Nat.coprime_primes hp.out hq.out).mpr hne
+  rw [totient_mul_of_coprime hcop, Nat.totient_prime hp.out, Nat.totient_prime hq.out]
 
 /-! ## The L_N Complexity Class -/
 
-/-- **Subexponential complexity class** L_N[α, c]: the set of algorithms whose
+/- **Subexponential complexity class** L_N[α, c]: the set of algorithms whose
     runtime on input of size N is bounded by:
 
         exp((c + o(1)) · (ln N)^α · (ln ln N)^(1-α))
@@ -57,17 +55,15 @@ theorem totient_rsa_modulus {p q : ℕ} [hp : Fact p.Prime] [hq : Fact q.Prime] 
     The General Number Field Sieve (GNFS) runs in L_N[1/3, (64/9)^(1/3)].
     A breakthrough improving the constant c while keeping α = 1/3 would be
     significant but not catastrophic for RSA-2048. -/
-/-- The L_N runtime bound as a function of N, α, and c.
-    For large N, the o(1) term vanishes and this becomes the dominant behavior. -/
-def L_N_bound (N : ℝ) (α : ℝ) (c : ℝ) : ℝ :=
+noncomputable def L_N_bound (N : ℝ) (α : ℝ) (c : ℝ) : ℝ :=
   Real.exp (c * (Real.log N) ^ α * (Real.log (Real.log N)) ^ (1 - α))
 
 /-- The **GNFS constant**: (64/9)^(1/3) ≈ 1.923. This is the c value for
     the General Number Field Sieve, the best known classical factoring algorithm. -/
-def gnfs_constant : ℝ := (64 / 9) ^ (1/3 : ℝ)
+noncomputable def gnfs_constant : ℝ := (64 / 9) ^ (1/3 : ℝ)
 
 /-- GNFS runtime bound: L_N[1/3, (64/9)^(1/3)]. -/
-def gnfs_bound (N : ℝ) : ℝ := L_N_bound N (1/3) gnfs_constant
+noncomputable def gnfs_bound (N : ℝ) : ℝ := L_N_bound N (1/3) gnfs_constant
 /-! ## RSA Security and Factoring Complexity -/
 
 /-- **RSA-2048 modulus size:** 2^2048. The security of RSA-2048 depends on
@@ -76,12 +72,14 @@ def gnfs_bound (N : ℝ) : ℝ := L_N_bound N (1/3) gnfs_constant
     Current best (GNFS): ~2^112 operations for a 2048-bit number.
     If a new algorithm achieves L_N[1/3, c'] with c' < (64/9)^(1/3),
     the operation count drops exponentially in the constant improvement. -/
-def rsa_2048_modulus : ℝ := 2 ^ 2048
+noncomputable def rsa_2048_modulus : ℝ := 2 ^ 2048
 
-/-- Operations required to factor RSA-2048 using GNFS (approximate). -/
-#eval (Real.log (gnfs_bound rsa_2048_modulus) / Real.log 2) -- ~112 bits of security
+/- Operations required to factor RSA-2048 using GNFS (approximate): ~112 bits of security.
+   Not `#eval`-able: Real.exp/Real.log are noncomputable, so this stays a mathematical
+   claim — see the comparison table below for the numbers. -/
+-- #eval (Real.log (gnfs_bound rsa_2048_modulus) / Real.log 2) -- ~112 bits of security
 
-/-- **Implication of L_N[1/3, O(1)] with better constant:**
+/- **Implication of L_N[1/3, O(1)] with better constant:**
     If Google's Cogentic algorithm achieves L_N[1/3, c'] with c' significantly
     smaller than (64/9)^(1/3), then:
 
@@ -94,7 +92,7 @@ def rsa_2048_modulus : ℝ := 2 ^ 2048
 
 /-- Statement: if factoring runs in L_N[1/3, c], then RSA-2048 requires
     approximately exp(c · (ln 2^2048)^(1/3) · (ln ln 2^2048)^(2/3)) operations. -/
-def rsa_2048_ops_for_constant (c : ℝ) : ℝ :=
+noncomputable def rsa_2048_ops_for_constant (c : ℝ) : ℝ :=
   L_N_bound rsa_2048_modulus (1/3) c
 /-! ## Comparison Table (computed, not formalized) -/
 
@@ -103,4 +101,3 @@ def rsa_2048_ops_for_constant (c : ℝ) : ℝ :=
 -- Hypothetical c=1.5: L_N[1/3, 1.5]   → ~2^87 ops (still hard, but migration pressure)
 -- Hypothetical c=1.0: L_N[1/3, 1.0]   → ~2^58 ops (supercomputer territory)
 -- Hypothetical c=0.5: L_N[1/3, 0.5]   → ~2^29 ops (laptop territory — RSA is dead)
--/

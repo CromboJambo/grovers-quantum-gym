@@ -176,6 +176,7 @@ def shor_order_finding_hsp (N a r : ℕ) [NeZero N] (hr : 0 < r)
   f := fun x => (↑((a ^ (x.val % r)) % N) : ZMod N)
   promise := by
     intro x y
+    haveI : NeZero (N * r) := ⟨Nat.mul_ne_zero (NeZero.out (n := N)) (by omega)⟩
     constructor
     · -- Forward: f(x) = f(y) → x - y ∈ ⟨r⟩
       intro h_eq
@@ -211,11 +212,9 @@ def shor_order_finding_hsp (N a r : ℕ) [NeZero N] (hr : 0 < r)
         exact AddSubgroup.mem_zmultiples_iff.mpr ⟨q, by
           -- Show q • (r : ZMod (N*r)) = x - y
           have hx : x = (x.val : ℤ) := by
-            apply Fin.ext_iff.mpr
-            simp [ZMod.val]
+            exact_mod_cast (ZMod.natCast_zmod_val x).symm
           have hy : y = (y.val : ℤ) := by
-            apply Fin.ext_iff.mpr
-            simp [ZMod.val]
+            exact_mod_cast (ZMod.natCast_zmod_val y).symm
           rw [hx, hy]
           -- Goal: q • r = ((x.val : ℤ)) - ((y.val : ℤ))
           have h_lhs : q • (r : ZMod (N*r)) = ((q * r : ℤ)) := by simp
@@ -238,12 +237,14 @@ def shor_order_finding_hsp (N a r : ℕ) [NeZero N] (hr : 0 < r)
       have h_mod_eq : x.val % r = y.val % r := by
         -- Key: express x - y as integer difference in ZMod (N*r)
         -- For any x : ZMod n, we have x = (x.val : ℕ) by natCast_zmod_val
-        have hx : x = (x.val : ℕ) := ZMod.natCast_zmod_val x
-        have hy : y = (y.val : ℕ) := ZMod.natCast_zmod_val y
+        have hx : x = (x.val : ℕ) := (ZMod.natCast_zmod_val x).symm
+        have hy : y = (y.val : ℕ) := (ZMod.natCast_zmod_val y).symm
         rw [hx, hy] at hk
         -- Now hk: k • r = ((x.val : ℕ)) - ((y.val : ℕ))
-        -- Show that this equals the integer difference coerced to ZMod
-        have h_sub : (((x.val : ℕ)) : ZMod (N*r)) - (((y.val : ℕ)) : ZMod (N*r)) = ((((x.val : ℤ) - (y.val : ℤ))) : ZMod (N*r)) := by norm_cast
+        -- Show that this equals the integer difference coerced to ZMod.
+        -- NOTE: the inner `: ℤ` ascription is essential — without it the subtraction
+        -- elaborates in ZMod (operand coercion) instead of casting an ℤ-subtraction.
+        have h_sub : (((x.val : ℕ)) : ZMod (N*r)) - (((y.val : ℕ)) : ZMod (N*r)) = (((((x.val : ℤ) - (y.val : ℤ))) : ℤ) : ZMod (N*r)) := by norm_cast
         rw [h_sub] at hk
         -- Now hk: k • r = ((x.val : ℤ) - (y.val : ℤ))
         have h_kr : k • (r : ZMod (N*r)) = ((k * r : ℤ)) := by simp

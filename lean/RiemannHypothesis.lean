@@ -1,4 +1,7 @@
 module
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 ## Riemann Hypothesis — Formal Statement
@@ -13,10 +16,6 @@ Non-trivial zeros exclude the trivial zeros at s = -2, -4, -6, ...
 Status: STATEMENT ONLY. The proof is `sorry` — this is the conjecture.
 If a proof ever appears in the wild, it should type-check against this signature.
 -/
-
-import Mathlib.Analysis.SpecialFunctions.Zeta
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic
 
 open Complex
 
@@ -46,15 +45,15 @@ def isNonTrivialZero (s : ℂ) : Prop := riemannZeta s = 0 ∧ ¬isTrivialZero s
 
     If a proof appears, it should be checkable as:
     ```lean
-    theorem RiemannHypothesis : ∀ s : ℂ, isNonTrivialZero s → onCriticalLine s := <proof>
+    theorem riemann_hypothesis : ∀ s : ℂ, isNonTrivialZero s → onCriticalLine s := <proof>
     ```
-    -/
-theorem RiemannHypothesis : ∀ s : ℂ, isNonTrivialZero s → onCriticalLine s := by
+-/
+theorem riemann_hypothesis : ∀ s : ℂ, isNonTrivialZero s → onCriticalLine s := by
   sorry
 
 /-! ## Weaker Statements (partial progress targets) -/
 
-/-- **Density Hypothesis:** For any ε > 0, the number of zeros with Re(s) ≥ 1/2 + ε
+/- **Density Hypothesis:** For any ε > 0, the number of zeros with Re(s) ≥ 1/2 + ε
     and |Im(s)| ≤ T is O(T^{2ε} log T). This is weaker than RH but still unproven.
     Formalizing this would require counting functions — left as future work. -/
 
@@ -68,6 +67,7 @@ theorem allNonTrivialZerosSimple : ∀ s : ℂ, isNonTrivialZero s → isSimpleZ
 
 /-! ## Notes on Verification -/
 
+/-
 If a proof of RH appears in the wild (e.g., in anthropics/formal-math or openai/math),
 the verification checklist is:
 
