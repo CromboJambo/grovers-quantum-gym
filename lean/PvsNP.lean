@@ -1975,10 +1975,8 @@ lemma findFirstIdx_some_getElem (l : List ℕ) (n : ℕ) (i : ℕ) :
     findFirstIdx n l = some i → l[i]?.getD 0 = n := by
   induction l generalizing i with
   | nil =>
-      exfalso
-      cases findFirstIdx n [] with
-      | none => exact (Option.no_eq_some).mpr i
-      | some val => contradiction
+      intro h
+      exact absurd h (by simp [findFirstIdx])
   | cons x xs ih =>
       intro h
       by_cases hx : x = n
@@ -2004,18 +2002,18 @@ lemma getBitAt_eq_getElem (l : List Bool) (i : ℕ) (h : i < l.length) :
     getBitAt l i = l[i]! := by
   induction l generalizing i with
   | nil =>
-      intro i hi
-      exfalso; exact Nat.not_lt_zero i hi
+      exfalso; exact Nat.not_lt_zero i h
   | cons b bs ihb =>
-      intro i hi
       by_cases hi0 : i = 0
       · simp [getBitAt, List.getElem_cons, hi0]
-      · have hi' : i - 1 < bs.length := by omega
-        have hih : getBitAt bs (i - 1) = bs[i - 1]! := ihb (i - 1) hi'
-        simp [getBitAt]
-        split_ifs with hneq
-        · rw [show i = (i - 1) + 1 from by omega]
-          exact hih
+      · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+        have hj : j < bs.length := by
+          rw [List.length_cons] at h
+          omega
+        have hL : getBitAt (b :: bs) (j + 1) = getBitAt bs j := by simp [getBitAt]
+        have hR : (b :: bs)[j + 1]! = bs[j]! := getElem!_cons_succ
+        rw [hL, hR]
+        exact ihb j hj
 
 /-- Lemma: The assignment reconstructed from a certificate agrees with the original
     on all variables appearing in the formula. -/
