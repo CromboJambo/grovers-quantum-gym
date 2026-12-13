@@ -749,7 +749,7 @@ noncomputable def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : Bo
     - All other head/state vars to false
 
     Then `evalFormula (gadget_initial M w T) a_init = true`. -/
-def initial_gadget_satisfiable (M : SimpleTM) (w : BitString) (T : ℕ) :
+theorem initial_gadget_satisfiable (M : SimpleTM) (w : BitString) (T : ℕ) :
     ∃ a : Assignment, evalFormula (gadget_initial M w T) a := by
   -- TODO(hybrid): dead lemma (no call sites), proof bridged. The original body had a
   -- stray `⟩` token and confused membership handling. If revived: construct a_init via
@@ -770,14 +770,14 @@ def formulaVarCount (f : BoolFormula) : ℕ :=
   | BoolFormula.tt | BoolFormula.ff => 0
 
 /-- Bound on variable count in a single initial gadget cell. -/
-def gadgetInitialCellVarCountBound (M : SimpleTM) (T : ℕ) (w : BitString) (i : Int) :
+theorem gadgetInitialCellVarCountBound (M : SimpleTM) (T : ℕ) (w : BitString) (i : Int) :
     formulaVarCount (gadget_initial_cell M w T i) ≤ 3 * (M.q + 3) := by
   dsimp [gadget_initial_cell]
   split_ifs <;> simp [formulaVarCount]
   <;> ring_nf <;> omega
 
 /-- Bound on variable count in a single transition gadget. -/
-def gadgetTransitionVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) (t : Fin T) (i : Int) :
+theorem gadgetTransitionVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) (t : Fin T) (i : Int) :
     formulaVarCount (gadget_transition M T n t i) ≤ 10 * (M.q + 3) := by
   -- TODO(hybrid): dead lemma (no call sites), proof bridged. The signature takes
   -- t : Fin T while gadget_transition expects t : ℕ, and the body's simp/ring_nf/omega
@@ -796,7 +796,7 @@ theorem listStructInduction {α : Type*} {P : List α → Prop} (h0 : P [])
   | cons x xs ih => exact hs x xs ih
 
 /-- Bound on variable count in the accept gadget. -/
-def gadgetAcceptVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
+theorem gadgetAcceptVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
     formulaVarCount (gadget_accept M T n) ≤ (2 * T + n + 1) * 2 * (M.q + 3) := by
   -- TODO(hybrid): dead lemma (no call sites), proof bridged. The listStructInduction
   -- shape cannot see that elements come from the accept-gadget map, so the cons case
@@ -809,7 +809,7 @@ def gadgetAcceptVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
     Each cell uses (1 + q + 2) = q+3 variables.
     Total cells: (T+1) × (2T+n+1).
     Total variable occurrences (with duplicates): O(q · T² · n). -/
-def cookLevinFormulaSizeBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
+theorem cookLevinFormulaSizeBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
     formulaVarCount (cookLevinFormula M T (List.replicate n false)) ≤ 
       (M.q + 3) * (T + 1) ^ 2 * (2 * T + n + 1) ^ 2 := by
   -- TODO(hybrid): dead lemma (no call sites), proof bridged. Same listStructInduction
@@ -834,12 +834,12 @@ With the `cellIndex * cellSize + offset` encoding, injectivity follows from
 Euclidean division: each variable index uniquely determines its cell and slot. -/
 
 /-- Each cell gets a positive number of variables. -/
-def cellSizePositive (M : SimpleTM) : 0 < cellSize M := by
+theorem cellSizePositive (M : SimpleTM) : 0 < cellSize M := by
   simp [cellSize]
 
 /-- **Cell index injectivity:** If cellIndex(T,n,t,i) = cellIndex(T,n,t',i') for
     positions in the valid range, then t=t' and i=i'. -/
-def cellIndex_injective (T : ℕ) (n : ℕ)
+theorem cellIndex_injective (T : ℕ) (n : ℕ)
     (t t' : Fin (T + 1)) (i i' : Int)
     (hi : -T ≤ i ∧ i ≤ n + T) (hi' : -T ≤ i' ∧ i' ≤ n + T)
     (h : cellIndex T n t.val i = cellIndex T n t'.val i') :
@@ -871,7 +871,7 @@ def cellIndex_injective (T : ℕ) (n : ℕ)
   exact ⟨ht_eq, hi_int_eq⟩
 
 /-- **headVar injectivity:** headVar(M,T,n,t,i) = headVar(M,T,n,t',i') implies t=t', i=i'. -/
-def headVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
+theorem headVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
     (t t' : Fin (T + 1)) (i i' : Int)
     (hi : -T ≤ i ∧ i ≤ n + T) (hi' : -T ≤ i' ∧ i' ≤ n + T)
     (h : headVar M T n t.val i = headVar M T n t'.val i') :
@@ -883,7 +883,7 @@ def headVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
   exact cellIndex_injective T n t t' i i' hi hi' hcell
 
 /-- **stateVar injectivity:** stateVar equality implies all components equal. -/
-def stateVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
+theorem stateVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
     (t t' : Fin (T + 1)) (i i' : Int) (s s' : Fin M.q)
     (hi : -T ≤ i ∧ i ≤ n + T) (hi' : -T ≤ i' ∧ i' ≤ n + T)
     (h : stateVar M T n t.val i s = stateVar M T n t'.val i' s') :
@@ -910,7 +910,7 @@ def stateVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
   exact ⟨ht_i.1, ht_i.2, Fin.ext hs_eq⟩
 
 /-- **symVar injectivity:** symVar equality implies all components equal. -/
-def symVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
+theorem symVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
     (t t' : Fin (T + 1)) (i i' : Int) (b b' : Bool)
     (hi : -T ≤ i ∧ i ≤ n + T) (hi' : -T ≤ i' ∧ i' ≤ n + T)
     (h : symVar M T n t.val i b = symVar M T n t'.val i' b') :
@@ -1024,7 +1024,7 @@ theorem stateVar_ne_symVar (M : SimpleTM) (T n : ℕ) (t t' : Fin (T + 1)) (i j 
   split_ifs at h' <;> omega
 
 /-- Helper: under tableAssignment, headVar is true iff the head is actually there. -/
-def tableAssignment_headVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
+theorem tableAssignment_headVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
     (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.var (headVar M T n t.val i)) (tableAssignment M T n table) ↔
     table[t]!.head = i := by
@@ -1046,7 +1046,7 @@ def tableAssignment_headVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : Computat
     exact Or.inl ⟨t, i, hi.1, hi.2, rfl, hhead⟩
 
 /-- Helper: under tableAssignment, stateVar is true iff head there AND in that state. -/
-def tableAssignment_stateVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
+theorem tableAssignment_stateVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
     (t : Fin (T + 1)) (i : Int) (s : Fin M.q) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.var (stateVar M T n t.val i s)) (tableAssignment M T n table) ↔
     table[t]!.head = i ∧ table[t]!.state = s := by
@@ -1069,7 +1069,7 @@ def tableAssignment_stateVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : Computa
     exact Or.inr (Or.inl ⟨t, i, s, hi.1, hi.2, rfl, hhead, hstate⟩)
 
 /-- Helper: under tableAssignment, symVar is true iff the tape has that symbol there. -/
-def tableAssignment_symVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
+theorem tableAssignment_symVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
     (t : Fin (T + 1)) (i : Int) (b : Bool) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.var (symVar M T n t.val i b)) (tableAssignment M T n table) ↔
     Config.tapeAt M table[t]! i = b := by
@@ -1093,7 +1093,7 @@ def tableAssignment_symVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : Computati
 /-- **Lemma:** The table assignment satisfies the initial gadget.
     If row 0 of the table is the correct initial configuration, then
     every cell constraint in gadget_initial evaluates to true. -/
-def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
+theorem tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
     (table : ComputationTable M T) (hvalid : validTable M T w table) :
     evalFormula (gadget_initial M w T) (tableAssignment M T w.length table) := by
   let n := w.length
@@ -1165,7 +1165,7 @@ def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
 
 
 /-- An implication P→Q evaluates to true unless P is true and Q is false. -/
-def evalImplies_true (P Q : BoolFormula) (a : Assignment) :
+theorem evalImplies_true (P Q : BoolFormula) (a : Assignment) :
     evalFormula (implies P Q) a ↔ ¬(evalFormula P a ∧ ¬evalFormula Q a) := by
   simp [implies, evalFormula]; by_cases hp : evalFormula P a <;> by_cases hq : evalFormula Q a <;> simp_all
 
@@ -1175,7 +1175,7 @@ def evalImplies_true (P Q : BoolFormula) (a : Assignment) :
     If row t+1 is obtained from row t by a single machine step, then every
     transition constraint in `gadget_transition` evaluates to true under
     `tableAssignment`. -/
-def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
+theorem tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
     (t : ℕ) (i : Int) (table : ComputationTable M T)
     (ht : t < T)
     (hi : -T ≤ i ∧ i ≤ n + T)
@@ -1196,7 +1196,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
 /-- **Lemma:** In a T-step computation, the head can be at most T positions
     away from its starting position. Starting at 0 with input of length n,
     the head stays in [-T, T] ⊆ [-T, n+T]. -/
-def headStaysInBounds (M : SimpleTM) (T : ℕ) (_n : ℕ) (w : BitString) (table : ComputationTable M T)
+theorem headStaysInBounds (M : SimpleTM) (T : ℕ) (_n : ℕ) (w : BitString) (table : ComputationTable M T)
     (hvalid : validTable M T w table) :
     ∀ t ≤ T, -T ≤ table[t]!.head ∧ table[t]!.head ≤ T := by
   -- Prove the tighter invariant |head| ≤ t by induction; weaken to [-T, T] at the end.
@@ -1229,7 +1229,7 @@ def headStaysInBounds (M : SimpleTM) (T : ℕ) (_n : ℕ) (w : BitString) (table
 
 /-- **Lemma:** If any formula in a list evaluates to true under assignment `a`,
     then the foldr-OR of the entire list also evaluates to true. -/
-def evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
+theorem evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
     (h : ∃ x ∈ xs, evalFormula x a = true) :
     evalFormula (xs.foldr BoolFormula.or BoolFormula.ff) a = true := by
   induction xs with
@@ -1252,7 +1252,7 @@ def evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
 
 /-- **Lemma:** The table assignment satisfies the acceptance gadget.
     If the last row is accepting, then some position has head in accept state. -/
-def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+theorem tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
     (table : ComputationTable M T) (hvalid : validTable M T w table) :
     evalFormula (gadget_accept M T n) (tableAssignment M T n table) := by
   -- From validity, the last row is accepting (validTable's 4th component)
@@ -1318,7 +1318,7 @@ def extractHeadPos (M : SimpleTM) (T : ℕ) (n : ℕ) (a : Assignment)
   | i :: _ => i
 
 /-- Lemma: Under a satisfying assignment, row 0 has its head at position 0. -/
-def satAssign_row0_headAtZero (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+theorem satAssign_row0_headAtZero (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
     (ha : evalFormula (cookLevinFormula M T w) a) :
     evalFormula (BoolFormula.var (headVar M T w.length 0 0)) a := by
   let n := w.length
@@ -1347,7 +1347,7 @@ def satAssign_row0_headAtZero (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assi
 
 /-- **Lemma:** Under a satisfying assignment, if there's a head at position i in row t,
     then there exist unique state s and symbol b such that stateVar(t,i,s) and symVar(t,i,b) are true. -/
-def satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+theorem satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
     (ha : evalFormula (cookLevinFormula M T w) a)
     (t : Fin (T + 1)) (i : Int) (hi_bounds : -T ≤ i ∧ i ≤ (w.length : ℤ) + T)
     (hhead : evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a) :
@@ -1364,7 +1364,7 @@ def satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString) (a 
 
 /-- **Key Lemma:** Under a satisfying assignment, each row has exactly one head position.
     This is what allows us to extract a valid computation table from the assignment. -/
-def satAssign_uniqueHead (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+theorem satAssign_uniqueHead (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
     (ha : evalFormula (cookLevinFormula M T w) a)
     (t : Fin (T + 1)) :
     ∃! i : Int, -T ≤ i ∧ i ≤ (w.length : ℤ) + T ∧
@@ -1378,7 +1378,7 @@ def satAssign_uniqueHead (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignmen
 
 /-- **Lemma:** Under a satisfying assignment, if there's a head at position i in row t,
     then exactly one state variable for that cell is true. -/
-def satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+theorem satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
     (ha : evalFormula (cookLevinFormula M T w) a)
     (t : Fin (T + 1)) (i : Int) (hi_bounds : -T ≤ i ∧ i ≤ (w.length : ℤ) + T)
     (hhead : evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a) :
@@ -1468,7 +1468,7 @@ def satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignme
 
 /-- **Lemma:** The table assignment satisfies state uniqueness: at a valid cell `(t,i)`,
     two distinct states cannot both be marked. -/
-def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+theorem tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
     (table : ComputationTable M T) (_hvalid : validTable M T w table)
     (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) (q1 q2 : Fin M.q) (hq : q1 ≠ q2) :
     ¬(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) (tableAssignment M T n table) ∧
@@ -1483,7 +1483,7 @@ def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ)
 
 /-- **Lemma:** The table assignment satisfies symbol consistency: at a valid cell `(t,i)`,
     exactly one symbol variable is true. -/
-def tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+theorem tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
     (table : ComputationTable M T) (_hvalid : validTable M T w table)
     (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.or 
@@ -1521,7 +1521,7 @@ def tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : �
       exact hFn hboth.2
 
 /-- **Lemma:** The table assignment satisfies the full consistency gadget. -/
-def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+theorem tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
     (table : ComputationTable M T) (hvalid : validTable M T w table) :
     evalFormula (gadget_consistency M T n) (tableAssignment M T n table) := by
   dsimp [gadget_consistency]
@@ -1562,7 +1562,7 @@ def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w 
 
 /-- **Theorem:** The Cook-Levin reduction is correct.
     M accepts w within T steps ⟺ φ(w) is satisfiable. -/
-def cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
+theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
     acceptsInSteps M T w ↔ ∃ a : Assignment, evalFormula (cookLevinFormula M T w) a := by
   constructor
   · -- Soundness: valid table → satisfying assignment
@@ -1658,7 +1658,7 @@ theorem evalFormula_bounded (_f : BoolFormula) (_a : Assignment) :
     - Soundness: trivial by definition
     - Completeness: if f is satisfiable, any satisfying assignment is accepted
     - Time: O(formulaSize f) — each node visited once -/
-def SAT_in_NP_witness (f : BoolFormula) :
+theorem SAT_in_NP_witness (f : BoolFormula) :
     ∃ (verify : Assignment → Bool),
       (∀ a, verify a → evalFormula f a = true) ∧  -- soundness
       ∀ a, evalFormula f a = true → verify a := by  -- completeness
