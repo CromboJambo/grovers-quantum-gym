@@ -2171,7 +2171,7 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
                  evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
                else false) := by
             simp [SAT_verify, hdec]
-          rw [hred, if_pos hlen, h_eval]
+          rw [hred, ite_eq_left hlen, h_eval]
           exact ha
 
 
@@ -2330,11 +2330,11 @@ lemma encodeNatAux_ne_nil : ∀ (n : Nat) (acc : BitString), encodeNatAux n acc 
 lemma encNat_ne_nil (n : Nat) : encNat n ≠ [] := by
   match n with
   | 0 => simp [encNat]
-  | n + 1 => simp only [encNat, if_neg (Nat.succ_ne_zero n)]; exact encodeNatAux_ne_nil _ _
+  | n + 1 => simp only [encNat, ite_eq_right (Nat.succ_ne_zero n)]; exact encodeNatAux_ne_nil _ _
 
 /-- **Lemma:** Unfolding `encNat` at a nonzero argument. -/
 lemma encNat_eq_encodeNatAux (n : Nat) (h : n ≠ 0) : encNat n = encodeNatAux n [] := by
-  rw [encNat, if_neg h]
+  rw [encNat, ite_eq_right h]
 
 /-- **Lemma:** `decNat` agrees with its accumulating auxiliary on nonempty input. -/
 lemma decNat_eq_decode (bs : BitString) (h : bs ≠ []) :
@@ -2360,7 +2360,7 @@ lemma encodeNatAux_encNat : ∀ (n : Nat), 1 ≤ n → ∀ acc : BitString,
         exact Nat.div_lt_self (by omega) (by omega)
       have ih1 := ih ((m + 2) / 2) hlt hm (decide ((m + 2) % 2 = 1) :: acc)
       have ih2 := ih ((m + 2) / 2) hlt hm [decide ((m + 2) % 2 = 1)]
-      simp only [encodeNatAux, encNat, if_neg (show m + 2 ≠ 0 by omega)]
+      simp only [encodeNatAux, encNat, ite_eq_right (show m + 2 ≠ 0 by omega)]
       rw [ih1, ih2]
       simp [List.cons_append, List.append_assoc]
 
