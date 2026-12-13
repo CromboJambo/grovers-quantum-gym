@@ -582,12 +582,12 @@ def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
   let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves RIGHT
   let movesRight : Bool := (d = HeadDir.R)
+  -- Premise: head at i-1, state q, symbol s at time t
+  let premise : BoolFormula :=
+    BoolFormula.and (BoolFormula.var (headVar M T n t (i-1)))
+      (BoolFormula.and (BoolFormula.var (stateVar M T n t (i-1) q))
+                       (BoolFormula.var (symVar M T n t (i-1) s)))
   if movesRight then
-    -- Premise: head at i-1, state q, symbol s at time t
-    let premise : BoolFormula :=
-      BoolFormula.and (BoolFormula.var (headVar M T n t (i-1)))
-        (BoolFormula.and (BoolFormula.var (stateVar M T n t (i-1) q))
-                         (BoolFormula.var (symVar M T n t (i-1) s)))
     -- Conclusion: head at i in state q' at time t+1, symbol unchanged from time t
     -- "symbol unchanged" means: sym(t+1,i,b) ↔ sym(t,i,b) for each b
     let symUnchanged : BoolFormula :=
@@ -600,8 +600,15 @@ def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
         (BoolFormula.and (BoolFormula.var (stateVar M T n (t+1) i q')) symUnchanged)
     implies premise conclusion
   else
-    -- Transition doesn't move right, so this case is vacuously true
-    BoolFormula.tt
+    -- Transition moves LEFT: the head at i-1 departs for i-2, so it cannot
+    -- appear at i in the next row. Previously this branch was `tt` (vacuous),
+    -- which left a genuine hole: an assignment could mark a head at (t+1,i)
+    -- while (t,i-1) held a left-moving state/symbol with no clause forbidding
+    -- it (the fromRight collision-kill only fires when i-2 is in range, i.e.
+    -- fails at the tape edges). Sound under tableAssignment: a left-moving
+    -- head at i-1 lands at i-2, so ¬headVar(t+1,i) holds there; out-of-range
+    -- premise positions are false by definition, making the implication true.
+    implies premise (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
 
 /-- **Transition case: head arrives at i from the right (i+1).**
     If at time t the head is at i+1 in state q reading symbol s, and δ(q,s) = (q',s',L),
@@ -611,12 +618,12 @@ def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
   let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves LEFT
   let movesLeft : Bool := (d = HeadDir.L)
+  -- Premise: head at i+1, state q, symbol s at time t
+  let premise : BoolFormula :=
+    BoolFormula.and (BoolFormula.var (headVar M T n t (i+1)))
+      (BoolFormula.and (BoolFormula.var (stateVar M T n t (i+1) q))
+                       (BoolFormula.var (symVar M T n t (i+1) s)))
   if movesLeft then
-    -- Premise: head at i+1, state q, symbol s at time t
-    let premise : BoolFormula :=
-      BoolFormula.and (BoolFormula.var (headVar M T n t (i+1)))
-        (BoolFormula.and (BoolFormula.var (stateVar M T n t (i+1) q))
-                         (BoolFormula.var (symVar M T n t (i+1) s)))
     -- Conclusion: head at i in state q' at time t+1, symbol unchanged from time t
     let symUnchanged : BoolFormula :=
       BoolFormula.and (implies (BoolFormula.var (symVar M T n t i true))
@@ -628,18 +635,31 @@ def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
         (BoolFormula.and (BoolFormula.var (stateVar M T n (t+1) i q')) symUnchanged)
     implies premise conclusion
   else
-    -- Transition doesn't move left, so this case is vacuously true
-    BoolFormula.tt
+    -- Transition moves RIGHT: the head at i+1 departs for i+2, so it cannot
+    -- appear at i in the next row. Mirror of transArriveFromLeft's S2 clause;
+    -- same soundness argument (right-moving head at i+1 lands at i+2).
+    implies premise (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
 
 /-- **Transition case: no head in neighborhood.**
     If none of positions i-1, i, i+1 have the head at time t, then position i
     is unchanged at time t+1 (same symbol, no head). -/
 def transNoHeadNearby (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : BoolFormula :=
-  -- Premise: no head at i-1, i, or i+1 at time t
+  -- Premise: no head at any IN-RANGE neighbor of i at time t. Out-of-range
+  -- neighbors (only possible at the tape edges i = -T or i = n+T, where i±1
+  -- falls beyond tablePositions) are guarded to `tt`: the contrapositive of
+  -- this clause then yields a disjunction over in-range positions only, so
+  -- phantom heads planted at ±1 beyond tablePositions can never enter a case
+  -- analysis (they are invisible to every other clause family). Under
+  -- tableAssignment both forms agree: out-of-range head variables are false
+  -- by definition (no witness in the bounded disjunction).
+  let guardedNot (j : Int) : BoolFormula :=
+    if -(T : Int) ≤ j ∧ j ≤ (n : Int) + T then
+      BoolFormula.not (BoolFormula.var (headVar M T n t j))
+    else
+      BoolFormula.tt
   let premise : BoolFormula :=
-    BoolFormula.and (BoolFormula.not (BoolFormula.var (headVar M T n t (i-1))))
-      (BoolFormula.and (BoolFormula.not (BoolFormula.var (headVar M T n t i)))
-                       (BoolFormula.not (BoolFormula.var (headVar M T n t (i+1)))))
+    BoolFormula.and (guardedNot (i-1))
+      (BoolFormula.and (guardedNot i) (guardedNot (i+1)))
   -- Conclusion: no head at i at time t+1, symbol unchanged
   let symUnchanged : BoolFormula :=
     BoolFormula.and (implies (BoolFormula.var (symVar M T n t i true))
