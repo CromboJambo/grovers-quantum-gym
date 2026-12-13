@@ -13,6 +13,7 @@ const STATIONS: &[&str] = &[
     "relativity", "rovelli", "kripke_platek", "shannon", "lemper_ziv",
     "positional_tracing", "matmul_exponent", "crypto_economics",
     "quantum_circuit_complexity", "ring_lwe", "rust_refactoring_test", "geodesic_tensor_diffusion",
+    "schanuel",
 ];
 
 #[derive(Parser)]
@@ -386,6 +387,11 @@ fn main() {
         shor_grover_exploration::geodesic_tensor_diffusion::show_geodesic_tensor_diffusion_station();
     }
 
+    // Schanuel's Conjecture & Algebraic Independence (OpenAI Family 382, Dec 2026)
+    if should_run(&cli.station, "schanuel") {
+        shor_grover_exploration::schanuel::show_schanuel_station();
+    }
+
 
 
     if run_all {
@@ -430,7 +436,8 @@ let stations = [
             (&shor_grover_exploration::ring_lwe::STATION),
             (&shor_grover_exploration::grover_coset_search::STATION),
             (&shor_grover_exploration::rust_refactoring_test::STATION),
-            (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),];
+            (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),
+            (&shor_grover_exploration::schanuel::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }

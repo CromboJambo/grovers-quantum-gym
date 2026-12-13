@@ -6,6 +6,8 @@ All notable changes to shor-grover-exploration are documented here.
 
 ### Added
 
+- `schanuel` station: Schanuel's Conjecture & Algebraic Independence (OpenAI Math Release Family 382, Dec 2026). Educational simulation of the claimed proof's consequences — Theorem 1.1 (trdeg bound), Corollary 1.2 (e, π, log π, e^π, π^e algebraically independent), Corollary 1.3 (four exponentials, prime logarithms), Corollary 1.4 (decidability of real exp field). Experiments: argument/exponential bookkeeping check in f64, integer-polynomial relation search with exact-relation control on (π, 2π), exhaustive degree-≤2 search on (e, π), sampled affine search on the five constants, and rational-rank shadow min |a + b·π| over growing denominators. Paper artifacts in `papers/schanuel_conjecture/` (preprint PDF + extracted text). Independent multi-kernel Lean re-verification by Andrew Sutherland (MIT) documented in station notes; not formalized in-repo (`formalized: false`, version 0.0.1 = simulation).
+
 **Cryptographic Economics Station (`crypto_economics.rs`):**
 - `show_crypto_economics_station()` — The negative value of security through obscurity in the post-P world.
 - EXPERIMENT 1: Complexity gap analysis — why Google/Cogentic's L_N[1/3, 105] bound does not break RSA-2048 (same α=1/3 as GNFS, worse constant c).

@@ -46,6 +46,7 @@ pub mod godel;
 pub mod kripke_platek;
 pub mod lemper_ziv;
 pub mod matmul_exponent;
+pub mod schanuel;
 pub mod shannon;
 pub mod grover;
 pub mod grover_coset_search;
