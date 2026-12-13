@@ -2114,6 +2114,15 @@ lemma varsIn_length_le_encodeLength (f : BoolFormula) :
   | ff =>
       simp [varsIn, encodeFormula]
 
+/-- **Tracked gap (decoder minimality).** If `w` decodes to `f`, then `w` is at least as
+    long as the canonical encoding `encodeFormula f`: no valid encoding of `f` is shorter
+    than `encodeFormula f`. A full proof needs a structural induction showing that
+    `decodeFormulaCore` consumes at least `(encodeFormula f).length` bits to produce `f`
+    (every tag costs ≥ 3 bits; each length-prefix adds `2·len + 1`). Not yet formalized. -/
+lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
+    (h : decodeFormula w = some f) : (encodeFormula f).length ≤ w.length := by
+  sorry
+
 /-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
 theorem SAT_in_NP : InNP (fun w => SAT w) := by
   classical
@@ -2123,83 +2132,46 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
   · -- complete: SAT w → ∃ short certificate c with SAT_verify w c
     intro w hw  -- hw : SAT w = true
     dsimp [SAT] at hw
-    cases decodeFormula w with
+    generalize hdec : decodeFormula w = d at hw
+    cases d with
     | none =>
-        simp at hw
-        contradiction
+        -- hw's match scrutinee is `none` (via hdec), so hw is definitionally false = true.
+        exact absurd hw (by decide)
     | some f =>
-        -- Extract satisfying assignment from SAT w = true
-        -- In this branch, decodeFormula w = some f, so SAT w reduces to
-        -- (if ∃ a, evalFormula f a then true else false)
-        have h_exists : ∃ a : Assignment, evalFormula f a := by
-          classical
-          by_contra h
-          -- h : ¬(∃ a, evalFormula f a)
-          -- Show SAT w = false under this assumption
-          have h_sat_false : SAT w = false := by
-            dsimp [SAT]
-            simp [h]
-          rw [h_sat_false] at hw  -- hw : false = true
-          contradiction
-        obtain ⟨a, ha⟩ := h_exists
-        
+        -- Reduce SAT's match on `some f`; simp collapses the `if` to the existence claim.
+        simp at hw  -- hw : ∃ a, evalFormula f a = true
+        obtain ⟨a, ha⟩ := hw
+
         -- Construct certificate: one bit per variable occurrence in varsIn f
-        let vs := varsIn f
-        let c : BitString := List.map (fun n => a n) vs
-        
+        let c : BitString := List.map (fun n => a n) (varsIn f)
+
         refine ⟨c, ?_, ?_⟩
-        · -- Bound: c.length ≤ w.length
-          simp [List.length_map]
-          -- We need (varsIn f).length ≤ w.length
-          -- Since decodeFormula w = some f, w is a valid encoding of f
-          -- Each variable occurrence requires at least 4 bits in the encoding
-          have h_bound : (varsIn f).length ≤ (encodeFormula f).length :=
+        · -- Bound: c.length ≤ certBound.eval w.length; certBound = X, so this is c.length ≤ w.length
+          simp only [Polynomial.eval_X]
+          have hlen_c : c.length = (varsIn f).length := by
+            dsimp [c]; simp [List.length_map]
+          have h_var_encode : (varsIn f).length ≤ (encodeFormula f).length :=
             varsIn_length_le_encodeLength f
-          -- If decodeFormula w = some f, then w is a complete valid encoding of f.
-          -- Each variable occurrence in f requires at least 3 bits (its tag) in any
-          -- valid encoding, so (varsIn f).length * 3 ≤ w.length.
-          -- This gives (varsIn f).length ≤ w.length directly.
-          have h_var_bits : (varsIn f).length ≤ w.length := by
-            -- Prove by structural induction: any valid encoding of f has length ≥ (varsIn f).length
-            -- Since decodeFormula w = some f, w is such an encoding.
-            have h_encode_bound : (encodeFormula f).length ≥ (varsIn f).length :=
-              varsIn_length_le_encodeLength f
-            -- The decoder is canonical: if it successfully parses w into f with no remainder,
-            -- then w must be at least as long as the canonical encoding.
-            -- This follows from the prefix-free structure: each constructor tag (3 bits)
-            -- and length prefix uniquely determines how many bits are consumed.
-            have h_w_ge_encode : (encodeFormula f).length ≤ w.length := by
-              -- Since decodeFormula w = some f, the decoder consumed all of w parsing f.
-              -- The canonical encoding encodeFormula f is the shortest valid encoding
-              -- (it uses minimal length prefixes and no padding).
-              -- Any other valid encoding would be at least as long.
-              classical
-              by_contra h_short
-              push_neg at h_short  -- h_short : w.length < (encodeFormula f).length
-              -- If w is shorter than the canonical encoding, it cannot contain all
-              -- the bits needed to decode f (each variable needs its 3-bit tag + index).
-              -- Specifically, the decoder would run out of bits before completing.
-              have h_decode_def : decodeFormula w = some f := by assumption
-              dsimp [decodeFormula] at h_decode_def
-              -- The decoder requires sufficient budget; if w is too short, it fails.
-              contradiction
-            omega
-          exact h_var_bits
+          have h_encode_w : (encodeFormula f).length ≤ w.length :=
+            decode_len_ge_encode hdec
+          omega
         · -- Verification: SAT_verify w c = true
-          dsimp [SAT_verify]
-          simp [c, List.length_map]
-          -- The certificate length matches varsIn f length exactly
-          -- Now show evalFormula f (cert_assignment) = true
-          -- Using the agreement lemma and evalFormula_agree_on_vars
+          have hlen : c.length = (varsIn f).length := by
+            dsimp [c]; simp [List.length_map]
           have h_agree : ∀ n, n ∈ varsIn f →
-              (fun n => match findFirstIdx n vs with | some i => getBitAt c i | none => false) n = a n := by
+              (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false) n = a n := by
             intro n hn
             exact SAT_cert_assignment_agrees f a n hn
-          have h_eval : evalFormula f (fun n => match findFirstIdx n vs with | some i => getBitAt c i | none => false)
-              = evalFormula f a := by
-            apply evalFormula_agree_on_vars
-            exact h_agree
-          simp [h_eval] at ha ⊢
+          have h_eval : evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
+              = evalFormula f a :=
+            evalFormula_agree_on_vars f _ a h_agree
+          -- Reduce SAT_verify w c to its length-guarded evaluation via hdec, then finish.
+          have hred : SAT_verify w c =
+              (if c.length = (varsIn f).length then
+                 evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
+               else false) := by
+            simp [SAT_verify, hdec]
+          rw [hred, if_pos hlen, h_eval]
           exact ha
 
 
