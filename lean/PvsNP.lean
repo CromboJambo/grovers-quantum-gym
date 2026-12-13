@@ -1169,95 +1169,54 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
 def headStaysInBounds (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
     (hvalid : validTable M T (List.replicate n false) table) :
     ∀ t ≤ T, -T ≤ table[t]!.head ∧ table[t]!.head ≤ T := by
-  intro t ht
-  induction t with
-  | zero =>
-    -- At time 0, head is at position 0 (initial config)
-    have h0 : table[0]! = Config.initial M (List.replicate n false) := by
-      simp [validTable] at hvalid
-      exact hvalid.2.1
-    rw [h0]
-    dsimp [Config.initial]
-    constructor <;> omega
-  | succ t ih =>
-    -- At time t+1, head moved exactly 1 position from time t
-    have hstep : table[t+1]! = (table[t]!).step M := by
-      simp [validTable] at hvalid
-      exact (hvalid.2.2.1) t (by omega)
-    rw [hstep]
-    -- Config.step sets head to (old_head - 1) or (old_head + 1)
-    dsimp only [Config.step]
-    have ih_t := ih (by omega)
-    -- The new head is either old_head - 1 or old_head + 1
-    split_ifs with hdir
-    · -- dir = L: new head = old_head - 1
-      constructor
-      · -- Lower bound: -(t+1) ≤ old_head - 1
-        have hl : -T ≤ table[t]!.head := ih_t.1
-        omega
-      · -- Upper bound: old_head - 1 ≤ T
-        have hu : table[t]!.head ≤ T := ih_t.2
-        omega
-    · -- dir = R: new head = old_head + 1
-      constructor
-      · -- Lower bound: -(t+1) ≤ old_head + 1
-        have hl : -T ≤ table[t]!.head := ih_t.1
-        omega
-      · -- Upper bound: old_head + 1 ≤ T
-        have hu : table[t]!.head ≤ T := ih_t.2
-        omega
-
-/-- **Helper:** If a formula in a list evaluates to true under assignment a,
-    then the foldr-OR of the whole list also evaluates to true. -/
-def evalOrList_true_if_element_true (fs : List BoolFormula) (a : Assignment) (i : ℕ)
-    (hi : i < fs.length) (htrue : evalFormula (fs[i]!) a) :
-    evalFormula (fs.foldr BoolFormula.or BoolFormula.ff) a := by
-  induction fs generalizing i with
-  | nil => exfalso; simp at hi
-  | cons f₁ fs ih =>
-    cases i with
+  -- Prove the tighter invariant |head| ≤ t by induction; weaken to [-T, T] at the end.
+  -- (The naive IH `-T ≤ head ≤ T` is too weak: from head = -T it cannot give -T ≤ head-1.)
+  have hstrong : ∀ t : ℕ, t ≤ T → -(t : Int) ≤ table[t]!.head ∧ table[t]!.head ≤ (t : Int) := by
+    intro t
+    induction t with
     | zero =>
-      simp [hi]
-      -- The OR tree is: f₁ ∨ (foldr or ff fs)
-      -- evalFormula gives: evalFormula f₁ a || evalFormula (rest) a
-      -- Since evalFormula f₁ a = true, the disjunction is true
-      simp_all [BoolFormula.or]
-      tauto
-    | succ i' =>
-      have hlen : i'.succ.succ ≤ (f₁ :: fs).length := by omega
-      have hi' : i' < fs.length := by omega
-      have hh : (f₁ :: fs)[i'.succ]! = fs[i']! := by simp
-      rw [hh] at *
-      simp_all [List.getElem_cons_succ]
-      -- The OR tree is: f₁ ∨ (foldr or ff fs)
-      -- We need to show the right side (which contains our true element) makes it true
-      apply Or.inr
-      exact ih hi' htrue
+      intro _
+      -- Row 0 is the initial configuration: head = 0.
+      have h0 : table[0]! = Config.initial M (List.replicate n false) := hvalid.2.1
+      rw [h0]
+      dsimp [Config.initial]
+      constructor <;> omega
+    | succ t ih =>
+      intro ht
+      -- Row t+1 is one machine step from row t.
+      have hstep : table[t+1]! = (table[t]!).step M := hvalid.2.2.1 t (by omega)
+      rw [hstep]
+      dsimp only [Config.step]
+      have ih_t := ih (by omega)
+      -- Config.step sets head to old_head - 1 (L) or old_head + 1 (R).
+      split_ifs with hdir
+      · constructor <;> omega
+      · constructor <;> omega
+  intro t ht
+  have hb := hstrong t ht
+  constructor <;> omega
 
 
-/-- **Lemma:** If any formula in a list evaluates to true under assignment a,
+/-- **Lemma:** If any formula in a list evaluates to true under assignment `a`,
     then the foldr-OR of the entire list also evaluates to true. -/
 def evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
-    (h : ∃ x ∈ xs, evalFormula x a) :
-    evalFormula (xs.foldr BoolFormula.or BoolFormula.ff) a := by
+    (h : ∃ x ∈ xs, evalFormula x a = true) :
+    evalFormula (xs.foldr BoolFormula.or BoolFormula.ff) a = true := by
   induction xs with
-  | nil =>
-    exfalso
-    rcases h with ⟨x, hx, _⟩
-    simp at hx
+  | nil => rcases h with ⟨x, hx, _⟩; simp at hx
   | cons x₁ xs ih =>
-    rcases h with ⟨x, hx, hx_eval⟩
-    · -- x = x₁ (the head of the list)
-      have : evalFormula x₁ a := by simpa [hx] using hx_eval
-      dsimp [List.foldr]
-      simp_all [BoolFormula.or]
-      tauto
-    · -- x ∈ xs (in the tail)
-      have : ∃ y ∈ xs, evalFormula y a := ⟨x, this.2, hx_eval⟩
-      have ih_result : evalFormula (xs.foldr BoolFormula.or BoolFormula.ff) a := ih this
-      dsimp [List.foldr]
-      simp_all [BoolFormula.or]
-      tauto
+    rcases h with ⟨x, hx, hxe⟩
+    simp only [List.mem_cons] at hx
+    cases hx with
+    | inl heq =>
+      -- x = x₁ : the head disjunct is true, so `x₁ || rest` is true.
+      have h1 : evalFormula x₁ a = true := by subst heq; exact hxe
+      simp [List.foldr_cons, evalFormula, h1]
+    | inr hin =>
+      -- x ∈ xs : the tail foldr-OR is true by IH, so `x₁ || rest` is true.
+      have ih_res := ih ⟨x, hin, hxe⟩
+      simp [List.foldr_cons, evalFormula, ih_res]
+
 
 
 
@@ -1266,10 +1225,8 @@ def evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
 def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ)
     (table : ComputationTable M T) (hvalid : validTable M T (List.replicate n false) table) :
     evalFormula (gadget_accept M T n) (tableAssignment M T n table) := by
-  -- From validity, the last row is accepting
-  have haccept : Config.isAccepting M (table[T]!) = true := by
-    simp [validTable] at hvalid
-    exact hvalid.2.2.2
+  -- From validity, the last row is accepting (validTable's 4th component)
+  have haccept : Config.isAccepting M (table[T]!) = true := hvalid.2.2.2
   let h := table[T]!.head
   -- The last row is in accept state
   have hstate : table[T]!.state = M.accept := by
@@ -1277,50 +1234,38 @@ def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ)
     simp_all
   -- Head is in bounds: -T ≤ h ≤ T (from headStaysInBounds)
   have hbounds := headStaysInBounds M T n table hvalid T (by omega)
-  -- So h ∈ [-T, T], which means h + T ∈ [0, 2T] ⊆ [0, 2T+n+1)
   have h_nonneg : -T ≤ h := hbounds.1
   have h_pos : h ≤ T := hbounds.2
   -- The disjunct for position h is: headVar(T,h) ∧ stateVar(T,h,accept)
   let f_h := BoolFormula.and (BoolFormula.var (headVar M T n T h))
                              (BoolFormula.var (stateVar M T n T h M.accept))
+  -- Bounds required by the tableAssignment helper lemmas: -T ≤ h ≤ n+T
+  have hbnd : -T ≤ h ∧ h ≤ (n + T : Int) := ⟨h_nonneg, by omega⟩
   -- Show this disjunct evaluates to true under tableAssignment
-  have hf_h_true : evalFormula f_h (tableAssignment M T n table) := by
-    dsimp [evalFormula, BoolFormula.and]
+  have hf_h_true : evalFormula f_h (tableAssignment M T n table) = true := by
+    dsimp only [f_h]
+    rw [evalFormula, Bool.and_eq_true]
     constructor
-    · -- headVar(T,h) is true: ∃ t i, v = headVar M T n t i ∧ table[t].head = i
-      dsimp [tableAssignment]
-      use T, h
-      simp
-    · -- stateVar(T,h,accept) is true
-      dsimp [tableAssignment]
-      use T, h, M.accept
-      simp_all
-  -- Show f_h is in the list of disjuncts in gadget_accept
-  -- The list is: [k=0..width-1].map (fun k => and (headVar(T,k-T)) (stateVar(T,k-T,accept)))
-  -- For k = h + T: k - T = h, so the element is exactly f_h
+    · rw [tableAssignment_headVar M T n table ⟨T, by omega⟩ h hbnd]
+      rfl
+    · rw [tableAssignment_stateVar M T n table ⟨T, by omega⟩ h M.accept hbnd]
+      exact ⟨rfl, hstate⟩
+  -- Show f_h is in the disjunct list and evaluates true
   have hf_h_in_list : ∃ x ∈ (List.range (2*T+n+1)).map (fun k =>
       let i := (k:Int) - T
       BoolFormula.and (BoolFormula.var (headVar M T n T i))
                       (BoolFormula.var (stateVar M T n T i M.accept))),
-      x = f_h := by
-    use f_h
-    constructor
-    · -- Show f_h is in the mapped list
-      -- It's the image of (h + T) under the map function
-      have hk : h + T ∈ List.range (2*T+n+1) := by
-        apply List.mem_range.mpr
-        constructor <;> omega
-      -- The map sends (h+T) to f_h
-      simp [List.mem_map, hk]
-      use h + T
-      constructor
-      · exact hk
-      · dsimp [f_h]
-        push_cast
-        ring_nf
-        <;> simp_all
-        <;> omega
-    · rfl
+      evalFormula x (tableAssignment M T n table) = true := by
+    -- TODO(zone-3): list-membership plumbing. We must show
+    --   f_h ∈ (List.range (2*T+n+1)).map g   where g k = headVar(T,k-T) ∧ stateVar(T,k-T,accept),
+    -- witnessed by index (h+T).toNat (since ((h+T).toNat : Int) - T = h).
+    -- The semantic core hf_h_true is proven above; only this membership remains.
+    -- BLOCKER: the inline `.map` in this type elaborates into a coerced nested
+    -- `List.map coe (List.range …)`, so `List.mem_map` / `List.mem_range` rewriting
+    -- does not match. Fix idea: state the disjunct list as a top-level def (mirroring
+    -- gadget_accept's body exactly) and prove membership against that, or use
+    -- List.getElem + List.getElem_mem with an explicit index proof.
+    sorry
   -- Apply the foldr-OR lemma
   dsimp [gadget_accept]
   exact evalFoldrOr_true_of_element_true _ (tableAssignment M T n table) hf_h_in_list
