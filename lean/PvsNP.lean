@@ -637,16 +637,23 @@ noncomputable def gadget_transition (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ)
   List.foldr BoolFormula.and BoolFormula.tt
     (headLeaves ++ fromLeft ++ fromRight ++ [noHead])
 
+/-- **Gadget: Acceptance disjuncts.** The per-position formulas
+    `headVar(T,i) ∧ stateVar(T,i,accept)` for `i = k - T`, `k ∈ [0, 2T+n+1)`.
+    A top-level def so membership proofs can refer to the list by name. -/
+def acceptDisjunct (M : SimpleTM) (T : ℕ) (n : ℕ) (k : ℕ) : BoolFormula :=
+  let i := (k : Int) - T
+  BoolFormula.and (BoolFormula.var (headVar M T n T i))
+                  (BoolFormula.var (stateVar M T n T i M.accept))
+
+/-- All accept-disjuncts, one per tape position `i = k - T` for `k ∈ [0, 2T+n+1)`. -/
+def acceptDisjuncts (M : SimpleTM) (T : ℕ) (n : ℕ) : List BoolFormula :=
+  (List.range (2 * T + n + 1)).map (acceptDisjunct M T n)
+
 /-- **Gadget: Acceptance.** At time T, the head must be in the accepting state. -/
 def gadget_accept (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
   -- "There exists a position i such that head is at i at time T and state = accept"
   -- This is an OR over all positions of: headVar(T,i) ∧ stateVar(T,i,accept)
-  let width := 2 * T + n + 1
-  List.range width |>.map (fun k =>
-    let i := (k : Int) - T
-    BoolFormula.and (BoolFormula.var (headVar M T n T i))
-                    (BoolFormula.var (stateVar M T n T i M.accept))
-  ) |>.foldr BoolFormula.or BoolFormula.ff
+  (acceptDisjuncts M T n).foldr BoolFormula.or BoolFormula.ff
 
 
 /-- **Gadget: State uniqueness.** For each cell (t,i), at most one state variable is true. -/
@@ -1166,8 +1173,8 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
 /-- **Lemma:** In a T-step computation, the head can be at most T positions
     away from its starting position. Starting at 0 with input of length n,
     the head stays in [-T, T] ⊆ [-T, n+T]. -/
-def headStaysInBounds (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T)
-    (hvalid : validTable M T (List.replicate n false) table) :
+def headStaysInBounds (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString) (table : ComputationTable M T)
+    (hvalid : validTable M T w table) :
     ∀ t ≤ T, -T ≤ table[t]!.head ∧ table[t]!.head ≤ T := by
   -- Prove the tighter invariant |head| ≤ t by induction; weaken to [-T, T] at the end.
   -- (The naive IH `-T ≤ head ≤ T` is too weak: from head = -T it cannot give -T ≤ head-1.)
@@ -1177,7 +1184,7 @@ def headStaysInBounds (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTab
     | zero =>
       intro _
       -- Row 0 is the initial configuration: head = 0.
-      have h0 : table[0]! = Config.initial M (List.replicate n false) := hvalid.2.1
+      have h0 : table[0]! = Config.initial M w := hvalid.2.1
       rw [h0]
       dsimp [Config.initial]
       constructor <;> omega
@@ -1222,8 +1229,8 @@ def evalFoldrOr_true_of_element_true (xs : List BoolFormula) (a : Assignment)
 
 /-- **Lemma:** The table assignment satisfies the acceptance gadget.
     If the last row is accepting, then some position has head in accept state. -/
-def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ)
-    (table : ComputationTable M T) (hvalid : validTable M T (List.replicate n false) table) :
+def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hvalid : validTable M T w table) :
     evalFormula (gadget_accept M T n) (tableAssignment M T n table) := by
   -- From validity, the last row is accepting (validTable's 4th component)
   have haccept : Config.isAccepting M (table[T]!) = true := hvalid.2.2.2
@@ -1233,7 +1240,7 @@ def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ)
     dsimp [Config.isAccepting] at haccept
     simp_all
   -- Head is in bounds: -T ≤ h ≤ T (from headStaysInBounds)
-  have hbounds := headStaysInBounds M T n table hvalid T (by omega)
+  have hbounds := headStaysInBounds M T n w table hvalid T (by omega)
   have h_nonneg : -T ≤ h := hbounds.1
   have h_pos : h ≤ T := hbounds.2
   -- The disjunct for position h is: headVar(T,h) ∧ stateVar(T,h,accept)
@@ -1251,21 +1258,20 @@ def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ)
     · rw [tableAssignment_stateVar M T n table ⟨T, by omega⟩ h M.accept hbnd]
       exact ⟨rfl, hstate⟩
   -- Show f_h is in the disjunct list and evaluates true
-  have hf_h_in_list : ∃ x ∈ (List.range (2*T+n+1)).map (fun k =>
-      let i := (k:Int) - T
-      BoolFormula.and (BoolFormula.var (headVar M T n T i))
-                      (BoolFormula.var (stateVar M T n T i M.accept))),
+  have hf_h_in_list : ∃ x ∈ acceptDisjuncts M T n,
       evalFormula x (tableAssignment M T n table) = true := by
-    -- TODO(zone-3): list-membership plumbing. We must show
-    --   f_h ∈ (List.range (2*T+n+1)).map g   where g k = headVar(T,k-T) ∧ stateVar(T,k-T,accept),
-    -- witnessed by index (h+T).toNat (since ((h+T).toNat : Int) - T = h).
-    -- The semantic core hf_h_true is proven above; only this membership remains.
-    -- BLOCKER: the inline `.map` in this type elaborates into a coerced nested
-    -- `List.map coe (List.range …)`, so `List.mem_map` / `List.mem_range` rewriting
-    -- does not match. Fix idea: state the disjunct list as a top-level def (mirroring
-    -- gadget_accept's body exactly) and prove membership against that, or use
-    -- List.getElem + List.getElem_mem with an explicit index proof.
-    sorry
+    refine ⟨acceptDisjunct M T n ((h + T).toNat), ?_, ?_⟩
+    · -- in the disjunct list: it is the map image of index (h+T).toNat
+      dsimp only [acceptDisjuncts]
+      exact List.mem_map.mpr ⟨(h + T).toNat, List.mem_range.mpr (by omega), rfl⟩
+    · -- evaluates to true: this disjunct is exactly f_h
+      have hgeq : acceptDisjunct M T n ((h + T).toNat) = f_h := by
+        have hcast' : ((h + T).toNat : ℤ) = h + T := Int.toNat_of_nonneg (by omega)
+        have hidx : ((h + T).toNat : ℤ) - T = h := by rw [hcast']; omega
+        dsimp only [acceptDisjunct]
+        rw [hidx]
+      rw [hgeq]
+      exact hf_h_true
   -- Apply the foldr-OR lemma
   dsimp [gadget_accept]
   exact evalFoldrOr_true_of_element_true _ (tableAssignment M T n table) hf_h_in_list
@@ -1473,7 +1479,7 @@ def cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
     simp [evalFormula, BoolFormula.and]
     constructor
     · -- Initial gadget satisfied
-      exact tableAssignment_satisfies_initial M w T table hvalid
+      exact tableAssignment_satisfies_initial M T w table hvalid
     · constructor
       · -- All transition gadgets satisfied
         -- TODO(zone4): plug in tableAssignment_satisfies_transition, which now takes
@@ -1484,7 +1490,7 @@ def cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
         -- (avoid the aggressive simp, or restate transitions) before the lemma applies.
         sorry
       · -- Accept gadget satisfied
-        exact tableAssignment_satisfies_accept M T n table hvalid
+        exact tableAssignment_satisfies_accept M T n w table hvalid
   · -- Completeness: satisfying assignment → valid table
     -- TODO(hybrid): proof bridged. The original body nested recursive definitions
     -- (def stepN/table inside the tactic block), which cannot elaborate, and its
