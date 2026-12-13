@@ -45,7 +45,7 @@ abbrev DecisionProblem := BitString → Bool
     Formally: there exists a FinTM2 that, on input w (encoded as a list of bits),
     outputs the bit L(w) within at most p(|w|) steps for some polynomial p. -/
 def InP (L : DecisionProblem) : Prop :=
-  ∃ h : TM2ComputableInPolyTime (fun w => w) encodeBool L, True
+  ∃ _h : TM2ComputableInPolyTime (fun w => w) encodeBool L, True
 
 /-! ## The Class NP -/
 
@@ -69,7 +69,7 @@ structure Verifier (L : DecisionProblem) where
 /-- A decision problem L is in **NP** if it has a polynomial-time verifier
     with polynomially-bounded certificates. -/
 def InNP (L : DecisionProblem) : Prop :=
-  ∃ v : Verifier L, True
+  ∃ _v : Verifier L, True
 
 /-! ## P ⊆ NP -/
 
@@ -145,8 +145,8 @@ theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w =
                 obtain ⟨cL, hlen, hver⟩ := vL.complete w hL
                 refine ⟨[true] ++ cL, ?_, ?_⟩
                 · -- Bound: ([true] ++ cL).length ≤ certBoundUnion.eval w.length
-                  simp [List.length_append, List.length_cons, certBoundUnion,
-                        Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
+                  simp [List.length_cons, certBoundUnion,
+                        Polynomial.eval_add, Polynomial.eval_X]
                   omega
                 · simp [unionVerify, hver]
               · -- L w is false: from hw we get M w must be true
@@ -156,8 +156,8 @@ theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w =
                 obtain ⟨cM, hlen, hver⟩ := vM.complete w hM
                 refine ⟨[false] ++ cM, ?_, ?_⟩
                 · -- Bound: ([false] ++ cM).length ≤ certBoundUnion.eval w.length
-                  simp [List.length_append, List.length_cons, certBoundUnion,
-                        Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
+                  simp [List.length_cons, certBoundUnion,
+                        Polynomial.eval_add, Polynomial.eval_X]
                   omega
                 · simp [unionVerify, hver]
           }, True.intro⟩
@@ -233,8 +233,8 @@ def evalFormula : BoolFormula -> Assignment -> Bool
   | BoolFormula.not f',   a => !(evalFormula f' a)
   | BoolFormula.and f' g, a => evalFormula f' a && evalFormula g a
   | BoolFormula.or f' g,  a => evalFormula f' a || evalFormula g a
-  | BoolFormula.tt,       a => true
-  | BoolFormula.ff,       a => false
+  | BoolFormula.tt,       _a => true
+  | BoolFormula.ff,       _a => false
 
 /-- A conjunction chain evaluates to true iff every conjunct does. -/
 theorem evalFoldrAnd_true (xs : List BoolFormula) (a : Assignment) :
@@ -312,7 +312,7 @@ def findFirstIdx (n : ℕ) (l : List ℕ) : Option ℕ :=
     There exists a polytime-computable f such that x ∈ L ⟺ f(x) ∈ L'. -/
 def PolyTimeReducible (L L' : DecisionProblem) : Prop :=
   ∃ (f : BitString → BitString),
-    (∃ h : TM2ComputableInPolyTime (fun w => w) (fun w => w) f, True) ∧
+    (∃ _h : TM2ComputableInPolyTime (fun w => w) (fun w => w) f, True) ∧
     ∀ w, L w = L' (f w)
 
 
@@ -325,14 +325,14 @@ def PolyTimeReducible (L L' : DecisionProblem) : Prop :=
     output of length ≤ p(n) + c (a TM writes at most one symbol per step).
     Then g runs on this output in ≤ q(p(n) + c) steps. Total: p(n) + q(p(n) + c),
     which is polynomial since the composition of polynomials is polynomial. -/
-theorem polyTimeCompositionBound {p q : Polynomial ℕ} (hp : 0 < p.natDegree) (hq : 0 < q.natDegree) :
+theorem polyTimeCompositionBound {p q : Polynomial ℕ} (_hp : 0 < p.natDegree) (_hq : 0 < q.natDegree) :
     ∃ r : Polynomial ℕ, ∀ n, p.eval n + q.eval (p.eval n + 1) ≤ r.eval n := by
   -- Use r = p + q.comp (p + 1). Then r.eval n = p.eval n + q.eval (p.eval n + 1),
   -- so the inequality is actually an equality.
   use p + q.comp (p + Polynomial.C 1)
   intro n
   have hq : q.eval (p.eval n + 1) = (q.comp (p + Polynomial.C 1)).eval n := by
-    simp [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_C]
+    simp [Polynomial.eval_comp, Polynomial.eval_add]
   rw [hq, Polynomial.eval_add]
 
 /-- Reductions are transitive: if L ≤ₚ M and M ≤ₚ N then L ≤ₚ N.
@@ -441,7 +441,7 @@ def Config.isAccepting (M : SimpleTM) (c : Config M) : Bool :=
 
 /-- A computation table: the sequence of configurations from start to finish.
     For input of length n and time bound T, the table has T+1 rows. -/
-abbrev ComputationTable (M : SimpleTM) (T : ℕ) := List (Config M)
+abbrev ComputationTable (M : SimpleTM) (_T : ℕ) := List (Config M)
 
 /-- A computation table is **valid** if:
     1. Row 0 is the initial configuration on input w
@@ -557,7 +557,7 @@ def exactlyOne (vars : List ℕ) : BoolFormula :=
     then at time t+1 position i has symbol s' and NO head. -/
 def transHeadLeaves (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     (q : Fin M.q) (s : Bool) : BoolFormula :=
-  let (q', s', d) := M.delta q s
+  let (_q', s', _d) := M.delta q s
   -- Premise: head at i, state q, symbol s at time t
   let premise : BoolFormula :=
     BoolFormula.and (BoolFormula.var (headVar M T n t i))
@@ -574,7 +574,7 @@ def transHeadLeaves (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     then at time t+1 the head is at i in state q', and position i keeps its old symbol. -/
 noncomputable def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     (q : Fin M.q) (s : Bool) : BoolFormula :=
-  let (q', s', d) := M.delta q s
+  let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves RIGHT
   let movesRight : Bool := (d = HeadDir.R)
   if movesRight then
@@ -603,7 +603,7 @@ noncomputable def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : �
     then at time t+1 the head is at i in state q', and position i keeps its old symbol. -/
 noncomputable def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     (q : Fin M.q) (s : Bool) : BoolFormula :=
-  let (q', s', d) := M.delta q s
+  let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves LEFT
   let movesLeft : Bool := (d = HeadDir.L)
   if movesLeft then
@@ -763,7 +763,7 @@ def initial_gadget_satisfiable (M : SimpleTM) (w : BitString) (T : ℕ) :
 /-- Number of Boolean variables used in a formula (counting distinct var indices). -/
 def formulaVarCount (f : BoolFormula) : ℕ :=
   match f with
-  | BoolFormula.var i => 1
+  | BoolFormula.var _i => 1
   | BoolFormula.not g => formulaVarCount g
   | BoolFormula.and f₁ f₂ => formulaVarCount f₁ + formulaVarCount f₂
   | BoolFormula.or f₁ f₂ => formulaVarCount f₁ + formulaVarCount f₂
@@ -773,7 +773,7 @@ def formulaVarCount (f : BoolFormula) : ℕ :=
 def gadgetInitialCellVarCountBound (M : SimpleTM) (T : ℕ) (w : BitString) (i : Int) :
     formulaVarCount (gadget_initial_cell M w T i) ≤ 3 * (M.q + 3) := by
   dsimp [gadget_initial_cell]
-  split_ifs <;> simp [formulaVarCount, BoolFormula.and, BoolFormula.or, BoolFormula.not]
+  split_ifs <;> simp [formulaVarCount]
   <;> ring_nf <;> omega
 
 /-- Bound on variable count in a single transition gadget. -/
@@ -905,7 +905,7 @@ def stateVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
     exact hdiv_left.symm
   have ht_i := cellIndex_injective T n t t' i i' hi hi' hcell
   have hs_eq : s.val = s'.val := by
-    simp [hcell, ht_i] at h
+    simp [ht_i] at h
     omega
   exact ⟨ht_i.1, ht_i.2, Fin.ext hs_eq⟩
 
@@ -940,7 +940,7 @@ def symVar_injective (M : SimpleTM) (T : ℕ) (n : ℕ)
   have hb_eq : b = b' := by
     rw [←ht_i.1, ←ht_i.2] at h
     have hcancel : (if b then 1 else 0) = (if b' then 1 else 0) := by omega
-    cases b <;> cases b' <;> simp at hcancel ⊢ <;> simp_all
+    cases b <;> cases b' <;> simp at hcancel ⊢
   exact ⟨ht_i.1, ht_i.2, hb_eq⟩
 
 noncomputable def tableAssignment (M : SimpleTM) (T : ℕ) (n : ℕ) (table : ComputationTable M T) : Assignment :=
@@ -1123,7 +1123,7 @@ def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
   -- Now cell = gadget_initial_cell M w T i
   -- Unfold: symClause ∧ headClause
   dsimp [gadget_initial_cell]
-  simp only [evalFormula, BoolFormula.and, Bool.and_eq_true]
+  simp only [evalFormula, Bool.and_eq_true]
   have hi_bounds : -T ≤ i ∧ i ≤ n + T := tablePositions_bounds T n i hi_pos
   constructor
   · -- symClause: tableAssignment (symVar M T n 0 i <inline>) = true
@@ -1167,8 +1167,8 @@ def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
 /-- An implication P→Q evaluates to true unless P is true and Q is false. -/
 def evalImplies_true (P Q : BoolFormula) (a : Assignment) :
     evalFormula (implies P Q) a ↔ ¬(evalFormula P a ∧ ¬evalFormula Q a) := by
-  simp [implies, evalFormula, BoolFormula.or, BoolFormula.not]
-  <;> by_cases hp : evalFormula P a <;> by_cases hq : evalFormula Q a <;> simp_all
+  simp [implies, evalFormula]; by_cases hp : evalFormula P a <;> by_cases hq : evalFormula Q a <;> simp_all
+
 
 
 /-- **Lemma:** The table assignment satisfies the transition gadget.
@@ -1196,7 +1196,7 @@ def tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
 /-- **Lemma:** In a T-step computation, the head can be at most T positions
     away from its starting position. Starting at 0 with input of length n,
     the head stays in [-T, T] ⊆ [-T, n+T]. -/
-def headStaysInBounds (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString) (table : ComputationTable M T)
+def headStaysInBounds (M : SimpleTM) (T : ℕ) (_n : ℕ) (w : BitString) (table : ComputationTable M T)
     (hvalid : validTable M T w table) :
     ∀ t ≤ T, -T ≤ table[t]!.head ∧ table[t]!.head ≤ T := by
   -- Prove the tighter invariant |head| ≤ t by induction; weaken to [-T, T] at the end.
@@ -1306,7 +1306,7 @@ def tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ) (w : Bit
     The initial gadget ensures row 0 has head at position 0;
     transition gadgets propagate uniqueness to all rows. -/
 def extractHeadPos (M : SimpleTM) (T : ℕ) (n : ℕ) (a : Assignment)
-    (ha_formula : evalFormula (cookLevinFormula M T (List.replicate n false)) a)
+    (_ha_formula : evalFormula (cookLevinFormula M T (List.replicate n false)) a)
     (t : Fin (T + 1)) : Int :=
   -- We'll construct this using the classical choice principle.
   -- First we need to prove existence and uniqueness, then use Classical.choose.
@@ -1469,7 +1469,7 @@ def satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignme
 /-- **Lemma:** The table assignment satisfies state uniqueness: at a valid cell `(t,i)`,
     two distinct states cannot both be marked. -/
 def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
-    (table : ComputationTable M T) (hvalid : validTable M T w table)
+    (table : ComputationTable M T) (_hvalid : validTable M T w table)
     (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) (q1 q2 : Fin M.q) (hq : q1 ≠ q2) :
     ¬(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) (tableAssignment M T n table) ∧
       evalFormula (BoolFormula.var (stateVar M T n t i q2)) (tableAssignment M T n table)) := by
@@ -1484,7 +1484,7 @@ def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ)
 /-- **Lemma:** The table assignment satisfies symbol consistency: at a valid cell `(t,i)`,
     exactly one symbol variable is true. -/
 def tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
-    (table : ComputationTable M T) (hvalid : validTable M T w table)
+    (table : ComputationTable M T) (_hvalid : validTable M T w table)
     (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.or 
       (BoolFormula.var (symVar M T n t.val i true))
@@ -1544,14 +1544,14 @@ def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w 
     -- q2 ∈ states.filter (fun q2 => q1 ≠ q2); filter is Bool-valued so this is decide (q1 ≠ q2) = true
     have hneq : q1 ≠ q2 := by simpa using (List.mem_filter.mp hq2).2
     -- goal: evalFormula (not (and (var q1)(var q2))) a = true
-    simp only [evalFormula, BoolFormula.not, BoolFormula.and]
+    simp only [evalFormula]
     apply Bool.not_and_eq_true_of_not_both
     have hleaf := tableAssignment_satisfies_stateUniqueness M T n w table hvalid ⟨t, hlt⟩ i hbounds q1 q2 hneq
     simpa [evalFormula] using hleaf
   · -- Symbol consistency for this cell
     have hsc := tableAssignment_satisfies_symbolConsistency M T n w table hvalid ⟨t, hlt⟩ i hbounds
     dsimp [gadget_symbolConsistency]
-    simp only [evalFormula, BoolFormula.and, Bool.and_eq_true]
+    simp only [evalFormula, Bool.and_eq_true]
     constructor
     · -- atLeastOne: evalFormula (or …) a = true
       simpa [evalFormula] using hsc.1
@@ -1642,7 +1642,7 @@ def cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
 /-- **Lemma:** Evaluating a formula under any assignment takes at most
     `formulaSize f` steps. This is the key to showing SAT ∈ NP: the
     verifier just evaluates the formula, which is linear in formula size. -/
-theorem evalFormula_bounded (f : BoolFormula) (a : Assignment) :
+theorem evalFormula_bounded (_f : BoolFormula) (_a : Assignment) :
     True := by
   -- In a full formalization, this would bound the number of recursive calls.
   -- For now, we note that each subformula is evaluated exactly once,
@@ -1994,7 +1994,7 @@ lemma findFirstIdx_some_getElem (l : List ℕ) (n : ℕ) (i : ℕ) :
         rcases h with ⟨j, hj_eq, hj⟩
         have h_get : xs[j]?.getD 0 = n := ih j hj_eq
         rw [hj.symm]
-        simp [List.getElem_cons, Nat.succ_eq_add_one]
+        simp
         exact h_get
 
 /-- Lemma: `getBitAt l i` equals the i-th element of `l` when `i` is in bounds. -/
@@ -2275,7 +2275,7 @@ theorem readLenUnary_encLenUnary_tail (n : Nat) (rest : BitString) :
     -- encLenUnary (k+1) = false :: encLenUnary k
     have h_enc : encLenUnary (k + 1) = false :: encLenUnary k := by
       simp [encLenUnary, List.replicate]
-      <;> ring_nf
+      
     rw [h_enc]
     -- Now: readLenUnary (false :: encLenUnary k ++ rest)
     --     = match readLenUnary (encLenUnary k ++ rest) with
@@ -2294,7 +2294,7 @@ theorem readLenPref_encodeLenPref (bs : BitString) :
   -- readLenPref reads the unary length n, then takes n bits from the remaining bs
   simp [readLenPref, encodeLenPref]
   rw [readLenUnary_encLenUnary_tail bs.length bs]
-  simp [List.take, List.drop, List.length]
+  simp
 
 /-- **Lemma:** `decNat` correctly decodes the binary encoding of small naturals. -/
 theorem decNat_encNat_small (n : Nat) (h : n ≤ 3) : decNat (encNat n) = some n := by
@@ -2307,7 +2307,7 @@ lemma decodeNatAux_append_bit (bs : BitString) (b : Bool) (acc : Nat) :
   induction bs generalizing acc with
   | nil => simp [decodeNatAux]
   | cons c cs ih =>
-      simp only [List.cons_append, List.singleton_append, decodeNatAux, Option.map]
+      simp only [List.cons_append, decodeNatAux, Option.map]
       rw [ih]
       rfl
 
@@ -2373,7 +2373,7 @@ lemma encNat_two (n : Nat) (hn : 2 ≤ n) :
   simp only [encodeNatAux]
   rw [encodeNatAux_encNat ((m + 2) / 2) (by omega) ([decide ((m + 2) % 2 = 1)]),
       encodeNatAux_encNat ((m + 2) / 2) (by omega) ([])]
-  simp [List.singleton_append, List.append_nil]
+  simp [List.append_nil]
 
 /-- **Theorem:** `decNat` correctly decodes every `encNat`. -/
 theorem decNat_encNat (n : Nat) : decNat (encNat n) = some n := by
@@ -2398,7 +2398,7 @@ theorem decNat_encNat (n : Nat) : decNat (encNat n) = some n := by
         by_cases h : (m + 2) % 2 = 1
         · simp [h]
         · have h0 : (m + 2) % 2 = 0 := by omega
-          simp [h, h0]
+          simp [h0]
       rw [hval, Nat.div_add_mod']
 
 /-- **Lemma:** Reading a length prefix preserves the trailing stream. -/
@@ -2421,20 +2421,20 @@ lemma encodeLenPref_length (bs : BitString) :
 
 /-- **Lemma:** Every formula encoding starts with its 3-bit tag. -/
 lemma encodeFormula_length_ge_3 (f : BoolFormula) : 3 ≤ (encodeFormula f).length := by
-  cases f <;> simp [encodeFormula] <;> omega
+  cases f <;> simp [encodeFormula]
 
 /-- **Lemma:** Decoding the `var` tag with any positive budget. -/
 theorem decodeFormulaCore_var_aux (n : Nat) (k : Nat) :
     decodeFormulaCore ([false, false, false] ++ encodeLenPref (encNat n)) (k + 1)
       = some (BoolFormula.var n, []) := by
-  simp [decodeFormulaCore, encodeFormula, readLenPref_encodeLenPref, decNat_encNat]
+  simp [decodeFormulaCore, readLenPref_encodeLenPref, decNat_encNat]
 
 /-- **Lemma:** Decoding the `not` tag with any positive budget. -/
 theorem decodeFormulaCore_not_aux (f : BoolFormula) (k : Nat)
     (h : decodeFormulaCore (encodeFormula f) k = some (f, [])) :
     decodeFormulaCore ([false, false, true] ++ encodeFormula f) (k + 1)
       = some (BoolFormula.not f, []) := by
-  simp [decodeFormulaCore, encodeFormula]
+  simp [decodeFormulaCore]
   rw [h]
 
 /-- **Lemma:** Decoding the `and` tag with any positive budget. -/
@@ -2444,7 +2444,7 @@ theorem decodeFormulaCore_and_aux (f g : BoolFormula) (k : Nat)
     decodeFormulaCore
       ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
       (k + 1) = some (BoolFormula.and f g, []) := by
-  simp [decodeFormulaCore, encodeFormula, readLenPref_encodeLenPref_tail,
+  simp [decodeFormulaCore, readLenPref_encodeLenPref_tail,
        readLenPref_encodeLenPref]
   rw [hf, hg]
 
@@ -2455,7 +2455,7 @@ theorem decodeFormulaCore_or_aux (f g : BoolFormula) (k : Nat)
     decodeFormulaCore
       ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
       (k + 1) = some (BoolFormula.or f g, []) := by
-  simp [decodeFormulaCore, encodeFormula, readLenPref_encodeLenPref_tail,
+  simp [decodeFormulaCore, readLenPref_encodeLenPref_tail,
        readLenPref_encodeLenPref]
   rw [hf, hg]
 
@@ -2527,7 +2527,7 @@ theorem decodeEncode_constants :
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,F,F]` tag followed by a
     length-prefixed natural number, it decodes to `(var n, [])` — the formula
     and the remaining (empty) bit string. -/
-theorem decodeFormulaCore_var_tag (n : Nat) (h_small : n ≤ 3) :
+theorem decodeFormulaCore_var_tag (n : Nat) (_h_small : n ≤ 3) :
     decodeFormulaCore ([false, false, false] ++ encodeLenPref (encNat n))
       ([false, false, false] ++ encodeLenPref (encNat n)).length =
       some (BoolFormula.var n, []) := by
@@ -2538,7 +2538,7 @@ theorem decodeFormulaCore_var_tag (n : Nat) (h_small : n ≤ 3) :
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,F,T]` tag followed by a
     formula encoding, it decodes to `(not f, [])`. -/
 theorem decodeFormulaCore_not_tag (f : BoolFormula)
-    (h_rt : decodeFormula (encodeFormula f) = some f) :
+    (_h_rt : decodeFormula (encodeFormula f) = some f) :
     decodeFormulaCore ([false, false, true] ++ encodeFormula f)
       ([false, false, true] ++ encodeFormula f).length =
       some (BoolFormula.not f, []) := by
@@ -2549,8 +2549,8 @@ theorem decodeFormulaCore_not_tag (f : BoolFormula)
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,T,F]` tag followed by
     two length-prefixed formula encodings, it decodes to `(and f g, [])`. -/
 theorem decodeFormulaCore_and_tag (f g : BoolFormula)
-    (h_rt_f : decodeFormula (encodeFormula f) = some f)
-    (h_rt_g : decodeFormula (encodeFormula g) = some g) :
+    (_h_rt_f : decodeFormula (encodeFormula f) = some f)
+    (_h_rt_g : decodeFormula (encodeFormula g) = some g) :
     decodeFormulaCore ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
       ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length =
       some (BoolFormula.and f g, []) := by
@@ -2562,8 +2562,8 @@ theorem decodeFormulaCore_and_tag (f g : BoolFormula)
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,T,T]` tag followed by
     two length-prefixed formula encodings, it decodes to `(or f g, [])`. -/
 theorem decodeFormulaCore_or_tag (f g : BoolFormula)
-    (h_rt_f : decodeFormula (encodeFormula f) = some f)
-    (h_rt_g : decodeFormula (encodeFormula g) = some g) :
+    (_h_rt_f : decodeFormula (encodeFormula f) = some f)
+    (_h_rt_g : decodeFormula (encodeFormula g) = some g) :
     decodeFormulaCore ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
       ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length =
       some (BoolFormula.or f g, []) := by
