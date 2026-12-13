@@ -717,9 +717,8 @@ def gadget_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
     Theorem (to prove): φ(w) is satisfiable ⟺ M accepts w within T steps. -/
 noncomputable def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
   let n := w.length
-  let positions : List Int := List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)
   let transitions : List BoolFormula :=
-    (List.range T).flatMap (fun t => positions.map (fun i => gadget_transition M T n t i))
+    (List.range T).flatMap (fun t => (tablePositions T n).map (fun i => gadget_transition M T n t i))
   BoolFormula.and (gadget_initial M w T)
     (BoolFormula.and
       (List.foldr BoolFormula.and BoolFormula.tt transitions)
@@ -1520,22 +1519,29 @@ def cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
     let n := w.length
     let a := tableAssignment M T n table
     refine ⟨a, ?_⟩
-    dsimp [cookLevinFormula] at *
-    simp [evalFormula, BoolFormula.and]
-    constructor
-    · -- Initial gadget satisfied
-      exact tableAssignment_satisfies_initial M T w table hvalid
-    · constructor
-      · -- All transition gadgets satisfied
-        -- TODO(zone4): plug in tableAssignment_satisfies_transition, which now takes
-        -- (ht : t < T) (hi : -T ≤ i ∧ i ≤ n+T) (hstep : table[t+1]! = (table[t]!).step M).
-        -- Blocked: `simp [evalFormula, BoolFormula.and]` above rewrites the goal into a
-        -- composed-function form `(gadget_transition … ∘ (·-T)) i` and re-represents
-        -- `positions`, so membership destructuring no longer lines up. Needs Z4 cleanup
-        -- (avoid the aggressive simp, or restate transitions) before the lemma applies.
-        sorry
-      · -- Accept gadget satisfied
-        exact tableAssignment_satisfies_accept M T n w table hvalid
+    -- The four gadget families of cookLevinFormula, each satisfied by the
+    -- corresponding table-assignment lemma.
+    have h_init : evalFormula (gadget_initial M w T) a :=
+      tableAssignment_satisfies_initial M T w table hvalid
+    have h_cons : evalFormula (gadget_consistency M T n) a :=
+      tableAssignment_satisfies_consistency M T n w table hvalid
+    have h_acc : evalFormula (gadget_accept M T n) a :=
+      tableAssignment_satisfies_accept M T n w table hvalid
+    -- Transitions: pointwise over t < T and i ∈ tablePositions T n.
+    have h_trans : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+        ((List.range T).flatMap
+          (fun t => (tablePositions T n).map (fun i => gadget_transition M T n t i)))) a := by
+      apply (evalFoldrAnd_true _ _).mpr
+      intro x hx
+      rcases List.mem_flatMap.mp hx with ⟨t, ht, hmem⟩
+      rcases List.mem_map.mp hmem with ⟨i, hi, rfl⟩
+      have htT : t < T := List.mem_range.mp ht
+      exact tableAssignment_satisfies_transition M T n t i table htT
+        (tablePositions_bounds T n i hi) (hvalid.2.2.1 t htT)
+    -- cookLevinFormula = initial ∧ (transitions ∧ (consistency ∧ accept)); reduce and reassemble.
+    simp only [cookLevinFormula]
+    simp only [evalFormula, Bool.and_eq_true]
+    exact ⟨h_init, h_trans, h_cons, h_acc⟩
   · -- Completeness: satisfying assignment → valid table
     -- TODO(hybrid): proof bridged. The original body nested recursive definitions
     -- (def stepN/table inside the tactic block), which cannot elaborate, and its
