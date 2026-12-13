@@ -1443,6 +1443,449 @@ theorem satAssign_row0_headAtZero (M : SimpleTM) (T : ℕ) (w : BitString) (a : 
 
 
 
+/-- Extract the per-cell consistency gadget `stateUniqueness ∧ symbolConsistency` at any
+    in-range cell `(t, i)` of a satisfying assignment. -/
+theorem satAssign_consistencyCell (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (i : Int) (ht : t ≤ T) (hi : -(T:Int) ≤ i ∧ i ≤ (w.length : ℤ) + T) :
+    evalFormula (BoolFormula.and (gadget_stateUniqueness M T w.length t i)
+                                 (gadget_symbolConsistency M T w.length t i)) a = true := by
+  have ha2 := ha
+  simp only [cookLevinFormula] at ha2
+  simp only [evalFormula, Bool.and_eq_true] at ha2
+  have hcons : evalFormula (gadget_consistency M T w.length) a = true := ha2.2.2.1
+  dsimp [gadget_consistency] at hcons
+  exact (evalFoldrAnd_true _ _).mp hcons _ <|
+    List.mem_flatMap.mpr ⟨t, List.mem_range.mpr (by omega),
+      List.mem_map.mpr ⟨i, mem_tablePositions_of_bounds T w.length i hi, rfl⟩⟩
+
+/-- Contrapositive of `transNoHeadNearby`: if a satisfying assignment has a head at
+    `(t+1, i)` and the transition gadget holds at `(t, i)`, then some IN-RANGE neighbor
+    of `i` carries a head at row `t`. Out-of-range neighbors are guarded to `tt` in the
+    premise, so they can never be the witness — phantom heads beyond tablePositions stay
+    out of reach. Proved by contradiction WITHOUT inspecting guards: if no neighbor had
+    a head, every guarded component would evaluate true (in-range ones vacuously via the
+    negation, out-of-range ones via `tt`), forcing the conclusion true — whose first
+    component then contradicts the assumed head at `(t+1, i)`. -/
+theorem satAssign_headNeighborDisjunction (M : SimpleTM) (T n : ℕ) (t : ℕ) (i : Int) (a : Assignment)
+    (htrans : evalFormula (gadget_transition M T n t i) a = true)
+    (hhead : evalFormula (BoolFormula.var (headVar M T n (t+1) i)) a = true) :
+    ((-(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t (i-1))) a = true) ∨
+     (-(T:Int) ≤ i ∧ i ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t i)) a = true) ∨
+     (-(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t (i+1))) a = true)) := by
+  by_contra hnone
+  -- No disjunct holds: each guarded component of the noHead premise evaluates true.
+  have hn1 : ¬(-(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t (i-1))) a = true) :=
+    fun h => hnone (Or.inl h)
+  have hn2 : ¬(-(T:Int) ≤ i ∧ i ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t i)) a = true) :=
+    fun h => hnone (Or.inr (Or.inl h))
+  have hn3 : ¬(-(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T ∧ evalFormula (BoolFormula.var (headVar M T n t (i+1))) a = true) :=
+    fun h => hnone (Or.inr (Or.inr h))
+  -- Extract the noHead clause (last element of gadget_transition's conjunction).
+  dsimp [gadget_transition] at htrans
+  have hnohead : evalFormula (transNoHeadNearby M T n t i) a = true := by
+    have hall := (evalFoldrAnd_true _ _).mp htrans
+    exact hall _ (by
+      apply List.mem_append.mpr; right
+      exact List.mem_singleton.mpr rfl)
+  dsimp [transNoHeadNearby] at hnohead
+  -- Each guardedNot component is true: in-range neighbors have no head (hn*),
+  -- out-of-range neighbors are guarded to `tt`.
+  have hgn1 : evalFormula (if -(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T then
+        BoolFormula.not (BoolFormula.var (headVar M T n t (i-1))) else BoolFormula.tt) a = true := by
+    split_ifs with hg
+    · have hfe : evalFormula (BoolFormula.var (headVar M T n t (i-1))) a = false :=
+        Bool.eq_false_of_ne_true (fun he => absurd ⟨hg.1, hg.2, he⟩ hn1)
+      simpa [evalFormula] using hfe
+    · rfl
+  have hgn2 : evalFormula (if -(T:Int) ≤ i ∧ i ≤ (n:Int)+T then
+        BoolFormula.not (BoolFormula.var (headVar M T n t i)) else BoolFormula.tt) a = true := by
+    split_ifs with hg
+    · have hfe : evalFormula (BoolFormula.var (headVar M T n t i)) a = false :=
+        Bool.eq_false_of_ne_true (fun he => absurd ⟨hg.1, hg.2, he⟩ hn2)
+      simpa [evalFormula] using hfe
+    · rfl
+  have hgn3 : evalFormula (if -(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T then
+        BoolFormula.not (BoolFormula.var (headVar M T n t (i+1))) else BoolFormula.tt) a = true := by
+    split_ifs with hg
+    · have hfe : evalFormula (BoolFormula.var (headVar M T n t (i+1))) a = false :=
+        Bool.eq_false_of_ne_true (fun he => absurd ⟨hg.1, hg.2, he⟩ hn3)
+      simpa [evalFormula] using hfe
+    · rfl
+  -- The premise conjunction therefore evaluates true.
+  have hP : evalFormula (BoolFormula.and
+      (if -(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T then BoolFormula.not (BoolFormula.var (headVar M T n t (i-1))) else BoolFormula.tt)
+      (BoolFormula.and
+        (if -(T:Int) ≤ i ∧ i ≤ (n:Int)+T then BoolFormula.not (BoolFormula.var (headVar M T n t i)) else BoolFormula.tt)
+        (if -(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T then BoolFormula.not (BoolFormula.var (headVar M T n t (i+1))) else BoolFormula.tt))) a = true := by
+    simp only [evalFormula, Bool.and_eq_true]
+    exact ⟨hgn1, hgn2, hgn3⟩
+  -- Modus ponens through the implication: the conclusion must be true.
+  have hnb := (evalImplies_true _ _ _).mp hnohead
+  have hQ : evalFormula (BoolFormula.and
+      (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+      (BoolFormula.and
+        (implies (BoolFormula.var (symVar M T n t i true)) (BoolFormula.var (symVar M T n (t+1) i true)))
+        (implies (BoolFormula.var (symVar M T n t i false)) (BoolFormula.var (symVar M T n (t+1) i false))))) a := by
+    by_contra hnQ
+    exact hnb ⟨hP, hnQ⟩
+  -- But the conclusion's first component says there is no head at (t+1, i).
+  simp only [evalFormula, Bool.and_eq_true] at hQ
+  have hQ1 := hQ.1
+  have hUn : a (headVar M T n (t+1) i) = true := hhead
+  rw [hUn] at hQ1
+  exact absurd hQ1 (by decide)
+
+/-- Auxiliary ℕ-induction form of `satAssign_headHasStateAndSymbol`: the row index is a plain
+    `k : ℕ` with hypothesis `k ≤ T`, so the successor case can recurse on row `k` via the
+    induction hypothesis. The `Fin (T+1)` version follows by specialization. -/
+theorem satAssign_headHasStateAndSymbol_aux (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a) :
+    ∀ (k : ℕ), k ≤ T → ∀ (i : Int), -(T:Int) ≤ i ∧ i ≤ (w.length : ℤ) + T →
+      evalFormula (BoolFormula.var (headVar M T w.length k i)) a →
+      ∃! (sb : Fin M.q × Bool),
+        evalFormula (BoolFormula.var (stateVar M T w.length k i sb.1)) a ∧
+        evalFormula (BoolFormula.var (symVar M T w.length k i sb.2)) a := by
+  intro k
+  induction k with
+  | zero =>
+    intro _ i hi hhead
+    -- The initial gadget's cell at position i evaluates true.
+    have hinit : evalFormula (gadget_initial M w T) a = true := by
+      have ha2 := ha
+      simp only [cookLevinFormula] at ha2
+      simp only [evalFormula, Bool.and_eq_true] at ha2
+      exact ha2.1
+    dsimp [gadget_initial] at hinit
+    have hcells := (evalFoldrAnd_true _ _).mp hinit
+    have himem : i ∈ tablePositions T w.length := mem_tablePositions_of_bounds T w.length i hi
+    have hcell : evalFormula (gadget_initial_cell M w T i) a = true :=
+      hcells _ (List.mem_map.mpr ⟨i, himem, rfl⟩)
+    -- Every state of `Fin M.q` appears in the stateUniqueness gadget's `states` list.
+    have hstates : ∀ x : Fin M.q,
+        x ∈ (List.range M.q).attach.map (fun kk => ⟨kk.val, List.mem_range.mp kk.prop⟩) := by
+      intro x
+      apply List.mem_map.mpr
+      refine ⟨⟨x.val, List.mem_range.mpr x.isLt⟩, ?_, rfl⟩
+      exact List.mem_attach (List.range M.q) ⟨x.val, List.mem_range.mpr x.isLt⟩
+    -- Equation form of the head hypothesis (the Bool→Prop coe is definitionally `· = true`).
+    have hheadEq : evalFormula (BoolFormula.var (headVar M T w.length 0 i)) a = true := hhead
+    by_cases hi0 : i = 0
+    · -- Position 0: state witness is M.start (initial cell), symbol witness from consistency.
+      subst hi0
+      have hconsCell := satAssign_consistencyCell M T w a ha 0 0 (by omega) ⟨by omega, by omega⟩
+      simp only [evalFormula, Bool.and_eq_true] at hconsCell
+      have hsu := hconsCell.1
+      have hsc := hconsCell.2
+      -- Initial cell at 0 pins the state to M.start (hasHeadHere reduces: decide (0 = 0) = true).
+      dsimp [gadget_initial_cell] at hcell
+      simp only [evalFormula, Bool.and_eq_true] at hcell
+      have hstate0 : evalFormula (BoolFormula.var (stateVar M T w.length 0 0 M.start)) a := hcell.2.2
+      -- Symbol witness: symbolConsistency's atLeastOne forces one of the two symbol vars true.
+      dsimp [gadget_symbolConsistency] at hsc
+      simp only [evalFormula, Bool.and_eq_true] at hsc
+      have hor : a (symVar M T w.length 0 0 true) = true ∨
+                 a (symVar M T w.length 0 0 false) = true := by
+        rw [← Bool.or_eq_true]
+        exact hsc.1
+      obtain ⟨b0, hb0⟩ : ∃ b : Bool, evalFormula (BoolFormula.var (symVar M T w.length 0 0 b)) a = true := by
+        rcases hor with h | h
+        · exact ⟨true, h⟩
+        · exact ⟨false, h⟩
+      refine ⟨(M.start, b0), ⟨hstate0, hb0⟩, ?_⟩
+      intro sb hsb
+      rcases sb with ⟨q', b'⟩
+      have hq : q' = M.start := by
+        by_contra hne
+        dsimp [gadget_stateUniqueness] at hsu
+        have hpairs := (evalFoldrAnd_true _ _).mp hsu
+        have hpairmem : BoolFormula.not
+            (BoolFormula.and (BoolFormula.var (stateVar M T w.length 0 0 q'))
+              (BoolFormula.var (stateVar M T w.length 0 0 M.start))) ∈
+            ((List.range M.q).attach.map
+                (fun (kk : {n : ℕ // n ∈ List.range M.q}) => (⟨kk.val, List.mem_range.mp kk.prop⟩ : Fin M.q))).flatMap
+              (fun q1 => List.map
+                (fun q2 => BoolFormula.not
+                  (BoolFormula.and (BoolFormula.var (stateVar M T w.length 0 0 q1))
+                    (BoolFormula.var (stateVar M T w.length 0 0 q2))))
+                (List.filter
+                  (fun q2 => q1 ≠ q2)
+                  ((List.range M.q).attach.map
+                      (fun (kk : {n : ℕ // n ∈ List.range M.q}) => (⟨kk.val, List.mem_range.mp kk.prop⟩ : Fin M.q))))) := by
+          apply List.mem_flatMap.mpr
+          refine ⟨q', hstates q', ?_⟩
+          apply List.mem_map.mpr
+          refine ⟨M.start, ?_, rfl⟩
+          exact List.mem_filter.mpr ⟨hstates M.start, decide_eq_true hne⟩
+        have hpair := hpairs _ hpairmem
+        have e1 : evalFormula (BoolFormula.var (stateVar M T w.length 0 0 q')) a = true := hsb.1
+        have e2 : evalFormula (BoolFormula.var (stateVar M T w.length 0 0 M.start)) a = true := hstate0
+        have hrw : evalFormula (BoolFormula.not
+            (BoolFormula.and (BoolFormula.var (stateVar M T w.length 0 0 q'))
+              (BoolFormula.var (stateVar M T w.length 0 0 M.start)))) a
+          = !(evalFormula (BoolFormula.var (stateVar M T w.length 0 0 q')) a
+              && evalFormula (BoolFormula.var (stateVar M T w.length 0 0 M.start)) a) := by
+          simp [evalFormula]
+        rw [hrw, e1, e2] at hpair
+        exact absurd hpair (by decide)
+      have hb : b' = b0 := by
+        cases b0 with
+        | true =>
+          cases b' with
+          | true => rfl
+          | false =>
+            -- Both symbols would be marked at (0,0): contradicts symbolConsistency's atMostOne.
+            have hT : a (symVar M T w.length 0 0 true) = true := hb0
+            have hF : a (symVar M T w.length 0 0 false) = true := hsb.2
+            have h2 := hsc.2
+            rw [hT, hF] at h2
+            exact absurd h2 (by decide)
+        | false =>
+          cases b' with
+          | true =>
+            have hT : a (symVar M T w.length 0 0 true) = true := hsb.2
+            have hF : a (symVar M T w.length 0 0 false) = true := hb0
+            have h2 := hsc.2
+            rw [hT, hF] at h2
+            exact absurd h2 (by decide)
+          | false => rfl
+      exact Prod.ext hq hb
+    · -- i ≠ 0: the initial cell forbids a head here — contradicts hheadEq.
+      have hdec : decide (i = 0) = false := by simp [hi0]
+      dsimp [gadget_initial_cell] at hcell
+      rw [hdec] at hcell
+      simp only [evalFormula, Bool.and_eq_true] at hcell
+      have hnot : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length 0 i))) a = true := hcell.2
+      simp only [evalFormula] at hnot
+      -- hnot : !(a (headVar M T w.length 0 i)) = true — contradicts hheadEq.
+      have hUn : a (headVar M T w.length 0 i) = true := hheadEq
+      rw [hUn] at hnot
+      exact absurd hnot (by decide)
+  | succ k ih =>
+    intro hk i hi hhead
+    have hkT : k ≤ T := by omega
+    -- Equation form of the head hypothesis.
+    have hheadEq : evalFormula (BoolFormula.var (headVar M T w.length (k+1) i)) a = true := hhead
+    -- Transition gadget at (k, i) evaluates true.
+    have htrans_i : evalFormula (gadget_transition M T w.length k i) a = true := by
+      have ha2 := ha
+      simp only [cookLevinFormula] at ha2
+      simp only [evalFormula, Bool.and_eq_true] at ha2
+      exact (evalFoldrAnd_true _ _).mp ha2.2.1 _ <|
+        List.mem_flatMap.mpr ⟨k, List.mem_range.mpr (by omega),
+          List.mem_map.mpr ⟨i, mem_tablePositions_of_bounds T w.length i hi, rfl⟩⟩
+    -- Some in-range neighbor of i carries a head at row k.
+    have hnb := satAssign_headNeighborDisjunction M T w.length k i a htrans_i hheadEq
+    dsimp [gadget_transition] at htrans_i
+    -- Every state of `Fin M.q` appears in the gadget's `states` list.
+    have hstates : ∀ x : Fin M.q,
+        x ∈ (List.range M.q).attach.map (fun kk => ⟨kk.val, List.mem_range.mp kk.prop⟩) := by
+      intro x
+      apply List.mem_map.mpr
+      refine ⟨⟨x.val, List.mem_range.mpr x.isLt⟩, ?_, rfl⟩
+      exact List.mem_attach (List.range M.q) ⟨x.val, List.mem_range.mpr x.isLt⟩
+    -- In every case: either a contradiction arises, or a state is marked at (k+1, i).
+    have hstateExists : ∃ q' : Fin M.q, evalFormula (BoolFormula.var (stateVar M T w.length (k+1) i q')) a = true := by
+      rcases hnb with (⟨g1lo, g1hi, hleft⟩ | ⟨g2lo, g2hi, hsame⟩ | ⟨g3lo, g3hi, hright⟩)
+      · -- Head at (k, i-1): recursive call gives its state/symbol; δ's direction decides.
+        obtain ⟨sb, hsbi, _⟩ := ih hkT (i-1) ⟨g1lo, g1hi⟩ hleft
+        rcases sb with ⟨s, b⟩
+        have harr : evalFormula (transArriveFromLeft M T w.length k i s b) a = true := by
+          have hall := (evalFoldrAnd_true _ _).mp htrans_i
+          exact hall _ (by
+            apply List.mem_append.mpr; left
+            apply List.mem_append.mpr; left
+            apply List.mem_append.mpr; right
+            apply List.mem_flatMap.mpr
+            refine ⟨s, hstates s, ?_⟩
+            apply List.mem_map.mpr
+            refine ⟨b, ?_, rfl⟩
+            cases b <;> decide)
+        have hP : evalFormula (BoolFormula.and (BoolFormula.var (headVar M T w.length k (i-1)))
+            (BoolFormula.and (BoolFormula.var (stateVar M T w.length k (i-1) s))
+                             (BoolFormula.var (symVar M T w.length k (i-1) b)))) a := by
+          simp only [evalFormula, Bool.and_eq_true]
+          exact ⟨hleft, hsbi.1, hsbi.2⟩
+        by_cases hdir : (M.delta s b).2.2 = HeadDir.R
+        · -- δ moves RIGHT: the arrival conclusion gives the state witness.
+          dsimp [transArriveFromLeft] at harr
+          simp [hdir] at harr
+          have hnb' := (evalImplies_true _ _ _).mp harr
+          have hQ : evalFormula (BoolFormula.and (BoolFormula.var (headVar M T w.length (k+1) i))
+              (BoolFormula.and (BoolFormula.var (stateVar M T w.length (k+1) i (M.delta s b).1))
+                (BoolFormula.and
+                  (implies (BoolFormula.var (symVar M T w.length k i true)) (BoolFormula.var (symVar M T w.length (k+1) i true)))
+                  (implies (BoolFormula.var (symVar M T w.length k i false)) (BoolFormula.var (symVar M T w.length (k+1) i false)))))) a := by
+            by_contra hnQ
+            exact hnb' ⟨hP, hnQ⟩
+          simp only [evalFormula, Bool.and_eq_true] at hQ
+          exact ⟨(M.delta s b).1, hQ.2.1⟩
+        · -- δ moves LEFT: the S2 clause forbids a head at (k+1, i) — contradicts hheadEq.
+          dsimp [transArriveFromLeft] at harr
+          simp [hdir] at harr
+          have hnb' := (evalImplies_true _ _ _).mp harr
+          have hnotQ : ¬evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a := by
+            intro hnQ
+            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ
+            simp only [evalFormula] at hnQ'
+            -- hnQ' : !(a (headVar M T w.length (k+1) i)) = true — contradicts hhead.
+            have hUn : a (headVar M T w.length (k+1) i) = true := hhead
+            rw [hUn] at hnQ'
+            exact absurd hnQ' (by decide)
+          exfalso
+          exact hnb' ⟨hP, hnotQ⟩
+      · -- Head stays at (k, i): transHeadLeaves forbids it at (k+1, i).
+        obtain ⟨sb, hsbi, _⟩ := ih hkT i hi hsame
+        rcases sb with ⟨s, b⟩
+        have hleaves : evalFormula (transHeadLeaves M T w.length k i s b) a = true := by
+          have hall := (evalFoldrAnd_true _ _).mp htrans_i
+          exact hall _ (by
+            apply List.mem_append.mpr; left
+            apply List.mem_append.mpr; left
+            apply List.mem_append.mpr; left
+            apply List.mem_flatMap.mpr
+            refine ⟨s, hstates s, ?_⟩
+            apply List.mem_map.mpr
+            refine ⟨b, ?_, rfl⟩
+            cases b <;> decide)
+        dsimp [transHeadLeaves] at hleaves
+        have hnb' := (evalImplies_true _ _ _).mp hleaves
+        have hP : evalFormula (BoolFormula.and (BoolFormula.var (headVar M T w.length k i))
+            (BoolFormula.and (BoolFormula.var (stateVar M T w.length k i s))
+                             (BoolFormula.var (symVar M T w.length k i b)))) a := by
+          simp only [evalFormula, Bool.and_eq_true]
+          exact ⟨hsame, hsbi.1, hsbi.2⟩
+        have hQfalse : ¬evalFormula (BoolFormula.and
+            (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i)))
+            (BoolFormula.var (symVar M T w.length (k+1) i (M.delta s b).2.1))) a := by
+          intro hQ
+          simp only [evalFormula, Bool.and_eq_true] at hQ
+          have hQ1 := hQ.1
+          have hUn : a (headVar M T w.length (k+1) i) = true := hhead
+          rw [hUn] at hQ1
+          exact absurd hQ1 (by decide)
+        exfalso
+        exact hnb' ⟨hP, hQfalse⟩
+      · -- Head at (k, i+1): mirror of the left case.
+        obtain ⟨sb, hsbi, _⟩ := ih hkT (i+1) ⟨g3lo, g3hi⟩ hright
+        rcases sb with ⟨s, b⟩
+        have harr : evalFormula (transArriveFromRight M T w.length k i s b) a = true := by
+          have hall := (evalFoldrAnd_true _ _).mp htrans_i
+          exact hall _ (by
+            apply List.mem_append.mpr; left
+            apply List.mem_append.mpr; right
+            apply List.mem_flatMap.mpr
+            refine ⟨s, hstates s, ?_⟩
+            apply List.mem_map.mpr
+            refine ⟨b, ?_, rfl⟩
+            cases b <;> decide)
+        have hP : evalFormula (BoolFormula.and (BoolFormula.var (headVar M T w.length k (i+1)))
+            (BoolFormula.and (BoolFormula.var (stateVar M T w.length k (i+1) s))
+                             (BoolFormula.var (symVar M T w.length k (i+1) b)))) a := by
+          simp only [evalFormula, Bool.and_eq_true]
+          exact ⟨hright, hsbi.1, hsbi.2⟩
+        by_cases hdir : (M.delta s b).2.2 = HeadDir.L
+        · -- δ moves LEFT: the arrival conclusion gives the state witness.
+          dsimp [transArriveFromRight] at harr
+          simp [hdir] at harr
+          have hnb' := (evalImplies_true _ _ _).mp harr
+          have hQ : evalFormula (BoolFormula.and (BoolFormula.var (headVar M T w.length (k+1) i))
+              (BoolFormula.and (BoolFormula.var (stateVar M T w.length (k+1) i (M.delta s b).1))
+                (BoolFormula.and
+                  (implies (BoolFormula.var (symVar M T w.length k i true)) (BoolFormula.var (symVar M T w.length (k+1) i true)))
+                  (implies (BoolFormula.var (symVar M T w.length k i false)) (BoolFormula.var (symVar M T w.length (k+1) i false)))))) a := by
+            by_contra hnQ
+            exact hnb' ⟨hP, hnQ⟩
+          simp only [evalFormula, Bool.and_eq_true] at hQ
+          exact ⟨(M.delta s b).1, hQ.2.1⟩
+        · -- δ moves RIGHT: the S2 clause forbids a head at (k+1, i) — contradicts hheadEq.
+          dsimp [transArriveFromRight] at harr
+          simp [hdir] at harr
+          have hnb' := (evalImplies_true _ _ _).mp harr
+          have hnotQ : ¬evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a := by
+            intro hnQ
+            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ
+            simp only [evalFormula] at hnQ'
+            -- hnQ' : !(a (headVar M T w.length (k+1) i)) = true — contradicts hhead.
+            have hUn : a (headVar M T w.length (k+1) i) = true := hhead
+            rw [hUn] at hnQ'
+            exact absurd hnQ' (by decide)
+          exfalso
+          exact hnb' ⟨hP, hnotQ⟩
+    obtain ⟨q', hq'⟩ := hstateExists
+    -- Consistency at (k+1, i): symbol existence + uniqueness halves.
+    have hconsCell := satAssign_consistencyCell M T w a ha (k+1) i (by omega) hi
+    simp only [evalFormula, Bool.and_eq_true] at hconsCell
+    have hsu := hconsCell.1
+    have hsc := hconsCell.2
+    dsimp [gadget_symbolConsistency] at hsc
+    simp only [evalFormula, Bool.and_eq_true] at hsc
+    have hor : a (symVar M T w.length (k+1) i true) = true ∨
+               a (symVar M T w.length (k+1) i false) = true := by
+      rw [← Bool.or_eq_true]
+      exact hsc.1
+    obtain ⟨b', hb'⟩ : ∃ b : Bool, evalFormula (BoolFormula.var (symVar M T w.length (k+1) i b)) a = true := by
+      rcases hor with h | h
+      · exact ⟨true, h⟩
+      · exact ⟨false, h⟩
+    refine ⟨(q', b'), ⟨hq', hb'⟩, ?_⟩
+    intro sb hsb
+    rcases sb with ⟨q'', b''⟩
+    have hq : q'' = q' := by
+      by_contra hne
+      dsimp [gadget_stateUniqueness] at hsu
+      have hpairs := (evalFoldrAnd_true _ _).mp hsu
+      have hpairmem : BoolFormula.not
+          (BoolFormula.and (BoolFormula.var (stateVar M T w.length (k+1) i q''))
+            (BoolFormula.var (stateVar M T w.length (k+1) i q'))) ∈
+          ((List.range M.q).attach.map
+              (fun (kk : {n : ℕ // n ∈ List.range M.q}) => (⟨kk.val, List.mem_range.mp kk.prop⟩ : Fin M.q))).flatMap
+            (fun q1 => List.map
+              (fun q2 => BoolFormula.not
+                (BoolFormula.and (BoolFormula.var (stateVar M T w.length (k+1) i q1))
+                  (BoolFormula.var (stateVar M T w.length (k+1) i q2))))
+              (List.filter
+                (fun q2 => q1 ≠ q2)
+                ((List.range M.q).attach.map
+                    (fun (kk : {n : ℕ // n ∈ List.range M.q}) => (⟨kk.val, List.mem_range.mp kk.prop⟩ : Fin M.q))))) := by
+        apply List.mem_flatMap.mpr
+        refine ⟨q'', hstates q'', ?_⟩
+        apply List.mem_map.mpr
+        refine ⟨q', ?_, rfl⟩
+        exact List.mem_filter.mpr ⟨hstates q', decide_eq_true hne⟩
+      have hpair := hpairs _ hpairmem
+      have e1 : evalFormula (BoolFormula.var (stateVar M T w.length (k+1) i q'')) a = true := hsb.1
+      have e2 : evalFormula (BoolFormula.var (stateVar M T w.length (k+1) i q')) a = true := hq'
+      have hrw : evalFormula (BoolFormula.not
+          (BoolFormula.and (BoolFormula.var (stateVar M T w.length (k+1) i q''))
+            (BoolFormula.var (stateVar M T w.length (k+1) i q')))) a
+        = !(evalFormula (BoolFormula.var (stateVar M T w.length (k+1) i q'')) a
+            && evalFormula (BoolFormula.var (stateVar M T w.length (k+1) i q')) a) := by
+        simp [evalFormula]
+      rw [hrw, e1, e2] at hpair
+      exact absurd hpair (by decide)
+    have hb : b'' = b' := by
+      cases b' with
+      | true =>
+        cases b'' with
+        | true => rfl
+        | false =>
+          have hT : a (symVar M T w.length (k+1) i true) = true := hb'
+          have hF : a (symVar M T w.length (k+1) i false) = true := hsb.2
+          have h2 := hsc.2
+          rw [hT, hF] at h2
+          exact absurd h2 (by decide)
+      | false =>
+        cases b'' with
+        | true =>
+          have hT : a (symVar M T w.length (k+1) i true) = true := hsb.2
+          have hF : a (symVar M T w.length (k+1) i false) = true := hb'
+          have h2 := hsc.2
+          rw [hT, hF] at h2
+          exact absurd h2 (by decide)
+        | false => rfl
+    exact Prod.ext hq hb
+
 /-- **Lemma:** Under a satisfying assignment, if there's a head at position i in row t,
     then there exist unique state s and symbol b such that stateVar(t,i,s) and symVar(t,i,b) are true. -/
 theorem satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
@@ -1452,12 +1895,8 @@ theorem satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString)
     ∃! (sb : Fin M.q × Bool), 
       evalFormula (BoolFormula.var (stateVar M T w.length t.val i sb.1)) a ∧
       evalFormula (BoolFormula.var (symVar M T w.length t.val i sb.2)) a := by
-  -- TODO(hybrid): proof bridged. The original Fin-induction body (cases on t : Fin (T+1)
-  -- with zero/succ alternatives, plus head-movement case analysis) does not elaborate:
-  -- Fin has no zero/succ constructors, and the body calls this lemma recursively.
-  -- Redesign: induct on t.val via an auxiliary Nat statement (keeps the IH), or use
-  -- Fin.induction. Removed text preserved in lean/PvsNP_bridge_backup.txt.
-  sorry
+  have htle : t.val ≤ T := by have := t.isLt; omega
+  exact satAssign_headHasStateAndSymbol_aux M T w a ha t.val htle i hi_bounds hhead
 
 
 /-- **Key Lemma:** Under a satisfying assignment, each row has exactly one head position.
