@@ -1,5 +1,3 @@
-module
-
 /-
 P vs NP: Formalization in Lean 4
 
@@ -379,7 +377,10 @@ def NPComplete (L : DecisionProblem) : Prop :=
 /-! ## Computation Table Machinery (for Cook-Levin) -/
 
 /-- Direction of head movement. -/
-inductive HeadDir | L | R
+inductive HeadDir where
+  | L
+  | R
+  deriving DecidableEq
 
 /-- A simple deterministic Turing machine with a binary tape.
     States are Fin q, tape symbols are Bool (true = 1, false = 0/blank). -/
@@ -411,7 +412,7 @@ def Config.tapeAt (M : SimpleTM) (c : Config M) (pos : Int) : Bool :=
   if 0 ≤ rel ∧ rel < c.tapeWindow.length then c.tapeWindow[rel.toNat]! else M.blank
 
 /-- One step of the TM. Updates state, head position, and tape symbol under head. -/
-noncomputable def Config.step (M : SimpleTM) (c : Config M) : Config M :=
+def Config.step (M : SimpleTM) (c : Config M) : Config M :=
   let symbol := Config.tapeAt M c c.head
   let (newState, newSymbol, dir) := M.delta c.state symbol
   let newHead := if dir = HeadDir.L then c.head - 1 else c.head + 1
@@ -572,7 +573,7 @@ def transHeadLeaves (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
 /-- **Transition case: head arrives at i from the left (i-1).**
     If at time t the head is at i-1 in state q reading symbol s, and δ(q,s) = (q',s',R),
     then at time t+1 the head is at i in state q', and position i keeps its old symbol. -/
-noncomputable def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
+def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     (q : Fin M.q) (s : Bool) : BoolFormula :=
   let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves RIGHT
@@ -601,7 +602,7 @@ noncomputable def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : �
 /-- **Transition case: head arrives at i from the right (i+1).**
     If at time t the head is at i+1 in state q reading symbol s, and δ(q,s) = (q',s',L),
     then at time t+1 the head is at i in state q', and position i keeps its old symbol. -/
-noncomputable def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
+def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     (q : Fin M.q) (s : Bool) : BoolFormula :=
   let (q', _s', d) := M.delta q s
   -- Only applies if the transition moves LEFT
@@ -649,7 +650,7 @@ def transNoHeadNearby (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : B
     Conjunction of all transition cases: head leaves, arrives from left,
     arrives from right, no head nearby. Together these fully determine
     the state of cell (t+1,i) from the neighborhood at time t. -/
-noncomputable def gadget_transition (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : BoolFormula :=
+def gadget_transition (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : BoolFormula :=
   -- Enumerate all states and symbols for the "head leaves" and "arrives" cases
   let states : List (Fin M.q) := (List.range M.q).attach.map fun k => ⟨k.val, List.mem_range.mp k.prop⟩
   let symbols : List Bool := [true, false]
@@ -728,7 +729,7 @@ def gadget_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
     φ(w) = initial ∧ (∀t,i. transition(t,i)) ∧ accept
 
     Theorem (to prove): φ(w) is satisfiable ⟺ M accepts w within T steps. -/
-noncomputable def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
+def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
   let n := w.length
   let transitions : List BoolFormula :=
     (List.range T).flatMap (fun t => (tablePositions T n).map (fun i => gadget_transition M T n t i))
@@ -1352,8 +1353,8 @@ theorem satAssign_headHasStateAndSymbol (M : SimpleTM) (T : ℕ) (w : BitString)
     (t : Fin (T + 1)) (i : Int) (hi_bounds : -T ≤ i ∧ i ≤ (w.length : ℤ) + T)
     (hhead : evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a) :
     ∃! (sb : Fin M.q × Bool), 
-      evalFormula (BoolFormula.var (stateVar M T n t.val i sb.1)) a ∧
-      evalFormula (BoolFormula.var (symVar M T n t.val i sb.2)) a := by
+      evalFormula (BoolFormula.var (stateVar M T w.length t.val i sb.1)) a ∧
+      evalFormula (BoolFormula.var (symVar M T w.length t.val i sb.2)) a := by
   -- TODO(hybrid): proof bridged. The original Fin-induction body (cases on t : Fin (T+1)
   -- with zero/succ alternatives, plus head-movement case analysis) does not elaborate:
   -- Fin has no zero/succ constructors, and the body calls this lemma recursively.
