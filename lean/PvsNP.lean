@@ -2015,6 +2015,29 @@ lemma getBitAt_eq_getElem (l : List Bool) (i : ℕ) (h : i < l.length) :
         rw [hL, hR]
         exact ihb j hj
 
+/-- Helper: if `n ∈ l`, then `findFirstIdx n l` returns `some i` with `i < l.length`. -/
+lemma findFirstIdx_some_of_mem (n : ℕ) :
+    ∀ (l : List ℕ), n ∈ l → ∃ i, findFirstIdx n l = some i ∧ i < l.length := by
+  intro l
+  induction l with
+  | nil => intro h; cases h
+  | cons x xs ih =>
+      intro h
+      by_cases hx : x = n
+      · use 0
+        constructor
+        · simp [findFirstIdx, hx]
+        · simp
+      · have hxs : n ∈ xs := by
+          cases List.mem_cons.mp h with
+          | inl he => exact absurd he.symm hx
+          | inr hm => exact hm
+        obtain ⟨i, hi_eq, hi_lt⟩ := ih hxs
+        use i + 1
+        constructor
+        · simp [findFirstIdx, hx, hi_eq]
+        · simp; omega
+
 /-- Lemma: The assignment reconstructed from a certificate agrees with the original
     on all variables appearing in the formula. -/
 lemma SAT_cert_assignment_agrees (f : BoolFormula) (a : Assignment) (n : ℕ)
@@ -2023,51 +2046,34 @@ lemma SAT_cert_assignment_agrees (f : BoolFormula) (a : Assignment) (n : ℕ)
     let c := List.map (fun k => a k) vs
     (match findFirstIdx n vs with | some i => getBitAt c i | none => false) = a n := by
   dsimp only
-  -- Since n ∈ vs, findFirstIdx n vs returns some valid index
-  have h_find : ∃ i, findFirstIdx n (varsIn f) = some i := by
-    induction varsIn f with
-    | nil =>
-        exfalso
-        exact List.not_mem_nil n h
-    | cons x xs ih =>
-        by_cases hx : x = n
-        · use 0; simp [findFirstIdx, hx]
-        · have hxs : n ∈ xs := by simpa using h
-          obtain ⟨i, hi⟩ := ih hxs
-          use i + 1
-          simp [findFirstIdx, hx]
-          split_ifs <;> simp_all
-  obtain ⟨i, h_idx⟩ := h_find
-  -- At that index, the list element equals n
-  have h_get : (varsIn f)[i]! = n := findFirstIdx_some_getElem n (varsIn f) i h_idx
-  rw [h_idx]
-  -- The certificate at position i holds a(n)
-  -- We need to show getBitAt c i = a n where c = List.map (fun k => a k) vs
-  -- First prove that i is a valid index into the mapped list
+  obtain ⟨i, h_idx, h_lt⟩ := findFirstIdx_some_of_mem n (varsIn f) h
+  -- The match takes the `some` branch.
+  have hmatch : (match findFirstIdx n (varsIn f) with
+        | some j => getBitAt (List.map (fun k => a k) (varsIn f)) j | none => false)
+      = getBitAt (List.map (fun k => a k) (varsIn f)) i := by
+    simp [h_idx]
+  rw [hmatch]
+  -- i is a valid index into the mapped list.
   have h_len : i < (List.map (fun k => a k) (varsIn f)).length := by
-    simp [List.length_map]
-    -- findFirstIdx returns some i only when i is a valid index into the list
-    induction varsIn f generalizing n with
-    | nil => exfalso; exact List.not_mem_nil n h
-    | cons x xs ih =>
-        by_cases hx : x = n
-        · dsimp [findFirstIdx] at h_idx
-          simp [hx] at h_idx
-          omega
-        · have hxs : n ∈ xs := by simpa using h
-          obtain ⟨j, hj⟩ := ih hxs
-          dsimp [findFirstIdx] at h_idx
-          simp [hx] at h_idx
-          split_ifs at h_idx <;> simp_all
-          omega
-  -- getBitAt agrees with getElem for valid indices
+    simpa [List.length_map] using h_lt
   have h_getbit : getBitAt (List.map (fun k => a k) (varsIn f)) i =
       (List.map (fun k => a k) (varsIn f))[i]! := getBitAt_eq_getElem _ _ h_len
   rw [h_getbit]
-  -- Map preserves elements at valid indices
+  -- Map preserves elements at valid indices.
   have h_map : (List.map (fun k => a k) (varsIn f))[i]! = a ((varsIn f)[i]!) := by
-    simp [List.getElem_map]
-  rw [h_map, h_get]
+    cases hq : (varsIn f)[i]? with
+    | none =>
+        exfalso
+        have hle : (varsIn f).length ≤ i := List.getElem?_eq_none_iff.mp hq
+        omega
+    | some v =>
+        simp [List.getElem!_eq_getElem?_getD, List.getElem?_map, hq]
+  rw [h_map]
+  -- The i-th variable is n.
+  have h_get : (varsIn f)[i]! = n := by
+    rw [List.getElem!_eq_getElem?_getD]
+    exact findFirstIdx_some_getElem (varsIn f) n i h_idx
+  rw [h_get]
 
 /-- Lemma: Number of variable occurrences is bounded by formula size. -/
 lemma varsIn_length_le_formulaSize (f : BoolFormula) :
