@@ -276,6 +276,19 @@ theorem tablePositions_bounds (T n : ℕ) (i : Int) (hi : i ∈ tablePositions T
   have hk0' : 0 ≤ (k : Int) := by exact_mod_cast Nat.zero_le k
   rw [← hik]; constructor <;> omega
 
+/-- Converse of `tablePositions_bounds`: every integer offset in `[-T, n+T]` is a table
+    position (the list is the contiguous integer range `-T, -T+1, …, n+T`). -/
+theorem mem_tablePositions_of_bounds (T n : ℕ) (i : Int)
+    (hi : -(T : Int) ≤ i ∧ i ≤ (n : Int) + T) : i ∈ tablePositions T n := by
+  have h0 : 0 ≤ i + T := by omega
+  refine List.mem_map.mpr ⟨(i + T).toNat, ?_, ?_⟩
+  · rw [List.mem_range]
+    apply Int.ofNat_lt.mp
+    have hc : ((i + T).toNat : Int) = i + T := Int.toNat_of_nonneg h0
+    rw [hc]; push_cast; omega
+  · have hc : ((i + T).toNat : Int) = i + T := Int.toNat_of_nonneg h0
+    omega
+
 /-- List of variable indices appearing in a formula (with duplicates). -/
 def varsIn : BoolFormula → List ℕ
   | BoolFormula.var n    => [n]
@@ -514,8 +527,8 @@ def gadget_initial_cell (M : SimpleTM) (w : BitString) (T : ℕ) (i : Int) : Boo
 /-- Full initial gadget: conjunction over all positions in the table width. -/
 def gadget_initial (M : SimpleTM) (w : BitString) (T : ℕ) : BoolFormula :=
   let n := w.length
-  let positions : List Int := List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)
-  List.foldr BoolFormula.and BoolFormula.tt (positions.map (fun i => gadget_initial_cell M w T i))
+  List.foldr BoolFormula.and BoolFormula.tt
+    ((tablePositions T n).map (fun i => gadget_initial_cell M w T i))
 
 /-! ### Transition Gadget (the core of Cook-Levin) -/
 
@@ -1111,18 +1124,7 @@ def tableAssignment_satisfies_initial (M : SimpleTM) (T : ℕ) (w : BitString)
   -- Unfold: symClause ∧ headClause
   dsimp [gadget_initial_cell]
   simp only [evalFormula, BoolFormula.and, Bool.and_eq_true]
-  have hi_bounds : -T ≤ i ∧ i ≤ n + T := by
-    -- positions are k - T for k coming from range (2T+n+1), so i ∈ [-T, n+T]
-    have h1 := List.mem_map.mp hi_pos
-    rcases h1 with ⟨k, hk_inner, hk⟩
-    have h2 := List.mem_flatMap.mp hk_inner
-    rcases h2 with ⟨a, ha_range, ha⟩
-    rw [List.mem_range] at ha_range
-    -- ha : k ∈ [↑a], i.e. k = ↑a
-    have hka : k = (a : Int) := List.mem_singleton.mp ha
-    subst hka
-    rw [← hk]
-    constructor <;> omega
+  have hi_bounds : -T ≤ i ∧ i ≤ n + T := tablePositions_bounds T n i hi_pos
   constructor
   · -- symClause: tableAssignment (symVar M T n 0 i <inline>) = true
     have hsym := (tableAssignment_symVar M T w.length table ⟨0, by omega⟩ i
@@ -1318,25 +1320,28 @@ def extractHeadPos (M : SimpleTM) (T : ℕ) (n : ℕ) (a : Assignment)
 /-- Lemma: Under a satisfying assignment, row 0 has its head at position 0. -/
 def satAssign_row0_headAtZero (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
     (ha : evalFormula (cookLevinFormula M T w) a) :
-    evalFormula (BoolFormula.var (headVar M T n 0 0)) a := by
+    evalFormula (BoolFormula.var (headVar M T w.length 0 0)) a := by
   let n := w.length
-  dsimp [cookLevinFormula] at ha
-  simp [evalFormula, BoolFormula.and] at ha
-  -- ha.1 is the initial gadget evaluation
-  have hinit : evalFormula (gadget_initial M w T) a := ha.1
+  -- Extract the initial gadget (first conjunct of cookLevinFormula).
+  have hinit : evalFormula (gadget_initial M w T) a := by
+    simp only [cookLevinFormula] at ha
+    simp only [evalFormula, Bool.and_eq_true] at ha
+    exact ha.1
+  -- gadget_initial is a foldr-AND over cells; every cell evaluates true.
   dsimp [gadget_initial] at hinit
-  apply (evalFoldrAnd_true _ _).mp hinit
-  -- Position 0 corresponds to index T in the range
-  use T
-  constructor
-  · simp [List.mem_range]; omega
-  · -- The element at position T is gadget_initial_cell M w T 0
-    dsimp [gadget_initial_cell]
-    split_ifs <;> simp_all
-    · -- i = 0 case: headVar ∧ stateVar ∧ symVar
-      simp [evalFormula, BoolFormula.and]
-      exact ‹_›.1
-    · exfalso; omega
+  have hcells := (evalFoldrAnd_true _ _).mp hinit
+  -- Position 0 ∈ tablePositions T n: k = T maps to 0.
+  have h0mem : (0 : Int) ∈ tablePositions T n := by
+    apply List.mem_map.mpr
+    refine ⟨T, ?_, by simp⟩
+    simp [List.mem_range]; omega
+  -- The cell for i = 0 is in the foldr list, so it evaluates true.
+  have hcell0 : evalFormula (gadget_initial_cell M w T 0) a :=
+    hcells _ (List.mem_map.mpr ⟨0, h0mem, rfl⟩)
+  -- Unfold the cell at i = 0: symClause ∧ (headVar ∧ stateVar). Project headVar.
+  dsimp [gadget_initial_cell] at hcell0
+  simp only [evalFormula, Bool.and_eq_true] at hcell0
+  exact hcell0.2.1
 
 
 
@@ -1377,42 +1382,88 @@ def satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignme
     (ha : evalFormula (cookLevinFormula M T w) a)
     (t : Fin (T + 1)) (i : Int) (hi_bounds : -T ≤ i ∧ i ≤ (w.length : ℤ) + T)
     (hhead : evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a) :
-    ∃! s : Fin M.q, evalFormula (BoolFormula.var (stateVar M T n t.val i s)) a := by
+    ∃! s : Fin M.q, evalFormula (BoolFormula.var (stateVar M T w.length t.val i s)) a := by
   let n := w.length
-  -- The consistency gadget ensures at most one state var is true per cell.
-  -- We also need to show at least one is true (from the head being present).
-  dsimp [cookLevinFormula] at ha
-  simp [evalFormula, BoolFormula.and] at ha
-  -- Extract the consistency gadget satisfaction
+  -- Extract the consistency gadget (third conjunct of cookLevinFormula), keeping `ha`.
   have hcons : evalFormula (gadget_consistency M T n) a := by
-    aesop
-  -- From consistency: at most one state is true for cell (t,i)
+    have ha2 := ha
+    simp only [cookLevinFormula] at ha2
+    simp only [evalFormula, Bool.and_eq_true] at ha2
+    exact ha2.2.2.1
+  -- Every state of `Fin M.q` appears in the stateUniqueness gadget's `states` list.
+  have hstates : ∀ x : Fin M.q,
+      x ∈ (List.range M.q).attach.map (fun k => ⟨k.val, List.mem_range.mp k.prop⟩) := by
+    intro x
+    apply List.mem_map.mpr
+    refine ⟨⟨x.val, List.mem_range.mpr x.isLt⟩, ?_, rfl⟩
+    exact List.mem_attach (List.range M.q) ⟨x.val, List.mem_range.mpr x.isLt⟩
+  -- At most one state is true at cell (t,i): from the stateUniqueness gadget.
   have hatmostOne : ∀ q1 q2 : Fin M.q, q1 ≠ q2 →
       ¬(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) a ∧
         evalFormula (BoolFormula.var (stateVar M T n t.val i q2)) a) := by
+    intro q1 q2 hneq
+    -- The cell (t.val, i) is in the consistency gadget's cell list.
+    have hcellmem : BoolFormula.and (gadget_stateUniqueness M T n t.val i)
+        (gadget_symbolConsistency M T n t.val i) ∈
+        (List.range (T + 1)).flatMap
+          (fun t' => (tablePositions T n).map
+            (fun i' => BoolFormula.and (gadget_stateUniqueness M T n t' i')
+              (gadget_symbolConsistency M T n t' i'))) := by
+      apply List.mem_flatMap.mpr
+      refine ⟨t.val, ?_, ?_⟩
+      · exact List.mem_range.mpr t.isLt
+      · apply List.mem_map.mpr
+        refine ⟨i, mem_tablePositions_of_bounds T n i hi_bounds, rfl⟩
     dsimp [gadget_consistency] at hcons
-    apply (evalFoldrAnd_true _ _).mp hcons
-    use t.val, i
-    constructor
-    · simp [List.mem_range]; omega
-    · intro q1 q2 hneq
-      dsimp [BoolFormula.and] at *
-      simp [evalFormula] at *
-      -- The stateUniqueness gadget gives us the result directly
-      aesop
-  -- Existence: if head is at (t,i), some state must be true
-  -- This follows from the initial/transition gadgets
-  -- Existence: follows directly from the extraction lemma
+    have hall := (evalFoldrAnd_true _ _).mp hcons
+    have hcell := hall _ hcellmem
+    simp only [evalFormula, Bool.and_eq_true] at hcell
+    -- stateUniqueness holds at this cell.
+    have hsu : evalFormula (gadget_stateUniqueness M T n t.val i) a := hcell.1
+    -- stateUniqueness is a foldr-AND over distinct-state pairs; the (q1,q2) pair is present.
+    dsimp [gadget_stateUniqueness] at hsu
+    have hpairs := (evalFoldrAnd_true _ _).mp hsu
+    have hpairmem : BoolFormula.not
+        (BoolFormula.and (BoolFormula.var (stateVar M T n t.val i q1))
+          (BoolFormula.var (stateVar M T n t.val i q2))) ∈
+        ((List.range M.q).attach.map
+            (fun (k : {n : ℕ // n ∈ List.range M.q}) => (⟨k.val, List.mem_range.mp k.prop⟩ : Fin M.q))).flatMap
+          (fun q1' => List.map
+            (fun q2' => BoolFormula.not
+              (BoolFormula.and (BoolFormula.var (stateVar M T n t.val i q1'))
+                (BoolFormula.var (stateVar M T n t.val i q2'))))
+            (List.filter
+              (fun q2' => q1' ≠ q2')
+              ((List.range M.q).attach.map
+                (fun (k : {n : ℕ // n ∈ List.range M.q}) => (⟨k.val, List.mem_range.mp k.prop⟩ : Fin M.q))))) := by
+      apply List.mem_flatMap.mpr
+      refine ⟨q1, hstates q1, ?_⟩
+      apply List.mem_map.mpr
+      refine ⟨q2, ?_, rfl⟩
+      exact List.mem_filter.mpr ⟨hstates q2, decide_eq_true hneq⟩
+    have hpair := hpairs _ hpairmem
+    intro hboth
+    have e1 : evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) a = true := hboth.1
+    have e2 : evalFormula (BoolFormula.var (stateVar M T n t.val i q2)) a = true := hboth.2
+    -- Unfold the not/and wrapper in hpair to expose the conjunction.
+    have hrw : evalFormula (BoolFormula.not
+        (BoolFormula.and (BoolFormula.var (stateVar M T n t.val i q1))
+          (BoolFormula.var (stateVar M T n t.val i q2)))) a
+      = !(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) a
+          && evalFormula (BoolFormula.var (stateVar M T n t.val i q2)) a) := by
+      simp [evalFormula]
+    rw [hrw, e1, e2] at hpair
+    exact absurd hpair (by decide)
+  -- Existence: the head being present forces some state to be true.
   have hexists : ∃ s : Fin M.q, evalFormula (BoolFormula.var (stateVar M T n t.val i s)) a := by
-    exact satAssign_headHasStateAndSymbol M T w a ha t i hi_bounds hhead
-  -- Uniqueness follows from hatmostOne
-  rcases hexists with ⟨s0, hs0⟩
+    obtain ⟨sb, hs, _⟩ := satAssign_headHasStateAndSymbol M T w a ha t i hi_bounds hhead
+    exact ⟨sb.1, hs.1⟩
+  -- Assemble the unique existence.
+  obtain ⟨s0, hs0⟩ := hexists
   refine ⟨s0, hs0, ?_⟩
   intro s1 hs1
   by_contra hneq
-  push_neg at hneq
-  have hboth := hatmostOne s0 s1 hneq
-  exact hboth ⟨hs0, hs1⟩
+  exact hatmostOne s0 s1 (fun h => hneq h.symm) ⟨hs0, hs1⟩
 
 
 /-- **Lemma:** The table assignment satisfies state uniqueness: at a valid cell `(t,i)`,
