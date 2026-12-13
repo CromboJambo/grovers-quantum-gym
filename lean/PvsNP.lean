@@ -253,6 +253,29 @@ theorem evalFoldrAnd_true (xs : List BoolFormula) (a : Assignment) :
     · intro x hx
       exact h x (List.mem_cons_of_mem y hx)
 
+/-- **Bool bridge:** if two Bools are not both `true`, their conjunction is `false`
+    (equivalently, the negation of the conjunction evaluates to `true`). Used to lift the
+    per-cell "not both true" facts into `evalFormula (not (and …)) a = true`. -/
+theorem Bool.not_and_eq_true_of_not_both (x y : Bool) :
+    ¬(x = true ∧ y = true) → !(x && y) = true := by
+  intro h
+  cases x <;> cases y <;> simp_all
+
+/-- The tape-cell offsets covered by a width-`n` table over `T` steps: the integer interval
+    `[-T, n+T]`, encoded as `(k : Int) - T` for each `k ∈ [0, 2T+n]`. Shared by the initial,
+    transition, and consistency gadgets so position membership has a single canonical form. -/
+def tablePositions (T n : ℕ) : List Int :=
+  (List.range (2 * T + n + 1)).map (fun (k : ℕ) => (k : Int) - T)
+
+/-- Every index drawn from `tablePositions T n` lies in the table's valid offset range. -/
+theorem tablePositions_bounds (T n : ℕ) (i : Int) (hi : i ∈ tablePositions T n) :
+    -T ≤ i ∧ i ≤ (n : Int) + T := by
+  obtain ⟨k, hk, hik⟩ := List.mem_map.mp hi
+  have hkl' : (k : Int) < 2 * (T : Int) + (n : Int) + 1 := by
+    exact_mod_cast List.mem_range.mp hk
+  have hk0' : 0 ≤ (k : Int) := by exact_mod_cast Nat.zero_le k
+  rw [← hik]; constructor <;> omega
+
 /-- List of variable indices appearing in a formula (with duplicates). -/
 def varsIn : BoolFormula → List ℕ
   | BoolFormula.var n    => [n]
@@ -682,9 +705,8 @@ def gadget_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : I
 
 /-- **Gadget: Full consistency.** State uniqueness + symbol consistency for all cells. -/
 def gadget_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
-  let positions : List Int := List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)
   let allCells : List BoolFormula :=
-    (List.range (T + 1)).flatMap (fun t => positions.map (fun i =>
+    (List.range (T + 1)).flatMap (fun t => (tablePositions T n).map (fun i =>
       BoolFormula.and (gadget_stateUniqueness M T n t i)
                       (gadget_symbolConsistency M T n t i)))
   List.foldr BoolFormula.and BoolFormula.tt allCells
@@ -1394,59 +1416,74 @@ def satAssign_uniqueState (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignme
   exact hboth ⟨hs0, hs1⟩
 
 
-/-- **Lemma:** The table assignment satisfies state uniqueness. -/
-def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ)
-    (table : ComputationTable M T) (hvalid : validTable M T (List.replicate n false) table)
-    (t : ℕ) (i : Int) (q1 q2 : Fin M.q) (hq : q1 ≠ q2) :
-    ¬(evalFormula (BoolFormula.var (stateVar M T n t i q1)) (tableAssignment M T n table) ∧
+/-- **Lemma:** The table assignment satisfies state uniqueness: at a valid cell `(t,i)`,
+    two distinct states cannot both be marked. -/
+def tableAssignment_satisfies_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hvalid : validTable M T w table)
+    (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) (q1 q2 : Fin M.q) (hq : q1 ≠ q2) :
+    ¬(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) (tableAssignment M T n table) ∧
       evalFormula (BoolFormula.var (stateVar M T n t i q2)) (tableAssignment M T n table)) := by
   intro hboth
-  dsimp [tableAssignment, stateVar] at hboth
-  -- Both states can't be true because the config has exactly one state
   rcases hboth with ⟨h1, h2⟩
-  simp at h1 h2
-  -- h1 says table[t].state = q1 (when head is at i), h2 says table[t].state = q2
-  have h_eq : q1 = q2 := by
-    cases t <;> try omega
-    · -- t < T+1, so table[t] exists
-      simp [Fin.val_injective] at *
-      aesop
-  contradiction
+  -- Under tableAssignment, stateVar(t,i,q) is true iff the config's state at (t,i) is q.
+  rw [tableAssignment_stateVar M T n table t i q1 hi] at h1
+  rw [tableAssignment_stateVar M T n table t i q2 hi] at h2
+  -- Both force table[t].state = q1 and = q2, so q1 = q2, contradicting hq.
+  exact hq (h1.2.symm.trans h2.2)
 
-/-- **Lemma:** The table assignment satisfies symbol consistency. -/
-def tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ)
-    (table : ComputationTable M T) (hvalid : validTable M T (List.replicate n false) table)
-    (t : ℕ) (i : Int) :
+/-- **Lemma:** The table assignment satisfies symbol consistency: at a valid cell `(t,i)`,
+    exactly one symbol variable is true. -/
+def tableAssignment_satisfies_symbolConsistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hvalid : validTable M T w table)
+    (t : Fin (T + 1)) (i : Int) (hi : -T ≤ i ∧ i ≤ n + T) :
     evalFormula (BoolFormula.or 
-      (BoolFormula.var (symVar M T n t i true))
+      (BoolFormula.var (symVar M T n t.val i true))
       (BoolFormula.var (symVar M T n t i false))) (tableAssignment M T n table) ∧
-    ¬(evalFormula (BoolFormula.var (symVar M T n t i true)) (tableAssignment M T n table) ∧
+    ¬(evalFormula (BoolFormula.var (symVar M T n t.val i true)) (tableAssignment M T n table) ∧
       evalFormula (BoolFormula.var (symVar M T n t i false)) (tableAssignment M T n table)) := by
-  dsimp [tableAssignment, symVar]
-  constructor
-  · -- At least one symbol is true: the actual tape symbol
-    apply Or.inl
-    simp
-    aesop
-  · -- At most one: can't have both true and false
-    intro hboth
-    rcases hboth with ⟨h1, h2⟩
-    simp at h1 h2
-    aesop
+  -- The tape symbol at (t,i) is a Bool, hence either true or false; case split.
+  cases hB : Config.tapeAt M table[t]! i
+  · -- tapeAt = false: symVar(false) is the true one
+    constructor
+    · -- atLeastOne: the right disjunct (symVar false) evaluates true
+      have hFv : evalFormula (BoolFormula.var (symVar M T n t.val i false)) (tableAssignment M T n table) = true := by
+        rw [tableAssignment_symVar M T n table t i false hi]; exact hB
+      simp only [evalFormula]
+      exact Bool.or_eq_true_iff.mpr (Or.inr hFv)
+    · -- atMostOne: symVar(true) is false (tapeAt ≠ true), so the conjunction fails
+      intro hboth
+      have hTn : ¬ evalFormula (BoolFormula.var (symVar M T n t.val i true)) (tableAssignment M T n table) := by
+        rw [tableAssignment_symVar M T n table t i true hi]
+        intro htrue; rw [hB] at htrue; exact absurd htrue (by decide)
+      exact hTn hboth.1
+  · -- tapeAt = true: symVar(true) is the true one
+    constructor
+    · -- atLeastOne: the left disjunct (symVar true) evaluates true
+      have hTv : evalFormula (BoolFormula.var (symVar M T n t.val i true)) (tableAssignment M T n table) = true := by
+        rw [tableAssignment_symVar M T n table t i true hi]; exact hB
+      simp only [evalFormula]
+      exact Bool.or_eq_true_iff.mpr (Or.inl hTv)
+    · -- atMostOne: symVar(false) is false (tapeAt ≠ false), so the conjunction fails
+      intro hboth
+      have hFn : ¬ evalFormula (BoolFormula.var (symVar M T n t.val i false)) (tableAssignment M T n table) := by
+        rw [tableAssignment_symVar M T n table t i false hi]
+        intro hfalse; rw [hB] at hfalse; exact absurd hfalse (by decide)
+      exact hFn hboth.2
 
 /-- **Lemma:** The table assignment satisfies the full consistency gadget. -/
-def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ)
-    (table : ComputationTable M T) (hvalid : validTable M T (List.replicate n false) table) :
+def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hvalid : validTable M T w table) :
     evalFormula (gadget_consistency M T n) (tableAssignment M T n table) := by
   dsimp [gadget_consistency]
   apply (evalFoldrAnd_true _ _).mpr
   intro x hx
-  -- x is a conjunction of stateUniqueness and symbolConsistency for some cell
+  -- x is a conjunction of stateUniqueness and symbolConsistency for some cell (t,i)
   rcases List.mem_flatMap.mp hx with ⟨t, ht, hmem⟩
-  rcases List.mem_map.mp hmem with ⟨i, hi, rfl⟩
-  have hlt := List.mem_range.mp ht
-  dsimp only [BoolFormula.and]
-  simp [evalFormula]
+  rcases List.mem_map.mp hmem with ⟨i, hi_pos, rfl⟩
+  have hlt : t < T + 1 := List.mem_range.mp ht
+  -- i ∈ tablePositions T n, hence -T ≤ i ≤ n+T
+  have hbounds : -T ≤ i ∧ i ≤ (n : Int) + T := tablePositions_bounds T n i hi_pos
+  simp only [evalFormula, Bool.and_eq_true]
   constructor
   · -- State uniqueness for this cell
     dsimp [gadget_stateUniqueness]
@@ -1454,15 +1491,23 @@ def tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ)
     intro y hy
     rcases List.mem_flatMap.mp hy with ⟨q1, _, hmem⟩
     rcases List.mem_map.mp hmem with ⟨q2, hq2, rfl⟩
-    simp [List.filter, BoolFormula.not, BoolFormula.and] at *
-    -- Need to show ¬(stateVar(q1) ∧ stateVar(q2)) when q1 ≠ q2
-    intro hboth
-    have hneq : q1 ≠ q2 := by aesop
-    exact tableAssignment_satisfies_stateUniqueness M T n table hvalid t i q1 q2 hneq
+    -- q2 ∈ states.filter (fun q2 => q1 ≠ q2); filter is Bool-valued so this is decide (q1 ≠ q2) = true
+    have hneq : q1 ≠ q2 := by simpa using (List.mem_filter.mp hq2).2
+    -- goal: evalFormula (not (and (var q1)(var q2))) a = true
+    simp only [evalFormula, BoolFormula.not, BoolFormula.and]
+    apply Bool.not_and_eq_true_of_not_both
+    have hleaf := tableAssignment_satisfies_stateUniqueness M T n w table hvalid ⟨t, hlt⟩ i hbounds q1 q2 hneq
+    simpa [evalFormula] using hleaf
   · -- Symbol consistency for this cell
+    have hsc := tableAssignment_satisfies_symbolConsistency M T n w table hvalid ⟨t, hlt⟩ i hbounds
     dsimp [gadget_symbolConsistency]
-    simp [evalFormula, BoolFormula.and, BoolFormula.or, BoolFormula.not]
-    exact tableAssignment_satisfies_symbolConsistency M T n table hvalid t i
+    simp only [evalFormula, BoolFormula.and, Bool.and_eq_true]
+    constructor
+    · -- atLeastOne: evalFormula (or …) a = true
+      simpa [evalFormula] using hsc.1
+    · -- atMostOne: evalFormula (not (and …)) a = true
+      apply Bool.not_and_eq_true_of_not_both
+      simpa [evalFormula] using hsc.2
 
 
 /-- **Theorem:** The Cook-Levin reduction is correct.
