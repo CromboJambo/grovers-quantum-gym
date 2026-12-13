@@ -469,7 +469,7 @@ def acceptsInSteps (M : SimpleTM) (T : ℕ) (w : BitString) : Prop :=
     Total variables: (q+3) × (T+1) × (2T+n+1) — polynomial in T and n. -/
 
 /-- Offset a position to a non-negative index: i ∈ [-T, n+T] ↦ i+T ∈ [0, n+2T]. -/
-def posOffset (T : ℕ) (i : Int) : ℕ := (i + T).toNat
+def posOffset (T : ℕ) (i : Int) : ℕ := (i + T + 1).toNat
 
 /-- Number of variables allocated per cell: 1 (head) + q (states) + 2 (symbols). -/
 def cellSize (M : SimpleTM) : ℕ := M.q + 3
@@ -477,7 +477,11 @@ def cellSize (M : SimpleTM) : ℕ := M.q + 3
 /-- Cell index for position (t,i): unique natural number for each table cell.
     Uses offset encoding so negative positions map correctly. -/
 def cellIndex (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : ℕ :=
-  let width := 2 * T + n + 1
+  -- Width covers offsets [0, 2T+n+2]: every position referenced by φ — the in-range
+  -- tablePositions [-T, n+T] plus boundary neighbors -T-1 / n+T+1 — gets a distinct
+  -- index within its row block. (Old width 2T+n+1 aliased i < -T onto (t,-T) via
+  -- toNat truncation and bled i > n+T into row t+1 — verified by #eval.)
+  let width := 2 * T + n + 3
   t * width + posOffset T i
 
 /-- Variable index for "head is at cell (t,i)". Slot 0 of the cell block. -/
@@ -692,6 +696,33 @@ def gadget_accept (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
   -- This is an OR over all positions of: headVar(T,i) ∧ stateVar(T,i,accept)
   (acceptDisjuncts M T n).foldr BoolFormula.or BoolFormula.ff
 
+/-- **Gadget: Per-row head uniqueness.** Each row t ∈ [0,T] has exactly one head
+    among the in-range positions `tablePositions T n`: at least one head variable is
+    true (foldr-OR), and no two distinct positions are both true (pairwise exclusion
+    over i < i'). Without this clause, orphan heads are plantable at cells whose
+    forbidding `transNoHeadNearby` premise is falsified by a neighboring real head
+    (empirically confirmed counterexample: two-head rows satisfy every other gadget
+    family).
+
+    Written as explicit OR + pairwise-¬∧ — mirroring the proven `gadget_stateUniqueness`
+    pattern — so evaluation decomposes through `evalFoldrOr_true_of_element_true`,
+    `evalFoldrAnd_true`, and `tableAssignment_headVar`. (The recursive `exactlyOne`
+    encoding resists pointwise evaluation; same semantics, better proof ergonomics.) -/
+def gadget_headUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
+  let positions := tablePositions T n
+  let rowUniqueness (t : ℕ) : BoolFormula :=
+    let atLeastOne :=
+      (List.map (fun i => BoolFormula.var (headVar M T n t i)) positions).foldr BoolFormula.or BoolFormula.ff
+    let exclusions :=
+      (positions.flatMap fun i =>
+          List.map (fun i' =>
+              BoolFormula.not (BoolFormula.and
+                (BoolFormula.var (headVar M T n t i))
+                (BoolFormula.var (headVar M T n t i'))))
+            (positions.filter (fun i' => i < i'))).foldr BoolFormula.and BoolFormula.tt
+    BoolFormula.and atLeastOne exclusions
+  ((List.range (T + 1)).map rowUniqueness).foldr BoolFormula.and BoolFormula.tt
+
 
 /-- **Gadget: State uniqueness.** For each cell (t,i), at most one state variable is true. -/
 def gadget_stateUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int) : BoolFormula :=
@@ -726,7 +757,7 @@ def gadget_consistency (M : SimpleTM) (T : ℕ) (n : ℕ) : BoolFormula :=
   List.foldr BoolFormula.and BoolFormula.tt allCells
 
 /-- **The Cook-Levin formula:** Conjunction of all gadgets.
-    φ(w) = initial ∧ (∀t,i. transition(t,i)) ∧ accept
+    φ(w) = initial ∧ transitions ∧ consistency ∧ accept ∧ headUniqueness
 
     Theorem (to prove): φ(w) is satisfiable ⟺ M accepts w within T steps. -/
 def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
@@ -737,7 +768,8 @@ def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
     (BoolFormula.and
       (List.foldr BoolFormula.and BoolFormula.tt transitions)
       (BoolFormula.and (gadget_consistency M T n)
-                       (gadget_accept M T n)))
+        (BoolFormula.and (gadget_accept M T n)
+                         (gadget_headUniqueness M T n))))
 
 /-! ### Correctness Lemmas (incremental) -/
 
@@ -846,28 +878,28 @@ theorem cellIndex_injective (T : ℕ) (n : ℕ)
     (h : cellIndex T n t.val i = cellIndex T n t'.val i') :
     t.val = t'.val ∧ i = i' := by
   simp [cellIndex, posOffset] at h
-  -- h : ↑t * (2*T+n+1) + (i+T).toNat = ↑t' * (2*T+n+1) + (i'+T).toNat  (in ℕ)
-  have hW : 0 < 2 * T + n + 1 := by omega
-  have hr : (i + T).toNat < 2 * T + n + 1 := by
-    have hcast : ((i + T).toNat : ℤ) = i + T := Int.toNat_of_nonneg (by omega)
+  -- h : ↑t * (2*T+n+3) + (i+T+1).toNat = ↑t' * (2*T+n+3) + (i'+T+1).toNat  (in ℕ)
+  have hW : 0 < 2 * T + n + 3 := by omega
+  have hr : (i + T + 1).toNat < 2 * T + n + 3 := by
+    have hcast : ((i + T + 1).toNat : ℤ) = i + T + 1 := Int.toNat_of_nonneg (by omega)
     omega
-  have hr' : (i' + T).toNat < 2 * T + n + 1 := by
-    have hcast : ((i' + T).toNat : ℤ) = i' + T := Int.toNat_of_nonneg (by omega)
+  have hr' : (i' + T + 1).toNat < 2 * T + n + 3 := by
+    have hcast : ((i' + T + 1).toNat : ℤ) = i' + T + 1 := Int.toNat_of_nonneg (by omega)
     omega
   -- t and t' are both the quotient of their respective numerators by W
   have ht_eq : t.val = t'.val := by
-    have e1 : (t.val * (2*T+n+1) + (i+T).toNat) / (2*T+n+1) = t.val :=
+    have e1 : (t.val * (2*T+n+3) + (i+T+1).toNat) / (2*T+n+3) = t.val :=
       Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
     rw [h] at e1
-    have e2 : (t'.val * (2*T+n+1) + (i'+T).toNat) / (2*T+n+1) = t'.val :=
+    have e2 : (t'.val * (2*T+n+3) + (i'+T+1).toNat) / (2*T+n+3) = t'.val :=
       Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
     exact e1.symm.trans e2
   have hi_int_eq : i = i' := by
-    have hr_eq : (i + T).toNat = (i' + T).toNat := by
+    have hr_eq : (i + T + 1).toNat = (i' + T + 1).toNat := by
       rw [ht_eq] at h
       omega
-    have c1 : ((i + T).toNat : ℤ) = i + T := Int.toNat_of_nonneg (show 0 ≤ i + T by omega)
-    have c2 : ((i' + T).toNat : ℤ) = i' + T := Int.toNat_of_nonneg (show 0 ≤ i' + T by omega)
+    have c1 : ((i + T + 1).toNat : ℤ) = i + T + 1 := Int.toNat_of_nonneg (show 0 ≤ i + T + 1 by omega)
+    have c2 : ((i' + T + 1).toNat : ℤ) = i' + T + 1 := Int.toNat_of_nonneg (show 0 ≤ i' + T + 1 by omega)
     omega
   exact ⟨ht_eq, hi_int_eq⟩
 
@@ -1300,6 +1332,51 @@ theorem tableAssignment_satisfies_accept (M : SimpleTM) (T : ℕ) (n : ℕ) (w :
   dsimp [gadget_accept]
   exact evalFoldrOr_true_of_element_true _ (tableAssignment M T n table) hf_h_in_list
 
+/-- **The table assignment satisfies per-row head uniqueness.** Row `t`'s actual head lies
+    in `tablePositions T n` (the head moves at most one cell per step, so it stays within
+    `[-T, T] ⊆ [-T, n+T]` by `headStaysInBounds`), hence under `tableAssignment` exactly
+    one head variable per row evaluates true: existence via `evalFoldrOr_true_of_element_true`,
+    exclusion via `tableAssignment_headVar` (two distinct positions cannot both equal the head). -/
+theorem tableAssignment_satisfies_headUniqueness (M : SimpleTM) (T : ℕ) (n : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hvalid : validTable M T w table) :
+    evalFormula (gadget_headUniqueness M T n) (tableAssignment M T n table) = true := by
+  dsimp only [gadget_headUniqueness]
+  apply (evalFoldrAnd_true _ _).mpr
+  intro row hrow
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hrow
+  have hlt : t < T + 1 := List.mem_range.mp ht
+  have hbounds_t : -T ≤ table[t]!.head ∧ table[t]!.head ≤ (n : Int) + T := by
+    have hb := headStaysInBounds M T n w table hvalid t (by omega)
+    exact ⟨hb.1, by omega⟩
+  simp only [evalFormula, Bool.and_eq_true]
+  constructor
+  · -- atLeastOne: the row's actual head position is in range and its variable is true
+    apply evalFoldrOr_true_of_element_true
+    refine ⟨BoolFormula.var (headVar M T n t table[t]!.head), ?_, ?_⟩
+    · exact List.mem_map.mpr ⟨table[t]!.head, mem_tablePositions_of_bounds T n _ hbounds_t, rfl⟩
+    · rw [tableAssignment_headVar M T n table ⟨t, hlt⟩ _ hbounds_t]
+      rfl
+  · -- exclusions: no two distinct positions in a row are both true
+    apply (evalFoldrAnd_true _ _).mpr
+    intro clause hclause
+    rcases List.mem_flatMap.mp hclause with ⟨i, hi, hrest⟩
+    rcases List.mem_map.mp hrest with ⟨i', hi'filt, rfl⟩
+    have hifilt := List.mem_filter.mp hi'filt
+    have hb_i : -T ≤ i ∧ i ≤ (n : Int) + T := tablePositions_bounds T n i hi
+    have hb_i' : -T ≤ i' ∧ i' ≤ (n : Int) + T := tablePositions_bounds T n i' hifilt.1
+    have hii : i < i' := of_decide_eq_true hifilt.2
+    have key : ¬(evalFormula (BoolFormula.var (headVar M T n t i)) (tableAssignment M T n table) ∧
+        evalFormula (BoolFormula.var (headVar M T n t i')) (tableAssignment M T n table)) := by
+      intro hboth
+      rcases hboth with ⟨hX, hY⟩
+      rw [tableAssignment_headVar M T n table ⟨t, hlt⟩ i hb_i] at hX
+      rw [tableAssignment_headVar M T n table ⟨t, hlt⟩ i' hb_i'] at hY
+      omega
+    simp only [evalFormula]
+    apply Bool.not_and_eq_true_of_not_both
+    simpa [evalFormula] using key
+
+
 
 /-! ### Completeness Direction Helpers -/
 
@@ -1590,10 +1667,12 @@ theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
       have htT : t < T := List.mem_range.mp ht
       exact tableAssignment_satisfies_transition M T n t i table htT
         (tablePositions_bounds T n i hi) (hvalid.2.2.1 t htT)
-    -- cookLevinFormula = initial ∧ (transitions ∧ (consistency ∧ accept)); reduce and reassemble.
+    have h_headUniq : evalFormula (gadget_headUniqueness M T n) a = true :=
+      tableAssignment_satisfies_headUniqueness M T n w table hvalid
+    -- cookLevinFormula's conjuncts, each satisfied by the corresponding table-assignment lemma.
     simp only [cookLevinFormula]
     simp only [evalFormula, Bool.and_eq_true]
-    exact ⟨h_init, h_trans, h_cons, h_acc⟩
+    exact ⟨h_init, h_trans, h_cons, h_acc, h_headUniq⟩
   · -- Completeness: satisfying assignment → valid table
     -- TODO(hybrid): proof bridged. The original body nested recursive definitions
     -- (def stepN/table inside the tactic block), which cannot elaborate, and its
