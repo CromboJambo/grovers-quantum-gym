@@ -1009,6 +1009,8 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
            0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) := by
     rw [Finset.sum_congr rfl (fun j _ => integrand_expansion n hn f₀ k j)]
+    push_cast
+    rfl
   
   have h_step2 : ∑ j : Fin n, 
           (0.25 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
@@ -1060,7 +1062,7 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
           0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
     ring_nf
   
-  exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
+  exact Eq.trans h_step1 (Eq.trans h_step2 (Eq.trans h_step3 h_step4))
 
 
 /-- Generalized geometric sum with exponential envelope e^(σj).
@@ -1079,6 +1081,7 @@ theorem env_geometric_sum_zero_rate (n : ℕ) (β : ℝ) :
   -- Show: exp((0 - 2πiβ)*j) = exp(-2πiβ*j)
   have h_arg : ((0 - 2 * Real.pi * Complex.I * β : ℂ) * (j : ℂ)) = (-2 * Real.pi * Complex.I * β * (j : ℂ)) := by
     ring_nf
+  simp only [Complex.ofReal_zero]
   rw [h_arg]
 
 /-- Envelope-real scalar identity: Real.exp(σj) as a complex number equals Complex.exp(σj). -/
@@ -1096,7 +1099,7 @@ theorem env_combine_exp (σ : ℝ) (j : Fin n) (z : ℂ) :
   have h1 : (Real.exp (σ * (j : ℝ)) : ℂ) = Complex.exp ((σ * (j : ℝ)) : ℂ) := by
     norm_cast
   rw [h1]
-  exact Complex.exp_add ((σ * (j : ℝ)) : ℂ) z
+  exact (Complex.exp_add _ _).symm
 
 /-- Generalized integrand expansion with exponential envelope e^(σj).
 Each of the six frequency components receives the same growth/decay factor. -/
@@ -1138,22 +1141,22 @@ theorem integrand_expansion_env (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (σ : ℝ)
   let δ := (n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)
   have h_env1 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * β₁) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * β₁) := by
-    exact env_combine_exp σ j (-Complex.I * α * β₁)
+    rw [env_combine_exp]; congr 1; ring
   have h_env2 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * β₂) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * β₂) := by
-    exact env_combine_exp σ j (-Complex.I * α * β₂)
+    rw [env_combine_exp]; congr 1; ring
   have h_env3 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * (β₁ + δ)) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * (β₁ + δ)) := by
-    exact env_combine_exp σ j (-Complex.I * α * (β₁ + δ))
+    rw [env_combine_exp]; congr 1; ring
   have h_env4 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * (β₂ + δ)) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * (β₂ + δ)) := by
-    exact env_combine_exp σ j (-Complex.I * α * (β₂ + δ))
+    rw [env_combine_exp]; congr 1; ring
   have h_env5 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * (β₁ - δ)) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * (β₁ - δ)) := by
-    exact env_combine_exp σ j (-Complex.I * α * (β₁ - δ))
+    rw [env_combine_exp]; congr 1; ring
   have h_env6 : (Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * (β₂ - δ)) =
       Complex.exp (σ * (j : ℝ) - Complex.I * α * (β₂ - δ)) := by
-    exact env_combine_exp σ j (-Complex.I * α * (β₂ - δ))
+    rw [env_combine_exp]; congr 1; ring
   -- Now combine: multiply the base expansion by the envelope
   calc
     Real.exp (σ * (j : ℝ)) * 
@@ -1162,8 +1165,7 @@ theorem integrand_expansion_env (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (σ : ℝ)
       omega n ((j : ℤ) * k) =
       (Real.exp (σ * (j : ℝ)) : ℂ) * 
         ((hann_window n hn j : ℂ) * (cosine_signal n f₀ j : ℂ) * omega n ((j : ℤ) * k)) := by
-      norm_cast
-      ring_nf
+      ring
     _ = (Real.exp (σ * (j : ℝ)) : ℂ) * 
         (0.25 * Complex.exp (-Complex.I * α * β₁) +
          0.25 * Complex.exp (-Complex.I * α * β₂) -
@@ -1172,7 +1174,7 @@ theorem integrand_expansion_env (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (σ : ℝ)
          0.125 * Complex.exp (-Complex.I * α * (β₁ - δ)) -
          0.125 * Complex.exp (-Complex.I * α * (β₂ - δ))) := by
       -- Use the base expansion (with let bindings unfolded)
-      simp only [h_base]
+      simp only [h_base, α, β₁, β₂, δ]
     _ = 0.25 * ((Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * β₁)) +
         0.25 * ((Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * β₂)) -
         0.125 * ((Real.exp (σ * (j : ℝ)) : ℂ) * Complex.exp (-Complex.I * α * (β₁ + δ))) -
@@ -1207,6 +1209,11 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
   have h_ne_one : (n : ℝ) - 1 ≠ 0 := by
     have hn' : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
     linarith
+  -- Complex-typed nonzero facts so field_simp's discharger can clear denominators in ℂ goals
+  have hnC : (n : ℂ) ≠ 0 := by
+    exact_mod_cast (show (n : ℝ) ≠ 0 by positivity)
+  have hnm1C : (n : ℂ) - 1 ≠ 0 := by
+    exact_mod_cast h_ne_one
   
   -- For each of the 6 terms, show the pointwise exponential equals the env_geometric_sum summand form
   have h_g1 : ∀ (j : Fin n),
@@ -1235,9 +1242,8 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
     intro j
     dsimp only
     apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
+    push_cast
+    field_simp [hnC, hnm1C]
   
   have h_g4 : ∀ (j : Fin n),
       let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
@@ -1247,9 +1253,8 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
     intro j
     dsimp only
     apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
+    push_cast
+    field_simp [hnC, hnm1C]
   
   have h_g5 : ∀ (j : Fin n),
       let β₁ := (k - (f₀ : ℝ)) * (j : ℝ)
@@ -1259,9 +1264,8 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
     intro j
     dsimp only
     apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
+    push_cast
+    field_simp [hnC, hnm1C]
   
   have h_g6 : ∀ (j : Fin n),
       let β₂ := (k + (f₀ : ℝ)) * (j : ℝ)
@@ -1271,9 +1275,8 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
     intro j
     dsimp only
     apply congrArg Complex.exp
-    field_simp [show (n : ℝ) ≠ 0 by positivity, h_ne_one]
-    norm_cast
-    ring_nf
+    push_cast
+    field_simp [hnC, hnm1C]
   
   -- Main proof steps
   have h_step1 : ∑ j : Fin n, 
@@ -1293,6 +1296,8 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) := by
     rw [Finset.sum_congr rfl (fun j _ => integrand_expansion_env n hn f₀ k σ j)]
+    push_cast
+    rfl
   
   have h_step2 : ∑ j : Fin n, 
           (0.25 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * ((k - (f₀ : ℝ)) * (j : ℝ))) +
@@ -1344,7 +1349,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
           0.125 * env_geometric_sum n σ ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
     ring_nf
   
-  exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
+  exact Eq.trans h_step1 (Eq.trans h_step2 (Eq.trans h_step3 h_step4))
 
 /-- Zero-rate reduction for the windowed decomposition: σ = 0 recovers the existing theorem. -/
 theorem windowed_dft_cosine_decomposition_env_zero (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) :
@@ -1368,5 +1373,3 @@ theorem windowed_dft_cosine_decomposition_env_zero (n : ℕ) (hn : 1 < n) (f₀ 
   -- Now rewrite each env_geometric_sum n 0 β as geometric_sum n β
   repeat (rw [env_geometric_sum_zero_rate])
   ring_nf
-
-
