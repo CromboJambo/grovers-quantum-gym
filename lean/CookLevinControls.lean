@@ -114,3 +114,22 @@ def corruptSym : List (Config flipTM) :=
 
 theorem neg_sym : evalFormula (cookLevinFormula flipTM 2 [true])
     (assignFromTable flipTM 2 1 corruptSym) = false := by native_decide
+
+/-! ## Phantom-head controls (validate the head-uniqueness strengthening) -/
+
+/-- Assignment with TWO true head variables in row 1 (positions 1 and 2, both in
+    range), every other variable false. Pre-strengthening, orphan heads were
+    plantable: two-head rows satisfied every other gadget family (the empirical
+    counterexample that motivated `gadget_headUniqueness`). The uniqueness
+    conjunct must reject this assignment. -/
+def phantomAssign : Assignment := fun v =>
+  v == headVar tinyTM 2 1 1 1 || v == headVar tinyTM 2 1 1 2
+
+/-- The two-head assignment breaks the uniqueness gadget itself (row 1's pairwise
+    exclusion is violated). -/
+theorem neg_phantom_uniqueness :
+    evalFormula (gadget_headUniqueness tinyTM 2 1) phantomAssign = false := by native_decide
+
+/-- …and therefore breaks the full formula end-to-end. -/
+theorem neg_phantom_formula :
+    evalFormula (cookLevinFormula tinyTM 2 [true]) phantomAssign = false := by native_decide
