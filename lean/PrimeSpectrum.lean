@@ -994,7 +994,7 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
            0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
            0.125 * Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) := by
     rw [Finset.sum_congr rfl (fun j _ => integrand_expansion n hn f₀ k j)]
   
   have h_step2 : ∑ j : Fin n, 
@@ -1013,7 +1013,7 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
       0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
       0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
       0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
+      0.125 * ∑ j : Fin n, Complex.exp (-Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
     simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
   
   have h_step3 : 
@@ -1028,7 +1028,7 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
           0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) := by
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) := by
     simp [geometric_sum]
     simp_all [h_g1, h_g2, h_g3, h_g4, h_g5, h_g6]
   
@@ -1038,13 +1038,13 @@ theorem windowed_dft_cosine_decomposition (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) 
           0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) =
+          0.125 * geometric_sum n (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) =
       0.25 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ)) +
           0.25 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ)) -
           0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
           0.125 * geometric_sum n ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
-          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ))) := by
+          0.125 * geometric_sum n ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
     ring_nf
   
   exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
@@ -1278,7 +1278,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
              (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) -
            0.125 * Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * 
-             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
+             (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ))))) := by
     rw [Finset.sum_congr rfl (fun j _ => integrand_expansion_env n hn f₀ k σ j)]
   
   have h_step2 : ∑ j : Fin n, 
@@ -1297,7 +1297,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
       0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
       0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) + ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
       0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k - (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) - 
-      0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) ) := by
+      0.125 * ∑ j : Fin n, Complex.exp (σ * (j : ℝ) - Complex.I * (2 * Real.pi / (n : ℝ)) * (((k + (f₀ : ℝ)) * (j : ℝ)) - ((n : ℝ) * (j : ℝ) / ((n - 1) : ℝ)))) := by
     simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
   
   have h_step3 : 
@@ -1312,7 +1312,7 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
           0.125 * env_geometric_sum n σ (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) := by
+          0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) := by
     simp [env_geometric_sum]
     simp_all [h_g1, h_g2, h_g3, h_g4, h_g5, h_g6]
   
@@ -1322,13 +1322,13 @@ theorem windowed_dft_cosine_decomposition_env (n : ℕ) (hn : 1 < n) (f₀ k : �
           0.125 * env_geometric_sum n σ (((k - (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) + 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ (((k - (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) -
-          0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ))) =
+          0.125 * env_geometric_sum n σ (((k + (f₀ : ℝ)) / (n : ℝ)) - 1 / ((n - 1) : ℝ)) =
       0.25 * env_geometric_sum n σ ((k - (f₀ : ℝ)) / (n : ℝ)) +
           0.25 * env_geometric_sum n σ ((k + (f₀ : ℝ)) / (n : ℝ)) -
           0.125 * env_geometric_sum n σ ((k - (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ ((k + (f₀ : ℝ)) / (n : ℝ) - 1 / ((n - 1) : ℝ)) -
           0.125 * env_geometric_sum n σ ((k - (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) -
-          0.125 * env_geometric_sum n σ ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ))) := by
+          0.125 * env_geometric_sum n σ ((k + (f₀ : ℝ)) / (n : ℝ) + 1 / ((n - 1) : ℝ)) := by
     ring_nf
   
   exact h_step1.trans h_step2.trans h_step3.trans h_step4.symm
