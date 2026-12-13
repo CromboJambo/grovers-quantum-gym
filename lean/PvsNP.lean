@@ -2086,22 +2086,27 @@ lemma varsIn_length_le_encodeLength (f : BoolFormula) :
   induction f with
   | var n =>
       simp [varsIn, encodeFormula]
-      omega
   | not f ih =>
       simp [varsIn, encodeFormula]
       omega
   | and f g ihf ihg =>
-      simp [varsIn, encodeFormula]
+      simp [varsIn, encodeFormula, List.length_append]
+      have hf : (encodeFormula f).length ≤ (encodeLenPref (encodeFormula f)).length := by
+        simp [encodeLenPref, List.length_append]
+      have hg : (encodeFormula g).length ≤ (encodeLenPref (encodeFormula g)).length := by
+        simp [encodeLenPref, List.length_append]
       omega
   | or f g ihf ihg =>
-      simp [varsIn, encodeFormula]
+      simp [varsIn, encodeFormula, List.length_append]
+      have hf : (encodeFormula f).length ≤ (encodeLenPref (encodeFormula f)).length := by
+        simp [encodeLenPref, List.length_append]
+      have hg : (encodeFormula g).length ≤ (encodeLenPref (encodeFormula g)).length := by
+        simp [encodeLenPref, List.length_append]
       omega
   | tt =>
       simp [varsIn, encodeFormula]
-      omega
   | ff =>
       simp [varsIn, encodeFormula]
-      omega
 
 /-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
 theorem SAT_in_NP : InNP (fun w => SAT w) := by
@@ -2111,9 +2116,10 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
     exact SAT_verify_sound
   · -- complete: SAT w → ∃ short certificate c with SAT_verify w c
     intro w hw  -- hw : SAT w = true
-    rcases decodeFormula w with
+    dsimp [SAT] at hw
+    cases decodeFormula w with
     | none =>
-        simp [SAT] at hw
+        simp at hw
         contradiction
     | some f =>
         -- Extract satisfying assignment from SAT w = true
