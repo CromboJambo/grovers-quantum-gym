@@ -761,11 +761,11 @@ Proves that the product of a Hann window, cosine signal, and DFT kernel
 expands to the expected sum of carrier and sideband terms, using abstract
 variables x (sideband shift), y (carrier frequency), z (DFT frequency). -/
 lemma hann_dft_abstract_identity (x y z : ℂ) :
-    ((1 / 2 : ℂ) - (1 / 4 : ℂ) * Complex.exp x - (1 / 4 : ℂ) * Complex.exp (-x)) *
-      ((Complex.exp y + Complex.exp (-y)) / 2) * Complex.exp (-z) =
-      (1 / 4 : ℂ) * Complex.exp (y - z) + (1 / 4 : ℂ) * Complex.exp (-y - z) -
-        (1 / 8 : ℂ) * Complex.exp (x + y - z) - (1 / 8 : ℂ) * Complex.exp (x - y - z) -
-        (1 / 8 : ℂ) * Complex.exp (-x + y - z) - (1 / 8 : ℂ) * Complex.exp (-x - y - z) := by
+    (0.5 - 0.25 * Complex.exp x - 0.25 * Complex.exp (-x)) *
+      (0.5 * Complex.exp y + 0.5 * Complex.exp (-y)) * Complex.exp (-z) =
+      0.25 * Complex.exp (y - z) + 0.25 * Complex.exp (-y - z) -
+        0.125 * Complex.exp (x + y - z) - 0.125 * Complex.exp (x - y - z) -
+        0.125 * Complex.exp (-x + y - z) - 0.125 * Complex.exp (-x - y - z) := by
   -- Expand the product algebraically
   ring_nf
   -- Combine adjacent exponentials: exp(a) * exp(b) → exp(a + b)
@@ -798,13 +798,23 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
       0.5 - 0.25 * Complex.exp x - 0.25 * Complex.exp (-x) := by
     rw [hann_as_exponentials n hn j]
     simp [x]
+    -- simp's cancellation lemmas leave a disjunction; the left disjunct is
+    -- just neg/div association: (-a)/b = -(a/b)
+    left
+    congr 1
+    simp only [neg_div]
   have h_cos : (cosine_signal n f₀ j : ℂ) =
       0.5 * Complex.exp y + 0.5 * Complex.exp (-y) := by
     rw [cosine_as_exponentials n (by omega) f₀ j]
     simp [y]
+    -- residual: (e^y + e^-y)/2 = 0.5*e^y + 0.5*e^-y — pure ring arithmetic
+    ring_nf
   have h_omega : omega n ((j : ℤ) * k) = Complex.exp (-z) := by
     unfold omega
     simp [mul_comm, z]
+    -- residual: reassociation of the product inside the exponent
+    congr 1
+    ring_nf
   rw [h_hann, h_cos, h_omega]
   -- Apply the abstract identity
   have h_id := hann_dft_abstract_identity x y z
@@ -820,6 +830,10 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
     intro h
     have hR : (n : ℝ) - 1 = 0 := by exact_mod_cast h
     exact (ne_of_gt (sub_pos.mpr hnR)) hR
+  have h_n_ne_R : (n : ℝ) ≠ 0 := by norm_cast; positivity
+  have h_n_sub_one_ne_R : (n : ℝ) - 1 ≠ 0 := by
+    have hnR : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+    linarith
   have h_aN : y - z = -Complex.I * α * β₁ := by
     simp [α, β₁, x, y, z]
     field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
@@ -829,24 +843,20 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
     field_simp [show (n : ℝ) ≠ 0 from by norm_cast; positivity]
     ring_nf
   have h_cN : x + y - z = -Complex.I * α * (β₁ - δ) := by
-    unfold α β₁ δ at *
-    push_cast
-    field_simp [h_n_ne, h_n_sub_one_ne]
+    simp [α, β₁, δ, x, y, z]
+    field_simp [h_n_ne, h_n_sub_one_ne, h_n_ne_R, h_n_sub_one_ne_R]
     ring_nf
   have h_dN : x - y - z = -Complex.I * α * (β₂ - δ) := by
-    unfold α β₂ δ at *
-    push_cast
-    field_simp [h_n_ne, h_n_sub_one_ne]
+    simp [α, β₂, δ, x, y, z]
+    field_simp [h_n_ne, h_n_sub_one_ne, h_n_ne_R, h_n_sub_one_ne_R]
     ring_nf
   have h_eN : -x + y - z = -Complex.I * α * (β₁ + δ) := by
-    unfold α β₁ δ at *
-    push_cast
-    field_simp [h_n_ne, h_n_sub_one_ne]
+    simp [α, β₁, δ, x, y, z]
+    field_simp [h_n_ne, h_n_sub_one_ne, h_n_ne_R, h_n_sub_one_ne_R]
     ring_nf
   have h_fN : -x - y - z = -Complex.I * α * (β₂ + δ) := by
-    unfold α β₂ δ at *
-    push_cast
-    field_simp [h_n_ne, h_n_sub_one_ne]
+    simp [α, β₂, δ, x, y, z]
+    field_simp [h_n_ne, h_n_sub_one_ne, h_n_ne_R, h_n_sub_one_ne_R]
     ring_nf
   -- Rewrite using argument equalities
   rw [show Complex.exp (y - z) = Complex.exp (-Complex.I * α * β₁) from congr_arg Complex.exp h_aN]
@@ -855,7 +865,10 @@ theorem integrand_expansion (n : ℕ) (hn : 1 < n) (f₀ k : ℕ) (j : Fin n) :
   rw [show Complex.exp (x - y - z) = Complex.exp (-Complex.I * α * (β₂ - δ)) from congr_arg Complex.exp h_dN]
   rw [show Complex.exp (-x + y - z) = Complex.exp (-Complex.I * α * (β₁ + δ)) from congr_arg Complex.exp h_eN]
   rw [show Complex.exp (-x - y - z) = Complex.exp (-Complex.I * α * (β₂ + δ)) from congr_arg Complex.exp h_fN]
-  -- Reorder terms to match the goal
+  -- Reorder terms to match the goal; unfold the local α/β/δ lets first so
+  -- ring_nf sees identical cexp arguments on both sides (it treats let-bound
+  -- fvars as opaque atoms otherwise)
+  simp only [α, β₁, β₂, δ]
   ring_nf
 
 /-- The Hann-windowed DFT of a cosine has base frequencies `(k ± f₀) / n` and
