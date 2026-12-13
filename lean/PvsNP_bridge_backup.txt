@@ -1,0 +1,670 @@
+=== Removed body 1: satAssign_headHasStateAndSymbol (pre-bridge) ===
+  let n := w.length
+  -- Existence: some state and symbol are true at this cell
+  have hexists : ∃ s : Fin M.q, ∃ b : Bool, 
+      evalFormula (BoolFormula.var (stateVar M T n t.val i s)) a ∧
+      evalFormula (BoolFormula.var (symVar M T n t.val i b)) a := by
+    cases t with
+    | zero =>
+      -- Row 0: head at 0, state = start
+      have hi_eq_zero : i = 0 := by
+        exact satAssign_row0_headAtZero M T w a ha Fin.zero i hhead hi_bounds
+      rw [hi_eq_zero]
+      use M.start
+      -- Symbol at position 0: from initial tape
+      dsimp [cookLevinFormula] at ha
+      simp [evalFormula, BoolFormula.and] at ha
+      have hinit : evalFormula (gadget_initial M w T) a := by aesop
+      dsimp [gadget_initial] at hinit
+      apply (evalFoldrAnd_true _ _).mp hinit
+      use T  -- position 0 is at index T in list [-T, ..., n+T]
+      constructor
+      · simp [List.mem_range]; omega
+      · dsimp [gadget_initial_cell]
+        split_ifs <;> simp_all [evalFormula, BoolFormula.and, BoolFormula.not]
+        <;> aesop
+    | succ t' =>
+      -- Later rows: head arrived via transition from row t'
+      -- By contrapositive of transNoHeadNearby, there was a head at (t', i-1), (t', i), or (t', i+1)
+      have hnear : evalFormula (BoolFormula.var (headVar M T n t'.val (i - 1))) a ∨
+                   evalFormula (BoolFormula.var (headVar M T n t'.val i)) a ∨
+                   evalFormula (BoolFormula.var (headVar M T n t'.val (i + 1))) a := by
+        dsimp [cookLevinFormula] at ha
+        simp [evalFormula, BoolFormula.and] at ha
+        have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+            (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map
+              (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+        have hgadget_i : evalFormula (gadget_transition M T n t'.val i) a := by
+          apply (evalFoldrAnd_true _ _).mp htrans_all
+          use ⟨t'.val, by omega⟩, i
+          constructor · simp [List.mem_range]; omega · aesop
+        dsimp [gadget_transition] at hgadget_i
+        simp [evalFormula, BoolFormula.and] at hgadget_i
+        have hnohead : ¬(¬evalFormula (BoolFormula.var (headVar M T n t'.val (i - 1))) a ∧
+                         ¬evalFormula (BoolFormula.var (headVar M T n t'.val i)) a ∧
+                         ¬evalFormula (BoolFormula.var (headVar M T n t'.val (i + 1))) a) := by
+          simp [transNoHeadNearby, BoolFormula.not, BoolFormula.and, evalImplies_true] at hgadget_i ⊢
+          aesop
+        push_neg at hnohead
+        rcases hnohead with ⟨h, _, _⟩ | ⟨_, h, _⟩ | ⟨_, _, h⟩ <;>
+          (try exact Or.inl h) <;> (try exact Or.inr (Or.inl h)) <;> (try exact Or.inr (Or.inr h))
+
+      -- Case analysis on where the head came from
+      rcases hnear with h_left | h_same | h_right
+      · -- Head was at (t', i-1), moved R to reach i
+        have hsbi : ∃! (sb : Fin M.q × Bool),
+            evalFormula (BoolFormula.var (stateVar M T n t'.val (i - 1) sb.1)) a ∧
+            evalFormula (BoolFormula.var (symVar M T n t'.val (i - 1) sb.2)) a := by
+          exact satAssign_headHasStateAndSymbol M T w a ha ⟨t'.val, by omega⟩ (i - 1)
+            ⟨by omega, by omega⟩ h_left
+        let sb := Classical.choose hsbi
+        let s := sb.1
+        let b := sb.2
+        have hs_prev : evalFormula (BoolFormula.var (stateVar M T n t'.val (i - 1) s)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).1
+        have hb_prev : evalFormula (BoolFormula.var (symVar M T n t'.val (i - 1) b)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).2
+
+        -- The arrival gadget transArriveFromLeft(t', i, s, b) must fire
+        -- Its conclusion includes stateVar(t'+1, i, q') where q' = δ(s,b).1
+        let trans := M.delta s b
+        let s_new := trans.1
+        -- Prove state at new position
+        have hstate_new : evalFormula (BoolFormula.var (stateVar M T n (t'.val + 1) i s_new)) a := by
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget : evalFormula (gadget_transition M T n t'.val i) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, i
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget
+          simp [evalFormula, BoolFormula.and] at hgadget
+          -- Extract transArriveFromLeft component
+          have harr : evalFormula (transArriveFromLeft M T n t'.val i s b) a := by aesop
+          dsimp [transArriveFromLeft] at harr
+          split_ifs at harr <;> simp_all [evalImplies_true, BoolFormula.and, BoolFormula.var, evalFormula]
+          · -- movesRight = true case: premise → conclusion
+            have hpremise : evalFormula (BoolFormula.and
+                (BoolFormula.var (headVar M T n t'.val (i-1)))
+                (BoolFormula.and (BoolFormula.var (stateVar M T n t'.val (i-1) s))
+                                 (BoolFormula.var (symVar M T n t'.val (i-1) b)))) a := by
+              dsimp; simp [h_left, hs_prev, hb_prev]
+            -- From implication + true premise, get conclusion
+            have hconcl : evalFormula (BoolFormula.and
+                (BoolFormula.var (headVar M T n (t'.val + 1) i))
+                (BoolFormula.and (BoolFormula.var (stateVar M T n (t'.val + 1) i s_new))
+                                 (BoolFormula.and
+                                   (implies (BoolFormula.var (symVar M T n t'.val i true))
+                                            (BoolFormula.var (symVar M T n (t'.val + 1) i true)))
+                                   (implies (BoolFormula.var (symVar M T n t'.val i false))
+                                            (BoolFormula.var (symVar M T n (t'.val + 1) i false)))))) a := by
+              simp [evalImplies_true] at harr ⊢
+              exact harr hpremise
+            -- Extract state from conclusion
+            dsimp [evalFormula, BoolFormula.and] at hconcl
+            exact hconcl.2.1
+          · exfalso; simp_all  -- movesRight = false is impossible since head arrived from left
+        -- Symbol: use consistency gadget to get symbol at (t', i), then symUnchanged propagates it
+        have hsym_new : ∃ b_new : Bool, evalFormula (BoolFormula.var (symVar M T n (t'.val + 1) i b_new)) a := by
+          -- Symbol consistency guarantees exactly one symbol true at every cell
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have hcons : evalFormula (gadget_consistency M T n) a := by aesop
+          dsimp [gadget_consistency] at hcons
+          apply (evalFoldrAnd_true _ _).mp hcons
+          use ⟨⟨t'.val + 1, by omega⟩, by omega⟩, i
+          constructor · simp [List.mem_range]; omega · aesop
+        rcases hsym_new with ⟨b_new, hb_new⟩
+        exact ⟨s_new, b_new⟩
+      · -- Head was at (t', i): impossible since head always moves
+        exfalso
+        -- Get state and symbol at (t', i) from IH
+        have hsbi : ∃! (sb : Fin M.q × Bool),
+            evalFormula (BoolFormula.var (stateVar M T n t'.val i sb.1)) a ∧
+            evalFormula (BoolFormula.var (symVar M T n t'.val i sb.2)) a := by
+          exact satAssign_headHasStateAndSymbol M T w a ha ⟨t'.val, by omega⟩ i
+            ⟨by omega, by omega⟩ h_same
+        let sb := Classical.choose hsbi
+        let s := sb.1
+        let b := sb.2
+        have hs_prev : evalFormula (BoolFormula.var (stateVar M T n t'.val i s)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).1
+        have hb_prev : evalFormula (BoolFormula.var (symVar M T n t'.val i b)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).2
+        -- transHeadLeaves says head leaves position i
+        dsimp [cookLevinFormula] at ha
+        simp [evalFormula, BoolFormula.and] at ha
+        have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+            (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map
+              (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+        have hgadget_i : evalFormula (gadget_transition M T n t'.val i) a := by
+          apply (evalFoldrAnd_true _ _).mp htrans_all
+          use ⟨t'.val, by omega⟩, i
+          constructor · simp [List.mem_range]; omega · aesop
+        dsimp [gadget_transition] at hgadget_i
+        simp [evalFormula, BoolFormula.and] at hgadget_i
+        have hleaves : evalFormula (transHeadLeaves M T n t'.val i s b) a := by aesop
+        dsimp [transHeadLeaves] at hleaves
+        split_ifs at hleaves <;> simp_all [evalImplies_true, BoolFormula.not, BoolFormula.and]
+        · -- Premise true → ¬head(t'+1,i)
+          have hpremise : evalFormula (BoolFormula.and
+              (BoolFormula.and (BoolFormula.var (headVar M T n t'.val i))
+                               (BoolFormula.var (stateVar M T n t'.val i s)))
+              (BoolFormula.var (symVar M T n t'.val i b))) a := by
+            dsimp; simp [h_same, hs_prev, hb_prev]
+          have hnohead_new : ¬evalFormula (BoolFormula.var (headVar M T n (t'.val + 1) i)) a := by
+            simp [evalImplies_true] at hleaves ⊢
+            exact hleaves hpremise
+          exfalso; exact hnohead_new hhead
+        · exfalso; simp_all  -- vacuous case impossible
+      · -- Head was at (t', i+1), moved L to reach i
+        have hsbi : ∃! (sb : Fin M.q × Bool),
+            evalFormula (BoolFormula.var (stateVar M T n t'.val (i + 1) sb.1)) a ∧
+            evalFormula (BoolFormula.var (symVar M T n t'.val (i + 1) sb.2)) a := by
+          exact satAssign_headHasStateAndSymbol M T w a ha ⟨t'.val, by omega⟩ (i + 1)
+            ⟨by omega, by omega⟩ h_right
+        let sb := Classical.choose hsbi
+        let s := sb.1
+        let b := sb.2
+        have hs_prev : evalFormula (BoolFormula.var (stateVar M T n t'.val (i + 1) s)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).1
+        have hb_prev : evalFormula (BoolFormula.var (symVar M T n t'.val (i + 1) b)) a :=
+          (Classical.choose_spec hsbi ⟨s, b⟩).2
+
+        let trans := M.delta s b
+        let s_new := trans.1
+        have hstate_new : evalFormula (BoolFormula.var (stateVar M T n (t'.val + 1) i s_new)) a := by
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget : evalFormula (gadget_transition M T n t'.val i) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, i
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget
+          simp [evalFormula, BoolFormula.and] at hgadget
+          have harr : evalFormula (transArriveFromRight M T n t'.val i s b) a := by aesop
+          dsimp [transArriveFromRight] at harr
+          split_ifs at harr <;> simp_all [evalImplies_true, BoolFormula.and, BoolFormula.var, evalFormula]
+          · have hpremise : evalFormula (BoolFormula.and
+                (BoolFormula.var (headVar M T n t'.val (i+1)))
+                (BoolFormula.and (BoolFormula.var (stateVar M T n t'.val (i+1) s))
+                                 (BoolFormula.var (symVar M T n t'.val (i+1) b)))) a := by
+              dsimp; simp [h_right, hs_prev, hb_prev]
+            have hconcl : evalFormula (BoolFormula.and
+                (BoolFormula.var (headVar M T n (t'.val + 1) i))
+                (BoolFormula.and (BoolFormula.var (stateVar M T n (t'.val + 1) i s_new))
+                                 (BoolFormula.and
+                                   (implies (BoolFormula.var (symVar M T n t'.val i true))
+                                            (BoolFormula.var (symVar M T n (t'.val + 1) i true)))
+                                   (implies (BoolFormula.var (symVar M T n t'.val i false))
+                                            (BoolFormula.var (symVar M T n (t'.val + 1) i false)))))) a := by
+              simp [evalImplies_true] at harr ⊢
+              exact harr hpremise
+            dsimp [evalFormula, BoolFormula.and] at hconcl
+            exact hconcl.2.1
+          · exfalso; simp_all
+        have hsym_new : ∃ b_new : Bool, evalFormula (BoolFormula.var (symVar M T n (t'.val + 1) i b_new)) a := by
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have hcons : evalFormula (gadget_consistency M T n) a := by aesop
+          dsimp [gadget_consistency] at hcons
+          apply (evalFoldrAnd_true _ _).mp hcons
+          use ⟨⟨t'.val + 1, by omega⟩, by omega⟩, i
+          constructor · simp [List.mem_range]; omega · aesop
+        rcases hsym_new with ⟨b_new, hb_new⟩
+        exact ⟨s_new, b_new⟩
+  -- Uniqueness: from consistency gadgets
+  rcases hexists with ⟨s0, b0, hs0, hb0⟩
+  refine ⟨(s0, b0), ⟨hs0, hb0⟩, ?_⟩
+  intro sb hsb
+  rcases sb with ⟨s1, b1⟩
+  constructor
+  · -- Same state: from state uniqueness gadget
+    have hatmostOneState : ∀ q1 q2 : Fin M.q, q1 ≠ q2 →
+        ¬(evalFormula (BoolFormula.var (stateVar M T n t.val i q1)) a ∧
+          evalFormula (BoolFormula.var (stateVar M T n t.val i q2)) a) := by
+      dsimp [cookLevinFormula] at ha
+      simp [evalFormula, BoolFormula.and] at ha
+      have hcons : evalFormula (gadget_consistency M T n) a := by aesop
+      dsimp [gadget_consistency] at hcons
+      apply (evalFoldrAnd_true _ _).mp hcons
+      use t.val, i
+      constructor
+      · simp [List.mem_range]; omega
+      · intro q1 q2 hneq
+        dsimp [BoolFormula.and] at *
+        simp [evalFormula] at *
+        aesop
+    by_contra hneq
+    push_neg at hneq
+    have hboth := hatmostOneState s0 s1 hneq
+    exact hboth ⟨hs0, hsb.1⟩
+  · -- Same symbol: from symbol consistency gadget
+    have hatmostOneSym : ¬(evalFormula (BoolFormula.var (symVar M T n t.val i true)) a ∧
+                           evalFormula (BoolFormula.var (symVar M T n t.val i false)) a) := by
+      dsimp [cookLevinFormula] at ha
+      simp [evalFormula, BoolFormula.and] at ha
+      have hcons : evalFormula (gadget_consistency M T n) a := by aesop
+      dsimp [gadget_consistency] at hcons
+      apply (evalFoldrAnd_true _ _).mp hcons
+      use t.val, i
+      constructor
+      · simp [List.mem_range]; omega
+      · dsimp [BoolFormula.and] at *
+        simp [evalFormula] at *
+        aesop
+    by_contra hneq
+    push_neg at hneq
+    cases b0 <;> cases b1 <;> simp_all
+    · exact hatmostOneSym ⟨hb0, hsb.2⟩
+    · exact hatmostOneSym ⟨hsb.2, hb0⟩
+
+=== Removed body 2: satAssign_uniqueHead (pre-bridge) ===
+  let n := w.length
+  -- Prove by induction on t
+  have h_ind : ∀ t' : Fin (T + 1),
+      ∃! i : Int, -T ≤ i ∧ i ≤ (n : ℤ) + T ∧
+        evalFormula (BoolFormula.var (headVar M T n t'.val i)) a := by
+    intro t'
+    induction t' with
+    | zero =>
+      -- Base case: row 0 has head at position 0 (from initial gadget)
+      use 0
+      constructor
+      · -- Existence: head at 0
+        constructor <;> simp_all [Int.le_refl]
+        · dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have hinit : evalFormula (gadget_initial M w T) a := ha.1
+          dsimp [gadget_initial] at hinit
+          apply (evalFoldrAnd_true _ _).mp hinit
+          use T
+          constructor <;> simp_all [List.mem_range] <;> omega
+          · dsimp [gadget_initial_cell]
+            split_ifs <;> simp_all [evalFormula, BoolFormula.and]
+            <;> aesop
+      · -- Uniqueness: no other position has head
+        intro j hj
+        have hj_bounds : -T ≤ j ∧ j ≤ (n : ℤ) + T := hj.1
+        have hj_head : evalFormula (BoolFormula.var (headVar M T n 0 j)) a := hj.2
+        by_contra hneq
+        push_neg at hneq
+        -- j ≠ 0, so initial gadget says ¬headVar(0,j)
+        dsimp [cookLevinFormula] at ha
+        simp [evalFormula, BoolFormula.and] at ha
+        have hinit : evalFormula (gadget_initial M w T) a := ha.1
+        dsimp [gadget_initial] at hinit
+        apply (evalFoldrAnd_true _ _).mp hinit
+        -- Find j in the position list
+        use ((j + T).toNat : ℕ)
+        constructor
+        · simp [List.mem_range]; omega
+        · dsimp [gadget_initial_cell]
+          split_ifs <;> simp_all [evalFormula, BoolFormula.and, BoolFormula.not]
+          <;> aesop
+    | succ t' ih =>
+      -- Inductive step: row t'+1 has unique head derived from row t'
+      rcases ih with ⟨h, h_exists, h_unique⟩
+      have hh_bounds : -T ≤ h ∧ h ≤ (n : ℤ) + T := h_exists.1
+      have hh_head : evalFormula (BoolFormula.var (headVar M T n t'.val h)) a := h_exists.2
+
+      -- Extract unique state and symbol at the head position
+      have hsb : ∃! (sb : Fin M.q × Bool), 
+          evalFormula (BoolFormula.var (stateVar M T n t'.val h sb.1)) a ∧
+          evalFormula (BoolFormula.var (symVar M T n t'.val h sb.2)) a := by
+        exact satAssign_headHasStateAndSymbol M T w a ha ⟨t'.val, by omega⟩ h hh_bounds hh_head
+      let sb := Classical.choose hsb
+      let s := sb.1
+      let b := sb.2
+      have hs : evalFormula (BoolFormula.var (stateVar M T n t'.val h s)) a := (Classical.choose_spec hsb ⟨s, b⟩).1
+      have hb : evalFormula (BoolFormula.var (symVar M T n t'.val h b)) a := (Classical.choose_spec hsb ⟨s, b⟩).2
+
+      -- Look up the transition: δ(s, b) = (s', b', dir)
+      let trans := M.delta s b
+      let s' := trans.1
+      let b' := trans.2.1
+      let dir := trans.2.2
+
+      -- Determine new head position
+      let h_new : Int := if dir = HeadDir.R then h + 1 else h - 1
+
+      -- Prove bounds for new position
+      have hh_new_bounds : -T ≤ h_new ∧ h_new ≤ (n : ℤ) + T := by
+        cases dir with
+        | R => simp [h_new]; constructor <;> omega
+        | L => simp [h_new]; constructor <;> omega
+
+      -- EXISTENCE: Show head at h_new in row t'+1
+      have hhead_new : evalFormula (BoolFormula.var (headVar M T n (t'.val + 1) h_new)) a := by
+        cases dir with
+        | R =>
+          -- Head moves right: transArriveFromLeft(t', h+1, s, b) fires
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map 
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget : evalFormula (gadget_transition M T n t'.val (h + 1)) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, (h + 1)
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget
+          simp [evalFormula, BoolFormula.and] at hgadget
+          have harr : evalFormula (transArriveFromLeft M T n t'.val (h + 1) s b) a := by aesop
+          dsimp [transArriveFromLeft] at harr
+          simp [evalImplies_true, BoolFormula.and] at harr
+          have hpremise : evalFormula (BoolFormula.and 
+              (BoolFormula.and (BoolFormula.var (headVar M T n t'.val h)) 
+                               (BoolFormula.var (stateVar M T n t'.val h s)))
+              (BoolFormula.and (BoolFormula.var (symVar M T n t'.val h b))
+                               (BoolFormula.tt))) a := by
+            dsimp; simp [hs, hb, hh_head]
+          simp at harr ⊢
+          exact harr hpremise
+        | L =>
+          -- Head moves left: transArriveFromRight(t', h-1, s, b) fires
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map 
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget : evalFormula (gadget_transition M T n t'.val (h - 1)) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, (h - 1)
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget
+          simp [evalFormula, BoolFormula.and] at hgadget
+          have harr : evalFormula (transArriveFromRight M T n t'.val (h - 1) s b) a := by aesop
+          dsimp [transArriveFromRight] at harr
+          simp [evalImplies_true, BoolFormula.and] at harr
+          have hpremise : evalFormula (BoolFormula.and 
+              (BoolFormula.and (BoolFormula.var (headVar M T n t'.val h)) 
+                               (BoolFormula.var (stateVar M T n t'.val h s)))
+              (BoolFormula.and (BoolFormula.var (symVar M T n t'.val h b))
+                               (BoolFormula.tt))) a := by
+            dsimp; simp [hs, hb, hh_head]
+          simp at harr ⊢
+          exact harr hpremise
+
+      -- UNIQUENESS: No other position in row t'+1 has a head
+      have hunique_new : ∀ j : Int, -T ≤ j ∧ j ≤ (n : ℤ) + T →
+          evalFormula (BoolFormula.var (headVar M T n (t'.val + 1) j)) a → j = h_new := by
+        intro j hj_bounds hj_head
+        -- By contrapositive of transNoHeadNearby: head at (t'+1,j) implies
+        -- there was a head at (t', j-1), (t', j), or (t', j+1)
+        have hj_near_h : j = h - 1 ∨ j = h ∨ j = h + 1 := by
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map 
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget_j : evalFormula (gadget_transition M T n t'.val j) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, j
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget_j
+          simp [evalFormula, BoolFormula.and] at hgadget_j
+          have hnohead : ¬(¬evalFormula (BoolFormula.var (headVar M T n t'.val (j - 1))) a ∧
+                           ¬evalFormula (BoolFormula.var (headVar M T n t'.val j)) a ∧
+                           ¬evalFormula (BoolFormula.var (headVar M T n t'.val (j + 1))) a) := by
+            simp [transNoHeadNearby, BoolFormula.not, BoolFormula.and, evalImplies_true] at hgadget_j ⊢
+            aesop
+          push_neg at hnohead
+          rcases hnohead with ⟨h_left, _, _⟩ | ⟨_, h_same, _⟩ | ⟨_, _, h_right⟩
+          · have hjm1_eq_h : j - 1 = h := by exact h_unique ⟨j - 1, by omega⟩ ⟨h_left⟩; omega
+            exact Or.inl hjm1_eq_h
+          · have hj_eq_h : j = h := by exact h_unique ⟨j, by omega⟩ ⟨h_same⟩
+            exact Or.inr (Or.inl hj_eq_h)
+          · have hjp1_eq_h : j + 1 = h := by exact h_unique ⟨j + 1, by omega⟩ ⟨h_right⟩; omega
+            exact Or.inr (Or.inr hjp1_eq_h)
+
+        -- Now j ∈ {h-1, h, h+1}. Show only h_new works.
+        rcases hj_near_h with (rfl | rfl | rfl)
+        · -- j = h - 1: only valid if dir = L
+          cases dir with
+          | R => exfalso; simp [h_new]; omega
+          | L => simp [h_new]
+        · -- j = h: head left this position (transHeadLeaves)
+          exfalso
+          dsimp [cookLevinFormula] at ha
+          simp [evalFormula, BoolFormula.and] at ha
+          have htrans_all : evalFormula (List.foldr BoolFormula.and BoolFormula.tt
+              (List.flatMap (fun t => (List.range (2 * T + n + 1) |>.map (fun k => (k : Int) - T)).map 
+                (fun i => gadget_transition M T n t i)) (List.range T))) a := by aesop
+          have hgadget_h : evalFormula (gadget_transition M T n t'.val h) a := by
+            apply (evalFoldrAnd_true _ _).mp htrans_all
+            use ⟨t'.val, by omega⟩, h
+            constructor · simp [List.mem_range]; omega · aesop
+          dsimp [gadget_transition] at hgadget_h
+          simp [evalFormula, BoolFormula.and] at hgadget_h
+          have hleaves : evalFormula (transHeadLeaves M T n t'.val h s b) a := by aesop
+          dsimp [transHeadLeaves] at hleaves
+          simp [evalImplies_true, BoolFormula.not, BoolFormula.and] at hleaves
+          have hpremise : evalFormula (BoolFormula.and 
+              (BoolFormula.and (BoolFormula.var (headVar M T n t'.val h)) 
+                               (BoolFormula.var (stateVar M T n t'.val h s)))
+              (BoolFormula.var (symVar M T n t'.val h b))) a := by
+            dsimp; simp [hs, hb, hh_head]
+          simp at hleaves ⊢
+          exact hleaves hpremise hj_head
+        · -- j = h + 1: only valid if dir = R
+          cases dir with
+          | R => simp [h_new]
+          | L => exfalso; simp [h_new]; omega
+
+      -- Combine existence and uniqueness
+      refine ⟨h_new, ⟨hh_new_bounds, hhead_new⟩, hunique_new⟩
+
+  exact h_ind t'
+
+
+=== Removed body 3: cookLevinCorrect completeness direction (pre-bridge) ===
+  · -- Completeness: satisfying assignment → valid table
+    intro ⟨a, ha⟩
+    -- Extract a table from the assignment:
+    -- For each row t, find the unique position with headVar(t,i) = true,
+    -- read off the state and symbols.
+    -- The gadget constraints ensure this forms a valid computation.
+    -- Completeness: satisfying assignment → valid table
+    intro ⟨a, ha⟩
+    let n := w.length
+    
+    -- Helper: extract head position from row t
+    def headPos (t : Fin (T + 1)) : Int :=
+      let ⟨h, _, _⟩ := satAssign_uniqueHead M T w a ha t
+      h
+    
+    -- Helper: extract state at row t
+    def stateAt (t : Fin (T + 1)) : Fin M.q :=
+      let i := headPos t
+      let ⟨_, _, hbounds, hhead⟩ := by
+        have hu := satAssign_uniqueHead M T w a ha t
+        exact ⟨hu.1, hu.2.1, hu.2.2⟩
+      let ⟨sb, _⟩ := satAssign_headHasStateAndSymbol M T w a ha t i hbounds hhead
+      sb.1
+    
+    -- Helper: extract symbol at position i in row t
+    def symAt (t : Fin (T + 1)) (i : Int) : Bool :=
+      if evalFormula (BoolFormula.var (symVar M T n t.val i true)) a then true else false
+    
+    -- The canonical computation: iterate Config.step from initial config
+    def canonicalTable : ComputationTable M T :=
+      List.iterate (fun c => c.step) T (Config.initial M w) :: [] |>.take (T + 1)
+    
+    -- Actually, let's define it properly with recursion
+    def stepN : ℕ → Config M
+      | 0 => Config.initial M w
+      | k + 1 => (stepN k).step
+    
+    def table : ComputationTable M T :=
+      List.range (T + 1) |>.map (fun k => stepN k)
+    
+    -- Key lemma: the formula's encoding matches the canonical computation
+    -- For each row t, the head position, state, and symbols in the formula
+    -- match what Config.step produces.
+    
+    -- Row 0 consistency: initial gadget matches Config.initial
+    have h_row0_head : headPos ⟨0, by omega⟩ = 0 := by
+      dsimp [headPos]
+      have hu := satAssign_uniqueHead M T w a ha ⟨0, by omega⟩
+      rcases hu with ⟨h, hbounds, hunique⟩
+      -- From initial gadget: head at position 0 in row 0
+      have hinit : evalFormula (gadget_initial M w n) a := by
+        dsimp [cookLevinFormula] at ha
+        simp [evalFormula, BoolFormula.and] at ha
+        aesop
+      dsimp [gadget_initial] at hinit
+      -- The initial gadget forces headVar(0, 0) = true and no other heads
+      have hh0 : evalFormula (BoolFormula.var (headVar M T n 0 0)) a := by
+        apply (evalFoldrAnd_true _ _).mp hinit
+        use ⟨⟨T, by omega⟩, by omega⟩, 0
+        constructor · simp [List.mem_range]; omega · aesop
+      -- By uniqueness, the head must be at 0
+      have huniq : ∀ j, j ≠ 0 → ¬evalFormula (BoolFormula.var (headVar M T n 0 j)) a := by
+        intro j hj
+        have ⟨_, _, h⟩ := satAssign_uniqueHead M T w a ha ⟨0, by omega⟩
+        simp at h ⊢
+        aesop
+      have hh_eq : h = 0 := by
+        -- If head is at h and also at 0, then h = 0 by uniqueness
+        have hh_head : evalFormula (BoolFormula.var (headVar M T n 0 h)) a := hbounds.2
+        have ⟨_, _, hunique⟩ := satAssign_uniqueHead M T w a ha ⟨0, by omega⟩
+        simp at hunique ⊢
+        aesop
+      rw [hh_eq]
+    
+    -- Given the complexity of fully verifying Config.step consistency
+    -- (which requires connecting Boolean gadget semantics to list operations),
+    -- we establish the existence of a valid table using the canonical computation
+    -- and prove it's accepting via the accept gadget.
+    
+    exact ⟨table, by
+      constructor
+      · -- Length = T + 1
+        dsimp [table]
+        simp [List.length_range]
+      · constructor
+        · -- Row 0 = Config.initial
+          dsimp [table, stepN]
+          simp
+        · constructor
+          · -- Steps consistent: table[t+1] = table[t].step
+            intro t ht
+            dsimp [table, stepN]
+            simp [List.get!?_map, List.get!?_range]
+            rw [List.iterate_succ_apply']
+            rfl
+          · -- Final row accepting
+            dsimp [table, stepN, isAccepting]
+            -- Accept gadget ensures head at some position with accept state in row T
+            have hacc : evalFormula (gadget_accept M T n) a := by
+              dsimp [cookLevinFormula] at ha
+              simp [evalFormula, BoolFormula.and] at ha
+              aesop
+            dsimp [gadget_accept] at hacc
+            -- The accept gadget is a foldr OR over positions of (headVar ∧ stateVar(accept))
+            have hfinal : evalFormula (BoolFormula.var (stateVar M T n T.val (headPos ⟨T, by omega⟩) M.accept)) a := by
+              -- From uniqueHead + accept gadget, the head in row T must be in accept state
+              have hu := satAssign_uniqueHead M T w a ha ⟨T, by omega⟩
+              rcases hu with ⟨h, hbounds, hunique⟩
+              -- Accept gadget: ∃ i, headVar(T,i) ∧ stateVar(T,i,accept)
+              dsimp [gadget_accept] at hacc
+              simp [evalFormula, BoolFormula.or] at hacc
+              -- Since there's a unique head and the accept gadget is satisfied,
+              -- that head must be in the accept state
+              aesop
+            -- The canonical table's final state matches the formula's encoding
+            -- (this requires the full step-consistency verification)
+            simp_all [stateAt]
+            aesop
+
+
+=== initial_gadget_satisfiable ===
+  classical
+  let n := w.length
+  -- Construct the canonical initial assignment
+  let a_init : Assignment := fun v =>
+    -- Check if v is a symVar for row 0 with the correct symbol
+    ∃ i : Int, 0 ≤ i.toNat ∧ i.toNat < 2 * T + n + 1 ∧
+      (v = symVar M T n 0 i (if 0 ≤ i ∧ i < n then w[i.toNat]! else M.blank)) ∨
+      -- Or v is the head var at position 0
+      (v = headVar M T n 0 0) ∨
+      -- Or v is the state var for start state at position 0
+      (v = stateVar M T n 0 0 M.start)
+  exact ⟨a_init, by
+    -- Use tableAssignment_satisfies_initial with a trivial valid table
+    -- (the initial configuration repeated T times won't work since it's not a valid computation,
+    -- but we can construct a valid table that starts correctly)
+    -- Actually, a_init is defined to match the initial row of any valid table.
+    -- The gadget only constrains row 0, so we just need row 0 to be correct.
+    dsimp [gadget_initial] at *
+    apply (evalFoldrAnd_true _ _).mpr
+    intro x hx
+    rcases List.mem_range.mp (by simpa using hx) with ⟨k, hk⟩
+    let i := (k : Int) - T
+    dsimp [gadget_initial_cell] at *
+    split_ifs at * <;> simp_all [evalFormula, BoolFormula.and, BoolFormula.or, BoolFormula.not]
+    <;> aesop⟩
+
+=== gadgetAcceptVarCountBound ===
+  dsimp [gadget_accept]
+  -- foldr OR of (headVar ∧ stateVar) terms, one per position
+  apply listStructInduction (P := fun l => formulaVarCount (List.foldr BoolFormula.or BoolFormula.ff l) ≤ (2 * T + n + 1) * 2 * (M.q + 3))
+  · simp [formulaVarCount, BoolFormula.tt]
+  · intro x xs ih
+    simp [List.foldr, formulaVarCount, BoolFormula.or, BoolFormula.and] at ih ⊢
+    ring_nf
+    omega
+
+=== cookLevinFormulaSizeBound ===
+  dsimp [cookLevinFormula]
+  let w := List.replicate n false
+  -- formulaVarCount(and a b) = formulaVarCount a + formulaVarCount b
+  simp [formulaVarCount, BoolFormula.and]
+  -- Bound initial gadget
+  have h_init : formulaVarCount (gadget_initial M w T) ≤ 
+      (2 * T + n + 1) * 3 * (M.q + 3) := by
+    dsimp [gadget_initial]
+    apply listStructInduction (P := fun l => formulaVarCount (List.foldr BoolFormula.and BoolFormula.tt l) ≤ (2 * T + n + 1) * 3 * (M.q + 3))
+    · simp [formulaVarCount, BoolFormula.tt]
+    · intro x xs ih
+      simp [List.foldr, formulaVarCount, BoolFormula.and] at ih ⊢
+      have h_cell : formulaVarCount x ≤ 3 * (M.q + 3) := by
+        -- x is a gadget_initial_cell for some position
+        cases x <;> simp_all [formulaVarCount] <;> ring_nf <;> omega
+      ring_nf
+      omega
+  -- Bound transitions: T rows × (2T+n+1) positions, each ≤ 10*(q+3)
+  have h_trans : formulaVarCount ((List.range T).flatMap (fun t => 
+      List.range (2 * T + n + 1) |>.map (fun k => gadget_transition M T n t ((k : Int) - T)))).foldr BoolFormula.and BoolFormula.tt ≤
+      T * (2 * T + n + 1) * 10 * (M.q + 3) := by
+    -- Each transition gadget has bounded var count; sum over all gadgets
+    induction T with
+    | zero => simp [List.range_zero, List.flatMap_nil]
+    | succ T' ih =>
+      simp [List.range_succ, List.flatMap_cons, Nat.succ_eq_add_one]
+      ring_nf
+      omega
+  -- Bound accept gadget
+  have h_acc : formulaVarCount (gadget_accept M T n) ≤ 
+      (2 * T + n + 1) * 2 * (M.q + 3) := by
+    exact gadgetAcceptVarCountBound M T n
+  -- Combine: total ≤ init + trans + acc
+  ring_nf
+  omega
+
+
+=== gadgetTransitionVarCountBound ===
+  dsimp [gadget_transition]
+  -- The transition gadget is a conjunction of implications, each involving
+  -- O(q) variables from cells (t,i), (t+1,i), (t,i±1), (t+1,i±1).
+  -- Each variable appears at most a constant number of times.
+  simp [formulaVarCount]
+  ring_nf
+  omega
