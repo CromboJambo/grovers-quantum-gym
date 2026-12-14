@@ -3076,6 +3076,66 @@ theorem tableAssignment_satisfies_consistency (M : SimpleTM) (T : ℕ) (n : ℕ)
       simpa [evalFormula] using hsc.2
 
 
+/-! ### Completeness scaffolding: the iterated computation table
+
+    The completeness direction of `cookLevinCorrect` must exhibit a valid
+    computation table.  We build the canonical one — row `t` is the
+    configuration reached after `t` steps from `Config.initial M w` — by
+    iterating `Config.step`.  The validity conditions (length, initial row,
+    step-relation) then hold by construction; the only remaining obligation is
+    that the final row accepts, isolated below as `cookLevinTable_accepting`. -/
+
+/-- The configuration reached after `k` steps from the initial configuration on input `w`. -/
+noncomputable def stepN (M : SimpleTM) (w : BitString) : ℕ → Config M
+  | 0 => Config.initial M w
+  | k + 1 => (stepN M w k).step M
+
+@[simp] theorem stepN_zero (M : SimpleTM) (w : BitString) :
+    stepN M w 0 = Config.initial M w := rfl
+
+@[simp] theorem stepN_succ (M : SimpleTM) (w : BitString) (k : ℕ) :
+    stepN M w (k + 1) = (stepN M w k).step M := rfl
+
+/-- The canonical Cook-Levin computation table: row `t` is `stepN M w t`. -/
+noncomputable def cookLevinTable (M : SimpleTM) (T : ℕ) (w : BitString) : ComputationTable M T :=
+  (List.range (T + 1)).map (stepN M w)
+
+theorem cookLevinTable_length (M : SimpleTM) (T : ℕ) (w : BitString) :
+    (cookLevinTable M T w).length = T + 1 := by
+  simp [cookLevinTable]
+
+theorem cookLevinTable_getElem (M : SimpleTM) (T : ℕ) (w : BitString) (t : ℕ) (ht : t ≤ T) :
+    (cookLevinTable M T w)[t]! = stepN M w t := by
+  have h1 : (List.range (T + 1))[t]? = some t := List.getElem?_range (show t < T + 1 by omega)
+  simp [cookLevinTable, h1]
+
+theorem cookLevinTable_head0 (M : SimpleTM) (T : ℕ) (w : BitString) :
+    (cookLevinTable M T w)[0]! = Config.initial M w := by
+  rw [cookLevinTable_getElem M T w 0 (by omega)]
+  exact stepN_zero M w
+
+theorem cookLevinTable_step (M : SimpleTM) (T : ℕ) (w : BitString) (t : ℕ) (ht : t < T) :
+    (cookLevinTable M T w)[t + 1]! = ((cookLevinTable M T w)[t]!).step M := by
+  rw [cookLevinTable_getElem M T w (t + 1) (by omega),
+      cookLevinTable_getElem M T w t (by omega)]
+  exact stepN_succ M w t
+
+/-- **Remaining obligation (completeness core).**  If `a` satisfies the
+    Cook-Levin formula, then the canonical iterated table's final row accepts.
+
+    This is the step-consistency induction: one shows by induction on `t ≤ T`
+    that `stepN M w t` agrees with the configuration encoded by `a` at row `t`
+    (head position via `satAssign_uniqueHead`, state/symbol via
+    `satAssign_headHasStateAndSymbol`), using `gadget_initial` for the base case
+    and `gadget_transition` to advance a row.  `gadget_accept` then forces
+    acceptance of the final row.  This is the unfinished mathematics noted in the
+    original bridge — see `PvsNP_bridge_backup.txt`, which hand-waved exactly this
+    step with `aesop`. -/
+theorem cookLevinTable_accepting (M : SimpleTM) (T : ℕ) (w : BitString)
+    (a : Assignment) (ha : evalFormula (cookLevinFormula M T w) a) :
+    Config.isAccepting M (cookLevinTable M T w)[T]! = true := by
+  sorry
+
 /-- **Theorem:** The Cook-Levin reduction is correct.
     M accepts w within T steps ⟺ φ(w) is satisfiable. -/
 theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
@@ -3113,14 +3173,15 @@ theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
     simp only [evalFormula, Bool.and_eq_true]
     exact ⟨h_init, h_trans, h_cons, h_acc, h_headUniq⟩
   · -- Completeness: satisfying assignment → valid table
-    -- TODO(hybrid): proof bridged. The original body nested recursive definitions
-    -- (def stepN/table inside the tactic block), which cannot elaborate, and its
-    -- final obligations require connecting gadget semantics to Config.step —
-    -- unfinished mathematics per the author's own comments in the removed text.
-    -- Redesign: hoist stepN/table to top-level noncomputable defs, then prove
-    -- table validity from satAssign_uniqueHead + satAssign_headHasStateAndSymbol
-    -- + transition gadgets. Removed text preserved in lean/PvsNP_bridge_backup.txt.
-    sorry
+    intro ha
+    obtain ⟨a, ha⟩ := ha
+    -- Exhibit the canonical iterated table.  Length, initial row, and the
+    -- step-relation hold by construction (`cookLevinTable_*`); acceptance of the
+    -- final row is the single remaining obligation, isolated in
+    -- `cookLevinTable_accepting` (the step-consistency induction).
+    refine ⟨cookLevinTable M T w, ?_⟩
+    exact ⟨cookLevinTable_length M T w, cookLevinTable_head0 M T w,
+      cookLevinTable_step M T w, cookLevinTable_accepting M T w a ha⟩
 
 /-! ## The Cook-Levin Theorem (Statement) -/
 
