@@ -251,6 +251,27 @@ theorem evalFoldrAnd_true (xs : List BoolFormula) (a : Assignment) :
     · intro x hx
       exact h x (List.mem_cons_of_mem y hx)
 
+/-- A disjunction chain evaluates to true iff at least one disjunct does. -/
+theorem evalFoldrOr_true (xs : List BoolFormula) (a : Assignment) :
+    (evalFormula (List.foldr BoolFormula.or BoolFormula.ff xs) a = true) ↔
+    ∃ x ∈ xs, evalFormula x a = true := by
+  induction xs with
+  | nil => simp [evalFormula]
+  | cons y ys ih =>
+    simp only [List.foldr_cons, evalFormula, Bool.or_eq_true]
+    constructor
+    · intro h
+      rcases h with hy | hrest
+      · exact ⟨y, List.mem_cons.mpr (Or.inl rfl), hy⟩
+      · obtain ⟨x, hx, hxeq⟩ := ih.mp hrest
+        exact ⟨x, List.mem_cons_of_mem y hx, hxeq⟩
+    · intro h
+      rcases h with ⟨x, hx, hxeq⟩
+      simp only [List.mem_cons] at hx
+      rcases hx with (rfl | hx')
+      · exact Or.inl hxeq
+      · exact Or.inr (ih.mpr ⟨x, hx', hxeq⟩)
+
 /-- **Bool bridge:** if two Bools are not both `true`, their conjunction is `false`
     (equivalently, the negation of the conjunction evaluates to `true`). Used to lift the
     per-cell "not both true" facts into `evalFormula (not (and …)) a = true`. -/
@@ -1874,12 +1895,67 @@ theorem satAssign_uniqueHead (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assig
     (t : Fin (T + 1)) :
     ∃! i : Int, -T ≤ i ∧ i ≤ (w.length : ℤ) + T ∧
       evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a := by
-  -- TODO(hybrid): proof bridged. The original body does `induction t'` directly on
-  -- t' : Fin (T+1) with zero/succ alternatives, which Fin does not support; the succ
-  -- branch also relies on an induction hypothesis that this shape cannot produce.
-  -- Redesign: prove `∀ k ≤ T, ∃! i, ... headVar M T n k i ...` by Nat induction and
-  -- specialize to t'.val. Removed text preserved in lean/PvsNP_bridge_backup.txt.
-  sorry
+  -- Extract the headUniqueness conjunct (last of the five in cookLevinFormula).
+  have hhu : evalFormula (gadget_headUniqueness M T w.length) a := by
+    have ha2 := ha
+    simp only [cookLevinFormula] at ha2
+    simp only [evalFormula, Bool.and_eq_true] at ha2
+    exact ha2.2.2.2.2
+  -- Row `t.val` satisfies its rowUniqueness clause: it is in the mapped range list.
+  dsimp only [gadget_headUniqueness] at hhu
+  have hrowall := (evalFoldrAnd_true _ _).mp hhu
+  have hrow := hrowall _ (List.mem_map.mpr ⟨t.val, List.mem_range.mpr t.isLt, rfl⟩)
+  simp only [evalFormula, Bool.and_eq_true] at hrow
+  obtain ⟨hexist, hexcl⟩ := hrow
+  -- Existence: the row's foldr-OR of head variables is true, so some position's is.
+  have hhead : ∃ i ∈ tablePositions T w.length,
+      evalFormula (BoolFormula.var (headVar M T w.length t.val i)) a = true := by
+    obtain ⟨F, hFmem, hFeq⟩ := (evalFoldrOr_true _ _).mp hexist
+    obtain ⟨i, himem, rfl⟩ := List.mem_map.mp hFmem
+    exact ⟨i, himem, hFeq⟩
+  obtain ⟨i, himem, hheadi⟩ := hhead
+  have hb := tablePositions_bounds T w.length i himem
+  refine ⟨i, ⟨by omega, by omega, hheadi⟩, ?_⟩
+  -- Uniqueness: two true head variables in one row violate the exclusion clauses.
+  intro j hj
+  obtain ⟨hjb1, hjb2, hheadj⟩ := hj
+  have hjmem : j ∈ tablePositions T w.length :=
+    mem_tablePositions_of_bounds T w.length j ⟨hjb1, hjb2⟩
+  -- Any two distinct in-range positions x < y are excluded by the gadget.
+  have excl : ∀ x y : Int, x ∈ tablePositions T w.length → y ∈ tablePositions T w.length →
+      x < y → ¬(evalFormula (BoolFormula.var (headVar M T w.length t.val x)) a ∧
+        evalFormula (BoolFormula.var (headVar M T w.length t.val y)) a) := by
+    intro x y hxmem hy_mem hxy
+    have hpairmem : BoolFormula.not
+        (BoolFormula.and (BoolFormula.var (headVar M T w.length t.val x))
+          (BoolFormula.var (headVar M T w.length t.val y))) ∈
+      (tablePositions T w.length).flatMap
+        (fun i' => List.map
+            (fun i'' => BoolFormula.not
+              (BoolFormula.and (BoolFormula.var (headVar M T w.length t.val i'))
+                (BoolFormula.var (headVar M T w.length t.val i''))))
+          ((tablePositions T w.length).filter (fun i'' => i' < i''))) := by
+      apply List.mem_flatMap.mpr
+      refine ⟨x, hxmem, ?_⟩
+      apply List.mem_map.mpr
+      refine ⟨y, ?_, rfl⟩
+      exact List.mem_filter.mpr ⟨hy_mem, decide_eq_true hxy⟩
+    have hp := (evalFoldrAnd_true _ _).mp hexcl
+    have hpair := hp _ hpairmem
+    simp only [evalFormula] at hpair
+    intro hboth
+    have hx' : evalFormula (BoolFormula.var (headVar M T w.length t.val x)) a = true := hboth.1
+    have hy' : evalFormula (BoolFormula.var (headVar M T w.length t.val y)) a = true := hboth.2
+    simp only [evalFormula] at hx' hy'
+    rw [hx', hy'] at hpair
+    exact absurd hpair (by decide)
+  by_contra hne
+  have hij : i < j ∨ j < i := by
+    have hne' : i ≠ j := fun h => hne h.symm
+    omega
+  rcases hij with hlt | hgt
+  · exact excl i j himem hjmem hlt ⟨hheadi, hheadj⟩
+  · exact excl j i hjmem himem hgt ⟨hheadj, hheadi⟩
 
 /-- **Lemma:** Under a satisfying assignment, if there's a head at position i in row t,
     then exactly one state variable for that cell is true. -/
