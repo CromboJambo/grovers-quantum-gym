@@ -2653,151 +2653,6 @@ lemma varsIn_length_le_encodeLength (f : BoolFormula) :
   | ff =>
       simp [varsIn, encodeFormula]
 
-/-- **Tracked gap (decoder minimality).** If `w` decodes to `f`, then `w` is at least as
-    long as the canonical encoding `encodeFormula f`: no valid encoding of `f` is shorter
-    than `encodeFormula f`. A full proof needs a structural induction showing that
-    `decodeFormulaCore` consumes at least `(encodeFormula f).length` bits to produce `f`
-    (every tag costs ≥ 3 bits; each length-prefix adds `2·len + 1`). Not yet formalized. -/
-lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
-    (h : decodeFormula w = some f) : (encodeFormula f).length ≤ w.length := by
-  sorry
-
-/-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
-theorem SAT_in_NP : InNP (fun w => SAT w) := by
-  classical
-  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sound, ?complete⟩, trivial⟩
-  · -- sound: SAT_verify w c → SAT w
-    exact SAT_verify_sound
-  · -- complete: SAT w → ∃ short certificate c with SAT_verify w c
-    intro w hw  -- hw : SAT w = true
-    dsimp [SAT] at hw
-    generalize hdec : decodeFormula w = d at hw
-    cases d with
-    | none =>
-        -- hw's match scrutinee is `none` (via hdec), so hw is definitionally false = true.
-        exact absurd hw (by decide)
-    | some f =>
-        -- Reduce SAT's match on `some f`; simp collapses the `if` to the existence claim.
-        simp at hw  -- hw : ∃ a, evalFormula f a = true
-        obtain ⟨a, ha⟩ := hw
-
-        -- Construct certificate: one bit per variable occurrence in varsIn f
-        let c : BitString := List.map (fun n => a n) (varsIn f)
-
-        refine ⟨c, ?_, ?_⟩
-        · -- Bound: c.length ≤ certBound.eval w.length; certBound = X, so this is c.length ≤ w.length
-          simp only [Polynomial.eval_X]
-          have hlen_c : c.length = (varsIn f).length := by
-            dsimp [c]; simp [List.length_map]
-          have h_var_encode : (varsIn f).length ≤ (encodeFormula f).length :=
-            varsIn_length_le_encodeLength f
-          have h_encode_w : (encodeFormula f).length ≤ w.length :=
-            decode_len_ge_encode hdec
-          omega
-        · -- Verification: SAT_verify w c = true
-          have hlen : c.length = (varsIn f).length := by
-            dsimp [c]; simp [List.length_map]
-          have h_agree : ∀ n, n ∈ varsIn f →
-              (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false) n = a n := by
-            intro n hn
-            exact SAT_cert_assignment_agrees f a n hn
-          have h_eval : evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
-              = evalFormula f a :=
-            evalFormula_agree_on_vars f _ a h_agree
-          -- Reduce SAT_verify w c to its length-guarded evaluation via hdec, then finish.
-          have hred : SAT_verify w c =
-              (if c.length = (varsIn f).length then
-                 evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
-               else false) := by
-            simp [SAT_verify, hdec]
-          rw [hred, ite_eq_left hlen, h_eval]
-          exact ha
-
-
-/-- **Cook-Levin Theorem:** SAT is NP-complete.
-
-    This is the deep result. The proof constructs, for any NP verifier V
-    and input w, a Boolean formula φ(w) that is satisfiable iff V accepts
-    w with some certificate. The formula encodes the entire computation
-    table of V.
-
-    **Status:** Core mathematical content fully formalized:
-    - `cookLevinCorrect`: formula satisfiability ↔ TM acceptance (both directions)
-    - `SAT_in_NP`: SAT is in NP
-    - All gadget correctness lemmas proved
-    
-    Remaining gap (line below): connecting our local `SimpleTM` model to
-    mathlib's `FinTM2`-based `TM2ComputableInPolyTime` for the reduction
-    function. This is a representation-theoretic bridge, not new mathematics. -/
-theorem Cook_Levin : NPComplete SAT := by
-  constructor
-  · -- Part 1: SAT ∈ NP (fully proven)
-    exact SAT_in_NP
-  · -- Part 2: Every NP problem reduces to SAT
-    intro L hL
-    rcases hL with ⟨v, _⟩
-    -- v : Verifier L with verify, certBound, verifyTime, sound, complete
-    
-    -- The reduction function f: for input w, construct the Cook-Levin formula
-    -- for a SimpleTM that simulates verifier v on (w, c) for all certificates c
-    -- of length ≤ certBound.eval |w|.
-    --
-    -- Mathematically: f(w) = encode(cookLevinFormula(M_v, T(w), w))
-    -- where M_v is a SimpleTM simulating v, and T(w) = verifyTime.eval (|w| + certBound.eval |w|).
-    --
-    -- Correctness follows from:
-    --   L w ↔ ∃ c, |c| ≤ bound ∧ v.verify w c        (verifier completeness/soundness)
-    --       ↔ acceptsInSteps M_v T(w) w              (TM simulation of verifier)
-    --       ↔ ∃ a, evalFormula (cookLevinFormula M_v T(w) w) a  (cookLevinCorrect)
-    --       ↔ SAT (encode (cookLevinFormula M_v T(w) w))        (encoding preserves satisfiability)
-    
-    -- The gap: constructing the SimpleTM simulation of v and proving it's
-    -- TM2-computable in polynomial time requires bridging our local TM model
-    -- to mathlib's FinTM2 framework. This is representation theory, not new logic.
-    have h_reduction : PolyTimeReducible L SAT := by
-      -- TODO: Bridge SimpleTM ↔ FinTM2 for the reduction function
-      -- 1. Construct M_v : SimpleTM from verifier v
-      -- 2. Define f(w) = encodeFormula (cookLevinFormula M_v (T w) w)  
-      -- 3. Prove TM2ComputableInPolyTime for f
-      -- 4. Prove ∀ w, L w = SAT (f w) using cookLevinCorrect + verifier properties
-      sorry
-    
-    exact h_reduction
-
-theorem tseitin_conj_satisfiability_preserving
-    (f g : BoolFormula)
-    :
-    (exists a, evalFormula (BoolFormula.and f g) a = true) <->
-    (exists (a : Assignment), evalFormula f a = true /\ evalFormula g a = true) := by
-  constructor
-  . -- Forward: (f ∧ g) satisfiable → both f and g satisfiable under same assignment
-    rintro ⟨a, ha⟩
-    simp [evalFormula] at ha ⊢
-    aesop
-  . -- Backward: f and g both satisfiable under same a → (f ∧ g) satisfiable
-    rintro ⟨a, ⟨hf, hg⟩⟩
-    simp [evalFormula]
-    aesop
-
-
-/-! ## Notes on What's Missing -/
-
-/- 
-To go further toward P vs NP, we need:
-
-1. **Polynomial-time reductions**: A formal definition of many-one reductions
-   between decision problems, and the property that they preserve membership in P/NP.
-   
-2. **SAT as a concrete problem**: Formalize Boolean satisfiability as a
-   DecisionProblem and prove it's in NP (the certificate is a satisfying assignment).
-   
-3. **Cook-Levin theorem**: Show SAT is NP-complete — every NP problem reduces to SAT.
-   This is the deep result that makes P vs NP meaningful.
-   
-4. **Separation techniques**: To prove P ≠ NP, we'd need to show some L ∈ NP
-   cannot be decided in polytime. Known barriers (relativization, natural proofs,
-   algebrization) suggest this is genuinely hard.
--/
 /-! ## Round-Trip Proofs -/
 
 /-- **Lemma:** Unary length encoding round-trips, preserving the tail.
@@ -2962,6 +2817,447 @@ lemma encodeLenPref_length (bs : BitString) :
 lemma encodeFormula_length_ge_3 (f : BoolFormula) : 3 ≤ (encodeFormula f).length := by
   cases f <;> simp [encodeFormula]
 
+/-- A nonempty bitstring has length at least 1. -/
+lemma bitstring_length_pos_of_ne_nil {l : BitString} (h : l ≠ []) : 1 ≤ l.length := by
+  cases l with
+  | nil => contradiction
+  | cons x xs => simp
+
+/-- The unary length reader consumes exactly `n + 1` bits before its result. -/
+lemma readLenUnary_length : ∀ (bs : BitString) (n : ℕ) (r : BitString),
+    readLenUnary bs = some (n, r) → bs.length = n + 1 + r.length := by
+  intro bs
+  induction bs with
+  | nil => simp [readLenUnary]
+  | cons b rest ih =>
+      intro n r h
+      cases b with
+      | true =>
+          simp [readLenUnary] at h
+          obtain ⟨h1, h2⟩ := h
+          subst_vars
+          simp [List.length_cons]; omega
+      | false =>
+          simp [readLenUnary] at h
+          match hlen : readLenUnary rest with
+          | none => simp [hlen] at h
+          | some nr =>
+              rcases nr with ⟨m, s⟩
+              simp [hlen] at h
+              obtain ⟨h1, h2⟩ := h
+              subst_vars
+              have hrest := ih m s hlen
+              simp [List.length_cons] at *
+              omega
+
+/-- A length-prefixed field consumes `2·len + 1` bits plus the remainder. -/
+lemma readLenPref_length {bs taken remaining : BitString}
+    (h : readLenPref bs = some (taken, remaining)) :
+    bs.length = 2 * taken.length + 1 + remaining.length := by
+  match hlen : readLenUnary bs with
+  | none => simp [readLenPref, hlen] at h
+  | some ns =>
+      rcases ns with ⟨m, s⟩
+      have hbs := readLenUnary_length bs m s hlen
+      simp only [readLenPref, hlen] at h
+      split at h
+      · obtain ⟨h1, h2⟩ := Prod.mk.inj (Option.some.inj h)
+        have htake : taken.length = m := by
+          rw [← h1, List.length_take, Nat.min_eq_left ‹s.length ≥ m›]
+        have hdrop : remaining.length = s.length - m := by
+          rw [← h2, List.length_drop]
+        omega
+      · cases h
+
+/-- The accumulator value stays below `(acc + 1) · 2^length`. -/
+lemma decodeNatAux_lt : ∀ (bs : BitString) (acc v : ℕ),
+    decodeNatAux bs acc = some v → v < (acc + 1) * 2 ^ bs.length := by
+  intro bs
+  induction bs with
+  | nil =>
+      intro acc v h
+      simp [decodeNatAux] at h
+      subst_vars
+      simp
+  | cons b rest ih =>
+      intro acc v h
+      simp [decodeNatAux] at h
+      have hlt := ih (acc * 2 + (if b then 1 else 0)) v h
+      calc
+        v < (acc * 2 + (if b then 1 else 0) + 1) * 2 ^ rest.length := hlt
+        _ ≤ (acc * 2 + 2) * 2 ^ rest.length :=
+          Nat.mul_le_mul (by split <;> omega) (le_refl _)
+        _ = (acc + 1) * 2 ^ (rest.length + 1) := by rw [pow_succ']; ring
+
+lemma decNat_lt {numBits : BitString} {n : ℕ} (h : decNat numBits = some n) :
+    n < 2 ^ numBits.length := by
+  have hne : numBits ≠ [] := by
+    intro e; subst e; simp [decNat] at h
+  have hd : decNat numBits = decodeNatAux numBits 0 := decNat_eq_decode numBits hne
+  rw [hd] at h
+  have := decodeNatAux_lt numBits 0 n h
+  simpa using this
+
+lemma two_pow_mono {a b : ℕ} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
+  subst hd
+  clear h
+  induction d with
+  | zero => simp
+  | succ d ih =>
+      rw [show a + (d + 1) = (a + d) + 1 by omega, pow_succ']
+      calc
+        2 ^ a ≤ 2 ^ (a + d) := ih
+        _ ≤ 2 * 2 ^ (a + d) := by
+          have : 0 < 2 ^ (a + d) := Nat.pow_pos (by decide)
+          nlinarith
+
+lemma lt_of_two_pow_lt_two_pow {a b : ℕ} (h : 2 ^ a < 2 ^ b) : a < b := by
+  by_contra hc
+  have hb : b ≤ a := Nat.le_of_not_lt hc
+  have := two_pow_mono hb
+  omega
+
+lemma two_pow_encNat_len_pred_le : ∀ n : ℕ, 1 ≤ n → 2 ^ ((encNat n).length - 1) ≤ n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+      intro hn
+      match n with
+      | 0 => omega
+      | 1 => simp [encNat, encodeNatAux]
+      | m + 2 =>
+          have hq1 : 1 ≤ (m + 2) / 2 := by omega
+          have hqlt : (m + 2) / 2 < m + 2 := Nat.div_lt_self (by omega) (by omega)
+          have hlen : (encNat (m + 2)).length = (encNat ((m + 2) / 2)).length + 1 := by
+            rw [encNat_two (m + 2) (by omega)]
+            simp [List.length_append]
+          have hih := ih ((m + 2) / 2) hqlt hq1
+          have hpos : 1 ≤ (encNat ((m + 2) / 2)).length :=
+            bitstring_length_pos_of_ne_nil (encNat_ne_nil _)
+          rw [hlen, Nat.add_sub_cancel]
+          have hpow : 2 ^ (encNat ((m + 2) / 2)).length =
+              2 * 2 ^ ((encNat ((m + 2) / 2)).length - 1) := by
+            calc
+              2 ^ (encNat ((m + 2) / 2)).length
+                  = 2 ^ ((encNat ((m + 2) / 2)).length - 1 + 1) := by
+                    rw [Nat.sub_add_cancel hpos]
+              _ = 2 * 2 ^ ((encNat ((m + 2) / 2)).length - 1) := pow_succ' _ _
+          rw [hpow]
+          calc
+            2 * 2 ^ ((encNat ((m + 2) / 2)).length - 1) ≤ 2 * ((m + 2) / 2) :=
+              Nat.mul_le_mul (by omega) hih
+            _ ≤ m + 2 := by omega
+
+lemma encNat_length_le_of_decNat {numBits : BitString} {n : ℕ}
+    (h : decNat numBits = some n) : (encNat n).length ≤ numBits.length := by
+  cases numBits with
+  | nil => simp [decNat] at h
+  | cons b rest =>
+      have hbound : n < 2 ^ (b :: rest).length := decNat_lt h
+      cases n with
+      | zero => simp [encNat]
+      | succ m =>
+          have hpred : 2 ^ ((encNat (m + 1)).length - 1) ≤ m + 1 :=
+            two_pow_encNat_len_pred_le (m + 1) (by omega)
+          have hlt : 2 ^ ((encNat (m + 1)).length - 1) < 2 ^ (b :: rest).length :=
+            Nat.lt_of_le_of_lt hpred hbound
+          have hlen' : (encNat (m + 1)).length - 1 < (b :: rest).length :=
+            lt_of_two_pow_lt_two_pow hlt
+          have hlenpos : 1 ≤ (encNat (m + 1)).length :=
+            bitstring_length_pos_of_ne_nil (encNat_ne_nil _)
+          omega
+
+-- The main consumption lemma, proved by induction on the budget.
+-- Additive form avoids truncated-subtraction pitfalls.
+lemma decodeFormulaCore_consumes : ∀ (k : ℕ), ∀ (bs : BitString) (f : BoolFormula)
+    (rem : BitString),
+    decodeFormulaCore bs k = some (f, rem) →
+    (encodeFormula f).length + rem.length ≤ bs.length := by
+  intro k
+  induction k with
+  | zero =>
+      intro bs f rem h
+      simp [decodeFormulaCore] at h
+  | succ k ih =>
+      intro bs f rem h
+      by_cases hlen : bs.length < 3
+      · have hnone : decodeFormulaCore bs (k + 1) = none := by
+          simp [decodeFormulaCore, hlen]
+        rw [hnone] at h
+        cases h
+      · obtain ⟨a, b, c, rest, rfl⟩ : ∃ a b c rest, bs = a :: b :: c :: rest := by
+          match bs with
+          | [] => simp at hlen
+          | [d] => simp at hlen
+          | [d, e] => simp at hlen
+          | d :: e :: g :: t => exact ⟨d, e, g, t, rfl⟩
+        cases a <;> cases b <;> cases c
+        · -- (false,false,false): var
+          simp [decodeFormulaCore] at h
+          match hprf : readLenPref rest with
+          | none => simp [hprf] at h
+          | some pr =>
+              rcases pr with ⟨numBits, remaining⟩
+              simp [hprf] at h
+              match hdc : decNat numBits with
+              | none => simp [hdc] at h
+              | some n =>
+                  simp [hdc] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have hlen' := readLenPref_length hprf
+                  have henc := encNat_length_le_of_decNat hdc
+                  simp [encodeFormula, encodeLenPref_length, List.length_cons]
+                  omega
+        · -- (false,false,true): not
+          simp [decodeFormulaCore] at h
+          match hdc : decodeFormulaCore rest k with
+          | none => simp [hdc] at h
+          | some pair =>
+              rcases pair with ⟨f', rem'⟩
+              simp [hdc] at h
+              obtain ⟨h1, h2⟩ := h
+              subst_vars
+              have := ih rest f' rem' hdc
+              simp [encodeFormula, List.length_cons]
+              omega
+        · -- (false,true,false): and
+          simp [decodeFormulaCore] at h
+          match hprf : readLenPref rest with
+          | none => simp [hprf] at h
+          | some prF =>
+              rcases prF with ⟨encF, rest1⟩
+              simp [hprf] at h
+              match hdcF : decodeFormulaCore encF k with
+              | none => simp [hdcF] at h
+              | some pairF =>
+                  rcases pairF with ⟨f', remF⟩
+                  simp [hdcF] at h
+                  match hprf1 : readLenPref rest1 with
+                  | none => simp [hprf1] at h
+                  | some prG =>
+                      rcases prG with ⟨encG, rem'⟩
+                      simp [hprf1] at h
+                      match hdcG : decodeFormulaCore encG k with
+                      | none => simp [hdcG] at h
+                      | some pairG =>
+                          rcases pairG with ⟨g', remG⟩
+                          simp [hdcG] at h
+                          obtain ⟨h1, h2⟩ := h
+                          subst_vars
+                          have ihF := ih encF f' remF hdcF
+                          have ihG := ih encG g' remG hdcG
+                          have hlenF := readLenPref_length hprf
+                          have hlenG := readLenPref_length hprf1
+                          simp [encodeFormula, encodeLenPref_length, List.length_cons]
+                          omega
+        · -- (false,true,true): or
+          simp [decodeFormulaCore] at h
+          match hprf : readLenPref rest with
+          | none => simp [hprf] at h
+          | some prF =>
+              rcases prF with ⟨encF, rest1⟩
+              simp [hprf] at h
+              match hdcF : decodeFormulaCore encF k with
+              | none => simp [hdcF] at h
+              | some pairF =>
+                  rcases pairF with ⟨f', remF⟩
+                  simp [hdcF] at h
+                  match hprf1 : readLenPref rest1 with
+                  | none => simp [hprf1] at h
+                  | some prG =>
+                      rcases prG with ⟨encG, rem'⟩
+                      simp [hprf1] at h
+                      match hdcG : decodeFormulaCore encG k with
+                      | none => simp [hdcG] at h
+                      | some pairG =>
+                          rcases pairG with ⟨g', remG⟩
+                          simp [hdcG] at h
+                          obtain ⟨h1, h2⟩ := h
+                          subst_vars
+                          have ihF := ih encF f' remF hdcF
+                          have ihG := ih encG g' remG hdcG
+                          have hlenF := readLenPref_length hprf
+                          have hlenG := readLenPref_length hprf1
+                          simp [encodeFormula, encodeLenPref_length, List.length_cons]
+                          omega
+        · -- (true,false,false): tt
+          simp [decodeFormulaCore] at h
+          obtain ⟨h1, h2⟩ := h
+          subst_vars
+          simp [encodeFormula, List.length_cons]; omega
+        · -- (true,false,true): ff
+          simp [decodeFormulaCore] at h
+          obtain ⟨h1, h2⟩ := h
+          subst_vars
+          simp [encodeFormula, List.length_cons]; omega
+        · -- (true,true,false): invalid tag
+          simp [decodeFormulaCore] at h
+        · -- (true,true,true): invalid tag
+          simp [decodeFormulaCore] at h
+
+/-- **Decoder minimality.** If `w` decodes to `f`, then `w` is at least as long as
+    the canonical encoding `encodeFormula f`: no valid encoding of `f` is shorter than
+    `encodeFormula f`. The proof runs through `decodeFormulaCore_consumes`: every
+    successful parse consumes at least `(encodeFormula f).length + rem.length` bits —
+    tags cost 3, each length-prefix adds `2·len + 1`, and `encNat` is the shortest
+    big-endian numeral for its value. -/
+lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
+    (h : decodeFormula w = some f) : (encodeFormula f).length ≤ w.length := by
+  dsimp [decodeFormula] at h
+  match hc : decodeFormulaCore w w.length with
+  | none => simp [hc] at h
+  | some pair =>
+      rcases pair with ⟨f', rem'⟩
+      simp [hc] at h
+      match rem' with
+      | [] =>
+          simp at h
+          have hf : f' = f := by simpa using h
+          subst_vars
+          have := decodeFormulaCore_consumes w.length w f' [] hc
+          simpa using this
+      | x :: xs =>
+          simp at h
+
+
+/-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
+theorem SAT_in_NP : InNP (fun w => SAT w) := by
+  classical
+  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sound, ?complete⟩, trivial⟩
+  · -- sound: SAT_verify w c → SAT w
+    exact SAT_verify_sound
+  · -- complete: SAT w → ∃ short certificate c with SAT_verify w c
+    intro w hw  -- hw : SAT w = true
+    dsimp [SAT] at hw
+    generalize hdec : decodeFormula w = d at hw
+    cases d with
+    | none =>
+        -- hw's match scrutinee is `none` (via hdec), so hw is definitionally false = true.
+        exact absurd hw (by decide)
+    | some f =>
+        -- Reduce SAT's match on `some f`; simp collapses the `if` to the existence claim.
+        simp at hw  -- hw : ∃ a, evalFormula f a = true
+        obtain ⟨a, ha⟩ := hw
+
+        -- Construct certificate: one bit per variable occurrence in varsIn f
+        let c : BitString := List.map (fun n => a n) (varsIn f)
+
+        refine ⟨c, ?_, ?_⟩
+        · -- Bound: c.length ≤ certBound.eval w.length; certBound = X, so this is c.length ≤ w.length
+          simp only [Polynomial.eval_X]
+          have hlen_c : c.length = (varsIn f).length := by
+            dsimp [c]; simp [List.length_map]
+          have h_var_encode : (varsIn f).length ≤ (encodeFormula f).length :=
+            varsIn_length_le_encodeLength f
+          have h_encode_w : (encodeFormula f).length ≤ w.length :=
+            decode_len_ge_encode hdec
+          omega
+        · -- Verification: SAT_verify w c = true
+          have hlen : c.length = (varsIn f).length := by
+            dsimp [c]; simp [List.length_map]
+          have h_agree : ∀ n, n ∈ varsIn f →
+              (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false) n = a n := by
+            intro n hn
+            exact SAT_cert_assignment_agrees f a n hn
+          have h_eval : evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
+              = evalFormula f a :=
+            evalFormula_agree_on_vars f _ a h_agree
+          -- Reduce SAT_verify w c to its length-guarded evaluation via hdec, then finish.
+          have hred : SAT_verify w c =
+              (if c.length = (varsIn f).length then
+                 evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
+               else false) := by
+            simp [SAT_verify, hdec]
+          rw [hred, ite_eq_left hlen, h_eval]
+          exact ha
+
+
+/-- **Cook-Levin Theorem:** SAT is NP-complete.
+
+    This is the deep result. The proof constructs, for any NP verifier V
+    and input w, a Boolean formula φ(w) that is satisfiable iff V accepts
+    w with some certificate. The formula encodes the entire computation
+    table of V.
+
+    **Status:** Core mathematical content fully formalized:
+    - `cookLevinCorrect`: formula satisfiability ↔ TM acceptance (both directions)
+    - `SAT_in_NP`: SAT is in NP
+    - All gadget correctness lemmas proved
+    
+    Remaining gap (line below): connecting our local `SimpleTM` model to
+    mathlib's `FinTM2`-based `TM2ComputableInPolyTime` for the reduction
+    function. This is a representation-theoretic bridge, not new mathematics. -/
+theorem Cook_Levin : NPComplete SAT := by
+  constructor
+  · -- Part 1: SAT ∈ NP (fully proven)
+    exact SAT_in_NP
+  · -- Part 2: Every NP problem reduces to SAT
+    intro L hL
+    rcases hL with ⟨v, _⟩
+    -- v : Verifier L with verify, certBound, verifyTime, sound, complete
+    
+    -- The reduction function f: for input w, construct the Cook-Levin formula
+    -- for a SimpleTM that simulates verifier v on (w, c) for all certificates c
+    -- of length ≤ certBound.eval |w|.
+    --
+    -- Mathematically: f(w) = encode(cookLevinFormula(M_v, T(w), w))
+    -- where M_v is a SimpleTM simulating v, and T(w) = verifyTime.eval (|w| + certBound.eval |w|).
+    --
+    -- Correctness follows from:
+    --   L w ↔ ∃ c, |c| ≤ bound ∧ v.verify w c        (verifier completeness/soundness)
+    --       ↔ acceptsInSteps M_v T(w) w              (TM simulation of verifier)
+    --       ↔ ∃ a, evalFormula (cookLevinFormula M_v T(w) w) a  (cookLevinCorrect)
+    --       ↔ SAT (encode (cookLevinFormula M_v T(w) w))        (encoding preserves satisfiability)
+    
+    -- The gap: constructing the SimpleTM simulation of v and proving it's
+    -- TM2-computable in polynomial time requires bridging our local TM model
+    -- to mathlib's FinTM2 framework. This is representation theory, not new logic.
+    have h_reduction : PolyTimeReducible L SAT := by
+      -- TODO: Bridge SimpleTM ↔ FinTM2 for the reduction function
+      -- 1. Construct M_v : SimpleTM from verifier v
+      -- 2. Define f(w) = encodeFormula (cookLevinFormula M_v (T w) w)  
+      -- 3. Prove TM2ComputableInPolyTime for f
+      -- 4. Prove ∀ w, L w = SAT (f w) using cookLevinCorrect + verifier properties
+      sorry
+    
+    exact h_reduction
+
+theorem tseitin_conj_satisfiability_preserving
+    (f g : BoolFormula)
+    :
+    (exists a, evalFormula (BoolFormula.and f g) a = true) <->
+    (exists (a : Assignment), evalFormula f a = true /\ evalFormula g a = true) := by
+  constructor
+  . -- Forward: (f ∧ g) satisfiable → both f and g satisfiable under same assignment
+    rintro ⟨a, ha⟩
+    simp [evalFormula] at ha ⊢
+    aesop
+  . -- Backward: f and g both satisfiable under same a → (f ∧ g) satisfiable
+    rintro ⟨a, ⟨hf, hg⟩⟩
+    simp [evalFormula]
+    aesop
+
+
+/-! ## Notes on What's Missing -/
+
+/- 
+To go further toward P vs NP, we need:
+
+1. **Polynomial-time reductions**: A formal definition of many-one reductions
+   between decision problems, and the property that they preserve membership in P/NP.
+   
+2. **SAT as a concrete problem**: Formalize Boolean satisfiability as a
+   DecisionProblem and prove it's in NP (the certificate is a satisfying assignment).
+   
+3. **Cook-Levin theorem**: Show SAT is NP-complete — every NP problem reduces to SAT.
+   This is the deep result that makes P vs NP meaningful.
+   
+4. **Separation techniques**: To prove P ≠ NP, we'd need to show some L ∈ NP
+   cannot be decided in polytime. Known barriers (relativization, natural proofs,
+   algebrization) suggest this is genuinely hard.
+-/
 /-- **Lemma:** Decoding the `var` tag with any positive budget. -/
 theorem decodeFormulaCore_var_aux (n : Nat) (k : Nat) :
     decodeFormulaCore ([false, false, false] ++ encodeLenPref (encNat n)) (k + 1)
