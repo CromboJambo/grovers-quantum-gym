@@ -26,8 +26,17 @@ established mathematics:
   is **not of negative type** and admits no isometric embedding into any real
   inner product space.
 
-The last two facts together formalize experiment 8's punchline:
+These two facts together formalize experiment 8's punchline:
 **realizability and magnitude are independent invariants.**
+
+* **n-point equilateral magnitude** (generalizing the two-point case): for
+  `Fin n` with all pairwise distances `L > 0`, Leinster's system has the unique
+  constant weighting `1 / (1 + (n - 1) * exp (-L))`, giving magnitude
+  `|X_n| = n / (1 + (n - 1) * exp (-L))` — strictly between the merged value
+  `1` and the point count `n` once `n ≥ 2`. The formula specializes to the
+  two-point theorem at `n = 2`; the constant weighting is the formal shadow of
+  vertex-transitivity: every point has an identical similarity row, so no point
+  can be distinguished by its magnitude data.
 
 Scope notes:
 1. Only Schoenberg's easy direction (embeddable ⟹ negative type) is used —
@@ -128,6 +137,196 @@ theorem twoPointMagnitude_bounds (L : ℝ) (hL : 0 < L) :
     linarith
 
 end TwoPoint
+
+section Equilateral
+
+/-- The equilateral metric space on `Fin n` at separation `L`: zero on the
+diagonal, `L` off-diagonal. -/
+def equilateralDist (n : ℕ) (L : ℝ) (i j : Fin n) : ℝ := if i = j then 0 else L
+
+theorem equilateralDist_self (n : ℕ) (L : ℝ) (i : Fin n) :
+    equilateralDist n L i i = 0 := by
+  rw [equilateralDist, ite_eq_left rfl]
+
+theorem equilateralDist_nonneg (n : ℕ) (L : ℝ) (hL : 0 ≤ L) (i j : Fin n) :
+    0 ≤ equilateralDist n L i j := by
+  rw [equilateralDist]
+  by_cases hij : i = j
+  · rw [ite_eq_left hij]
+  · rw [ite_eq_right hij]
+    exact hL
+
+/-- The triangle inequality for the equilateral metric: with all off-diagonal
+distances equal, `d(i,j) ≤ d(i,k) + d(k,j)` holds by case analysis on which
+of the three pairs coincides. -/
+theorem equilateralDist_triangle (n : ℕ) (L : ℝ) (hL : 0 ≤ L) (i j k : Fin n) :
+    equilateralDist n L i j ≤ equilateralDist n L i k + equilateralDist n L k j := by
+  by_cases hij : i = j
+  · have hlhs : equilateralDist n L i j = 0 := by rw [equilateralDist, ite_eq_left hij]
+    linarith [equilateralDist_nonneg n L hL i k, equilateralDist_nonneg n L hL k j]
+  · have hlhs : equilateralDist n L i j = L := by rw [equilateralDist, ite_eq_right hij]
+    by_cases hik : i = k
+    · by_cases hkj : k = j
+      · exact absurd (hik.trans hkj) hij
+      · have d1 : equilateralDist n L i k = 0 := by rw [equilateralDist, ite_eq_left hik]
+        have d2 : equilateralDist n L k j = L := by rw [equilateralDist, ite_eq_right hkj]
+        linarith
+    · by_cases hkj : k = j
+      · have d1 : equilateralDist n L i k = L := by rw [equilateralDist, ite_eq_right hik]
+        have d2 : equilateralDist n L k j = 0 := by rw [equilateralDist, ite_eq_left hkj]
+        linarith
+      · have d1 : equilateralDist n L i k = L := by rw [equilateralDist, ite_eq_right hik]
+        have d2 : equilateralDist n L k j = L := by rw [equilateralDist, ite_eq_right hkj]
+        linarith
+
+/-- The denominator `1 + (n - 1) * exp (-L)` is positive for every `n` and every
+separation `L > 0`: even at `n = 0` it equals `1 - exp (-L) > 0`. -/
+theorem equilateral_den_pos (n : ℕ) (L : ℝ) (hL : 0 < L) :
+    (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-L) := by
+  have ha0 : 0 < exp (-L) := exp_pos _
+  have ha1 : exp (-L) < 1 := exp_lt_one_iff.mpr (by linarith)
+  have hn1 : (-1 : ℝ) ≤ (n : ℝ) - 1 := by
+    have hcast : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  have hmul : (-1 : ℝ) * exp (-L) ≤ ((n : ℝ) - 1) * exp (-L) :=
+    mul_le_mul_of_nonneg_right hn1 (le_of_lt ha0)
+  linarith
+
+/-- Leinster's weighting for the equilateral space: by vertex-transitivity every
+point carries the same weight `1 / (1 + (n - 1) * exp (-L))`. -/
+def equilateralWeighting (n : ℕ) (L : ℝ) : Fin n → ℝ :=
+  fun _ => 1 / (1 + ((n : ℝ) - 1) * exp (-L))
+
+/-- The constant weighting solves Leinster's system for the equilateral space:
+each similarity row has one `1` and `n - 1` factors `exp (-L)`, so the row sum
+is `1 + (n - 1) * exp (-L)` and cancels against the weight. -/
+theorem equilateralWeighting_solves (n : ℕ) (L : ℝ) (hL : 0 < L) :
+    ∀ i : Fin n, ∑ j : Fin n, exp (-(equilateralDist n L i j)) * equilateralWeighting n L j = 1 := by
+  have hden : (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-L) := equilateral_den_pos n L hL
+  intro i
+  -- the similarity row sums to `1 + (n - 1) * exp (-L)`
+  have hrow : ∑ j : Fin n, exp (-(equilateralDist n L i j))
+      = 1 + ((n : ℝ) - 1) * exp (-L) := by
+    have hZ : ∀ j : Fin n, exp (-(equilateralDist n L i j))
+        = exp (-L) + (if i = j then 1 - exp (-L) else 0) := by
+      intro j
+      rw [equilateralDist]
+      by_cases hij : i = j
+      · rw [ite_eq_left hij, ite_eq_left hij, neg_zero, exp_zero]
+        ring
+      · rw [ite_eq_right hij, ite_eq_right hij]
+        ring
+    simp_rw [hZ, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    ring
+  -- row sum times the constant weight is 1
+  simp only [equilateralWeighting]
+  rw [← Finset.sum_mul, hrow, one_div]
+  exact mul_inv_cancel₀ (ne_of_gt hden)
+
+/-- For separated points the equilateral weighting is the *unique* solution of
+Leinster's system — so the n-point magnitude is well-defined. The proof sums the
+row identity over all `i` to pin down the total weight, then cancels pointwise;
+no division is needed until the final step. -/
+theorem equilateralWeighting_unique (n : ℕ) (L : ℝ) (hL : 0 < L) :
+    ∃! w : Fin n → ℝ, ∀ i : Fin n,
+      ∑ j : Fin n, exp (-(equilateralDist n L i j)) * w j = 1 := by
+  have ha0 : 0 < exp (-L) := exp_pos _
+  have ha1 : exp (-L) < 1 := exp_lt_one_iff.mpr (by linarith)
+  have hden : (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-L) := equilateral_den_pos n L hL
+  have h1ma : (1 : ℝ) - exp (-L) ≠ 0 := by linarith
+  refine ⟨equilateralWeighting n L, equilateralWeighting_solves n L hL, ?_⟩
+  intro w hw
+  -- row identity for any solution: `(1 - a) * w i = 1 - a * ∑ j, w j`
+  have hrow : ∀ i : Fin n, (1 - exp (-L)) * w i
+      = 1 - exp (-L) * ∑ j : Fin n, w j := by
+    intro i
+    have hi := hw i
+    have hpt : ∀ j : Fin n, exp (-(equilateralDist n L i j)) * w j
+        = exp (-L) * w j + (if i = j then (1 - exp (-L)) * w j else 0) := by
+      intro j
+      rw [equilateralDist]
+      by_cases hij : i = j
+      · rw [ite_eq_left hij, ite_eq_left hij, neg_zero, exp_zero, one_mul]
+        ring
+      · rw [ite_eq_right hij, ite_eq_right hij]
+        ring
+    simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum] at hi
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true] at hi
+    linarith
+  -- summing the row identity over all i gives `T * (1 + (n-1)a) = n`
+  have hT : (∑ i : Fin n, w i) * (1 + ((n : ℝ) - 1) * exp (-L)) = (n : ℝ) := by
+    have h2 : (1 - exp (-L)) * ∑ i : Fin n, w i
+        = (n : ℝ) * (1 - exp (-L) * ∑ i : Fin n, w i) := by
+      rw [Finset.mul_sum]
+      simp_rw [hrow]
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    linear_combination h2
+  -- pointwise: `w i * D = 1`, hence `w i = 1 / D`
+  funext i
+  simp only [equilateralWeighting]
+  have hr := hrow i
+  have hkey : (1 - exp (-L)) * (w i * (1 + ((n : ℝ) - 1) * exp (-L))) = 1 - exp (-L) := by
+    calc (1 - exp (-L)) * (w i * (1 + ((n : ℝ) - 1) * exp (-L)))
+        = ((1 - exp (-L)) * w i) * (1 + ((n : ℝ) - 1) * exp (-L)) := by ring
+      _ = (1 - exp (-L) * ∑ j : Fin n, w j) * (1 + ((n : ℝ) - 1) * exp (-L)) := by rw [hr]
+      _ = (1 + ((n : ℝ) - 1) * exp (-L))
+            - exp (-L) * ((∑ j : Fin n, w j) * (1 + ((n : ℝ) - 1) * exp (-L))) := by ring
+      _ = (1 + ((n : ℝ) - 1) * exp (-L)) - exp (-L) * (n : ℝ) := by rw [hT]
+      _ = 1 - exp (-L) := by ring
+  have hwiD : w i * (1 + ((n : ℝ) - 1) * exp (-L)) = 1 := by
+    apply mul_left_cancel₀ h1ma
+    rw [mul_one]
+    exact hkey
+  rw [eq_div_iff (ne_of_gt hden)]
+  exact hwiD
+
+/-- The magnitude of the equilateral space on `Fin n`:
+`|X_n| = n / (1 + (n - 1) * exp (-L))`. -/
+def equilateralMagnitude (n : ℕ) (L : ℝ) : ℝ := ∑ i : Fin n, equilateralWeighting n L i
+
+theorem equilateralMagnitude_eq (n : ℕ) (L : ℝ) :
+    equilateralMagnitude n L = (n : ℝ) / (1 + ((n : ℝ) - 1) * exp (-L)) := by
+  simp only [equilateralMagnitude, equilateralWeighting]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, one_div,
+    div_eq_mul_inv]
+
+theorem equilateralMagnitude_one (L : ℝ) : equilateralMagnitude 1 L = 1 := by
+  rw [equilateralMagnitude_eq, Nat.cast_one, sub_self, zero_mul, add_zero, div_one]
+
+/-- The n-point formula specializes to Leinster's two-point magnitude at `n = 2`. -/
+theorem equilateral_two_consistency (L : ℝ) : equilateralMagnitude 2 L = twoPointMagnitude L := by
+  rw [equilateralMagnitude_eq, twoPointMagnitude_eq]
+  rw [show ((2 : ℕ) : ℝ) = 2 from by norm_num, show (2 : ℝ) - 1 = 1 from by norm_num, one_mul]
+
+/-- For `n ≥ 2` separated points the magnitude lies strictly between the merged
+value `1` and the point count `n`: adding points to an equilateral space moves
+the magnitude toward `n`, never past it. -/
+theorem equilateralMagnitude_bounds (n : ℕ) (L : ℝ) (hL : 0 < L) (hn : 2 ≤ n) :
+    1 < equilateralMagnitude n L ∧ equilateralMagnitude n L < (n : ℝ) := by
+  have ha1 : exp (-L) < 1 := exp_lt_one_iff.mpr (by linarith)
+  have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hD1 : (1 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-L) := by
+    have h1 : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+    have h2 : (0 : ℝ) < ((n : ℝ) - 1) * exp (-L) := mul_pos h1 (exp_pos _)
+    linarith
+  have hD2 : 1 + ((n : ℝ) - 1) * exp (-L) < (n : ℝ) := by
+    have h1 : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+    have h2 : ((n : ℝ) - 1) * exp (-L) < ((n : ℝ) - 1) * 1 :=
+      mul_lt_mul_of_pos_left ha1 h1
+    linarith
+  have hden : (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-L) := by linarith
+  rw [equilateralMagnitude_eq n L]
+  constructor
+  · rw [one_lt_div hden]
+    exact hD2
+  · rw [div_lt_iff₀ hden]
+    have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
+    calc (n : ℝ) = (n : ℝ) * 1 := by ring
+      _ < (n : ℝ) * (1 + ((n : ℝ) - 1) * exp (-L)) := mul_lt_mul_of_pos_left hD1 hn0
+
+end Equilateral
 
 section NegativeType
 

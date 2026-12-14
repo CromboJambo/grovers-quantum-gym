@@ -197,7 +197,7 @@ The `lean/` directory contains formal correctness work in Lean 4.
 | ScratchRT.lean | 40 | Random tensor formalizations |
 | PrimeSpectrum.lean | 32 | Prime distribution & zeta function |
 | ExprLocallyNameless.lean | 24 | Locally nameless expression binding |
-| MagnitudeGeometry.lean | 16 | Leinster magnitude & Schoenberg realizability |
+| MagnitudeGeometry.lean | 26 | Leinster magnitude & Schoenberg realizability |
 | PositionalCompress.lean | 12 | Lossless positional compression roundtrip |
 | ConcreteGroups.lean | 11 | Group theory constructions |
 | SimpleTMToFinTM2.lean | 11 | Turing machine formalizations |
@@ -215,7 +215,7 @@ Build with `lake build` from the `lean/` directory.
 
 - **PositionalCompress**: Proving that positional tracing compression is lossless — for any sorted sequence S and any k ∈ {0,...,n}, `reconstruct (compress S k) = S`. Most lemmas are proven; the main roundtrip theorem has one remaining inductive case.
 - **KvCacheCompress**: Domain-specific correctness proof applying positional compression to LLM KV caches. Exploits bounded values (f16 range), fixed dimensionality, and temporal smoothness to prove bounded reconstruction error. All 8 theorems proven, no `sorry` remaining.
-- **MagnitudeGeometry**: Formal companion to MDS station experiments 6–8. Two-point magnitude `2/(1+e^{-L})` with unique Leinster weighting (`Z·w = 1`, Leinster 2011); star metric certificate: explicit positive weighting gives magnitude `2(2e−1)/(e+1) > 0`, yet the mean-zero witness `ξ = (3,−1,−1,−1)` yields `∑ ξᵢξⱼd(i,j)² = 6 > 0`, so the star is not of negative type and embeds into no real inner product space — realizability and magnitude are independent invariants.
+- **MagnitudeGeometry**: Formal companion to MDS station experiments 6–8. Two-point magnitude `2/(1+e^{-L})` with unique Leinster weighting (`Z·w = 1`, Leinster 2011); n-point equilateral generalization: for `Fin n` at separation `L > 0` the unique Leinster weighting is constant, giving `|X_n| = n/(1+(n−1)e^{−L})` — strictly between merged value 1 and point count n once n ≥ 2, specializing to the two-point formula at n = 2; the constant weighting is vertex-transitivity made formal (identical similarity rows force identical weights, no point distinguished by its magnitude data); star metric certificate: explicit positive weighting gives magnitude `2(2e−1)/(e+1) > 0`, yet the mean-zero witness `ξ = (3,−1,−1,−1)` yields `∑ ξᵢξⱼd(i,j)² = 6 > 0`, so the star is not of negative type and embeds into no real inner product space — realizability and magnitude are independent invariants.
 
 Build with `lake build` from the `lean/` directory.
 
