@@ -69,6 +69,34 @@ structure Verifier (L : DecisionProblem) where
 def InNP (L : DecisionProblem) : Prop :=
   ∃ _v : Verifier L, True
 
+/-- **WARNING — the current `Verifier` structure is too weak.**
+
+    Every decision problem has a verifier under the current fields: take
+    `verify w c := L w`, `certBound = 1`, and the empty certificate. The
+    docstring of `InNP` says "polynomial-time verifier", but no field of
+    `Verifier` enforces it (`verifyTime` is unused decoration). This theorem
+    is a machine-checked witness of that definitional bug.
+
+    Consequence: the second conjunct of `NPComplete SAT` — every NP problem
+    reduces to SAT via a polytime-computable function — would range over
+    non-computable problems and imply every Boolean function is computable
+    (SAT itself is decidable), which is false. `Cook_Levin` is therefore
+    **unprovable as stated**, independent of any FinTM2 bridge work.
+
+    Repair plan: `docs/state/cooklevin-verifier-repair.md`. -/
+theorem InNP_trivial (L : DecisionProblem) : InNP L := by
+  refine ⟨{ verify      := fun w c => L w,
+            certBound   := Polynomial.C 1,
+            verifyTime  := 0,
+            sound       := ?sound,
+            complete    := ?complete }, True.intro⟩
+  · intro w c h
+    simpa using h
+  · intro w hw
+    refine ⟨[], ?_, ?_⟩
+    · simp
+    · simpa using hw
+
 /-! ## P ⊆ NP -/
 
 /-- **Theorem:** Every problem in P is also in NP.
@@ -4827,9 +4855,13 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
     - `SAT_in_NP`: SAT is in NP
     - All gadget correctness lemmas proved
     
-    Remaining gap (line below): connecting our local `SimpleTM` model to
-    mathlib's `FinTM2`-based `TM2ComputableInPolyTime` for the reduction
-    function. This is a representation-theoretic bridge, not new mathematics. -/
+    **BLOCKED — definition bug (see `InNP_trivial` and
+    `docs/state/cooklevin-verifier-repair.md`):** `Verifier` lacks a
+    computability field, so `InNP` holds for every problem (including
+    non-computable ones) and this statement is unprovable as written.
+    Repair: strengthen `Verifier` with a machine-simulation field, generalize
+    to partial-input Cook-Levin formulas, complete the SimpleTM→FinTM2
+    bridge. The bridge alone does not fix this. -/
 theorem Cook_Levin : NPComplete SAT := by
   constructor
   · -- Part 1: SAT ∈ NP (fully proven)
