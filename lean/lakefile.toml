@@ -47,3 +47,6 @@ name = "ConcreteGroups"
 
 [[lean_lib]]
 name = "ShorSkeleton"
+
+[[lean_lib]]
+name = "MagnitudeGeometry"
