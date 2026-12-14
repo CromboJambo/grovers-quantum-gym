@@ -211,8 +211,16 @@ definition → native_decide controls on tiny instances → formal lemmas.
   machine (S2 alone) + computable `runSteps` harness + positive/negative
   controls. Establishes file, phase-state pattern, control harness. Build:
   `cd lean && lake env lean G3Evaluator.lean`.
-- **G3.1**: counter subroutine S1 (binary increment/zero-test/copy on scratch)
-  + controls + first formal lemma (increment correctness).
+- **G3.1 (landed)**: counter subroutine S1 prototypes in `lean/G3Evaluator.lean` —
+  `incTM` (ripple binary increment) carrying the **first formal lemma**
+  `incTM_increment` (all-inputs correctness, proved through the carry invariant
+  `incTM_carry`), plus `zeroTestTM` and `copyTM` prototypes. All three machines
+  carry native_decide controls on tiny instances (5 increment, 4 zero-test, 2 copy);
+  the increment controls run before the formal proof leans on the δ table. Geometry:
+  `incTM`'s δ never references tape positions, so increment correctness is
+  layout-independent and transfers to any §5.2 base once an approach phase positions
+  the head (G3.5). Standalone file (not a `lean_lib` target, per CookLevinControls
+  convention); check with `lake env lean G3Evaluator.lean` — zero errors, zero warnings.
 - **G3.2**: parser S3 with lenPref verification; control: machine's parse
   acceptance ↔ `decodeFormula w ≠ none` on small instances.
 - **G3.3**: scratch organization decision (§5.2) + resolution S4.
@@ -238,3 +246,9 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   unavoidability established (§2); Pass B circularity + dead ends recorded
   (§3); budget finding (§4); scratch organization flagged OPEN (§5.2).
   G3.0 header-scan milestone landed in `lean/G3Evaluator.lean`.
+- **2026-12-14 (G3.1)**: counter subroutine landed. `incTM` ripple increment + first
+  formal lemma `incTM_increment` (all-inputs correctness via carry invariant
+  `incTM_carry`); `zeroTestTM`/`copyTM` prototypes; native_decide controls for all
+  three (11 total), zero errors/warnings. Scratch organization (§5.2) remains OPEN but
+  does not block G3.1 — increment correctness is layout-independent. Next: G3.2 parser
+  with lenPref verification.
