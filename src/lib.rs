@@ -27,6 +27,7 @@ impl StationMeta {
     }
 }
 
+pub mod abc_conjecture;
 pub mod attention;
 pub mod bell;
 pub mod benchmarks;

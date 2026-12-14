@@ -14,7 +14,8 @@ const STATIONS: &[&str] = &[
     "positional_tracing", "matmul_exponent", "crypto_economics",
     "quantum_circuit_complexity", "ring_lwe", "rust_refactoring_test", "geodesic_tensor_diffusion",
     "schanuel",
-];
+    "abc_conjecture",
+    ];
 
 #[derive(Parser)]
 #[command(name = "shor-grover-exploration", about = "Grover's Quantum Gym")]
@@ -391,6 +392,9 @@ fn main() {
     if should_run(&cli.station, "schanuel") {
         shor_grover_exploration::schanuel::show_schanuel_station();
     }
+    if should_run(&cli.station, "abc_conjecture") {
+        shor_grover_exploration::abc_conjecture::show_abc_conjecture_station();
+    }
 
 
 
@@ -437,7 +441,8 @@ let stations = [
             (&shor_grover_exploration::grover_coset_search::STATION),
             (&shor_grover_exploration::rust_refactoring_test::STATION),
             (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),
-            (&shor_grover_exploration::schanuel::STATION),];
+            (&shor_grover_exploration::schanuel::STATION),
+            (&shor_grover_exploration::abc_conjecture::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }
