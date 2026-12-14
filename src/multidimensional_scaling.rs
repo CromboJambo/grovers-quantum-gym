@@ -47,22 +47,28 @@
 //!    centered Gram spectrum; a negative eigenvalue is a certificate of non-embeddability.
 //! 8. **Realizability vs magnitude are independent** — the star metric has strictly
 //!    positive Leinster magnitude yet is not of negative type: no Euclidean embedding exists.
+//! 9. **Reference profiles & the magnitude fiber** — each row of D is a viewpoint
+//!    P_r; row-equality classes detect symmetry (one class = vertex-transitive).
+//!    The unique equilateral triangle sharing the star's magnitude is realizable
+//!    in the plane, so a single magnitude value straddles the realizability divide.
 //!
 //! # Formalization
 //!
-//! The key claims behind experiments 3 and 5–8 are formalized in Lean 4 + Mathlib in
-//! `lean/MagnitudeGeometry.lean` (25 theorems, no `sorry`): two-point magnitude with
+//! The key claims behind experiments 3 and 5–9 are formalized in Lean 4 + Mathlib in
+//! `lean/MagnitudeGeometry.lean` (32 theorems, no `sorry`): two-point magnitude with
 //! unique Leinster weighting, the n-point equilateral generalization
-//! |X_n| = n/(1+(n−1)e^−L) with constant unique weighting for L > 0, and the
-//! star-metric independence certificate. The Rust experiments here are the numerical
-//! checkpoints; the Lean file is the proof record.
+//! |X_n| = n/(1+(n−1)e^−L) with constant unique weighting for L > 0, the
+//! star-metric independence certificate, and the fiber structure — L ↦ |X_n(L)| is
+//! strictly increasing with explicit log witness, so magnitude does not determine
+//! realizability. The Rust experiments here are the numerical checkpoints; the Lean
+//! file is the proof record.
 
 /// Station metadata for the registry.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "multidimensional_scaling",
-    version: "0.1.0",
+    version: "0.2.0",
     formalized: true,
-    notes: "Classical MDS — recover geometry from distances; naive vs Leinster magnitude; embedding dimension (Schoenberg); realizability and magnitude as independent invariants. Lean: MagnitudeGeometry",
+    notes: "Classical MDS — recover geometry from distances; naive vs Leinster magnitude; embedding dimension (Schoenberg); realizability and magnitude as independent invariants; magnitude fibers straddle realizability. Lean: MagnitudeGeometry",
 };
 
 /// A square matrix of f64.
@@ -435,6 +441,13 @@ fn star_distance_matrix() -> Matrix {
 fn square_matrix(m: &Matrix) -> Matrix {
     m.iter()
         .map(|row| row.iter().map(|&x| x * x).collect())
+        .collect()
+}
+
+/// Equilateral distance matrix on `n` points at mutual distance `l`.
+fn equilateral_matrix(n: usize, l: f64) -> Matrix {
+    (0..n)
+        .map(|i| (0..n).map(|j| if i == j { 0.0 } else { l }).collect())
         .collect()
 }
 
@@ -820,6 +833,113 @@ fn exp8_realizability_vs_magnitude() {
     println!("    two rigorous lenses on the same distance data, not redundant readings.");
 }
 
+/// Symmetry classes of distance-matrix rows: two points share a class iff
+/// d(i,j) = d(i',j) for every third party j (self and mutual columns excluded).
+/// The discrete shadow of vertex-transitivity — one class means every reference
+/// point sees the same world.
+fn profile_classes(d: &Matrix) -> Vec<Vec<usize>> {
+    let n = d.len();
+    let mut classes: Vec<Vec<usize>> = Vec::new();
+    'outer: for i in 0..n {
+        for class in classes.iter_mut() {
+            let j0 = class[0];
+            if (0..n).all(|j| j == i || j == j0 || (d[i][j] - d[j0][j]).abs() < 1e-9) {
+                class.push(i);
+                continue 'outer;
+            }
+        }
+        classes.push(vec![i]);
+    }
+    classes
+}
+
+fn exp9_reference_profiles() {
+    println!("\n── Experiment 9: Reference Profiles & the Magnitude Fiber ──");
+    println!("  Row i of D is the similarity profile P_i — the whole space as seen from");
+    println!("  reference point i. Identical rows mean no reference is distinguished;");
+    println!("  differing rows make each point's disposition reference-dependent.");
+
+    let star_d = star_distance_matrix();
+    let (mag_star, _) = leinster_magnitude(&star_d).expect("star Z invertible");
+
+    // (a) Profiles and their symmetry classes (equilateral shown at any L > 0 —
+    // the class structure is scale-invariant).
+    println!("\n  (a) Reference profiles — symmetry classes of row-equality");
+    println!(
+        "      (two points see the same world iff their distances to all third parties agree):"
+    );
+    for (name, d) in [
+        ("star          ", star_d.clone()),
+        ("equilateral(3)", equilateral_matrix(3, 1.0)),
+    ] {
+        let classes = profile_classes(&d);
+        println!("      {} — {} class(es):", name.trim_end(), classes.len());
+        for class in &classes {
+            let row = &d[class[0]];
+            let cells: Vec<String> = row.iter().map(|x| format!("{:.4}", x)).collect();
+            let sum: f64 = row.iter().sum();
+            println!(
+                "        {:?} -> [{}]  (row sum {:.1})",
+                class,
+                cells.join(", "),
+                sum
+            );
+        }
+    }
+    println!("      The star's center and leaves see different worlds (row sums 3 vs 5);");
+    println!("      an equilateral space has ONE class — every reference sees the same");
+    println!("      distances to everyone else, which is why its unique Leinster weighting");
+    println!("      is constant.");
+
+    // (b) The fiber over |star|: exactly one triangle side length attains it.
+    // Lean: equilateralMagnitude_strictMono + equilateralMagnitude_fiber give the
+    // explicit witness L = log(m(n-1)/(n-m)); star_magnitude_range puts |star| in (1,3).
+    println!("\n  (b) Fiber collision — L ↦ |X₃(L)| is strictly increasing, and");
+    println!(
+        "      |star| ≈ {:.6} ∈ (1, 3), so exactly one side length attains it:",
+        mag_star
+    );
+    let l0 = (2.0 * mag_star / (3.0 - mag_star)).ln();
+    println!("      L₀ = log(2m/(3−m)) = {:.9}", l0);
+    let d_tri = equilateral_matrix(3, l0);
+    let (mag_tri, w_tri) = leinster_magnitude(&d_tri).expect("equilateral Z invertible");
+    let closed = 3.0 / (1.0 + 2.0 * (-l0).exp());
+    let spread = w_tri.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+        - w_tri.iter().cloned().fold(f64::INFINITY, f64::min);
+    println!(
+        "      |X₃(L₀)|: solver {:.12} = closed form {:.12} = |star| {:.12}",
+        mag_tri, closed, mag_star
+    );
+    println!(
+        "      collision exact to {:.1e}; weighting constant (spread {:.1e}).",
+        (mag_tri - mag_star).abs(),
+        spread
+    );
+
+    // (c) The punchline: same magnitude value, opposite sides of Schoenberg's line.
+    // Lean: star_fiber_realizable — the triangle side embeds in the plane
+    // (triPoint), the star embeds nowhere (star_no_euclidean_embedding).
+    println!("\n  (c) One magnitude value, two geometries — the fiber straddles the");
+    println!("      realizability divide:");
+    let d2_tri = square_matrix(&d_tri);
+    let me_tri = min_eigenvalue(&double_center(&d2_tri));
+    let dim_tri = embedding_dimension(&d2_tri);
+    let me_star = min_eigenvalue(&double_center(&square_matrix(&star_d)));
+    println!(
+        "      X₃(L₀): min Gram eigenvalue {:+.6}, rank {} → planar embedding exists",
+        me_tri, dim_tri
+    );
+    println!("              (Lean: triPoint gives explicit coordinates in the plane)");
+    println!(
+        "      star  : min Gram eigenvalue {:+.6} → no Euclidean embedding anywhere",
+        me_star
+    );
+    println!("              (Lean: star_no_euclidean_embedding)");
+    println!("      Distance sets {{0, L₀}} vs {{0, 1, 2}} also differ, so the spaces are not");
+    println!("      isometric. Collapsing geometry to its magnitude loses Schoenberg's");
+    println!("      line entirely — |X| alone cannot tell real from unrealizable.");
+}
+
 /// Run the full Multidimensional Scaling station.
 pub fn show_multidimensional_scaling_station() {
     println!();
@@ -839,6 +959,7 @@ pub fn show_multidimensional_scaling_station() {
     exp6_leinster_magnitude();
     exp7_schoenberg_depth();
     exp8_realizability_vs_magnitude();
+    exp9_reference_profiles();
 
     println!();
     println!("═══════════════════════════════════════════════════════════");
@@ -856,6 +977,8 @@ pub fn show_multidimensional_scaling_station() {
     println!("  7. Embedding dimension = rank of the centered Gram matrix (Schoenberg).");
     println!("  8. Realizability and magnitude are independent invariants: the star metric");
     println!("     is not Euclidean, yet still has a positive Leinster magnitude.");
+    println!("  9. Magnitude does not determine geometry: over the star's magnitude value sits");
+    println!("     a realizable planar triangle, while the star itself embeds nowhere.");
     println!();
     println!("The framing was sparked by the 'pleccative numbers' meme — which we");
     println!("found genuinely funny and which pointed at a real idea about relational");
@@ -894,6 +1017,59 @@ mod tests {
         let spread = w.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
             - w.iter().cloned().fold(f64::INFINITY, f64::min);
         assert!(spread < 1e-9, "weights not constant: spread {}", spread);
+    }
+
+    #[test]
+    fn test_profile_classes() {
+        // Star: center alone, leaves together — the vertex orbits.
+        let star = star_distance_matrix();
+        assert_eq!(profile_classes(&star), vec![vec![0], vec![1, 2, 3]]);
+        // Equilateral: one class — every reference sees the same world.
+        let eq3 = equilateral_matrix(3, 1.0);
+        assert_eq!(profile_classes(&eq3), vec![vec![0, 1, 2]]);
+    }
+
+    #[test]
+    fn test_star_fiber_collision() {
+        // Numerical checkpoint for the Lean theorem star_fiber_realizable:
+        // the unique equilateral triangle sharing the star's magnitude is
+        // realizable in the plane, while the star embeds nowhere.
+        let star_d = star_distance_matrix();
+        let (mag_star, _) = leinster_magnitude(&star_d).expect("star Z invertible");
+        // |star| = 2(2e-1)/(e+1) — closed form vs solver.
+        let e = std::f64::consts::E;
+        let closed_star = 2.0 * (2.0 * e - 1.0) / (e + 1.0);
+        assert!(
+            (mag_star - closed_star).abs() < 1e-9,
+            "star magnitude {} vs closed form {}",
+            mag_star,
+            closed_star
+        );
+        // Fiber witness L₀ = log(2m/(3-m)) reproduces |star| through the solver.
+        let l0 = (2.0 * mag_star / (3.0 - mag_star)).ln();
+        assert!(l0 > 0.0, "fiber side length should be positive: {}", l0);
+        let d_tri = equilateral_matrix(3, l0);
+        let (mag_tri, _) = leinster_magnitude(&d_tri).expect("equilateral Z invertible");
+        assert!(
+            (mag_tri - mag_star).abs() < 1e-9,
+            "collision off: {} vs {}",
+            mag_tri,
+            mag_star
+        );
+        // Realizability split: triangle Gram is PSD with rank 2 (planar),
+        // the star's Gram has a strictly negative eigenvalue.
+        let d2_tri = square_matrix(&d_tri);
+        assert!(
+            min_eigenvalue(&double_center(&d2_tri)) > -1e-9,
+            "triangle Gram should be PSD"
+        );
+        assert_eq!(embedding_dimension(&d2_tri), 2, "triangle should be planar");
+        let me_star = min_eigenvalue(&double_center(&square_matrix(&star_d)));
+        assert!(
+            me_star < -1e-9,
+            "star Gram should have a negative eigenvalue: {}",
+            me_star
+        );
     }
 
     #[test]
