@@ -45,7 +45,7 @@ pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "multidimensional_scaling",
     version: "0.0.1",
     formalized: false,
-    notes: "Classical MDS — recover geometry from pairwise distances; magnitude relative to a set vs an origin; symmetry ambiguity; Schoenberg realizability test",
+    notes: "Classical MDS — recover geometry from distances; naive vs Leinster magnitude; embedding dimension (Schoenberg); realizability and magnitude as independent invariants",
 };
 
 /// A square matrix of f64.
@@ -279,6 +279,149 @@ fn square_points(s: f64) -> Vec<Vec<f64>> {
 }
 
 // ---------------------------------------------------------------------------
+// Leinster magnitude & Schoenberg depth (established theory)
+// ---------------------------------------------------------------------------
+
+/// Similarity matrix for Leinster's magnitude: Z_ij = exp(-d(i,j)).
+///
+/// Solving Z w = 1 and summing w gives the magnitude of the metric space
+/// (Leinster, "The magnitude of metric spaces", Documenta Math. 2011).
+fn similarity_matrix(d: &Matrix) -> Matrix {
+    d.iter()
+        .map(|row| row.iter().map(|&x| (-x).exp()).collect())
+        .collect()
+}
+
+/// Solve A x = b by Gaussian elimination with partial pivoting.
+/// Returns None if the system is (numerically) singular.
+fn solve_linear(a_in: &Matrix, b: &[f64]) -> Option<Vec<f64>> {
+    let n = a_in.len();
+    if n != b.len() {
+        return None;
+    }
+    let mut aug: Matrix = (0..n)
+        .map(|i| {
+            let mut row = a_in[i].clone();
+            row.push(b[i]);
+            row
+        })
+        .collect();
+
+    for col in 0..n {
+        // Partial pivoting: largest-magnitude entry in this column.
+        let mut pivot = col;
+        let mut best = aug[col][col].abs();
+        for r in (col + 1)..n {
+            if aug[r][col].abs() > best {
+                best = aug[r][col].abs();
+                pivot = r;
+            }
+        }
+        if best < 1e-12 {
+            return None;
+        }
+        aug.swap(col, pivot);
+
+        for r in (col + 1)..n {
+            let factor = aug[r][col] / aug[col][col];
+            for c in col..=n {
+                aug[r][c] -= factor * aug[col][c];
+            }
+        }
+    }
+
+    // Back substitution.
+    let mut x = vec![0.0; n];
+    for i in (0..n).rev() {
+        let mut sum = aug[i][n];
+        for j in (i + 1)..n {
+            sum -= aug[i][j] * x[j];
+        }
+        x[i] = sum / aug[i][i];
+    }
+    Some(x)
+}
+
+/// Leinster magnitude of a finite metric space given its distance matrix.
+///
+/// Returns `(magnitude, weighting)` where the weighting `w` solves
+/// `Z w = 1` with `Z_ij = exp(-d(i,j))`, and `magnitude = Σ w`. Returns None
+/// when the similarity matrix is singular (no weighting exists).
+fn leinster_magnitude(d: &Matrix) -> Option<(f64, Vec<f64>)> {
+    let n = d.len();
+    let z = similarity_matrix(d);
+    let ones = vec![1.0; n];
+    let w = solve_linear(&z, &ones)?;
+    let mag: f64 = w.iter().sum();
+    Some((mag, w))
+}
+
+/// Embedding dimension of a metric given its squared distance matrix: the rank
+/// of the centered Gram B = -1/2 J D² J (count of positive eigenvalues).
+/// This is Schoenberg's characterization (Ann. of Math. 1935).
+fn embedding_dimension(d2: &Matrix) -> usize {
+    let gram = double_center(&d2);
+    let (eig, _) = jacobi_eigen(&gram);
+    eig.iter().filter(|&&e| e > 1e-9).count()
+}
+
+/// Gaussian (RBF) kernel matrix K_ij = exp(-λ · d(i,j)²).
+///
+/// Schoenberg: a metric embeds in Hilbert space iff this kernel is positive
+/// semidefinite for every λ > 0. A second witness of realizability.
+fn gaussian_kernel_matrix(d: &Matrix, lambda: f64) -> Matrix {
+    d.iter()
+        .map(|row| row.iter().map(|&x| (-lambda * x * x).exp()).collect())
+        .collect()
+}
+
+/// Smallest eigenvalue of a symmetric matrix (Jacobi sorts ascending).
+fn min_eigenvalue(a: &Matrix) -> f64 {
+    let (eig, _) = jacobi_eigen(a);
+    eig[0]
+}
+
+/// Worst (most negative) smallest eigenvalue of exp(-λ d²) over a few λ.
+/// A negative value certifies the metric is not embeddable.
+fn gaussian_kernel_witness(d: &Matrix) -> f64 {
+    let mut worst = f64::INFINITY;
+    for &lambda in &[0.5_f64, 1.0, 2.0] {
+        let k = gaussian_kernel_matrix(d, lambda);
+        worst = worst.min(min_eigenvalue(&k));
+    }
+    worst
+}
+
+/// Origin + three unit axes + (1,1,1): a configuration spanning R³.
+fn r3_spanning_points() -> Vec<Vec<f64>> {
+    vec![
+        vec![0.0, 0.0, 0.0],
+        vec![1.0, 0.0, 0.0],
+        vec![0.0, 1.0, 0.0],
+        vec![0.0, 0.0, 1.0],
+        vec![1.0, 1.0, 1.0],
+    ]
+}
+
+/// Star metric as a distance matrix: center + 3 leaves with d(c,l)=1 and
+/// d(l,l')=2. Not Euclidean-embeddable (leaves would be mutually antipodal).
+fn star_distance_matrix() -> Matrix {
+    vec![
+        vec![0.0, 1.0, 1.0, 1.0],
+        vec![1.0, 0.0, 2.0, 2.0],
+        vec![1.0, 2.0, 0.0, 2.0],
+        vec![1.0, 2.0, 2.0, 0.0],
+    ]
+}
+
+/// Elementwise square of a matrix (turns a distance matrix into D²).
+fn square_matrix(m: &Matrix) -> Matrix {
+    m.iter()
+        .map(|row| row.iter().map(|&x| x * x).collect())
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
 // Experiments
 // ---------------------------------------------------------------------------
 
@@ -467,6 +610,167 @@ fn exp5_realizability() {
     );
 }
 
+fn exp6_leinster_magnitude() {
+    println!("\n── Experiment 6: Leinster Magnitude (the real invariant) ──");
+    println!("  Experiment 3 used total distance Σ|x-t|. The deep invariant is");
+    println!("  Leinster's magnitude: solve Z w = 1 with Z_ij = exp(-d(i,j)),");
+    println!("  then |X| = Σ w. It behaves like a cardinality / Euler characteristic.");
+
+    println!("\n  (a) Two points separated by L — closed form |X| = 2/(1+e^-L):");
+    println!("      {:>8} {:>14} {:>14}", "L", "computed", "2/(1+e^-L)");
+    for &l in &[0.5, 1.0, 2.0, 5.0] {
+        let d = vec![vec![0.0, l], vec![l, 0.0]];
+        let (mag, _) = leinster_magnitude(&d).expect("2-point Z is invertible");
+        let closed = 2.0 / (1.0 + (-l).exp());
+        println!("      {:>8.1} {:>14.6} {:>14.6}", l, mag, closed);
+    }
+    println!("      L→∞ gives 2 (two isolated points); L→0 gives 1 (they merge).");
+
+    let far: Vec<Vec<f64>> = (0..4).map(|i| vec![i as f64 * 100.0]).collect();
+    let d_far = distance_matrix(&far);
+    let (mag_far, _) = leinster_magnitude(&d_far).expect("well-separated Z invertible");
+    println!(
+        "\n  (b) 4 points spaced 100 apart: magnitude = {:.6} ≈ 4 (cardinality recovery).",
+        mag_far
+    );
+
+    let pts = line_points(5);
+    let d = distance_matrix(&pts);
+    if let Some((mag, w)) = leinster_magnitude(&d) {
+        println!(
+            "\n  (c) Collinear points {{0,1,2,3,4}}: magnitude = {:.6}",
+            mag
+        );
+        println!("      Per-point weighting w(x) — each weight is fixed by relations");
+        println!("      to ALL other points at once (a global, not local, quantity):");
+        for (i, p) in pts.iter().enumerate() {
+            println!("        w({}) = {:>10.6}", p[0] as i64, w[i]);
+        }
+    }
+}
+
+fn exp7_schoenberg_depth() {
+    println!("\n── Experiment 7: Embedding Dimension & the Kernel Witness ──");
+    println!("  Schoenberg: D embeds in R^r iff the centered Gram B = -1/2 J D² J is");
+    println!("  PSD with rank r. So embedding dimension = rank(B) = #positive eigenvalues.");
+
+    let configs: Vec<(&str, Vec<Vec<f64>>)> = vec![
+        ("line(5)", line_points(5)),
+        ("square", square_points(2.0)),
+        ("R^3 (5pt)", r3_spanning_points()),
+    ];
+    println!(
+        "\n      {:<12} {:>5} {:>12} {:>6}",
+        "config", "dim", "minGramEig", "PSD?"
+    );
+    for (name, pts) in &configs {
+        let d2 = squared_distance_matrix(pts);
+        let dim = embedding_dimension(&d2);
+        let me = min_eigenvalue(&double_center(&d2));
+        println!(
+            "      {:<12} {:>5} {:>12.4} {:>6}",
+            name,
+            dim,
+            me,
+            if me > -1e-9 { "yes" } else { "no" }
+        );
+    }
+
+    let star_d = star_distance_matrix();
+    let me_star = min_eigenvalue(&double_center(&square_matrix(&star_d)));
+    println!(
+        "      {:<12} {:>5} {:>12.4} {:>6}",
+        "star",
+        0,
+        me_star,
+        if me_star > -1e-9 { "yes" } else { "NO" }
+    );
+    println!("      → the star's negative Gram eigenvalue certifies non-embeddability.");
+
+    println!("\n  Kernel witness K_ij = exp(-λ d²); worst min-eigenvalue over λ ∈ {{0.5,1,2}}:");
+    let sq_d = distance_matrix(&square_points(2.0));
+    println!(
+        "      {:<12} {:>12.4}",
+        "square",
+        gaussian_kernel_witness(&sq_d)
+    );
+    println!(
+        "      {:<12} {:>12.4}",
+        "star",
+        gaussian_kernel_witness(&star_d)
+    );
+    println!("      Note: an RBF kernel can stay PSD at moderate λ even when a metric is");
+    println!("      non-embeddable — one kernel sample proves nothing. The finite Gram");
+    println!("      rank test above is the definitive criterion (Schoenberg, 1935).");
+}
+
+fn exp8_realizability_vs_magnitude() {
+    println!("\n── Experiment 8: Realizability vs Magnitude — Two Independent Invariants ──");
+    println!("  Both are built from the same distance data via kernels, but they");
+    println!("  measure different things. A metric can fail Euclidean realizability");
+    println!("  and still have a perfectly good Leinster magnitude.");
+
+    let mut rows: Vec<(String, String, String, f64, String)> = Vec::new();
+    let cases: Vec<(&str, Vec<Vec<f64>>)> = vec![
+        ("line(5)", line_points(5)),
+        ("square", square_points(2.0)),
+        ("R^3 (5pt)", r3_spanning_points()),
+    ];
+    for (name, pts) in &cases {
+        let d = distance_matrix(&pts);
+        let d2 = squared_distance_matrix(&pts);
+        let embeddable = min_eigenvalue(&double_center(&d2)) > -1e-9;
+        let dim = embedding_dimension(&d2);
+        let (mag, w) = leinster_magnitude(&d).expect("similarity matrix invertible");
+        let all_pos = w.iter().all(|&x| x > 0.0);
+        rows.push((
+            name.to_string(),
+            if embeddable {
+                "yes".into()
+            } else {
+                "no".into()
+            },
+            dim.to_string(),
+            mag,
+            if all_pos { "yes".into() } else { "no".into() },
+        ));
+    }
+
+    let star_d = star_distance_matrix();
+    let embeddable_star = min_eigenvalue(&double_center(&square_matrix(&star_d))) > -1e-9;
+    let (mag_star, w_star) = leinster_magnitude(&star_d).expect("star Z invertible");
+    let all_pos_star = w_star.iter().all(|&x| x > 0.0);
+    rows.push((
+        "star".to_string(),
+        if embeddable_star {
+            "yes".into()
+        } else {
+            "no".into()
+        },
+        "n/a".to_string(),
+        mag_star,
+        if all_pos_star {
+            "yes".into()
+        } else {
+            "no".into()
+        },
+    ));
+
+    println!(
+        "\n      {:<12} {:>10} {:>6} {:>11} {:>12}",
+        "metric", "Euclidean?", "dim", "magnitude", "weights>0?"
+    );
+    for (name, e, dstr, mag, p) in &rows {
+        println!(
+            "      {:<12} {:>10} {:>6} {:>11.4} {:>12}",
+            name, e, dstr, mag, p
+        );
+    }
+    println!("\n  → The star is NOT Euclidean-embeddable, yet its magnitude exists with");
+    println!("    strictly positive weights. Realizability and magnitude are independent:");
+    println!("    two rigorous lenses on the same distance data, not redundant readings.");
+}
+
 /// Run the full Multidimensional Scaling station.
 pub fn show_multidimensional_scaling_station() {
     println!();
@@ -483,6 +787,9 @@ pub fn show_multidimensional_scaling_station() {
     exp3_magnitude_origin_vs_set();
     exp4_symmetry_and_orientation();
     exp5_realizability();
+    exp6_leinster_magnitude();
+    exp7_schoenberg_depth();
+    exp8_realizability_vs_magnitude();
 
     println!();
     println!("═══════════════════════════════════════════════════════════");
@@ -495,6 +802,11 @@ pub fn show_multidimensional_scaling_station() {
     println!("     different measurements; they coincide only under symmetry.");
     println!("  4. On symmetric sets, relations cannot recover orientation/sign.");
     println!("  5. Negative Gram eigenvalues certify a distance matrix is not Euclidean.");
+    println!("  6. Leinster's magnitude solves Z w = 1 (Z_ij = e^-d) and sums w; it acts");
+    println!("     like a cardinality, and each weight w(x) ties a point to the whole space.");
+    println!("  7. Embedding dimension = rank of the centered Gram matrix (Schoenberg).");
+    println!("  8. Realizability and magnitude are independent invariants: the star metric");
+    println!("     is not Euclidean, yet still has a positive Leinster magnitude.");
     println!();
     println!("The framing was sparked by the 'pleccative numbers' meme — which we");
     println!("found genuinely funny and which pointed at a real idea about relational");
@@ -648,5 +960,89 @@ mod tests {
             eig.iter().any(|&e| e < -1e-9),
             "star metric should produce a negative eigenvalue"
         );
+    }
+
+    #[test]
+    fn test_solve_linear_identity() {
+        let a = vec![vec![2.0, 0.0], vec![0.0, 4.0]];
+        let b = vec![1.0, 1.0];
+        let x = solve_linear(&a, &b).expect("solvable");
+        assert!((x[0] - 0.5).abs() < 1e-12);
+        assert!((x[1] - 0.25).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_solve_linear_singular() {
+        let a = vec![vec![1.0, 2.0], vec![2.0, 4.0]]; // singular
+        assert!(solve_linear(&a, &vec![1.0, 1.0]).is_none());
+    }
+
+    #[test]
+    fn test_leinster_two_point_formula() {
+        for &l in &[0.5, 1.0, 2.0, 5.0] {
+            let d = vec![vec![0.0, l], vec![l, 0.0]];
+            let (mag, _) = leinster_magnitude(&d).expect("invertible");
+            let closed = 2.0 / (1.0 + (-l).exp());
+            assert!(
+                (mag - closed).abs() < 1e-9,
+                "magnitude {} != closed form {}",
+                mag,
+                closed
+            );
+        }
+    }
+
+    #[test]
+    fn test_leinster_cardinality_recovery() {
+        // Far-apart points behave like isolated points: magnitude ≈ number of points.
+        let far: Vec<Vec<f64>> = (0..5).map(|i| vec![i as f64 * 100.0]).collect();
+        let d = distance_matrix(&far);
+        let (mag, _) = leinster_magnitude(&d).expect("invertible");
+        assert!((mag - 5.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_leinster_invariant_under_relabeling() {
+        // Magnitude is a metric invariant: permuting points must not change it.
+        let pts = square_points(2.0);
+        let d = distance_matrix(&pts);
+        let (mag, _) = leinster_magnitude(&d).expect("invertible");
+        let mut perm: Vec<Vec<f64>> = pts.clone();
+        perm.reverse();
+        let d_perm = distance_matrix(&perm);
+        let (mag_perm, _) = leinster_magnitude(&d_perm).expect("invertible");
+        assert!((mag - mag_perm).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_embedding_dimension_line_square_r3() {
+        assert_eq!(
+            embedding_dimension(&squared_distance_matrix(&line_points(5))),
+            1
+        );
+        assert_eq!(
+            embedding_dimension(&squared_distance_matrix(&square_points(2.0))),
+            2
+        );
+        assert_eq!(
+            embedding_dimension(&squared_distance_matrix(&r3_spanning_points())),
+            3
+        );
+    }
+
+    #[test]
+    fn test_star_metric_magnitude_exists_despite_non_embeddability() {
+        // The star is not Euclidean-embeddable, but its Leinster magnitude still
+        // exists with strictly positive weights — the two invariants are independent.
+        let star_d = star_distance_matrix();
+        let (mag, w) = leinster_magnitude(&star_d).expect("star Z invertible");
+        assert!(
+            w.iter().all(|&x| x > 0.0),
+            "star weighting should be positive"
+        );
+        assert!(mag > 0.0);
+        // And it is genuinely non-embeddable:
+        let me = min_eigenvalue(&double_center(&square_matrix(&star_d)));
+        assert!(me < -1e-9, "star should have a negative Gram eigenvalue");
     }
 }
