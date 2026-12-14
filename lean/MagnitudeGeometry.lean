@@ -1,6 +1,9 @@
 import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic
 
@@ -37,6 +40,15 @@ These two facts together formalize experiment 8's punchline:
   two-point theorem at `n = 2`; the constant weighting is the formal shadow of
   vertex-transitivity: every point has an identical similarity row, so no point
   can be distinguished by its magnitude data.
+
+* **Fiber structure**: for `n ≥ 2` the map `L ↦ |X_n(L)|` is strictly
+  increasing, so every magnitude `m` with `1 < m < n` is attained by exactly
+  one positive side length — explicit witness `L = log (m (n - 1) / (n - m))`.
+  The star's magnitude lies in the triangle fiber, and the unique triangle
+  there *is* realizable: explicit planar coordinates (`triPoint`) certify all
+  six distances. Magnitude alone therefore does not determine realizability —
+  the star shares its magnitude value with a geometry that embeds in the
+  plane, yet embeds nowhere itself.
 
 Scope notes:
 1. Only Schoenberg's easy direction (embeddable ⟹ negative type) is used —
@@ -400,7 +412,8 @@ theorem star_magnitude_eq : starMagnitude = 2 * (2 * exp 1 - 1) / (exp 1 + 1) :=
   have hne2 : 1 + (exp 1)⁻¹ ≠ 0 := by linarith
   simp (config := {decide := true}) [starMagnitude, starWeight, Fin.sum_univ_four]
   try rw [exp_neg]
-  field_simp <;> ring
+  field_simp
+  ring
 
 theorem star_magnitude_pos : 0 < starMagnitude := by
   show 0 < ∑ i : Fin 4, starWeight i
@@ -411,13 +424,15 @@ each leaf −1. -/
 def starWitness : Fin 4 → ℝ := fun i => if i = 0 then 3 else -1
 
 theorem starWitness_sum : ∑ i : Fin 4, starWitness i = 0 := by
-  simp (config := {decide := true}) [starWitness, Fin.sum_univ_four] <;> norm_num
+  simp (config := {decide := true}) [starWitness, Fin.sum_univ_four]
+  norm_num
 
 /-- The negative-type defect of the star at `ξ`: `∑ ξᵢ ξⱼ d(i,j)² = 6 > 0`. -/
 theorem star_witness_value :
     ∑ i : Fin 4, ∑ j : Fin 4,
       starWitness i * starWitness j * (starDist i j * starDist i j) = 6 := by
-  simp (config := {decide := true}) [starWitness, starDist, Fin.sum_univ_four] <;> norm_num
+  simp (config := {decide := true}) [starWitness, starDist, Fin.sum_univ_four]
+  norm_num
 
 /-- The star metric is not of negative type: the mean-zero witness above gives
 a strictly positive quadratic form. -/
@@ -453,3 +468,130 @@ theorem star_independence :
   ⟨star_no_euclidean_embedding, star_magnitude_pos⟩
 
 end Star
+
+/- ## Fiber structure and planar realizability -/
+
+section Fiber
+
+/-- For `n ≥ 2` the magnitude of the equilateral space is strictly increasing in
+the side length: separating the points further always increases magnitude. -/
+theorem equilateralMagnitude_strictMono (n : ℕ) (hn : 2 ≤ n) :
+    StrictMono (equilateralMagnitude n) := by
+  intro a b hab
+  rw [equilateralMagnitude_eq, equilateralMagnitude_eq]
+  have hn' : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by linarith : 0 < n)
+  have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have he : exp (-b) < exp (-a) := exp_strictMono.lt_iff_lt.mpr (neg_lt_neg hab)
+  have hD1 : (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-a) := by
+    have := mul_nonneg (le_of_lt hn1) (le_of_lt (exp_pos (-a)))
+    linarith
+  have hD2 : (0 : ℝ) < 1 + ((n : ℝ) - 1) * exp (-b) := by
+    have := mul_nonneg (le_of_lt hn1) (le_of_lt (exp_pos (-b)))
+    linarith
+  have hD : 1 + ((n : ℝ) - 1) * exp (-b) < 1 + ((n : ℝ) - 1) * exp (-a) := by
+    linarith [mul_lt_mul_of_pos_left he hn1]
+  have hinv : (1 + ((n : ℝ) - 1) * exp (-a))⁻¹ < (1 + ((n : ℝ) - 1) * exp (-b))⁻¹ := by
+    rw [← one_div, ← one_div]
+    exact (one_div_lt_one_div hD1 hD2).mpr hD
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  exact mul_lt_mul_of_pos_left hinv hn'
+
+/-- Every magnitude value strictly between the merged limit `1` and the point
+count `n` is attained by exactly one positive side length — the equilateral
+spaces form a fiber bundle over the magnitude axis, parameterized by `L`.
+The witness is explicit: `L = log (m (n - 1) / (n - m))`. -/
+theorem equilateralMagnitude_fiber (n : ℕ) (hn : 2 ≤ n) {m : ℝ} (hm1 : 1 < m)
+    (hmn : m < (n : ℝ)) :
+    ∃! L : ℝ, 0 < L ∧ equilateralMagnitude n L = m := by
+  have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hn0 : (n : ℝ) ≠ 0 := by
+    have : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by linarith : 0 < n)
+    linarith
+  have hnm : (0 : ℝ) < (n : ℝ) - m := by linarith
+  have hm : (0 : ℝ) < m := by linarith
+  have harg1 : (1 : ℝ) < m * ((n : ℝ) - 1) / ((n : ℝ) - m) := by
+    rw [one_lt_div hnm]
+    nlinarith
+  have hx : (0 : ℝ) < m * ((n : ℝ) - 1) / ((n : ℝ) - m) :=
+    div_pos (mul_pos hm hn1) hnm
+  have hwit : equilateralMagnitude n (log (m * ((n : ℝ) - 1) / ((n : ℝ) - m))) = m := by
+    rw [equilateralMagnitude_eq, exp_neg, exp_log hx]
+    field_simp [hn0]
+    ring
+  refine ⟨log (m * ((n : ℝ) - 1) / ((n : ℝ) - m)), ⟨log_pos harg1, hwit⟩, ?_⟩
+  intro L hL
+  exact (equilateralMagnitude_strictMono n hn).injective (hL.2.trans hwit.symm)
+
+/-- The star's magnitude lies strictly between the merged value `1` and `3`:
+numerically `|star| = 2(2e − 1)/(e + 1) ≈ 2.386`. -/
+theorem star_magnitude_range : 1 < starMagnitude ∧ starMagnitude < 3 := by
+  rw [star_magnitude_eq]
+  have h2 : 2 < exp 1 := exp_one_gt_two
+  have h3 : exp 1 < 3 := exp_one_lt_three
+  have hpos : (0 : ℝ) < exp 1 + 1 := by linarith
+  constructor
+  · rw [lt_div_iff₀ hpos]
+    linarith
+  · rw [div_lt_iff₀ hpos]
+    linarith
+
+/-- The star's magnitude sits in the triangle fiber: there is a unique positive
+side length whose equilateral triangle has magnitude `|star|`. -/
+theorem star_fiber_triangle :
+    ∃! L : ℝ, 0 < L ∧ equilateralMagnitude 3 L = starMagnitude :=
+  equilateralMagnitude_fiber 3 (by norm_num) star_magnitude_range.1
+    (by exact_mod_cast star_magnitude_range.2)
+
+/-- Planar coordinates of an equilateral triangle of side `L`: vertex `0` at the
+origin, vertex `1` on the positive x-axis, vertex `2` in the upper half-plane. -/
+def triComp (L : ℝ) (i : Fin 3) : Fin 2 → ℝ :=
+  if i = 0 then fun _ => 0
+  else if i = 1 then fun k => if k = 0 then L else 0
+  else fun k => if k = 0 then L / 2 else L * sqrt 3 / 2
+
+/-- The realized triangle: three points of the Euclidean plane, one per vertex. -/
+def triPoint (L : ℝ) : Fin 3 → EuclideanSpace ℝ (Fin 2) :=
+  fun i => WithLp.toLp 2 (triComp L i)
+
+/-- The realized triangle has exactly the equilateral distance profile: all six
+pairwise distances equal `L`. This is the first explicit realizability
+certificate in the development. -/
+theorem triPoint_dist (L : ℝ) (hL : 0 < L) (i j : Fin 3) :
+    ‖triPoint L i - triPoint L j‖ = equilateralDist 3 L i j := by
+  have hsq : ‖triPoint L i - triPoint L j‖ ^ 2 = (equilateralDist 3 L i j) ^ 2 := by
+    fin_cases i <;> fin_cases j <;>
+      simp (config := {decide := true}) [triPoint, triComp, equilateralDist,
+        EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two] <;>
+      ring_nf <;>
+      rw [sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)] <;>
+      ring
+  have hnn : 0 ≤ equilateralDist 3 L i j := by
+    fin_cases i <;> fin_cases j <;> simp [equilateralDist] <;> positivity
+  exact (sq_eq_sq₀ (norm_nonneg _) hnn).mp hsq
+
+/-- Every three-point equilateral space is realizable: for each `L > 0` there
+are three points of the Euclidean plane with all pairwise distances `L`. -/
+theorem equilateral_triangle_realizable (L : ℝ) (hL : 0 < L) :
+    ∃ p : Fin 3 → EuclideanSpace ℝ (Fin 2), ∀ i j, ‖p i - p j‖ = equilateralDist 3 L i j :=
+  ⟨triPoint L, triPoint_dist L hL⟩
+
+/-- **Magnitude does not determine realizability.** Over the star's magnitude
+`≈ 2.386` there is a realizable geometry — an equilateral triangle with that
+magnitude embeds isometrically in the Euclidean plane — while the star itself,
+of the same magnitude, admits no isometric embedding into any real inner
+product space. -/
+theorem star_fiber_realizable :
+    (∃ (L₀ : ℝ) (p : Fin 3 → EuclideanSpace ℝ (Fin 2)),
+        0 < L₀ ∧ equilateralMagnitude 3 L₀ = starMagnitude ∧
+        ∀ i j, ‖p i - p j‖ = equilateralDist 3 L₀ i j) ∧
+    ¬ ∃ (F : Type) (_ : NormedAddCommGroup F) (_ : InnerProductSpace ℝ F)
+      (p : Fin 4 → F), ∀ i j : Fin 4, ‖p i - p j‖ = starDist i j := by
+  obtain ⟨L₀, ⟨hL₀, hM⟩, -⟩ := star_fiber_triangle
+  exact ⟨⟨L₀, triPoint L₀, hL₀, hM, triPoint_dist L₀ hL₀⟩,
+    star_no_euclidean_embedding⟩
+
+end Fiber
