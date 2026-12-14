@@ -1,6 +1,6 @@
 # Cook-Levin: Verifier trivialization + repair plan
 
-**Date:** 2026-12-14 · **Status:** active · **Priority:** high (blocks `Cook_Levin`)
+**Date:** 2026-12-14 · **Status:** G1 DONE — repair landed, building green · **Priority:** high (blocks `Cook_Levin`)
 **Predecessor:** `pvsnp-matchlemma-handoff.md` (match lemma done, committed `72f5fb0`)
 
 ## TL;DR
@@ -11,9 +11,16 @@ including non-computable ones. `NPComplete SAT` is therefore false as stated,
 and `Cook_Levin` is unprovable until the definition is repaired. The bridge
 work planned in the predecessor handoff is downstream of this fix.
 
+**UPDATE (G1, same day):** Option B repair landed — `Verifier` now carries a
+`simulates` field (SimpleTM + `acceptsInSteps` on `pairEncode`, bounded by
+`verifyTime`), the NP block moved below the computation-table machinery,
+`InNP_trivial` deleted. Build green; sorry count 2 → 5, all documented gaps.
+Remaining: G2–G5.
+
 ## Finding (machine-checked)
 
-`lean/PvsNP.lean` now contains `InNP_trivial` (~:87): a 12-line proof that
+`lean/PvsNP.lean` contained `InNP_trivial` (removed by the G1 repair — it is
+false under the strengthened definition): a 12-line proof that
 every `DecisionProblem L` has a `Verifier`:
 
 - `verify w c := L w` (ignore the certificate entirely)
@@ -76,11 +83,31 @@ simulates : ∃ (M : SimpleTM) (T : Polynomial ℕ), ∀ w c,
 | # | Step | Depends on | Notes |
 |---|------|-----------|-------|
 | G0 | ✅ Record the bug: `InNP_trivial` + this doc | — | done 2026-12-14 |
-| G1 | Strengthen `Verifier` (Option B field); restate `P_subset_NP`, `unionVerify`/`certBoundUnion`/`InNP_union`, `SAT_in_NP`, `Cook_Levin`; same fix for `InEXP_NP_like` | G0 | machines become documented sorries where needed — honest gaps, not regressions |
+| G1 | ✅ **DONE 2026-12-14** — strengthen `Verifier` (Option B field, reusing `verifyTime` as the time bound); `pairEncode` added; NP block moved below table machinery; consumers restated (`P_subset_NP`, `InNP_union`, `SAT_in_NP` get documented simulates sorries; `Cook_Levin` comment updated). `InEXP_NP_like` left weak ("neither" option) — its implication theorem stays valid, non-vacuous on the hypothesis side. Build green, 5 sorries | G0 | see as-built notes below |
 | G2 | Partial-input Cook-Levin formula: `gadget_initial_partial` fixing prefix `w # sep`, certificate cells free; generalize `cookLevinCorrect` + match lemma | G1 | the real math of verifier-style Cook-Levin |
 | G3 | Local formula-evaluator `SimpleTM` for `SAT_in_NP` (tree-walk on tape, polytime bound) | G1 | self-contained local work |
 | G4 | Bridge completion: prove `simAccepts`/`simSoundness` in `SimpleTMToFinTM2.lean`, reconcile the two `SimpleTM` copies, wire `PvsNP` to import it | — | independent of G1–G3; can run in parallel |
 | G5 | Reduction `f(w) = encodeFormula φ_w` + `TM2ComputableInPolyTime` via G4; close `Cook_Levin` | G2, G4 | final step |
+
+### G1 as-built (deviations from the Option B sketch)
+
+- **Field shape:** `simulates : ∃ M : SimpleTM, ∀ w c, verify w c ↔
+  acceptsInSteps M (verifyTime.eval (w.length + c.length)) (pairEncode w c)` —
+  reuses the existing `verifyTime` field as the time bound instead of a second
+  polynomial; `verifyTime` is no longer decoration.
+- **`pairEncode`:** `List.replicate |w| false ++ [true] ++ w ++ c` —
+  self-delimiting header so any machine (and the G2 partial-input gadget) can
+  recover the input/certificate boundary from `w` alone.
+- **Structural move:** the whole NP complexity block (`Verifier`, `InNP`,
+  `P_subset_NP`, union closure, open questions, side-question theorem) and
+  `NPComplete` moved below `acceptsInSteps` — Lean has no forward references,
+  and the field quantifies over `SimpleTM`. A pointer comment marks the old spot.
+- **Sorries (5 total):** :218 `PolyTimeReducible.trans` (pre-existing),
+  :732 `P_subset_NP.simulates` (G4 reverse bridge), :776 `InNP_union.simulates`
+  (local TM composition missing), :4821 `SAT_in_NP.simulates` (G3 evaluator),
+  :4893 `Cook_Levin` (G2+G5).
+- **Union time bound:** kept as `vL.verifyTime + vM.verifyTime` (sequential
+  composition) — the composition sorry will need exactly this budget.
 
 ## Bridge file status (verified 2026-12-14)
 
@@ -106,10 +133,9 @@ simulates : ∃ (M : SimpleTM) (T : Polynomial ℕ), ∀ w c,
 - `SAT_in_NP` :4795 — needs G3's evaluator machine
 - `Cook_Levin` :4864 — sorry comment updated to BLOCKED status
 
-## Open question for the user
+## Resolved: Option B + documented sorry (2026-12-14)
 
-Option B's `P_subset_NP` repair has an awkward dependency (FinTM2→SimpleTM
-simulation). Alternatives if that proves too heavy: restate `InP` in the
-local SimpleTM model too (bigger ripple, but one model everywhere), or leave
-`P_subset_NP` with a documented sorry and prioritize G2–G5 (the Cook-Levin
-chain itself does not need `P_subset_NP`).
+The clarify prompt timed out; proceeded with the recommended default. The
+awkward `P_subset_NP` dependency (FinTM2→SimpleTM simulation) is now a
+documented sorry (:732) folded into G4's scope. The Cook-Levin chain (G2–G5)
+does not need `P_subset_NP`, so this does not block the critical path.

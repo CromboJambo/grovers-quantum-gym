@@ -45,195 +45,12 @@ abbrev DecisionProblem := BitString → Bool
 def InP (L : DecisionProblem) : Prop :=
   ∃ _h : TM2ComputableInPolyTime (fun w => w) encodeBool L, True
 
-/-! ## The Class NP -/
+/-! ## The Class NP — moved below the computation-table machinery
 
-/-- A **verifier** for a decision problem L is a relation V(w, c) such that:
-    1. V is decidable in polynomial time (in |w| + |c|)
-    2. w ∈ L iff there exists a certificate c of length ≤ q(|w|) with V(w, c)
+    `Verifier`, `InNP`, and their consumers now live after `acceptsInSteps`
+    (search "## The Class NP"), because `Verifier.simulates` quantifies over
+    `SimpleTM`. Pre-repair history: `docs/state/cooklevin-verifier-repair.md`. -/
 
-    The polynomial q bounds the certificate length relative to the input. -/
-structure Verifier (L : DecisionProblem) where
-  /-- The verification relation: takes (question, certificate) and returns Bool. -/
-  verify      : BitString → BitString → Bool
-  /-- Polynomial bound on certificate length. -/
-  certBound   : Polynomial ℕ
-  /-- Polynomial time bound for the verifier in total input size. -/
-  verifyTime  : Polynomial ℕ
-  /-- Soundness: if V(w,c) then w ∈ L. -/
-  sound       : ∀ (w c : BitString), verify w c → L w
-  /-- Completeness: if w ∈ L then some short certificate verifies. -/
-  complete    : ∀ w, L w → ∃ c, c.length ≤ certBound.eval w.length ∧ verify w c
-
-/-- A decision problem L is in **NP** if it has a polynomial-time verifier
-    with polynomially-bounded certificates. -/
-def InNP (L : DecisionProblem) : Prop :=
-  ∃ _v : Verifier L, True
-
-/-- **WARNING — the current `Verifier` structure is too weak.**
-
-    Every decision problem has a verifier under the current fields: take
-    `verify w c := L w`, `certBound = 1`, and the empty certificate. The
-    docstring of `InNP` says "polynomial-time verifier", but no field of
-    `Verifier` enforces it (`verifyTime` is unused decoration). This theorem
-    is a machine-checked witness of that definitional bug.
-
-    Consequence: the second conjunct of `NPComplete SAT` — every NP problem
-    reduces to SAT via a polytime-computable function — would range over
-    non-computable problems and imply every Boolean function is computable
-    (SAT itself is decidable), which is false. `Cook_Levin` is therefore
-    **unprovable as stated**, independent of any FinTM2 bridge work.
-
-    Repair plan: `docs/state/cooklevin-verifier-repair.md`. -/
-theorem InNP_trivial (L : DecisionProblem) : InNP L := by
-  refine ⟨{ verify      := fun w c => L w,
-            certBound   := Polynomial.C 1,
-            verifyTime  := 0,
-            sound       := ?sound,
-            complete    := ?complete }, True.intro⟩
-  · intro w c h
-    simpa using h
-  · intro w hw
-    refine ⟨[], ?_, ?_⟩
-    · simp
-    · simpa using hw
-
-/-! ## P ⊆ NP -/
-
-/-- **Theorem:** Every problem in P is also in NP.
-
-    Proof idea: If L is decidable in polytime by machine M with time bound p(n),
-    then L has a trivial verifier that ignores the certificate and just runs M.
-    The certificate can be empty (length 0 ≤ q(n) for any constant polynomial q ≥ 0). -/
-theorem P_subset_NP (L : DecisionProblem) : InP L → InNP L := by
-  intro hP
-  obtain ⟨hPoly, _⟩ := hP
-  -- hPoly : TM2ComputableInPolyTime (fun w => w) encodeBool L
-  -- Trivial verifier: ignore certificate, just compute L(w) directly.
-  -- Soundness is automatic (verify = L), completeness uses empty cert.
-  refine ⟨{ verify      := fun w c => L w,
-            certBound   := Polynomial.C 1,
-            verifyTime  := hPoly.time,
-            sound       := by
-              intro w c h
-              exact h,
-            complete    := by
-              intro w hw
-              refine ⟨[], ?_, ?_⟩
-              · norm_num [List.length_nil, Polynomial.eval_C]
-              · simp [hw]
-          }, True.intro⟩
-
-/-! ## NP is Closed Under Union -/
-
-/-- Given verifiers for L and M, construct a verifier for L ∪ M.
-    Certificate format: [tag] ++ c where tag=true means c is an L-certificate,
-    tag=false means c is an M-certificate. -/
-def unionVerify (L M : DecisionProblem) (vL : Verifier L) (vM : Verifier M)
-    (w c : BitString) : Bool :=
-  match c with
-  | []      => false
-  | true::rest  => vL.verify w rest
-  | false::rest => vM.verify w rest
-
-/-- Certificate bound for the union verifier: tag bit + max of both bounds.
-    We use sum as an upper bound (avoids needing Max on polynomials). -/
-noncomputable def certBoundUnion (vL : Verifier L) (vM : Verifier M) : Polynomial ℕ :=
-  Polynomial.C 1 + vL.certBound + vM.certBound + Polynomial.X
-
-/-- **Theorem:** If L and M are in NP, then L ∪ M is in NP.
-
-    Proof: The union verifier tries the appropriate certificate based on a tag bit. -/
-theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w => L w || M w) := by
-  intro ⟨vL, _⟩ ⟨vM, _⟩
-  refine ⟨{ verify      := unionVerify L M vL vM,
-            certBound   := certBoundUnion vL vM,
-            verifyTime  := vL.verifyTime + vM.verifyTime,
-            sound       := by
-              intro w c h
-              cases c with
-              | nil => simp [unionVerify] at h
-              | cons tag rest =>
-                cases tag
-                · -- tag = false: unionVerify → vM.verify w rest
-                  simp [unionVerify] at h
-                  have hM : M w = true := vM.sound w rest h
-                  rw [hM]
-                  simp
-                · -- tag = true: unionVerify → vL.verify w rest
-                  simp [unionVerify] at h
-                  have hL : L w = true := vL.sound w rest h
-                  rw [hL]
-                  simp,
-            complete    := by
-              intro w hw  -- hw : (L w || M w) = true
-              by_cases hL : L w
-              · -- L w is true: use L's certificate with tag=true
-                obtain ⟨cL, hlen, hver⟩ := vL.complete w hL
-                refine ⟨[true] ++ cL, ?_, ?_⟩
-                · -- Bound: ([true] ++ cL).length ≤ certBoundUnion.eval w.length
-                  simp [List.length_cons, certBoundUnion,
-                        Polynomial.eval_add, Polynomial.eval_X]
-                  omega
-                · simp [unionVerify, hver]
-              · -- L w is false: from hw we get M w must be true
-                have hM : M w := by
-                  simp [hL, Bool.false_or] at hw
-                  exact hw
-                obtain ⟨cM, hlen, hver⟩ := vM.complete w hM
-                refine ⟨[false] ++ cM, ?_, ?_⟩
-                · -- Bound: ([false] ++ cM).length ≤ certBoundUnion.eval w.length
-                  simp [List.length_cons, certBoundUnion,
-                        Polynomial.eval_add, Polynomial.eval_X]
-                  omega
-                · simp [unionVerify, hver]
-          }, True.intro⟩
-
-/-! ## The Open Question -/
-
-/- 
-**P vs NP:** Is every problem with efficiently verifiable solutions also efficiently solvable?
-
-This is one of the seven Millennium Prize Problems. In our formalization:
-Does `InNP L → InP L` hold for all decision problems L?
-
-Proving this true would show P = NP; proving it false (by exhibiting
-an L ∈ NP \ P) would show P ≠ NP.
--/
-
-/-- The statement P = NP in our formalization. -/
-def P_eq_NP : Prop := ∀ L : DecisionProblem, InNP L → InP L
-
-/-- The statement P ≠ NP in our formalization. -/
-def P_ne_NP : Prop := ∃ L : DecisionProblem, InNP L ∧ ¬InP L
-
-/-! ## Interesting Side Questions -/
-
-/-- Problems with exponentially bounded certificates (EXPTIME-like).
-    If we allow certificates of length 2^p(n) instead of p(n), do we get a
-    strictly larger class? This connects to the relationship between NP and EXPTIME. -/
-def InEXP_NP_like (L : DecisionProblem) : Prop :=
-  ∃ (verify : BitString → BitString → Bool) (q : Polynomial ℕ),
-    (∀ w c, verify w c → L w) ∧
-    ∀ w, L w → ∃ c, c.length ≤ 2 ^ q.eval w.length ∧ verify w c
-
-/-- Every NP problem is also EXP-NP-like (polynomial bounds are a subset of exponential). -/
-theorem InNP_implies_InEXP_NP_like (L : DecisionProblem) : InNP L → InEXP_NP_like L := by
-  intro ⟨v, _⟩
-  refine ⟨v.verify, v.certBound, ?_, ?_⟩
-  · -- Soundness: v.sound has exactly the right type after Bool→Prop coercion
-    exact v.sound
-  · -- Completeness: if L w then ∃ c with |c| ≤ q(n) ≤ 2^q(n) and verify w c
-    intro w hw
-    obtain ⟨c, hlen, hver⟩ := v.complete w hw
-    -- Direct construction: witness c, length bound via transitivity, verification proof
-    refine ⟨c, ?_, hver⟩
-    -- Goal here should be: c.length ≤ 2 ^ (v.certBound.eval w.length)
-    -- We have hlen : c.length ≤ v.certBound.eval w.length
-    -- Need to show v.certBound.eval w.length ≤ 2 ^ (v.certBound.eval w.length)
-    apply le_trans hlen
-    apply Nat.le_of_lt
-    apply Nat.lt_pow_self
-    norm_num  -- 1 < 2
 
 
 /-! ## Boolean Formulas and SAT -/
@@ -419,9 +236,6 @@ theorem PolyTimeReducible.trans {L M N : DecisionProblem} :
       L w = M (f w) := hf_correct w
       _ = N (g (f w)) := hg_correct (f w)
 
-/-- **Definition:** L is NP-complete if L ∈ NP and every problem in NP reduces to L. -/
-def NPComplete (L : DecisionProblem) : Prop :=
-  InNP L ∧ ∀ M, InNP M → PolyTimeReducible M L
 
 /-! ## Computation Table Machinery (for Cook-Levin) -/
 
@@ -847,6 +661,218 @@ def validTable (M : SimpleTM) (T : ℕ) (w : BitString) (table : ComputationTabl
 /-- **M accepts w within T steps** iff there exists a valid accepting computation table. -/
 def acceptsInSteps (M : SimpleTM) (T : ℕ) (w : BitString) : Prop :=
   ∃ table : ComputationTable M T, validTable M T w table
+
+/-! ## The Class NP
+
+    Placed after the computation-table machinery: `Verifier.simulates`
+    quantifies over `SimpleTM` and `acceptsInSteps`, which are defined above.
+-/
+
+/-- Encoding of an (input, certificate) pair as a single tape word.
+
+    Format: `|w|` copies of `false`, then a `true` separator, then `w`, then `c`.
+    Self-delimiting: scanning from the left, the first `true` after the initial
+    false-run ends the header and recovers `|w|`; the next `|w|` cells are `w`;
+    the remainder is `c`. The input/certificate boundary is therefore determined
+    by `w` alone — exactly what the partial-input Cook-Levin gadget (repair plan
+    G2) needs. -/
+def pairEncode (w c : BitString) : BitString :=
+  List.replicate w.length false ++ [true] ++ w ++ c
+
+
+/-- A **verifier** for a decision problem L is a relation V(w, c) such that:
+    1. V is decidable in polynomial time (in |w| + |c|) — enforced by `simulates`:
+       a SimpleTM accepts exactly the encoded pairs of true instances within
+       `verifyTime.eval (|w| + |c|)` steps
+    2. w ∈ L iff there exists a certificate c of length ≤ q(|w|) with V(w, c)
+
+    The polynomial q bounds the certificate length relative to the input. -/
+structure Verifier (L : DecisionProblem) where
+  /-- The verification relation: takes (question, certificate) and returns Bool. -/
+  verify      : BitString → BitString → Bool
+  /-- Polynomial bound on certificate length. -/
+  certBound   : Polynomial ℕ
+  /-- Polynomial time bound for the verifier: `verify w c` is decided within
+      `verifyTime.eval (|w| + |c|)` steps of the simulating machine. -/
+  verifyTime  : Polynomial ℕ
+  /-- **Polynomial-time computability** of `verify`, in the local TM model:
+      some SimpleTM accepts exactly the encoded pairs `(w, c)` with `verify w c = true`,
+      within `verifyTime.eval (|w| + |c|)` steps. This field is what makes
+      "polynomial-time verifier" mean something — without it every problem was
+      in NP (pre-repair history below; see the repair plan doc). -/
+  simulates   : ∃ M : SimpleTM, ∀ w c,
+      verify w c ↔ acceptsInSteps M (verifyTime.eval (w.length + c.length)) (pairEncode w c)
+  /-- Soundness: if V(w,c) then w ∈ L. -/
+  sound       : ∀ (w c : BitString), verify w c → L w
+  /-- Completeness: if w ∈ L then some short certificate verifies. -/
+  complete    : ∀ w, L w → ∃ c, c.length ≤ certBound.eval w.length ∧ verify w c
+
+/-- A decision problem L is in **NP** if it has a polynomial-time verifier
+    with polynomially-bounded certificates. -/
+def InNP (L : DecisionProblem) : Prop :=
+  ∃ _v : Verifier L, True
+
+/-! ### History: the pre-repair `Verifier` trivialized `InNP`
+
+    Before the repair (2026-12-14), `Verifier` had no `simulates` field and
+    `verifyTime` was unused decoration. The theorem `InNP_trivial` then proved
+    every decision problem — including non-computable ones — is in NP, making
+    the second conjunct of `NPComplete SAT` false (it would imply every Boolean
+    function is computable, since SAT itself is decidable). `Cook_Levin` was
+    blocked until this repair. Full witness and analysis:
+    `docs/state/cooklevin-verifier-repair.md`. -/
+
+/-! ## P ⊆ NP -/
+
+/-- **Theorem:** Every problem in P is also in NP.
+
+    Proof idea: If L is decidable in polytime by machine M with time bound p(n),
+    then L has a trivial verifier that ignores the certificate and just runs M.
+    The certificate can be empty (length 0 ≤ q(n) for any constant polynomial q ≥ 0). -/
+theorem P_subset_NP (L : DecisionProblem) : InP L → InNP L := by
+  intro hP
+  obtain ⟨hPoly, _⟩ := hP
+  -- hPoly : TM2ComputableInPolyTime (fun w => w) encodeBool L
+  -- Trivial verifier: ignore certificate, just compute L(w) directly.
+  -- Soundness is automatic (verify = L), completeness uses empty cert.
+  refine ⟨{ verify      := fun w c => L w,
+            certBound   := Polynomial.C 1,
+            verifyTime  := hPoly.time,
+            simulates   := by
+              -- GAP (G4/reverse bridge): needs a SimpleTM simulating hPoly's
+              -- FinTM2 machine on pairEncode inputs; the FinTM2→SimpleTM
+              -- direction does not exist yet. Tracked in the repair plan.
+              sorry,
+            sound       := by
+              intro w c h
+              exact h,
+            complete    := by
+              intro w hw
+              refine ⟨[], ?_, ?_⟩
+              · norm_num [List.length_nil, Polynomial.eval_C]
+              · simp [hw]
+          }, True.intro⟩
+
+/-! ## NP is Closed Under Union -/
+
+/-- Given verifiers for L and M, construct a verifier for L ∪ M.
+    Certificate format: [tag] ++ c where tag=true means c is an L-certificate,
+    tag=false means c is an M-certificate. -/
+def unionVerify (L M : DecisionProblem) (vL : Verifier L) (vM : Verifier M)
+    (w c : BitString) : Bool :=
+  match c with
+  | []      => false
+  | true::rest  => vL.verify w rest
+  | false::rest => vM.verify w rest
+
+/-- Certificate bound for the union verifier: tag bit + max of both bounds.
+    We use sum as an upper bound (avoids needing Max on polynomials). -/
+noncomputable def certBoundUnion (vL : Verifier L) (vM : Verifier M) : Polynomial ℕ :=
+  Polynomial.C 1 + vL.certBound + vM.certBound + Polynomial.X
+
+/-- **Theorem:** If L and M are in NP, then L ∪ M is in NP.
+
+    Proof: The union verifier tries the appropriate certificate based on a tag bit. -/
+theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w => L w || M w) := by
+  intro ⟨vL, _⟩ ⟨vM, _⟩
+  refine ⟨{ verify      := unionVerify L M vL vM,
+            certBound   := certBoundUnion vL vM,
+            verifyTime  := vL.verifyTime + vM.verifyTime,
+            simulates   := by
+              -- GAP (G1/composition): needs a SimpleTM running the two
+              -- simulating machines sequentially on pairEncode w c; local TM
+              -- composition does not exist yet. Tracked in the repair plan.
+              sorry,
+            sound       := by
+              intro w c h
+              cases c with
+              | nil => simp [unionVerify] at h
+              | cons tag rest =>
+                cases tag
+                · -- tag = false: unionVerify → vM.verify w rest
+                  simp [unionVerify] at h
+                  have hM : M w = true := vM.sound w rest h
+                  rw [hM]
+                  simp
+                · -- tag = true: unionVerify → vL.verify w rest
+                  simp [unionVerify] at h
+                  have hL : L w = true := vL.sound w rest h
+                  rw [hL]
+                  simp,
+            complete    := by
+              intro w hw  -- hw : (L w || M w) = true
+              by_cases hL : L w
+              · -- L w is true: use L's certificate with tag=true
+                obtain ⟨cL, hlen, hver⟩ := vL.complete w hL
+                refine ⟨[true] ++ cL, ?_, ?_⟩
+                · -- Bound: ([true] ++ cL).length ≤ certBoundUnion.eval w.length
+                  simp [List.length_cons, certBoundUnion,
+                        Polynomial.eval_add, Polynomial.eval_X]
+                  omega
+                · simp [unionVerify, hver]
+              · -- L w is false: from hw we get M w must be true
+                have hM : M w := by
+                  simp [hL, Bool.false_or] at hw
+                  exact hw
+                obtain ⟨cM, hlen, hver⟩ := vM.complete w hM
+                refine ⟨[false] ++ cM, ?_, ?_⟩
+                · -- Bound: ([false] ++ cM).length ≤ certBoundUnion.eval w.length
+                  simp [List.length_cons, certBoundUnion,
+                        Polynomial.eval_add, Polynomial.eval_X]
+                  omega
+                · simp [unionVerify, hver]
+          }, True.intro⟩
+
+/-! ## The Open Question -/
+
+/- 
+**P vs NP:** Is every problem with efficiently verifiable solutions also efficiently solvable?
+
+This is one of the seven Millennium Prize Problems. In our formalization:
+Does `InNP L → InP L` hold for all decision problems L?
+
+Proving this true would show P = NP; proving it false (by exhibiting
+an L ∈ NP \ P) would show P ≠ NP.
+-/
+
+/-- The statement P = NP in our formalization. -/
+def P_eq_NP : Prop := ∀ L : DecisionProblem, InNP L → InP L
+
+/-- The statement P ≠ NP in our formalization. -/
+def P_ne_NP : Prop := ∃ L : DecisionProblem, InNP L ∧ ¬InP L
+
+/-! ## Interesting Side Questions -/
+
+/-- Problems with exponentially bounded certificates (EXPTIME-like).
+    If we allow certificates of length 2^p(n) instead of p(n), do we get a
+    strictly larger class? This connects to the relationship between NP and EXPTIME. -/
+def InEXP_NP_like (L : DecisionProblem) : Prop :=
+  ∃ (verify : BitString → BitString → Bool) (q : Polynomial ℕ),
+    (∀ w c, verify w c → L w) ∧
+    ∀ w, L w → ∃ c, c.length ≤ 2 ^ q.eval w.length ∧ verify w c
+
+/-- Every NP problem is also EXP-NP-like (polynomial bounds are a subset of exponential). -/
+theorem InNP_implies_InEXP_NP_like (L : DecisionProblem) : InNP L → InEXP_NP_like L := by
+  intro ⟨v, _⟩
+  refine ⟨v.verify, v.certBound, ?_, ?_⟩
+  · -- Soundness: v.sound has exactly the right type after Bool→Prop coercion
+    exact v.sound
+  · -- Completeness: if L w then ∃ c with |c| ≤ q(n) ≤ 2^q(n) and verify w c
+    intro w hw
+    obtain ⟨c, hlen, hver⟩ := v.complete w hw
+    -- Direct construction: witness c, length bound via transitivity, verification proof
+    refine ⟨c, ?_, hver⟩
+    -- Goal here should be: c.length ≤ 2 ^ (v.certBound.eval w.length)
+    -- We have hlen : c.length ≤ v.certBound.eval w.length
+    -- Need to show v.certBound.eval w.length ≤ 2 ^ (v.certBound.eval w.length)
+    apply le_trans hlen
+    apply Nat.le_of_lt
+    apply Nat.lt_pow_self
+    norm_num  -- 1 < 2
+
+/-- **Definition:** L is NP-complete if L ∈ NP and every problem in NP reduces to L. -/
+def NPComplete (L : DecisionProblem) : Prop :=
+  InNP L ∧ ∀ M, InNP M → PolyTimeReducible M L
 
 /-! ### Cell Variable Encoding -/
 
@@ -4794,7 +4820,10 @@ lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
 /-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
 theorem SAT_in_NP : InNP (fun w => SAT w) := by
   classical
-  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sound, ?complete⟩, trivial⟩
+  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sim, ?sound, ?complete⟩, trivial⟩
+  · -- GAP (G3): SimpleTM formula evaluator deciding SAT_verify on pairEncode
+    -- within poly time; tree-walk construction tracked in the repair plan.
+    sorry
   · -- sound: SAT_verify w c → SAT w
     exact SAT_verify_sound
   · -- complete: SAT w → ∃ short certificate c with SAT_verify w c
@@ -4855,13 +4884,12 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
     - `SAT_in_NP`: SAT is in NP
     - All gadget correctness lemmas proved
     
-    **BLOCKED — definition bug (see `InNP_trivial` and
-    `docs/state/cooklevin-verifier-repair.md`):** `Verifier` lacks a
-    computability field, so `InNP` holds for every problem (including
-    non-computable ones) and this statement is unprovable as written.
-    Repair: strengthen `Verifier` with a machine-simulation field, generalize
-    to partial-input Cook-Levin formulas, complete the SimpleTM→FinTM2
-    bridge. The bridge alone does not fix this. -/
+    **Status after G1 repair (2026-12-14):** `Verifier` now carries a
+    `simulates` field, so the simulating machine `M_v` comes from the
+    hypothesis rather than needing construction. Remaining gaps: (G2)
+    partial-input Cook-Levin formula — input prefix fixed by `w`, certificate
+    cells free; (G5) polytime-computability of the reduction function via the
+    SimpleTM→FinTM2 bridge. See `docs/state/cooklevin-verifier-repair.md`. -/
 theorem Cook_Levin : NPComplete SAT := by
   constructor
   · -- Part 1: SAT ∈ NP (fully proven)
