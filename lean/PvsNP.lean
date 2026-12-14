@@ -3837,6 +3837,303 @@ theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
     exact ⟨cookLevinTable_length M T w, cookLevinTable_head0 M T w,
       cookLevinTable_step M T w, cookLevinTable_accepting M T w a ha⟩
 
+/-! ### Partial-Input Cook-Levin Formula (repair plan G2)
+
+    The verifier-style reduction (G5) needs a formula family whose row 0 fixes
+    the *input prefix* and leaves the *certificate cells* free. For machine
+    `M`, width `n`, and prefix string `x₀` with `x₀.length ≤ n`, satisfying
+    assignments of `cookLevinFormulaPartial M T n x₀` correspond to accepting
+    computations of `M` on `x₀ ++ s` for tails `s` of length `n - x₀.length`
+    (`cookLevinCorrect_partial`).
+
+    Design notes:
+    - The body (transitions ∧ consistency ∧ accept ∧ headUniqueness) is copied
+      verbatim from `cookLevinFormula`, with the same width parameter, so
+      components transfer between the two formulas by rewriting only. We do
+      NOT refactor `cookLevinFormula` itself: downstream proofs
+      `simp only [cookLevinFormula]`-unfold it and depend on its shape.
+    - The free region `[x₀.length, n)` of row 0 is still subject to
+      `gadget_symbolConsistency`, which forces exactly one symbol variable per
+      cell — so the tail can be read off any satisfying assignment
+      (`partialTail`), exactly as `encodedSym` does for full formulas.
+    - Both correctness directions reuse existing machinery: ⇒ upgrades a
+      partial-satisfying assignment to a full-formula satisfying assignment on
+      `x₀ ++ partialTail` and applies `cookLevinCorrect`; ⇐ feeds the valid
+      table through `tableAssignment` and weakens the full initial gadget. -/
+
+/-- Consistency-cell extraction from the consistency conjunct alone (the
+    `w`-parameter of `satAssign_consistencyCell` is only used for its length). -/
+theorem satAssign_consistencyCell_of_consistency (M : SimpleTM) (T n : ℕ) (a : Assignment)
+    (hcons : evalFormula (gadget_consistency M T n) a = true)
+    (t : ℕ) (i : Int) (ht : t ≤ T) (hi : -(T : Int) ≤ i ∧ i ≤ (n : Int) + T) :
+    evalFormula (BoolFormula.and (gadget_stateUniqueness M T n t i)
+                                 (gadget_symbolConsistency M T n t i)) a = true := by
+  dsimp [gadget_consistency] at hcons
+  exact (evalFoldrAnd_true _ _).mp hcons _ <|
+    List.mem_flatMap.mpr ⟨t, List.mem_range.mpr (by omega),
+      List.mem_map.mpr ⟨i, mem_tablePositions_of_bounds T n i hi, rfl⟩⟩
+
+/-- Partial-input initial cell gadget. Row 0 is constrained as:
+    - `i < 0`: blank (left padding, as in the full gadget);
+    - `0 ≤ i < x₀.length`: symbol `x₀[i]` (fixed prefix);
+    - `x₀.length ≤ i < n`: unconstrained (`tt`) — free certificate cells;
+    - `n ≤ i`: blank (right padding).
+    The head clause at `i = 0` is unchanged. -/
+def gadget_initial_partial_cell (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (i : Int) : BoolFormula :=
+  let symClause : BoolFormula :=
+    if i < 0 then
+      BoolFormula.var (symVar M T n 0 i M.blank)
+    else if i < (x₀.length : Int) then
+      BoolFormula.var (symVar M T n 0 i x₀[i.toNat]!)
+    else if i < (n : Int) then
+      BoolFormula.tt
+    else
+      BoolFormula.var (symVar M T n 0 i M.blank)
+  let hasHeadHere : Bool := (i = 0)
+  let headClause : BoolFormula :=
+    if hasHeadHere then
+      BoolFormula.and (BoolFormula.var (headVar M T n 0 i))
+        (BoolFormula.var (stateVar M T n 0 i M.start))
+    else
+      BoolFormula.not (BoolFormula.var (headVar M T n 0 i))
+  BoolFormula.and symClause headClause
+
+/-- Full partial-input initial gadget: conjunction over all table positions. -/
+def gadget_initial_partial (M : SimpleTM) (T n : ℕ) (x₀ : BitString) : BoolFormula :=
+  List.foldr BoolFormula.and BoolFormula.tt
+    ((tablePositions T n).map (fun i => gadget_initial_partial_cell M T n x₀ i))
+
+/-- **The partial-input Cook-Levin formula:** `initial_partial ∧ body`, where the
+    body is syntactically identical to `cookLevinFormula`'s non-initial conjuncts
+    at the same width. Correctness: `cookLevinCorrect_partial`. -/
+def cookLevinFormulaPartial (M : SimpleTM) (T n : ℕ) (x₀ : BitString) : BoolFormula :=
+  let transitions : List BoolFormula :=
+    (List.range T).flatMap (fun t => (tablePositions T n).map (fun i => gadget_transition M T n t i))
+  BoolFormula.and (gadget_initial_partial M T n x₀)
+    (BoolFormula.and
+      (List.foldr BoolFormula.and BoolFormula.tt transitions)
+      (BoolFormula.and (gadget_consistency M T n)
+        (BoolFormula.and (gadget_accept M T n)
+                         (gadget_headUniqueness M T n))))
+
+/-- The certificate tail read off row 0 of a partial-satisfying assignment:
+    symbols marked at cells `(0, x₀.length + k)` for `k < n - x₀.length`.
+    Well-defined because `gadget_symbolConsistency` forces exactly one symbol
+    variable per cell (cf. `encodedSym`). -/
+noncomputable def partialTail (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (a : Assignment) : BitString :=
+  (List.range (n - x₀.length)).map (fun k =>
+    if evalFormula (BoolFormula.var (symVar M T n 0 ((x₀.length + k : ℕ) : Int) true)) a = true
+      then true else false)
+
+theorem partialTail_length (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (a : Assignment) :
+    (partialTail M T n x₀ a).length = n - x₀.length := by
+  simp [partialTail]
+
+/-- On a consistency-satisfying assignment, the symbol marked at cell
+    `(0, x₀.length + k)` is exactly `partialTail[k]`. -/
+theorem partialTail_getElem_marked (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (hn : x₀.length ≤ n)
+    (a : Assignment) (hcons : evalFormula (gadget_consistency M T n) a = true)
+    (k : ℕ) (hk : k < n - x₀.length) :
+    evalFormula (BoolFormula.var (symVar M T n 0 ((x₀.length + k : ℕ) : Int)
+      ((partialTail M T n x₀ a)[k]!))) a = true := by
+  have hbounds : -(T : Int) ≤ ((x₀.length + k : ℕ) : Int) ∧ ((x₀.length + k : ℕ) : Int) ≤ (n : Int) + T := by
+    constructor <;> omega
+  have hcell := satAssign_consistencyCell_of_consistency M T n a hcons 0 _ (by omega) hbounds
+  simp only [evalFormula, Bool.and_eq_true] at hcell
+  obtain ⟨_hstate, hsym⟩ := hcell
+  dsimp only [gadget_symbolConsistency] at hsym
+  simp only [evalFormula, Bool.and_eq_true] at hsym
+  obtain ⟨hAtLeastOne, _hAtMostOne⟩ := hsym
+  simp only [Bool.or_eq_true] at hAtLeastOne
+  -- Case on whether the true-symbol is marked. Note `simp` normalizes the index
+  -- cast `↑(x₀.length + k)` to `↑(x₀.length) + ↑k` (Nat.cast_add is a simp
+  -- lemma), so state the case hypothesis in the normalized form for the bridge
+  -- to fire; downstream goals keep the sum-cast form and bridge by defeq/rewrite.
+  by_cases htrue : evalFormula (BoolFormula.var (symVar M T n 0 ((x₀.length : Int) + (k : Int)) true)) a = true
+  · have hES : (partialTail M T n x₀ a)[k]! = true := by
+      simp [partialTail, hk, htrue]
+    rw [hES, Nat.cast_add]
+    exact htrue
+  · have hES : (partialTail M T n x₀ a)[k]! = false := by
+      simp [partialTail, hk, htrue]
+    rw [hES]
+    cases hAtLeastOne with
+    | inl ht => exfalso; rw [Nat.cast_add] at ht; exact htrue ht
+    | inr hf => exact hf
+
+/-- Weakening: a full initial gadget on `x₀ ++ s` implies the partial one on
+    prefix `x₀` at width `(x₀ ++ s).length`. Free-region cells drop their symbol
+    constraint; head clauses and padding are unchanged. -/
+theorem gadget_initial_partial_of_full (M : SimpleTM) (T L : ℕ) (x₀ s : BitString) (a : Assignment)
+    (hlen : (x₀ ++ s).length = L)
+    (hfull : evalFormula (gadget_initial M (x₀ ++ s) T) a) :
+    evalFormula (gadget_initial_partial M T L x₀) a := by
+  have hlen' : L = x₀.length + s.length := by rw [← hlen, List.length_append]
+  dsimp [gadget_initial] at hfull
+  simp only [hlen] at hfull
+  dsimp [gadget_initial_partial]
+  apply (evalFoldrAnd_true _ _).mpr
+  intro cell hcell
+  obtain ⟨i, hi_pos, rfl⟩ := List.mem_map.mp hcell
+  have hfullcell : evalFormula (gadget_initial_cell M (x₀ ++ s) T i) a = true :=
+    (evalFoldrAnd_true _ _).mp hfull _ (List.mem_map.mpr ⟨i, hi_pos, rfl⟩)
+  dsimp [gadget_initial_cell] at hfullcell
+  simp only [evalFormula, Bool.and_eq_true] at hfullcell
+  obtain ⟨hsym_full, hhead_full⟩ := hfullcell
+  simp only [hlen] at hsym_full hhead_full
+  dsimp [gadget_initial_partial_cell]
+  simp only [evalFormula, Bool.and_eq_true]
+  constructor
+  · -- symClause: case split on region; fixed regions match `hsym_full`, free region is `tt`
+    by_cases h1 : i < 0
+    · -- left padding: blank on both sides
+      have hc : ¬(0 ≤ i ∧ i < (L : Int)) := by omega
+      simp only [ite_eq_left h1]
+      rw [ite_eq_right hc] at hsym_full
+      exact hsym_full
+    · by_cases h2 : i < (x₀.length : Int)
+      · -- prefix region: symbol x₀[i.toNat]! on both sides
+        have hc : 0 ≤ i ∧ i < (L : Int) := by omega
+        have hil : i.toNat < x₀.length := by omega
+        have hget : (x₀ ++ s)[i.toNat]! = x₀[i.toNat]! := by
+          simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, hil]
+        simp only [ite_eq_right h1, ite_eq_left h2]
+        rw [ite_eq_left hc, hget] at hsym_full
+        exact hsym_full
+      · by_cases h3 : i < (L : Int)
+        · -- free region: the partial cell is unconstrained (`tt`)
+          simp only [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]
+          rfl
+        · -- right padding: blank on both sides
+          have hc : ¬(0 ≤ i ∧ i < (L : Int)) := by omega
+          simp only [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
+          rw [ite_eq_right hc] at hsym_full
+          exact hsym_full
+  · exact hhead_full
+
+/-- Strengthening: a partial-satisfying assignment (plus consistency) satisfies
+    the full initial gadget on `x₀ ++ partialTail M T n x₀ a` — i.e., with the
+    tail read off row 0's free region. The free-region symbol constraint follows
+    from `gadget_symbolConsistency` via `partialTail_getElem_marked`. -/
+theorem gadget_initial_full_of_partial_tail (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (a : Assignment)
+    (hn : x₀.length ≤ n)
+    (hinitp : evalFormula (gadget_initial_partial M T n x₀) a)
+    (hcons : evalFormula (gadget_consistency M T n) a = true) :
+    evalFormula (gadget_initial M (x₀ ++ partialTail M T n x₀ a) T) a := by
+  have hlen : (x₀ ++ partialTail M T n x₀ a).length = n := by
+    rw [List.length_append, partialTail_length]
+    omega
+  dsimp [gadget_initial]
+  simp only [hlen]
+  apply (evalFoldrAnd_true _ _).mpr
+  intro cell hcell
+  obtain ⟨i, hi_pos, rfl⟩ := List.mem_map.mp hcell
+  -- Partial-side cell facts (width `n` throughout)
+  dsimp [gadget_initial_partial] at hinitp
+  have hcellp : evalFormula (gadget_initial_partial_cell M T n x₀ i) a = true :=
+    (evalFoldrAnd_true _ _).mp hinitp _ (List.mem_map.mpr ⟨i, hi_pos, rfl⟩)
+  dsimp [gadget_initial_partial_cell] at hcellp
+  simp only [evalFormula, Bool.and_eq_true] at hcellp
+  obtain ⟨hsym_p, hhead_p⟩ := hcellp
+  -- Goal: full cell at `i` for input `x₀ ++ partialTail ...`, width normalized to `n`
+  dsimp [gadget_initial_cell]
+  simp only [hlen]
+  simp only [evalFormula, Bool.and_eq_true]
+  constructor
+  · by_cases h1 : i < 0
+    · -- left padding: blank on both sides
+      have hc : ¬(0 ≤ i ∧ i < (n : Int)) := by omega
+      simp only [ite_eq_left h1] at hsym_p
+      rw [ite_eq_right hc]
+      exact hsym_p
+    · by_cases h2 : i < (x₀.length : Int)
+      · -- prefix region: symbol x₀[i.toNat]! on both sides
+        have hc : 0 ≤ i ∧ i < (n : Int) := by omega
+        have hil : i.toNat < x₀.length := by omega
+        have hget : (x₀ ++ partialTail M T n x₀ a)[i.toNat]! = x₀[i.toNat]! := by
+          simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, hil]
+        simp only [ite_eq_right h1, ite_eq_left h2] at hsym_p
+        rw [ite_eq_left hc, hget]
+        exact hsym_p
+      · by_cases h3 : i < (n : Int)
+        · -- free region: symbol read off row 0 via partialTail_getElem_marked
+          have hk : i.toNat - x₀.length < n - x₀.length := by omega
+          have hspec := partialTail_getElem_marked M T n x₀ hn a hcons (i.toNat - x₀.length) hk
+          have hpos : ((x₀.length + (i.toNat - x₀.length) : ℕ) : Int) = i := by omega
+          rw [hpos] at hspec
+          have hget : (x₀ ++ partialTail M T n x₀ a)[i.toNat]!
+              = (partialTail M T n x₀ a)[i.toNat - x₀.length]! := by
+            rw [List.getElem!_eq_getElem?_getD, List.getElem!_eq_getElem?_getD, List.getElem?_append]
+            split_ifs with hc'
+            · omega
+            · rfl
+          have hc : 0 ≤ i ∧ i < (n : Int) := by omega
+          rw [ite_eq_left hc, hget]
+          exact hspec
+        · -- right padding: blank on both sides
+          have hc : ¬(0 ≤ i ∧ i < (n : Int)) := by omega
+          simp only [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3] at hsym_p
+          rw [ite_eq_right hc]
+          exact hsym_p
+  · exact hhead_p
+
+/-- **Partial-input Cook-Levin correctness.** Satisfying assignments of
+    `cookLevinFormulaPartial M T n x₀` correspond exactly to accepting
+    computations of `M` on inputs `x₀ ++ s` with tails `s` of length
+    `n - x₀.length`. -/
+theorem cookLevinCorrect_partial (M : SimpleTM) (T n : ℕ) (x₀ : BitString) (hn : x₀.length ≤ n) :
+    (∃ a, evalFormula (cookLevinFormulaPartial M T n x₀) a) ↔
+    ∃ s, s.length = n - x₀.length ∧ acceptsInSteps M T (x₀ ++ s) := by
+  constructor
+  · -- ⇒: read the tail off row 0 (`partialTail`) and upgrade to a full-formula
+    -- satisfying assignment on `x₀ ++ partialTail`.
+    rintro ⟨a, ha⟩
+    simp only [cookLevinFormulaPartial] at ha
+    simp only [evalFormula, Bool.and_eq_true] at ha
+    obtain ⟨hinitp, htrans, hcons, hacc, hhu⟩ := ha
+    refine ⟨partialTail M T n x₀ a, partialTail_length M T n x₀ a, ?_⟩
+    have hfull_init : evalFormula (gadget_initial M (x₀ ++ partialTail M T n x₀ a) T) a :=
+      gadget_initial_full_of_partial_tail M T n x₀ a hn hinitp hcons
+    have hlen : (x₀ ++ partialTail M T n x₀ a).length = n := by
+      rw [List.length_append, partialTail_length]
+      omega
+    have hfull : evalFormula (cookLevinFormula M T (x₀ ++ partialTail M T n x₀ a)) a := by
+      simp only [cookLevinFormula]
+      simp only [hlen]
+      simp only [evalFormula, Bool.and_eq_true]
+      exact ⟨hfull_init, htrans, hcons, hacc, hhu⟩
+    exact (cookLevinCorrect M T (x₀ ++ partialTail M T n x₀ a)).mpr ⟨a, hfull⟩
+  · -- ⇐: feed the valid table through `tableAssignment`; weaken the initial gadget.
+    rintro ⟨s, hs_len, hacc⟩
+    obtain ⟨table, hvalid⟩ := hacc
+    have hlen : (x₀ ++ s).length = n := by
+      rw [List.length_append, hs_len]
+      omega
+    refine ⟨tableAssignment M T n table, ?_⟩
+    simp only [cookLevinFormulaPartial]
+    simp only [evalFormula, Bool.and_eq_true]
+    constructor
+    · exact gadget_initial_partial_of_full M T n x₀ s (tableAssignment M T n table) hlen
+        (by
+          have hfull := tableAssignment_satisfies_initial M T (x₀ ++ s) table hvalid
+          rw [hlen] at hfull
+          exact hfull)
+    · constructor
+      · -- transitions, pointwise over t < T and i ∈ tablePositions T n
+        apply (evalFoldrAnd_true _ _).mpr
+        intro x hx
+        rcases List.mem_flatMap.mp hx with ⟨t, ht, hmem⟩
+        rcases List.mem_map.mp hmem with ⟨i, hi, rfl⟩
+        have htT : t < T := List.mem_range.mp ht
+        have hbnd := headStaysInBounds M T n (x₀ ++ s) table hvalid t (by omega)
+        exact tableAssignment_satisfies_transition M T n t i table htT
+          (tablePositions_bounds T n i hi) ⟨hbnd.1, by omega⟩ (hvalid.2.2.1 t htT)
+      · constructor
+        · exact tableAssignment_satisfies_consistency M T n (x₀ ++ s) table hvalid
+        · constructor
+          · exact tableAssignment_satisfies_accept M T n (x₀ ++ s) table hvalid
+          · exact tableAssignment_satisfies_headUniqueness M T n (x₀ ++ s) table hvalid
+
 /-! ## The Cook-Levin Theorem (Statement) -/
 
 /- **Cook-Levin Theorem:** SAT is NP-complete.
