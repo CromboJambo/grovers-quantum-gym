@@ -432,22 +432,57 @@ def Config.tapeAt (M : SimpleTM) (c : Config M) (pos : Int) : Bool :=
   let rel := pos - c.windowStart
   if 0 ≤ rel ∧ rel < c.tapeWindow.length then c.tapeWindow[rel.toNat]! else M.blank
 
-/-- One step of the TM. Updates state, head position, and tape symbol under head. -/
+/-- Extend the tape window so that it includes absolute position `pos`, filling any
+    gap with blanks. Positions outside the window always read as `M.blank`, so this
+    changes no position's symbol value — it only makes previously-invisible positions
+    visible. Mirrors the Rust `Config::expand_to_include` (src/simple_tm.rs). -/
+def Config.expandToInclude (M : SimpleTM) (c : Config M) (pos : Int) : Config M :=
+  let rel := pos - c.windowStart
+  if 0 ≤ rel ∧ rel < c.tapeWindow.length then c
+  else if rel < 0 then
+    -- `pos` lies left of the window: shift the window start to `pos`, prepending blanks.
+    { c with tapeWindow := List.replicate ((-rel).toNat) M.blank ++ c.tapeWindow,
+             windowStart := pos }
+  else
+    -- `pos` lies right of the window: append blanks through `pos`.
+    { c with tapeWindow :=
+        c.tapeWindow ++ List.replicate (rel - (c.tapeWindow.length : Int) + 1).toNat M.blank }
+
+/-- Write `sym` at absolute position `pos`, extending the window as needed so that the
+    write always lands. Mirrors the Rust `Config::write_at`. -/
+def Config.writeAt (M : SimpleTM) (c : Config M) (pos : Int) (sym : Bool) : Config M :=
+  let c' := Config.expandToInclude M c pos
+  let rel := (pos - c'.windowStart).toNat
+  { c' with tapeWindow := c'.tapeWindow.take rel ++ [sym] ++ c'.tapeWindow.drop (rel + 1) }
+
+/-- One step of the TM: read at the head, apply δ, write the transition symbol at the
+    old head position, move the head. The window is extended as needed so writes are
+    never dropped and the new head position stays visible — matching the unbounded-tape
+    semantics that Cook–Levin encodes (and the Rust reference model in src/simple_tm.rs). -/
 def Config.step (M : SimpleTM) (c : Config M) : Config M :=
   let symbol := Config.tapeAt M c c.head
   let (newState, newSymbol, dir) := M.delta c.state symbol
   let newHead := if dir = HeadDir.L then c.head - 1 else c.head + 1
-  -- Update tape: write newSymbol at head position
-  let rel := c.head - c.windowStart
-  let newWindow :
-    List Bool :=
-    if 0 ≤ rel ∧ rel < c.tapeWindow.length
-    then c.tapeWindow.take rel.toNat ++ [newSymbol] ++ c.tapeWindow.drop (rel.toNat + 1)
-    else c.tapeWindow  -- head moved outside window; in a real impl we'd extend
-  { state := newState,
-    head := newHead,
-    tapeWindow := newWindow,
-    windowStart := c.windowStart }
+  -- Write newSymbol at the old head position (extending the window if needed), then move.
+  let cWritten := Config.writeAt M c c.head newSymbol
+  let cMoved := { cWritten with state := newState, head := newHead }
+  Config.expandToInclude M cMoved newHead
+
+/-- Extending the window never moves the head: `expandToInclude` only touches
+    `tapeWindow` / `windowStart`. -/
+theorem Config.head_expandToInclude (M : SimpleTM) (c : Config M) (pos : Int) :
+    (Config.expandToInclude M c pos).head = c.head := by
+  simp only [Config.expandToInclude]
+  split_ifs <;> rfl
+
+/-- The head after one step is the old head moved ±1 according to δ's direction:
+    writing and window extension never touch the head field. -/
+theorem Config.step_head (M : SimpleTM) (c : Config M) :
+    (c.step M).head =
+      if (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L
+      then c.head - 1 else c.head + 1 := by
+  simp only [Config.step, Config.writeAt]
+  rw [Config.head_expandToInclude]
 
 /-- Initial configuration on input w: start state, head at position 0,
     tape contains the input bits followed by blanks. -/
@@ -1257,8 +1292,7 @@ theorem headStaysInBounds (M : SimpleTM) (T : ℕ) (_n : ℕ) (w : BitString) (t
       intro ht
       -- Row t+1 is one machine step from row t.
       have hstep : table[t+1]! = (table[t]!).step M := hvalid.2.2.1 t (by omega)
-      rw [hstep]
-      dsimp only [Config.step]
+      rw [hstep, Config.step_head]
       have ih_t := ih (by omega)
       -- Config.step sets head to old_head - 1 (L) or old_head + 1 (R).
       split_ifs with hdir
