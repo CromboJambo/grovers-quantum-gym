@@ -970,7 +970,20 @@ def transArriveFromLeft (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     -- fails at the tape edges). Sound under tableAssignment: a left-moving
     -- head at i-1 lands at i-2, so ¬headVar(t+1,i) holds there; out-of-range
     -- premise positions are false by definition, making the implication true.
-    implies premise (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+    -- S2b (symbol preservation on departure): the head is at i-1 ≠ i, so the
+    -- step leaves cell i's symbol unchanged. Without this conjunct, sym(t+1,i)
+    -- was unconstrained whenever the head departed leftward from i-1 (the
+    -- noHeadNearby premise is falsified by that neighbor's head), leaving a
+    -- completeness gap: an assignment could flip the symbol at (t+1,i) and
+    -- have the head read the flipped value on a later revisit.
+    implies premise
+      (BoolFormula.and
+        (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+        (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false)))))
 
 /-- **Transition case: head arrives at i from the right (i+1).**
     If at time t the head is at i+1 in state q reading symbol s, and δ(q,s) = (q',s',L),
@@ -1000,7 +1013,16 @@ def transArriveFromRight (M : SimpleTM) (T : ℕ) (n : ℕ) (t : ℕ) (i : Int)
     -- Transition moves RIGHT: the head at i+1 departs for i+2, so it cannot
     -- appear at i in the next row. Mirror of transArriveFromLeft's S2 clause;
     -- same soundness argument (right-moving head at i+1 lands at i+2).
-    implies premise (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+    -- S2b (symbol preservation on departure): mirror of fromLeft — the head
+    -- is at i+1 ≠ i, so cell i's symbol is preserved across the step.
+    implies premise
+      (BoolFormula.and
+        (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+        (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false)))))
 
 /-- **Transition case: no head in neighborhood.**
     If none of positions i-1, i, i+1 have the head at time t, then position i
@@ -1912,7 +1934,16 @@ theorem fromLeft_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTabl
           exact hne hci
         simp only [evalFormula, hfe]
         rfl
-      exact hQ hnotHead
+      -- S2b: the head is at i-1 ≠ i, so cell i's symbol is preserved.
+      have hneI : i ≠ c.head := by rw [hhm]; omega
+      have hsymU : evalFormula (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false))))
+          (tableAssignment M T n table) = true :=
+        symUnchanged_true M T n t i table ht hi hstep hneI
+      exact hQ (andEval_true hnotHead hsymU)
     · have hior : i - 1 < -(T:Int) ∨ i - 1 > (n:Int) + T := by
         by_contra h
         push Not at h
@@ -2028,7 +2059,16 @@ theorem fromRight_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTab
           exact hne hci
         simp only [evalFormula, hfe]
         rfl
-      exact hQ hnotHead
+      -- S2b: the head is at i+1 ≠ i, so cell i's symbol is preserved.
+      have hneI : i ≠ c.head := by rw [hhp]; omega
+      have hsymU : evalFormula (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false))))
+          (tableAssignment M T n table) = true :=
+        symUnchanged_true M T n t i table ht hi hstep hneI
+      exact hQ (andEval_true hnotHead hsymU)
     · have hior : i + 1 < -(T:Int) ∨ i + 1 > (n:Int) + T := by
         by_contra h
         push Not at h
@@ -2648,9 +2688,16 @@ theorem satAssign_headHasStateAndSymbol_aux (M : SimpleTM) (T : ℕ) (w : BitStr
           dsimp [transArriveFromLeft] at harr
           simp [hdir] at harr
           have hnb' := (evalImplies_true _ _ _).mp harr
-          have hnotQ : ¬evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a := by
+          have hnotQ : ¬evalFormula (BoolFormula.and
+              (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i)))
+              (BoolFormula.and
+                (implies (BoolFormula.var (symVar M T w.length k i true))
+                         (BoolFormula.var (symVar M T w.length (k+1) i true)))
+                (implies (BoolFormula.var (symVar M T w.length k i false))
+                         (BoolFormula.var (symVar M T w.length (k+1) i false))))) a := by
             intro hnQ
-            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ
+            simp only [evalFormula, Bool.and_eq_true] at hnQ
+            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ.1
             simp only [evalFormula] at hnQ'
             -- hnQ' : !(a (headVar M T w.length (k+1) i)) = true — contradicts hhead.
             have hUn : a (headVar M T w.length (k+1) i) = true := hhead
@@ -2726,9 +2773,16 @@ theorem satAssign_headHasStateAndSymbol_aux (M : SimpleTM) (T : ℕ) (w : BitStr
           dsimp [transArriveFromRight] at harr
           simp [hdir] at harr
           have hnb' := (evalImplies_true _ _ _).mp harr
-          have hnotQ : ¬evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a := by
+          have hnotQ : ¬evalFormula (BoolFormula.and
+              (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i)))
+              (BoolFormula.and
+                (implies (BoolFormula.var (symVar M T w.length k i true))
+                         (BoolFormula.var (symVar M T w.length (k+1) i true)))
+                (implies (BoolFormula.var (symVar M T w.length k i false))
+                         (BoolFormula.var (symVar M T w.length (k+1) i false))))) a := by
             intro hnQ
-            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ
+            simp only [evalFormula, Bool.and_eq_true] at hnQ
+            have hnQ' : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length (k+1) i))) a = true := hnQ.1
             simp only [evalFormula] at hnQ'
             -- hnQ' : !(a (headVar M T w.length (k+1) i)) = true — contradicts hhead.
             have hUn : a (headVar M T w.length (k+1) i) = true := hhead
