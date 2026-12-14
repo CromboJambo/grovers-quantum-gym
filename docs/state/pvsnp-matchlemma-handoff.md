@@ -1,12 +1,43 @@
 ---
 name: pvsnp-matchlemma-handoff
 title: PvsNP Cook-Levin completeness — match-lemma resumption handoff
-status: active
+status: done
 created: 2026-12-13
+completed: 2026-12-14
 priority: high
 ---
 
 # PvsNP Cook-Levin Completeness — Match-Lemma Handoff
+
+## Completion report (2026-12-14)
+
+`cookLevinTable_accepting` is **proven**. Sorry count 3 → 2, `lake build PvsNP`
+green, zero new linter warnings in touched code. All acceptance criteria met.
+
+Proof structure (~250 lines):
+
+1. Decompose `cookLevinFormula` into its five conjuncts: initial ∧ transitions ∧
+   consistency ∧ **accept** ∧ headUniqueness (accept is 4th — the foldr'd
+   transitions conjunct stays opaque under simp but is unused).
+2. Main invariant by induction on row t: tape agreement + head marked + state
+   marked for `stepN M w t`. Base case: `stepN_zero_tapeAgrees` +
+   `gadget_initial_cell` via `evalFoldrAnd_true`.
+3. Step case: fire `satAssign_headLeaves_clause`; direction dichotomy
+   (`hdL` vs `TransitionProof.HeadDir.eq_R_of_ne_L`) dispatches to
+   `satAssign_arriveFromRight/Left_clause`; premises closed with
+   `simp only [evalFormula, Bool.and_eq_true]; exact ⟨ih_head, ih_state, hsym_k⟩`.
+4. Close: accept gadget disjunct (`evalFoldrOr_true`) + `satAssign_uniqueHead`
+   at row T + `satAssign_uniqueState` → `cookLevinTable_getElem` +
+   `Config.isAccepting`.
+
+Remaining sorries (both deferred, off the match-lemma path):
+
+- `PolyTimeReducible.trans` (:386) — needs mathlib's
+  `TM2ComputableInPolyTime.comp` proof_wanted.
+- `Cook_Levin` (:4864) — needs SimpleTM ↔ FinTM2 bridge for the reduction
+  function (representation theory, not new logic).
+
+---
 
 Resumption package for closing `cookLevinTable_accepting` (the completeness
 match-lemma). Everything below was verified against the working tree on the
@@ -79,6 +110,25 @@ head-position (and range guards).
 - **Bool "not both" contradictions:** normalize `evalFormula (var …) a` to
   application form with `simp only [evalFormula] at …`, then close with
   `(by decide : ¬((false : Bool) = true))`.
+
+### Pitfalls found while closing the lemma (2026-12-14)
+
+- `implies` is a **root-level def** (PvsNP.lean:903) — there is no
+  `BoolFormula.implies`; writing it qualified fails with unknown identifier.
+- `HeadDir.eq_R_of_ne_L` lives inside `namespace TransitionProof` (ends :2186);
+  outside the namespace it needs full qualification
+  `TransitionProof.HeadDir.eq_R_of_ne_L`.
+- `simp [hdL] at hFR` already normalizes Int positions like
+  `(c_k.head - 1) + 1` → `c_k.head` (default simpset, `Int.sub_add_cancel`).
+  Do **not** re-`rw` the arithmetic afterwards — the rewrite finds nothing and
+  errors.
+- For a goal `evalFormula (BoolFormula.not X) a = true` with
+  `hfalse : evalFormula X a = false`: unfold with `have hu := rfl` then
+  `rw [hu, hfalse]` leaves `(!false) = true`, which needs an explicit `rfl`
+  (`rw` does not close it automatically).
+- Prop-as-Bool goals (e.g. `c.state = M.accept : Bool`) elaborate via
+  `decide`; close with `decide_eq_true.mpr`, `simp [h]`, or
+  `rw [h]; exact propDecide_eq_true.mpr rfl`.
 
 ## First concrete move in the fresh session
 
