@@ -3120,6 +3120,37 @@ theorem cookLevinTable_step (M : SimpleTM) (T : ℕ) (w : BitString) (t : ℕ) (
       cookLevinTable_getElem M T w t (by omega)]
   exact stepN_succ M w t
 
+/-- The unique tape symbol that a satisfying assignment `a` encodes at cell `(t, j)`.
+    `gadget_symbolConsistency` forces exactly one of `symVar(t,j,true)` /
+    `symVar(t,j,false)` to be true, so this is well-defined on satisfying assignments. -/
+noncomputable def encodedSym (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (t : ℕ) (j : Int) : Bool :=
+  if evalFormula (BoolFormula.var (symVar M T w.length t j true)) a = true then true else false
+
+/-- On a satisfying assignment, `encodedSym` picks the symbol actually marked at the cell. -/
+theorem encodedSym_spec (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a) (t : ℕ) (ht : t ≤ T) (j : Int)
+    (hj : j ∈ tablePositions T w.length) :
+    evalFormula (BoolFormula.var (symVar M T w.length t j (encodedSym M T w a t j))) a = true := by
+  have hbounds := tablePositions_bounds T w.length j hj
+  have hcell := satAssign_consistencyCell M T w a ha t j ht hbounds
+  simp only [evalFormula, Bool.and_eq_true] at hcell
+  obtain ⟨_hstate, hsym⟩ := hcell
+  dsimp only [gadget_symbolConsistency] at hsym
+  simp only [evalFormula, Bool.and_eq_true] at hsym
+  obtain ⟨hAtLeastOne, _hAtMostOne⟩ := hsym
+  simp only [Bool.or_eq_true] at hAtLeastOne
+  by_cases htrue : evalFormula (BoolFormula.var (symVar M T w.length t j true)) a = true
+  · have hES : encodedSym M T w a t j = true := by
+      simp only [encodedSym]; exact ite_eq_left htrue
+    rw [hES]; exact htrue
+  · have hES : encodedSym M T w a t j = false := by
+      simp only [encodedSym]; exact ite_eq_right htrue
+    rw [hES]
+    cases hAtLeastOne with
+    | inl ht => exfalso; exact htrue ht
+    | inr hf => exact hf
+
 /-- **Remaining obligation (completeness core).**  If `a` satisfies the
     Cook-Levin formula, then the canonical iterated table's final row accepts.
 
