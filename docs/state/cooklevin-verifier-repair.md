@@ -15,7 +15,7 @@ work planned in the predecessor handoff is downstream of this fix.
 `simulates` field (SimpleTM + `acceptsInSteps` on `pairEncode`, bounded by
 `verifyTime`), the NP block moved below the computation-table machinery,
 `InNP_trivial` deleted. Build green; sorry count 2 → 5, all documented gaps.
-Remaining: G2–G5.
+Remaining: G3–G5 (G2 landed 2026-12-14, `db312ad`).
 
 ## Finding (machine-checked)
 
@@ -84,7 +84,7 @@ simulates : ∃ (M : SimpleTM) (T : Polynomial ℕ), ∀ w c,
 |---|------|-----------|-------|
 | G0 | ✅ Record the bug: `InNP_trivial` + this doc | — | done 2026-12-14 |
 | G1 | ✅ **DONE 2026-12-14** — strengthen `Verifier` (Option B field, reusing `verifyTime` as the time bound); `pairEncode` added; NP block moved below table machinery; consumers restated (`P_subset_NP`, `InNP_union`, `SAT_in_NP` get documented simulates sorries; `Cook_Levin` comment updated). `InEXP_NP_like` left weak ("neither" option) — its implication theorem stays valid, non-vacuous on the hypothesis side. Build green, 5 sorries | G0 | see as-built notes below |
-| G2 | Partial-input Cook-Levin formula: `gadget_initial_partial` fixing prefix `w # sep`, certificate cells free; generalize `cookLevinCorrect` + match lemma | G1 | the real math of verifier-style Cook-Levin |
+| G2 | ✅ **DONE 2026-12-14** — `cookLevinFormulaPartial` + `gadget_initial_partial(_cell)`: prefix `x₀` fixed, certificate cells `[x₀.length, n)` free; `partialTail` row-0 reader; weakening/upgrade lemmas; `cookLevinCorrect_partial` (bidirectional correctness). Build green, no new sorries | G1 | see as-built notes below |
 | G3 | Local formula-evaluator `SimpleTM` for `SAT_in_NP` (tree-walk on tape, polytime bound) | G1 | self-contained local work |
 | G4 | Bridge completion: prove `simAccepts`/`simSoundness` in `SimpleTMToFinTM2.lean`, reconcile the two `SimpleTM` copies, wire `PvsNP` to import it | — | independent of G1–G3; can run in parallel |
 | G5 | Reduction `f(w) = encodeFormula φ_w` + `TM2ComputableInPolyTime` via G4; close `Cook_Levin` | G2, G4 | final step |
@@ -108,6 +108,30 @@ simulates : ∃ (M : SimpleTM) (T : Polynomial ℕ), ∀ w c,
   :4893 `Cook_Levin` (G2+G5).
 - **Union time bound:** kept as `vL.verifyTime + vM.verifyTime` (sequential
   composition) — the composition sorry will need exactly this budget.
+
+### G2 as-built (deviations from the sketch)
+
+- **Arbitrary prefix `x₀`, no separator:** the partial gadget fixes any
+  prefix with `x₀.length ≤ n`; cells `[x₀.length, n)` are free. G5 recovers
+  the input/certificate boundary from `pairEncode`'s self-delimiting header,
+  so no `w # sep` is baked into the formula.
+- **Match lemma not generalized:** `cookLevinCorrect_partial` (:4084) routes
+  both directions through the existing full-width machinery. ⇒ upgrades via
+  `gadget_initial_full_of_partial_tail` (:4018) — the certificate tail is
+  `partialTail`, read off row 0 — then reuses `cookLevinCorrect`; ⇐ weakens
+  the table assignment's initial gadget via `gadget_initial_partial_of_full`
+  (:3967).
+- **Body copied verbatim:** transitions/consistency/accept/headUniqueness are
+  textually identical to `cookLevinFormula`'s, so components transfer by
+  rewriting alone (width identity `(x₀ ++ partialTail …).length = n`).
+- **Free-region discipline:** `gadget_symbolConsistency` still forces exactly
+  one symbol variable per free cell, which is what makes `partialTail`
+  well-defined (`partialTail_getElem_marked`).
+- **Build state:** `lake build PvsNP` exit 0 (6673 jobs), commit `db312ad`
+  (+297 lines). No new warnings; sorry count unchanged at 5 — post-G2 line
+  numbers: :231 `PolyTimeReducible.trans`, :745 `P_subset_NP.simulates`,
+  :785 `InNP_union.simulates`, :5123 `SAT_in_NP.simulates` (G3), :5221
+  `Cook_Levin` (G5).
 
 ## Bridge file status (verified 2026-12-14)
 
