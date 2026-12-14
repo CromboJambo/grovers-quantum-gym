@@ -4429,20 +4429,32 @@ noncomputable def SAT (w : BitString) : Bool :=
   | none => false
   | some f => if ∃ a : Assignment, evalFormula f a then true else false
 
-/-- SAT verifier: c encodes an assignment to `varsIn f` (one bit per occurrence).
-    Returns true iff w decodes to a formula f and the assignment from c satisfies it. -/
+/-- SAT verifier: `c` encodes an assignment to the variables of `w`'s formula — bit
+    `findFirstIdx n (varsIn f)` of `c` is the value assigned to variable `n`.  Bits past
+    the end of `c` read as `false`, matching `getBitAt`'s default and a SimpleTM tape's
+    blank when `M.blank = false`.
+
+    **No length guard.**  An earlier version required `c.length = (varsIn f).length`;
+    that guard makes the relation unsimulable by any `SimpleTM`, so the G3 gap could
+    never close.  Argument: for `b := M.blank`, the inputs `pairEncode w []` and
+    `pairEncode w [b]` have *identical tape functions* (the extra cell reads `b` whether
+    it is a certificate bit or blank), and `Config.step` preserves tapeAt-equivalence
+    together with state/head — so both runs share one state sequence.  Yet for a
+    variable-free formula (`f = tt`) the guard demands acceptance at step
+    `verifyTime.eval |w|` and rejection at `verifyTime.eval (|w| + 1)`, which is ≥ the
+    former (polynomial evaluation over ℕ is monotone).  No machine with absorbing
+    acceptance satisfies both.  Dropping the guard is semantically free: `getBitAt`
+    already defaults out-of-range reads to `false`, and both soundness
+    (`SAT_verify_sound`) and completeness are unaffected. -/
 def SAT_verify (w c : BitString) : Bool :=
   match decodeFormula w with
   | none => false
   | some f =>
       let vs := varsIn f
-      if c.length = vs.length then
-        evalFormula f (fun n =>
-          match findFirstIdx n vs with
-          | some i => getBitAt c i
-          | none => false)
-      else
-        false
+      evalFormula f (fun n =>
+        match findFirstIdx n vs with
+        | some i => getBitAt c i
+        | none => false)
 
 /-- If two assignments agree on all variables in f, they evaluate f identically. -/
 lemma evalFormula_agree_on_vars (f : BoolFormula) (a b : Assignment) 
@@ -5150,8 +5162,6 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
             decode_len_ge_encode hdec
           omega
         · -- Verification: SAT_verify w c = true
-          have hlen : c.length = (varsIn f).length := by
-            dsimp [c]; simp [List.length_map]
           have h_agree : ∀ n, n ∈ varsIn f →
               (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false) n = a n := by
             intro n hn
@@ -5159,13 +5169,11 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
           have h_eval : evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
               = evalFormula f a :=
             evalFormula_agree_on_vars f _ a h_agree
-          -- Reduce SAT_verify w c to its length-guarded evaluation via hdec, then finish.
+          -- SAT_verify carries no length guard: reduce via hdec and finish.
           have hred : SAT_verify w c =
-              (if c.length = (varsIn f).length then
-                 evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false)
-               else false) := by
+              evalFormula f (fun n => match findFirstIdx n (varsIn f) with | some i => getBitAt c i | none => false) := by
             simp [SAT_verify, hdec]
-          rw [hred, ite_eq_left hlen, h_eval]
+          rw [hred, h_eval]
           exact ha
 
 
