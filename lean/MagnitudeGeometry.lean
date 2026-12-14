@@ -12,7 +12,7 @@ Formal companion to experiments 6–8 of the Rust MDS station
 established mathematics:
 
 * **Two-point magnitude** (Leinster, *The magnitude of metric spaces*,
-  Documenta Math. **124** (2011), 339–385): for two points at distance `L > 0`,
+  Documenta Math. **18** (2013), 857–905): for two points at distance `L > 0`,
   Leinster's weighting equation `Z · w = 1` — similarity matrix
   `Z i j = exp (-d(i, j))` — has the unique constant solution
   `w = 1 / (1 + exp (-L))`, and the magnitude is
