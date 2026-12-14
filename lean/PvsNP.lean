@@ -3151,6 +3151,39 @@ theorem encodedSym_spec (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment
     | inl ht => exfalso; exact htrue ht
     | inr hf => exact hf
 
+/-- If a satisfying assignment marks symbol `b` at cell `(t, j)`, then `encodedSym`
+    extracts exactly `b`.  This is the converse of `encodedSym_spec` and follows from
+    `gadget_symbolConsistency` (exactly one symbol per cell). -/
+theorem encodedSym_eq_of_symVar (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a) (t : ℕ) (ht : t ≤ T) (j : Int)
+    (hj : j ∈ tablePositions T w.length) (b : Bool)
+    (hb : evalFormula (BoolFormula.var (symVar M T w.length t j b)) a = true) :
+    encodedSym M T w a t j = b := by
+  have hbounds := tablePositions_bounds T w.length j hj
+  have hcell := satAssign_consistencyCell M T w a ha t j ht hbounds
+  simp only [evalFormula, Bool.and_eq_true] at hcell
+  obtain ⟨_hstate, hsym⟩ := hcell
+  -- hsym : evalFormula (gadget_symbolConsistency ...) a = true (kept unreduced)
+  cases b with
+  | true =>
+    have hES : encodedSym M T w a t j = true := by
+      simp only [encodedSym]; exact ite_eq_left hb
+    exact hES
+  | false =>
+    -- symVar(true) cannot also be marked, else consistency is violated
+    have hxne : ¬(evalFormula (BoolFormula.var (symVar M T w.length t j true)) a = true) := by
+      intro htrue
+      -- normalize the marked-symbol hypotheses to application form
+      simp only [evalFormula] at htrue hb
+      -- under both markings, the consistency gadget evaluates to false
+      have heval : evalFormula (gadget_symbolConsistency M T w.length t j) a = false := by
+        simp [gadget_symbolConsistency, evalFormula, htrue, hb]
+      rw [heval] at hsym  -- hsym : false = true
+      exact (by decide : ¬((false : Bool) = true)) hsym
+    have hES : encodedSym M T w a t j = false := by
+      simp only [encodedSym]; exact ite_eq_right hxne
+    exact hES
+
 /-- **Remaining obligation (completeness core).**  If `a` satisfies the
     Cook-Levin formula, then the canonical iterated table's final row accepts.
 
