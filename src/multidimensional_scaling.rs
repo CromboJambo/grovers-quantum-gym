@@ -39,13 +39,30 @@
 //! 5. **Realizability (Schoenberg)** — a distance matrix corresponds to actual
 //!    Euclidean points iff its centered Gram matrix has no negative eigenvalues.
 //!    Count them and know when your geometry is real.
+//! 6. **Leinster magnitude** — solve Z w = 1 with Z_ij = e^−d(i,j); |X| = Σ w behaves
+//!    like a cardinality. Two-point closed form, the equilateral n-point formula
+//!    n/(1+(n−1)e^−L) with unique constant weighting, and per-point weights that tie
+//!    each point to the whole space at once.
+//! 7. **Embedding dimension & kernel witnesses** — Schoenberg's criterion read off the
+//!    centered Gram spectrum; a negative eigenvalue is a certificate of non-embeddability.
+//! 8. **Realizability vs magnitude are independent** — the star metric has strictly
+//!    positive Leinster magnitude yet is not of negative type: no Euclidean embedding exists.
+//!
+//! # Formalization
+//!
+//! The key claims behind experiments 3 and 5–8 are formalized in Lean 4 + Mathlib in
+//! `lean/MagnitudeGeometry.lean` (25 theorems, no `sorry`): two-point magnitude with
+//! unique Leinster weighting, the n-point equilateral generalization
+//! |X_n| = n/(1+(n−1)e^−L) with constant unique weighting for L > 0, and the
+//! star-metric independence certificate. The Rust experiments here are the numerical
+//! checkpoints; the Lean file is the proof record.
 
 /// Station metadata for the registry.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "multidimensional_scaling",
-    version: "0.0.1",
-    formalized: false,
-    notes: "Classical MDS — recover geometry from distances; naive vs Leinster magnitude; embedding dimension (Schoenberg); realizability and magnitude as independent invariants",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Classical MDS — recover geometry from distances; naive vs Leinster magnitude; embedding dimension (Schoenberg); realizability and magnitude as independent invariants. Lean: MagnitudeGeometry",
 };
 
 /// A square matrix of f64.
@@ -647,6 +664,38 @@ fn exp6_leinster_magnitude() {
             println!("        w({}) = {:>10.6}", p[0] as i64, w[i]);
         }
     }
+
+    // (d) Equilateral n-point space — every pair at distance L. No embedding needed:
+    // magnitude is computed from distances alone. Lean theorem (MagnitudeGeometry):
+    // |X_n| = n/(1+(n-1)e^-L), and for L > 0 the unique Leinster weighting is
+    // CONSTANT — vertex-transitivity made formal: identical similarity rows force
+    // identical weights, so no point is distinguished by its magnitude data.
+    println!("\n  (d) Equilateral n points at mutual distance L — closed form");
+    println!("      |X_n| = n/(1+(n-1)e^-L); unique weighting constant:");
+    println!(
+        "      {:>4} {:>6} {:>14} {:>14}  weights constant",
+        "n", "L", "computed", "closed form"
+    );
+    for &n in &[3usize, 4, 5] {
+        let nf = n as f64;
+        for &l in &[1.0f64, 2.0] {
+            let d_eq: Matrix = (0..n)
+                .map(|i| (0..n).map(|j| if i == j { 0.0 } else { l }).collect())
+                .collect();
+            let (mag, w) = leinster_magnitude(&d_eq).expect("equilateral Z is invertible");
+            let closed = nf / (1.0 + (nf - 1.0) * (-l).exp());
+            let spread = w.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+                - w.iter().cloned().fold(f64::INFINITY, f64::min);
+            let tag = if spread < 1e-9 { "yes" } else { "NO" };
+            println!(
+                "      {:>4} {:>6.1} {:>14.6} {:>14.6}  {}",
+                n, l, mag, closed, tag
+            );
+        }
+    }
+    println!(
+        "      L→∞ recovers cardinality n; L→0 merges toward 1 (n=2 gives the two-point case)."
+    );
 }
 
 fn exp7_schoenberg_depth() {
@@ -822,6 +871,29 @@ mod tests {
     #[test]
     fn test_euclidean_dist() {
         assert!((euclidean_dist(&[0.0, 0.0], &[3.0, 4.0]) - 5.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_equilateral_magnitude_closed_form() {
+        // Numerical checkpoint for the Lean theorem equilateralMagnitude_eq:
+        // |X_n| = n/(1+(n-1)e^-L), with constant unique Leinster weighting.
+        let n = 4usize;
+        let l = 1.5f64;
+        let d_eq: Matrix = (0..n)
+            .map(|i| (0..n).map(|j| if i == j { 0.0 } else { l }).collect())
+            .collect();
+        let (mag, w) = leinster_magnitude(&d_eq).expect("equilateral Z is invertible");
+        let nf = n as f64;
+        let closed = nf / (1.0 + (nf - 1.0) * (-l).exp());
+        assert!(
+            (mag - closed).abs() < 1e-9,
+            "magnitude {} vs closed form {}",
+            mag,
+            closed
+        );
+        let spread = w.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+            - w.iter().cloned().fold(f64::INFINITY, f64::min);
+        assert!(spread < 1e-9, "weights not constant: spread {}", spread);
     }
 
     #[test]
