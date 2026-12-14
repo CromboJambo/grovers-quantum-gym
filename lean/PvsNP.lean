@@ -1645,6 +1645,506 @@ theorem evalImplies_true (P Q : BoolFormula) (a : Assignment) :
 
 
 
+namespace TransitionProof
+
+variable (M : SimpleTM)
+
+-- ============ HeadDir helpers ============
+
+theorem HeadDir.eq_L_of_ne_R (d : HeadDir) (h : ¬(d = HeadDir.R)) : d = HeadDir.L := by
+  cases d with
+  | L => rfl
+  | R => exact absurd rfl h
+
+theorem HeadDir.eq_R_of_ne_L (d : HeadDir) (h : ¬(d = HeadDir.L)) : d = HeadDir.R := by
+  cases d with
+  | L => exact absurd rfl h
+  | R => rfl
+
+/-- Conjoin two true-evaluating formulas; keeps the goal in opaque formula form. -/
+theorem andEval_true {A B : BoolFormula} {a : Assignment}
+    (hA : evalFormula A a = true) (hB : evalFormula B a = true) :
+    evalFormula (BoolFormula.and A B) a = true := by
+  simp only [evalFormula, Bool.and_eq_true]
+  exact ⟨hA, hB⟩
+
+-- ============ Shared conclusion pieces ============
+
+/-- When `i ≠ head`, the symbol at position i is unchanged across one step:
+    both symUnchanged implications hold under tableAssignment. -/
+theorem symUnchanged_true (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) (hne : i ≠ table[t]!.head) :
+    evalFormula (BoolFormula.and
+      (implies (BoolFormula.var (symVar M T n t i true))
+               (BoolFormula.var (symVar M T n (t+1) i true)))
+      (implies (BoolFormula.var (symVar M T n t i false))
+               (BoolFormula.var (symVar M T n (t+1) i false))))
+      (tableAssignment M T n table) = true := by
+  set c := table[t]! with hc_def
+  set c' := table[t+1]! with hc'_def
+  have htapesame : Config.tapeAt M c' i = Config.tapeAt M c i := by
+    rw [hstep, Config.tapeAt_step, ite_eq_right hne]
+  simp only [evalFormula, Bool.and_eq_true]
+  constructor
+  · rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hX, hY⟩
+    have hbt : Config.tapeAt M c i = true := by
+      have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ i true hi).mp hX
+      simpa [hc_def] using this
+    have hnb : Config.tapeAt M c' i ≠ true := by
+      intro heq
+      apply hY
+      exact (tableAssignment_symVar M T n table ⟨t+1, by omega⟩ i true hi).mpr
+        (by simpa [hc'_def] using heq)
+    exact hnb (htapesame.trans hbt)
+  · rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hX, hY⟩
+    have hbt : Config.tapeAt M c i = false := by
+      have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ i false hi).mp hX
+      simpa [hc_def] using this
+    have hnb : Config.tapeAt M c' i ≠ false := by
+      intro heq
+      apply hY
+      exact (tableAssignment_symVar M T n table ⟨t+1, by omega⟩ i false hi).mpr
+        (by simpa [hc'_def] using heq)
+    exact hnb (htapesame.trans hbt)
+
+/-- A guarded-not clause that evaluates true at an in-range position means: no head there. -/
+theorem guardedNot_false_head (T n : ℕ) (t : ℕ) (j : Int) (table : ComputationTable M T)
+    (ht : t ≤ T)
+    (hg : evalFormula (if -(T:Int) ≤ j ∧ j ≤ (n:Int)+T
+        then BoolFormula.not (BoolFormula.var (headVar M T n t j)) else BoolFormula.tt)
+        (tableAssignment M T n table) = true)
+    (hr : -(T:Int) ≤ j ∧ j ≤ (n:Int)+T) :
+    ¬(table[t]!.head = j) := by
+  have hgn : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T n t j)))
+      (tableAssignment M T n table) = true := by
+    simpa [hr] using hg
+  intro hceq
+  have htrue : tableAssignment M T n table (headVar M T n t j) = true :=
+    (tableAssignment_headVar M T n table ⟨t, by omega⟩ j hr).mpr hceq
+  simp only [evalFormula] at hgn
+  have hf : tableAssignment M T n table (headVar M T n t j) = false := by
+    simpa using hgn
+  exact absurd (htrue.symm.trans hf) (by decide)
+
+-- ============ headLeaves (validated earlier) ============
+
+theorem headLeaves_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (q : Fin M.q) (s : Bool)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) :
+    evalFormula (transHeadLeaves M T n t i q s) (tableAssignment M T n table) = true := by
+  have hunfold : transHeadLeaves M T n t i q s =
+      implies
+        (BoolFormula.and (BoolFormula.var (headVar M T n t i))
+          (BoolFormula.and (BoolFormula.var (stateVar M T n t i q))
+            (BoolFormula.var (symVar M T n t i s))))
+        (BoolFormula.and (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+          (BoolFormula.var (symVar M T n (t+1) i ((M.delta q s).2.1)))) := by
+    simp [transHeadLeaves]
+  rw [hunfold, evalImplies_true]
+  intro hcontra
+  rcases hcontra with ⟨hP, hQ⟩
+  simp only [evalFormula, Bool.and_eq_true] at hP
+  obtain ⟨hhead_t, hstate_t, hsym_t⟩ := hP
+  set c := table[t]! with hc_def
+  set c' := table[t+1]! with hc'_def
+  have hh : c.head = i := by
+    have := (tableAssignment_headVar M T n table ⟨t, by omega⟩ i hi).mp hhead_t
+    simpa [hc_def] using this
+  have hst : c.state = q := by
+    have := (tableAssignment_stateVar M T n table ⟨t, by omega⟩ i q hi).mp hstate_t
+    simpa [hc_def] using this.2
+  have hsym : Config.tapeAt M c i = s := by
+    have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ i s hi).mp hsym_t
+    simpa [hc_def] using this
+  have hhs : c'.head =
+      if (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L
+      then c.head - 1 else c.head + 1 := by
+    rw [hstep]; exact Config.step_head M c
+  have hts : ∀ p : Int, Config.tapeAt M c' p =
+      if p = c.head then (M.delta c.state (Config.tapeAt M c c.head)).2.1
+      else Config.tapeAt M c p := by
+    intro p; rw [hstep]; exact Config.tapeAt_step M c p
+  have hds : M.delta c.state (Config.tapeAt M c c.head) = M.delta q s := by
+    rw [hh, hst, hsym]
+  have hnotHead : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+      (tableAssignment M T n table) = true := by
+    have hfe : tableAssignment M T n table (headVar M T n (t+1) i) = false := by
+      apply Bool.eq_false_of_ne_true
+      intro htrue
+      have hci : c'.head = i :=
+        (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mp htrue
+      have hne : ¬(c'.head = i) := by
+        rw [hhs, hds, hh]
+        split_ifs <;> omega
+      exact hne hci
+    simp only [evalFormula, hfe]
+    rfl
+  have hsym' : evalFormula (BoolFormula.var (symVar M T n (t+1) i ((M.delta q s).2.1)))
+      (tableAssignment M T n table) = true := by
+    have hbridge := tableAssignment_symVar M T n table ⟨t+1, by omega⟩ i ((M.delta q s).2.1) hi
+    have htape : Config.tapeAt M c' i = (M.delta q s).2.1 := by
+      rw [hts]
+      split_ifs with hce
+      · rw [hds]
+      · exfalso; exact hce hh.symm
+    simpa [hc'_def] using hbridge.mpr htape
+  have hconcl : evalFormula (BoolFormula.and
+      (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+      (BoolFormula.var (symVar M T n (t+1) i ((M.delta q s).2.1))))
+      (tableAssignment M T n table) = true := by
+    simp only [evalFormula, Bool.and_eq_true]
+    exact ⟨hnotHead, hsym'⟩
+  exact hQ hconcl
+
+-- ============ fromLeft ============
+
+theorem fromLeft_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (q : Fin M.q) (s : Bool)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) :
+    evalFormula (transArriveFromLeft M T n t i q s) (tableAssignment M T n table) = true := by
+  set c := table[t]! with hc_def
+  set c' := table[t+1]! with hc'_def
+  have hhs : c'.head =
+      if (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L
+      then c.head - 1 else c.head + 1 := by
+    rw [hstep]; exact Config.step_head M c
+  have hss : c'.state = (M.delta c.state (Config.tapeAt M c c.head)).1 := by
+    rw [hstep]; exact Config.step_state M c
+  dsimp only [transArriveFromLeft]
+  split_ifs with hmove
+  · -- ARRIVES: the Bool-let condition elaborates through decide; convert to an equation
+    have hmove' : (M.delta q s).2.2 = HeadDir.R := of_decide_eq_true hmove
+    rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hP, hQ⟩
+    simp only [evalFormula, Bool.and_eq_true] at hP
+    obtain ⟨hhead_t, hstate_t, hsym_t⟩ := hP
+    by_cases hr : -(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T
+    · -- premise position in range: bridge facts
+      have hhm : c.head = i-1 := by
+        have := (tableAssignment_headVar M T n table ⟨t, by omega⟩ (i-1) hr).mp hhead_t
+        simpa [hc_def] using this
+      have hst : c.state = q := by
+        have := (tableAssignment_stateVar M T n table ⟨t, by omega⟩ (i-1) q hr).mp hstate_t
+        simpa [hc_def] using this.2
+      have hsym : Config.tapeAt M c (i-1) = s := by
+        have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ (i-1) s hr).mp hsym_t
+        simpa [hc_def] using this
+      have hds : M.delta c.state (Config.tapeAt M c c.head) = M.delta q s := by
+        rw [hhm, hst, hsym]
+      -- the head moved R from i-1 to i: c'.head = i
+      have hci : c'.head = i := by
+        have hneL : ¬((M.delta q s).2.2 = HeadDir.L) := by
+          intro hL; exact absurd (hL.symm.trans hmove') (by decide)
+        rw [hhs, hds, ite_eq_right hneL, hhm]
+        omega
+      -- conclusion component 1: head at (t+1, i)
+      have hhead1 : evalFormula (BoolFormula.var (headVar M T n (t+1) i))
+          (tableAssignment M T n table) = true := by
+        simpa [hc'_def] using
+          (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mpr hci
+      -- conclusion component 2: state q' at (t+1, i)
+      have hstate1 : evalFormula (BoolFormula.var (stateVar M T n (t+1) i ((M.delta q s).1)))
+          (tableAssignment M T n table) = true := by
+        have hs' : c'.head = i ∧ c'.state = (M.delta q s).1 := ⟨hci, by rw [hss, hds]⟩
+        simpa [hc'_def] using
+          (tableAssignment_stateVar M T n table ⟨t+1, by omega⟩ i ((M.delta q s).1) hi).mpr hs'
+      -- conclusion component 3: symbol unchanged at i (head is at i-1 ≠ i)
+      have hneI : i ≠ c.head := by rw [hhm]; omega
+      have hsymU : evalFormula (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false))))
+          (tableAssignment M T n table) = true :=
+        symUnchanged_true M T n t i table ht hi hstep hneI
+      exact hQ (andEval_true hhead1 (andEval_true hstate1 hsymU))
+    · -- premise position out of range: only possible at i = -T; leftEdge falsity kills it
+      have hior : i - 1 < -(T:Int) ∨ i - 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · have hiT : i = -(T:Int) := by omega
+        rw [hiT] at hhead_t
+        have hf := tableAssignment_headVar_false_leftEdge M T n table ⟨t, by omega⟩
+        simp only [evalFormula] at hf
+        rw [hf] at hhead_t
+        exact absurd hhead_t (by decide)
+      · omega
+  · -- DEPARTS: direction ≠ R, hence L; head at i-1 moves to i-2, not i
+    rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hP, hQ⟩
+    simp only [evalFormula, Bool.and_eq_true] at hP
+    obtain ⟨hhead_t, hstate_t, hsym_t⟩ := hP
+    by_cases hr : -(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T
+    · have hhm : c.head = i-1 := by
+        have := (tableAssignment_headVar M T n table ⟨t, by omega⟩ (i-1) hr).mp hhead_t
+        simpa [hc_def] using this
+      have hst : c.state = q := by
+        have := (tableAssignment_stateVar M T n table ⟨t, by omega⟩ (i-1) q hr).mp hstate_t
+        simpa [hc_def] using this.2
+      have hsym : Config.tapeAt M c (i-1) = s := by
+        have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ (i-1) s hr).mp hsym_t
+        simpa [hc_def] using this
+      have hds : M.delta c.state (Config.tapeAt M c c.head) = M.delta q s := by
+        rw [hhm, hst, hsym]
+      have hneR : ¬((M.delta q s).2.2 = HeadDir.R) := fun h => hmove (decide_eq_true h)
+      have hL : (M.delta q s).2.2 = HeadDir.L := HeadDir.eq_L_of_ne_R _ hneR
+      have hnotHead : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+          (tableAssignment M T n table) = true := by
+        have hfe : tableAssignment M T n table (headVar M T n (t+1) i) = false := by
+          apply Bool.eq_false_of_ne_true
+          intro htrue
+          have hci : c'.head = i :=
+            (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mp htrue
+          have hne : ¬(c'.head = i) := by
+            rw [hhs, hds, ite_eq_left hL, hhm]
+            omega
+          exact hne hci
+        simp only [evalFormula, hfe]
+        rfl
+      exact hQ hnotHead
+    · have hior : i - 1 < -(T:Int) ∨ i - 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · have hiT : i = -(T:Int) := by omega
+        rw [hiT] at hhead_t
+        have hf := tableAssignment_headVar_false_leftEdge M T n table ⟨t, by omega⟩
+        simp only [evalFormula] at hf
+        rw [hf] at hhead_t
+        exact absurd hhead_t (by decide)
+      · omega
+
+-- ============ fromRight ============
+
+theorem fromRight_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (q : Fin M.q) (s : Bool)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) :
+    evalFormula (transArriveFromRight M T n t i q s) (tableAssignment M T n table) = true := by
+  set c := table[t]! with hc_def
+  set c' := table[t+1]! with hc'_def
+  have hhs : c'.head =
+      if (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L
+      then c.head - 1 else c.head + 1 := by
+    rw [hstep]; exact Config.step_head M c
+  have hss : c'.state = (M.delta c.state (Config.tapeAt M c c.head)).1 := by
+    rw [hstep]; exact Config.step_state M c
+  dsimp only [transArriveFromRight]
+  split_ifs with hmove
+  · -- ARRIVES: direction L; head at i+1 moves to i
+    have hmove' : (M.delta q s).2.2 = HeadDir.L := of_decide_eq_true hmove
+    rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hP, hQ⟩
+    simp only [evalFormula, Bool.and_eq_true] at hP
+    obtain ⟨hhead_t, hstate_t, hsym_t⟩ := hP
+    by_cases hr : -(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T
+    · have hhp : c.head = i+1 := by
+        have := (tableAssignment_headVar M T n table ⟨t, by omega⟩ (i+1) hr).mp hhead_t
+        simpa [hc_def] using this
+      have hst : c.state = q := by
+        have := (tableAssignment_stateVar M T n table ⟨t, by omega⟩ (i+1) q hr).mp hstate_t
+        simpa [hc_def] using this.2
+      have hsym : Config.tapeAt M c (i+1) = s := by
+        have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ (i+1) s hr).mp hsym_t
+        simpa [hc_def] using this
+      have hds : M.delta c.state (Config.tapeAt M c c.head) = M.delta q s := by
+        rw [hhp, hst, hsym]
+      have hci : c'.head = i := by
+        rw [hhs, hds, ite_eq_left hmove', hhp]
+        omega
+      have hhead1 : evalFormula (BoolFormula.var (headVar M T n (t+1) i))
+          (tableAssignment M T n table) = true := by
+        simpa [hc'_def] using
+          (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mpr hci
+      have hstate1 : evalFormula (BoolFormula.var (stateVar M T n (t+1) i ((M.delta q s).1)))
+          (tableAssignment M T n table) = true := by
+        have hs' : c'.head = i ∧ c'.state = (M.delta q s).1 := ⟨hci, by rw [hss, hds]⟩
+        simpa [hc'_def] using
+          (tableAssignment_stateVar M T n table ⟨t+1, by omega⟩ i ((M.delta q s).1) hi).mpr hs'
+      have hneI : i ≠ c.head := by rw [hhp]; omega
+      have hsymU : evalFormula (BoolFormula.and
+          (implies (BoolFormula.var (symVar M T n t i true))
+                   (BoolFormula.var (symVar M T n (t+1) i true)))
+          (implies (BoolFormula.var (symVar M T n t i false))
+                   (BoolFormula.var (symVar M T n (t+1) i false))))
+          (tableAssignment M T n table) = true :=
+        symUnchanged_true M T n t i table ht hi hstep hneI
+      exact hQ (andEval_true hhead1 (andEval_true hstate1 hsymU))
+    · -- premise position out of range: only possible at i = n+T; rightEdge falsity kills it
+      have hior : i + 1 < -(T:Int) ∨ i + 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · omega
+      · have hiN : i = (n:Int) + T := by omega
+        rw [hiN] at hhead_t
+        have hf := tableAssignment_headVar_false_rightEdge M T n table ⟨t, by omega⟩
+        simp only [evalFormula] at hf
+        rw [hf] at hhead_t
+        exact absurd hhead_t (by decide)
+  · -- DEPARTS: direction ≠ L, hence R; head at i+1 moves to i+2, not i
+    have hneL : ¬((M.delta q s).2.2 = HeadDir.L) := fun h => hmove (decide_eq_true h)
+    rw [evalImplies_true]
+    intro hcontra
+    rcases hcontra with ⟨hP, hQ⟩
+    simp only [evalFormula, Bool.and_eq_true] at hP
+    obtain ⟨hhead_t, hstate_t, hsym_t⟩ := hP
+    by_cases hr : -(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T
+    · have hhp : c.head = i+1 := by
+        have := (tableAssignment_headVar M T n table ⟨t, by omega⟩ (i+1) hr).mp hhead_t
+        simpa [hc_def] using this
+      have hst : c.state = q := by
+        have := (tableAssignment_stateVar M T n table ⟨t, by omega⟩ (i+1) q hr).mp hstate_t
+        simpa [hc_def] using this.2
+      have hsym : Config.tapeAt M c (i+1) = s := by
+        have := (tableAssignment_symVar M T n table ⟨t, by omega⟩ (i+1) s hr).mp hsym_t
+        simpa [hc_def] using this
+      have hds : M.delta c.state (Config.tapeAt M c c.head) = M.delta q s := by
+        rw [hhp, hst, hsym]
+      have hnotHead : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+          (tableAssignment M T n table) = true := by
+        have hfe : tableAssignment M T n table (headVar M T n (t+1) i) = false := by
+          apply Bool.eq_false_of_ne_true
+          intro htrue
+          have hci : c'.head = i :=
+            (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mp htrue
+          have hne : ¬(c'.head = i) := by
+            rw [hhs, hds, ite_eq_right hneL, hhp]
+            omega
+          exact hne hci
+        simp only [evalFormula, hfe]
+        rfl
+      exact hQ hnotHead
+    · have hior : i + 1 < -(T:Int) ∨ i + 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · omega
+      · have hiN : i = (n:Int) + T := by omega
+        rw [hiN] at hhead_t
+        have hf := tableAssignment_headVar_false_rightEdge M T n table ⟨t, by omega⟩
+        simp only [evalFormula] at hf
+        rw [hf] at hhead_t
+        exact absurd hhead_t (by decide)
+
+-- ============ noHead ============
+
+theorem noHead_clause (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hhead : -T ≤ table[t]!.head ∧ table[t]!.head ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) :
+    evalFormula (transNoHeadNearby M T n t i) (tableAssignment M T n table) = true := by
+  set c := table[t]! with hc_def
+  set c' := table[t+1]! with hc'_def
+  have hhs : c'.head =
+      if (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L
+      then c.head - 1 else c.head + 1 := by
+    rw [hstep]; exact Config.step_head M c
+  dsimp only [transNoHeadNearby]
+  rw [evalImplies_true]
+  intro hcontra
+  rcases hcontra with ⟨hP, hQ⟩
+  simp only [evalFormula, Bool.and_eq_true] at hP
+  obtain ⟨hg1, hg2, hg3⟩ := hP
+  -- No head at any neighbor of i at time t: in-range ones via the guarded clauses,
+  -- out-of-range ones via the head-range hypothesis (phantom heads can't hide there).
+  have hne1 : ¬(c.head = i-1) := by
+    by_cases hr : -(T:Int) ≤ i-1 ∧ i-1 ≤ (n:Int)+T
+    · exact guardedNot_false_head M T n t (i-1) table (by omega) hg1 hr
+    · have hior : i - 1 < -(T:Int) ∨ i - 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · omega
+      · omega
+  have hne2 : ¬(c.head = i) := guardedNot_false_head M T n t i table (by omega) hg2 hi
+  have hne3 : ¬(c.head = i+1) := by
+    by_cases hr : -(T:Int) ≤ i+1 ∧ i+1 ≤ (n:Int)+T
+    · exact guardedNot_false_head M T n t (i+1) table (by omega) hg3 hr
+    · have hior : i + 1 < -(T:Int) ∨ i + 1 > (n:Int) + T := by
+        by_contra h
+        push Not at h
+        exact hr ⟨by omega, by omega⟩
+      rcases hior with hlt | hgt
+      · omega
+      · have hiN : i = (n:Int) + T := by omega
+        omega
+  -- Conclusion component 1: no head at (t+1, i) — the head is ≥2 away or moves ±1
+  have hnotHead : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T n (t+1) i)))
+      (tableAssignment M T n table) = true := by
+    have hfe : tableAssignment M T n table (headVar M T n (t+1) i) = false := by
+      apply Bool.eq_false_of_ne_true
+      intro htrue
+      have hci : c'.head = i :=
+        (tableAssignment_headVar M T n table ⟨t+1, by omega⟩ i hi).mp htrue
+      have hne : ¬(c'.head = i) := by
+        rw [hhs]
+        split_ifs with hdir
+        · intro hceq; apply hne3; omega
+        · intro hceq; apply hne1; omega
+      exact hne hci
+    simp only [evalFormula, hfe]
+    rfl
+  -- Conclusion component 2: symbol unchanged at i (head is not at i)
+  have hneI : i ≠ c.head := fun h => hne2 h.symm
+  have hsymU : evalFormula (BoolFormula.and
+      (implies (BoolFormula.var (symVar M T n t i true))
+               (BoolFormula.var (symVar M T n (t+1) i true)))
+      (implies (BoolFormula.var (symVar M T n t i false))
+               (BoolFormula.var (symVar M T n (t+1) i false))))
+      (tableAssignment M T n table) = true :=
+    symUnchanged_true M T n t i table ht hi hstep hneI
+  exact hQ (andEval_true hnotHead hsymU)
+
+-- ============ Assembly over gadget_transition's conjunction ============
+
+theorem transition_assembled (T n : ℕ) (t : ℕ) (i : Int) (table : ComputationTable M T)
+    (ht : t < T) (hi : -T ≤ i ∧ i ≤ n + T)
+    (hhead : -T ≤ table[t]!.head ∧ table[t]!.head ≤ n + T)
+    (hstep : table[t+1]! = (table[t]!).step M) :
+    evalFormula (gadget_transition M T n t i) (tableAssignment M T n table) = true := by
+  dsimp only [gadget_transition]
+  rw [evalFoldrAnd_true]
+  intro x hx
+  -- The conjunction list is LEFT-associated: ((L1 ++ L2) ++ L3) ++ [N].
+  rcases List.mem_append.mp hx with hx | hx
+  · rcases List.mem_append.mp hx with hx | hx
+    · rcases List.mem_append.mp hx with hx | hx
+      · -- x ∈ headLeaves flatMap
+        rcases List.mem_flatMap.mp hx with ⟨q, _, hqm⟩
+        rcases List.mem_map.mp hqm with ⟨s, _, rfl⟩
+        exact headLeaves_clause M T n t i table q s ht hi hstep
+      · -- x ∈ fromLeft flatMap
+        rcases List.mem_flatMap.mp hx with ⟨q, _, hqm⟩
+        rcases List.mem_map.mp hqm with ⟨s, _, rfl⟩
+        exact fromLeft_clause M T n t i table q s ht hi hstep
+    · -- x ∈ fromRight flatMap
+      rcases List.mem_flatMap.mp hx with ⟨q, _, hqm⟩
+      rcases List.mem_map.mp hqm with ⟨s, _, rfl⟩
+      exact fromRight_clause M T n t i table q s ht hi hstep
+  · -- x ∈ [noHead]
+    have hxeq : x = transNoHeadNearby M T n t i := List.mem_singleton.mp hx
+    subst hxeq
+    exact noHead_clause M T n t i table ht hi hhead hstep
+
+end TransitionProof
+
 /-- **Lemma:** The table assignment satisfies the transition gadget.
     If row t+1 is obtained from row t by a single machine step, then every
     transition constraint in `gadget_transition` evaluates to true under
@@ -1667,7 +2167,7 @@ theorem tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
   -- (tableAssignment_headVar/stateVar/symVar) and the step invariants
   -- (Config.step_head/step_state/tapeAt_step), to facts about head movement
   -- (±1), the state transition, and the symbol written at the old head cell.
-  sorry
+  exact TransitionProof.transition_assembled M T n t i table ht hi hhead hstep
 
 
 
