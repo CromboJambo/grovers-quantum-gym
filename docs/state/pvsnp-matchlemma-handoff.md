@@ -9,6 +9,12 @@ priority: high
 
 # PvsNP Cook-Levin Completeness — Match-Lemma Handoff
 
+> **⚠️ 2026-12-14 update:** The "next step" implied by this doc (FinTM2 bridge
+> for `Cook_Levin`) is superseded. `Verifier` trivializes `InNP` — machine-checked
+> witness `InNP_trivial` in `lean/PvsNP.lean` — so `NPComplete SAT` is unprovable
+> as stated until the definition is repaired. Blocker analysis + repair plan:
+> `docs/state/cooklevin-verifier-repair.md`.
+
 ## Completion report (2026-12-14)
 
 `cookLevinTable_accepting` is **proven**. Sorry count 3 → 2, `lake build PvsNP`
