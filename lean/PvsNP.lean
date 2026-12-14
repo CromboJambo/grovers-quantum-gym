@@ -793,22 +793,10 @@ def cookLevinFormula (M : SimpleTM) (T : ℕ) (w : BitString) : BoolFormula :=
 
 /-! ### Correctness Lemmas (incremental) -/
 
-/-- **Lemma:** The initial gadget is satisfiable, and any satisfying assignment
-    correctly encodes the initial configuration.
-
-    Specifically, if we define an assignment `a_init` that sets:
-    - symVar(0,i,w[i]) = true for i ∈ [0,n), symVar(0,i,blank) = true otherwise
-    - headVar(0,0) = true, stateVar(0,0,start) = true
-    - All other head/state vars to false
-
-    Then `evalFormula (gadget_initial M w T) a_init = true`. -/
-theorem initial_gadget_satisfiable (M : SimpleTM) (w : BitString) (T : ℕ) :
-    ∃ a : Assignment, evalFormula (gadget_initial M w T) a := by
-  -- TODO(hybrid): dead lemma (no call sites), proof bridged. The original body had a
-  -- stray `⟩` token and confused membership handling. If revived: construct a_init via
-  -- the Prop-valued assignment pattern and discharge cell constraints by case analysis
-  -- on gadget_initial_cell's if-structure.
-  sorry
+/- **Removed (dead):** `initial_gadget_satisfiable` — ∃-wrapper around satisfiability
+   of `gadget_initial`; no call sites. The soundness direction of `cookLevinCorrect`
+   uses `tableAssignment_satisfies_initial`, and completeness extracts its assignment
+   from the witness. Revive only if a caller appears (see git history). -/
 
 
 /-! ### Formula Size Analysis -/
@@ -829,15 +817,10 @@ theorem gadgetInitialCellVarCountBound (M : SimpleTM) (T : ℕ) (w : BitString) 
   split_ifs <;> simp [formulaVarCount]
   <;> ring_nf <;> omega
 
-/-- Bound on variable count in a single transition gadget. -/
-theorem gadgetTransitionVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) (t : Fin T) (i : Int) :
-    formulaVarCount (gadget_transition M T n t i) ≤ 10 * (M.q + 3) := by
-  -- TODO(hybrid): dead lemma (no call sites), proof bridged. The signature takes
-  -- t : Fin T while gadget_transition expects t : ℕ, and the body's simp/ring_nf/omega
-  -- cannot discharge the foldr-AND var-count inequality as stated.
-  -- If revived: fix the signature to t : ℕ and prove via a membership-aware
-  -- foldr_and_varCount_le instantiated on gadget_transition's clause lists.
-  sorry
+/- **Removed (dead):** `gadgetTransitionVarCountBound` — per-transition variable bound;
+   no call sites, and its signature (`t : Fin T`) did not even match `gadget_transition`'s
+   `t : ℕ`. Polynomial size of the reduction is carried by `TM2ComputableInPolyTime` in
+   the FinTM2 bridge, not by `formulaVarCount`. -/
 
 /-- Structural induction on lists — replacement for the removed
     `List.length_induction` (nil + cons-with-ih cases). -/
@@ -848,28 +831,13 @@ theorem listStructInduction {α : Type*} {P : List α → Prop} (h0 : P [])
   | nil => exact h0
   | cons x xs ih => exact hs x xs ih
 
-/-- Bound on variable count in the accept gadget. -/
-theorem gadgetAcceptVarCountBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
-    formulaVarCount (gadget_accept M T n) ≤ (2 * T + n + 1) * 2 * (M.q + 3) := by
-  -- TODO(hybrid): dead lemma (no call sites), proof bridged. The listStructInduction
-  -- shape cannot see that elements come from the accept-gadget map, so the cons case
-  -- lacks a per-element bound and omega's counterexample shows the stated inequality
-  -- does not follow. If revived: prove a general `foldr_or_varCount_le` with a
-  -- membership-hypothesis form, then instantiate.
-  sorry
-
-/-- Size of the Cook-Levin formula is polynomial in T and n.
-    Each cell uses (1 + q + 2) = q+3 variables.
-    Total cells: (T+1) × (2T+n+1).
-    Total variable occurrences (with duplicates): O(q · T² · n). -/
-theorem cookLevinFormulaSizeBound (M : SimpleTM) (T : ℕ) (n : ℕ) :
-    formulaVarCount (cookLevinFormula M T (List.replicate n false)) ≤ 
-      (M.q + 3) * (T + 1) ^ 2 * (2 * T + n + 1) ^ 2 := by
-  -- TODO(hybrid): dead lemma (no call sites), proof bridged. Same listStructInduction
-  -- problem as gadgetAcceptVarCountBound, plus the induction on T mangles the goal via
-  -- simp [range_succ, flatMap_cons]. If revived: bound each gadget family separately
-  -- with membership-aware lemmas and sum.
-  sorry
+/- **Removed (dead):** `gadgetAcceptVarCountBound` and `cookLevinFormulaSizeBound` —
+   variable-count bounds over the accept gadget and the full Cook-Levin formula; no call
+   sites, and both required membership-aware foldr lemmas that were never written. The
+   polynomial-time obligation in the NP-hardness direction is discharged via
+   `TM2ComputableInPolyTime` on the reduction (FinTM2 bridge), not via `formulaVarCount`.
+   `formulaVarCount`, `gadgetInitialCellVarCountBound`, and `listStructInduction` are kept
+   as building blocks for that future work. -/
 
 
 
