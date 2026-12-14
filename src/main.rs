@@ -15,6 +15,7 @@ const STATIONS: &[&str] = &[
     "quantum_circuit_complexity", "ring_lwe", "rust_refactoring_test", "geodesic_tensor_diffusion",
     "schanuel",
     "abc_conjecture",
+    "multidimensional_scaling",
     ];
 
 #[derive(Parser)]
@@ -395,6 +396,10 @@ fn main() {
     if should_run(&cli.station, "abc_conjecture") {
         shor_grover_exploration::abc_conjecture::show_abc_conjecture_station();
     }
+    // Multidimensional Scaling (Dec 2026 - geometry from distances alone)
+    if should_run(&cli.station, "multidimensional_scaling") {
+        shor_grover_exploration::multidimensional_scaling::show_multidimensional_scaling_station();
+    }
 
 
 
@@ -442,7 +447,8 @@ let stations = [
             (&shor_grover_exploration::rust_refactoring_test::STATION),
             (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),
             (&shor_grover_exploration::schanuel::STATION),
-            (&shor_grover_exploration::abc_conjecture::STATION),];
+            (&shor_grover_exploration::abc_conjecture::STATION),
+            (&shor_grover_exploration::multidimensional_scaling::STATION),];
         for meta in stations {
             println!("  {}", meta.display());
         }

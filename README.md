@@ -60,6 +60,7 @@ that are either interesting or not.
 | Geodesic Tensor Diffusion | Dec 2026 | Local Riemannian metric estimation from second moments of displacement steps on point clouds — k-NN graph diffusion, tangent space detection, and embedding distortion measurement (Proposition 13); connects to KV cache delta encoding in lean/KvCacheCompress.lean; **validated on Qwen2.5-0.5B real inference data** with 90% MSE reduction via per-dim quantization, 57% better embedding preservation, geodesic attention patterns (KL=5.37), and curvature-aware error bounds (negative curvature, Ricci=-9.10); references arXiv:2612.02345 (papers/geodesic_tensor_diffusion/) |
 | Schanuel's Conjecture & Algebraic Independence | Dec 2026 | OpenAI's claimed proof of Schanuel's conjecture (Math Family 382): e, π, log π, e^π, π^e algebraically independent over ℚ; four exponentials conjecture and Tarski's decidability problem follow as corollaries; integer-polynomial relation searches on (e, π) and the five constants as empirical shadow of independence; multi-kernel Lean re-verification by A. Sutherland (MIT); references the preprint PDF + text (papers/schanuel_conjecture/) |
 | ABC Conjecture — Effective abc | Dec 2026 | OpenAI's claimed proof of the abc conjecture (Math Family 383): c ≤ K_ε·rad(abc)^(1+ε) with computable K_ε = tow₆(10¹⁵·N); Theorem B extends to number fields via moving binary forms, Theorem D bounds exceptional dyadic intervals by exp(exp(exp(10¹²/η))); exhaustive quality scan of all coprime triples c ≤ 10⁴ (top: (1, 4374, 4375), q ≈ 1.568), two exactly-verified sharpness families ruling out exponents ≤ 1, tower threshold in log space, Frey/Fermat chain upgraded to explicit bounds; independent Lean rebuild by A. Sutherland (MIT) — 3 of 4 challenges pass all checks; references the preprint PDF + text (papers/abc_conjecture/) |
+| Multidimensional Scaling — Local Geometry from Distances | Dec 2026 | Classical MDS (Torgerson) recovers point configurations from pairwise distances up to rigid motion, via double-centering and a self-contained Jacobi eigensolver; five experiments probe what "position" means without an origin: line/plane recovery from distance matrices, the two-anchor bipolar trick that cancels perpendicular offset ((d₁²−d₂²)/4a recovers x regardless of height), magnitude-from-origin vs magnitude-to-the-whole-set diverging under asymmetry (origin minimizes \|x\|, the set minimizes at the median), reflection ambiguity on symmetric sets, and Schoenberg's criterion certifying non-Euclidean distance matrices by negative Gram eigenvalues; framing sparked by the "pleccative numbers" meme — which supplied the vocabulary for relational identity but not the mathematics (we found it genuinely funny, and the math answers the question the meme asked) |
 
 
 ## Riemann Hypothesis Station — The Layers
@@ -102,7 +103,7 @@ December 2026. Anthropic's research Claude model discovered quasi-polynomial-tim
 
 ```bash
 cargo run --release                 # Full gym session through all stations
-cargo test                          # All unit tests (202 across 33 modules)
+cargo test                          # All unit tests (417 in the lib suite)
 cargo run --example rh_report       # Riemann Hypothesis verification report
 cargo run --example ns3d [n] [re] [t] [ic]  # Navier-Stokes solver (tg|abc initial conditions)
 ```
@@ -140,6 +141,7 @@ src/
 ├── crypto_economics.rs    # Cryptographic Economics Station (L_N[1/3] gap, RSA vs ECC, impairment test)
 ├── schanuel.rs            # Schanuel's Conjecture & Algebraic Independence Station (OpenAI Family 382)
 ├── abc_conjecture.rs      # ABC Conjecture Station (OpenAI Family 383 — effective abc, Dec 2026)
+├── multidimensional_scaling.rs  # Multidimensional Scaling Station (local geometry from distances; Dec 2026)
 ├── euler.rs               # Euler: The Structural Unifier
 ├── turing.rs              # Universal Turing Machine & Halting Problem
 ├── fft.rs                 # Cooley-Tukey FFT

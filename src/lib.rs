@@ -72,6 +72,7 @@ pub mod von_neumann;
 pub mod wheeler;
 pub mod yang_mills;
 pub mod geodesic_tensor_diffusion;
+pub mod multidimensional_scaling;
 
 // ML training data export
 pub mod ml_export;
