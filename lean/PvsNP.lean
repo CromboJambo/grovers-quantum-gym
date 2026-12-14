@@ -3270,6 +3270,199 @@ theorem stepN_zero_tapeAgrees (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assi
   -- Config.initial's tape reads the input on [0, n) and blank elsewhere.
   simp [Config.tapeAt, Config.initial]
 
+/-! #### Match-lemma scaffolding: gadget-clause extraction and the head bound. -/
+
+/-- **Head-position bound for the canonical iterated configuration.**  After `t` steps the
+    head has moved at most `t` cells from the origin, so `(stepN M w t).head` lies inside
+    `tablePositions T n`. -/
+theorem stepN_head_bounds (M : SimpleTM) (w : BitString) (t : ℕ) :
+    -(t : Int) ≤ (stepN M w t).head ∧ (stepN M w t).head ≤ (t : Int) := by
+  induction t with
+  | zero =>
+    have hhead0 : (stepN M w 0).head = 0 := by rw [stepN_zero]; rfl
+    rw [hhead0]
+    constructor <;> omega
+  | succ k ih =>
+    have hstep : stepN M w (k+1) = (stepN M w k).step M := stepN_succ M w k
+    rw [hstep, Config.step_head]
+    split_ifs with _hdir
+    · constructor <;> omega
+    · constructor <;> omega
+
+/-- Every state of `Fin M.q` appears in the gadget's `states` list. -/
+private theorem finStates_mem (M : SimpleTM) :
+    ∀ x : Fin M.q, x ∈ (List.range M.q).attach.map
+      (fun kk => ⟨kk.val, List.mem_range.mp kk.prop⟩) := by
+  intro x
+  apply List.mem_map.mpr
+  refine ⟨⟨x.val, List.mem_range.mpr x.isLt⟩, ?_, rfl⟩
+  exact List.mem_attach (List.range M.q) ⟨x.val, List.mem_range.mpr x.isLt⟩
+
+/-- **Gadget satisfaction: transition gadgets.**  Every transition gadget at an in-range
+    cell evaluates true under a satisfying assignment: it is conjoined into
+    `cookLevinFormula` once per (row, cell). -/
+theorem satAssign_gadgetTransition_true (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (i : Int) (hi : i ∈ tablePositions T w.length) :
+    evalFormula (gadget_transition M T w.length t i) a = true := by
+  have ha2 := ha
+  simp only [cookLevinFormula] at ha2
+  simp only [evalFormula, Bool.and_eq_true] at ha2
+  have hall := (evalFoldrAnd_true _ _).mp ha2.2.1
+  exact hall _ (List.mem_flatMap.mpr
+    ⟨t, List.mem_range.mpr ht, List.mem_map.mpr ⟨i, hi, rfl⟩⟩)
+
+/-- The "head leaves" clause of every cell's transition gadget evaluates true. -/
+theorem satAssign_headLeaves_clause (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (i : Int) (hi : i ∈ tablePositions T w.length)
+    (q : Fin M.q) (s : Bool) :
+    evalFormula (transHeadLeaves M T w.length t i q s) a = true := by
+  have hgt := satAssign_gadgetTransition_true M T w a ha t ht i hi
+  dsimp [gadget_transition] at hgt
+  have hall' := (evalFoldrAnd_true _ _).mp hgt
+  exact hall' (transHeadLeaves M T w.length t i q s) (by
+    apply List.mem_append.mpr; left
+    apply List.mem_append.mpr; left
+    apply List.mem_append.mpr; left
+    apply List.mem_flatMap.mpr
+    refine ⟨q, finStates_mem M q, ?_⟩
+    apply List.mem_map.mpr
+    refine ⟨s, ?_, rfl⟩
+    cases s <;> decide)
+
+/-- The "arrives from left" clause of every cell's transition gadget evaluates true. -/
+theorem satAssign_arriveFromLeft_clause (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (i : Int) (hi : i ∈ tablePositions T w.length)
+    (q : Fin M.q) (s : Bool) :
+    evalFormula (transArriveFromLeft M T w.length t i q s) a = true := by
+  have hgt := satAssign_gadgetTransition_true M T w a ha t ht i hi
+  dsimp [gadget_transition] at hgt
+  have hall' := (evalFoldrAnd_true _ _).mp hgt
+  exact hall' (transArriveFromLeft M T w.length t i q s) (by
+    apply List.mem_append.mpr; left
+    apply List.mem_append.mpr; left
+    apply List.mem_append.mpr; right
+    apply List.mem_flatMap.mpr
+    refine ⟨q, finStates_mem M q, ?_⟩
+    apply List.mem_map.mpr
+    refine ⟨s, ?_, rfl⟩
+    cases s <;> decide)
+
+/-- The "arrives from right" clause of every cell's transition gadget evaluates true. -/
+theorem satAssign_arriveFromRight_clause (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (i : Int) (hi : i ∈ tablePositions T w.length)
+    (q : Fin M.q) (s : Bool) :
+    evalFormula (transArriveFromRight M T w.length t i q s) a = true := by
+  have hgt := satAssign_gadgetTransition_true M T w a ha t ht i hi
+  dsimp [gadget_transition] at hgt
+  have hall' := (evalFoldrAnd_true _ _).mp hgt
+  exact hall' (transArriveFromRight M T w.length t i q s) (by
+    apply List.mem_append.mpr; left
+    apply List.mem_append.mpr; right
+    apply List.mem_flatMap.mpr
+    refine ⟨q, finStates_mem M q, ?_⟩
+    apply List.mem_map.mpr
+    refine ⟨s, ?_, rfl⟩
+    cases s <;> decide)
+
+/-- The "no head nearby" clause of every cell's transition gadget evaluates true. -/
+theorem satAssign_noHeadNearby_clause (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (i : Int) (hi : i ∈ tablePositions T w.length) :
+    evalFormula (transNoHeadNearby M T w.length t i) a = true := by
+  have hgt := satAssign_gadgetTransition_true M T w a ha t ht i hi
+  dsimp [gadget_transition] at hgt
+  have hall' := (evalFoldrAnd_true _ _).mp hgt
+  exact hall' (transNoHeadNearby M T w.length t i) (by
+    apply List.mem_append.mpr; right
+    exact List.mem_singleton.mpr rfl)
+
+/-- Extract the conclusion of an implication formula whose premise evaluates true. -/
+theorem eval_implies_extract {P Q : BoolFormula} {a : Assignment}
+    (himp : evalFormula (implies P Q) a = true)
+    (hP : evalFormula P a = true) : evalFormula Q a = true := by
+  rw [evalImplies_true] at himp
+  by_cases hq : evalFormula Q a = true
+  · exact hq
+  · exact absurd ⟨hP, hq⟩ himp
+
+/-- Transport a marked symbol from row `t` to row `t+1` through the two
+    `symUnchanged` implications. -/
+theorem symMarked_transport (M : SimpleTM) (T n : ℕ) (t : ℕ) (j : Int) (a : Assignment)
+    (b : Bool)
+    (h1 : evalFormula (implies (BoolFormula.var (symVar M T n t j true))
+        (BoolFormula.var (symVar M T n (t+1) j true))) a = true)
+    (h2 : evalFormula (implies (BoolFormula.var (symVar M T n t j false))
+        (BoolFormula.var (symVar M T n (t+1) j false))) a = true)
+    (hb : evalFormula (BoolFormula.var (symVar M T n t j b)) a = true) :
+    evalFormula (BoolFormula.var (symVar M T n (t+1) j b)) a = true := by
+  cases b with
+  | true => exact eval_implies_extract h1 hb
+  | false => exact eval_implies_extract h2 hb
+
+/-- **Head variables away from the canonical head are false.**  Row `t` has a
+    unique marked head (via `satAssign_uniqueHead`); the canonical configuration's
+    head is that mark, so any other in-range position evaluates false. -/
+theorem headVar_eq_false_of_ne (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t ≤ T) (j : Int) (hj : j ∈ tablePositions T w.length)
+    (hcanon_marked : evalFormula (BoolFormula.var (headVar M T w.length t (stepN M w t).head)) a = true)
+    (hne : j ≠ (stepN M w t).head) :
+    evalFormula (BoolFormula.var (headVar M T w.length t j)) a = false := by
+  obtain ⟨i_t, _, hunique⟩ := satAssign_uniqueHead M T w a ha ⟨t, by omega⟩
+  have hbounds_canon : -(T:Int) ≤ (stepN M w t).head ∧ (stepN M w t).head ≤ (w.length:Int) + T := by
+    have := stepN_head_bounds M w t
+    omega
+  have hcanon_eq : (stepN M w t).head = i_t :=
+    hunique _ ⟨hbounds_canon.1, hbounds_canon.2, hcanon_marked⟩
+  have hb_j := tablePositions_bounds T w.length j hj
+  have hj_not_marked : ¬ evalFormula (BoolFormula.var (headVar M T w.length t j)) a := by
+    intro hmark
+    have hj_eq : j = i_t := hunique _ ⟨hb_j.1, hb_j.2, hmark⟩
+    exact hne (hj_eq.trans hcanon_eq.symm)
+  cases h : evalFormula (BoolFormula.var (headVar M T w.length t j)) a with
+  | false => rfl
+  | true => exact False.elim (hj_not_marked h)
+
+/-- **Symbol transport at cells far from the head.**  When no in-range neighbor of
+    `j` carries the marked head, the `transNoHeadNearby` clause's premises hold and
+    its conclusion transports both symbol variables from row `t` to row `t+1`. -/
+theorem satAssign_symUnchanged_far (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a)
+    (t : ℕ) (ht : t < T) (j : Int) (hj : j ∈ tablePositions T w.length)
+    (hcanon_marked : evalFormula (BoolFormula.var (headVar M T w.length t (stepN M w t).head)) a = true)
+    (hjm1 : j - 1 ≠ (stepN M w t).head)
+    (hjj : j ≠ (stepN M w t).head)
+    (hjp1 : j + 1 ≠ (stepN M w t).head) :
+    evalFormula (BoolFormula.and
+      (implies (BoolFormula.var (symVar M T w.length t j true))
+               (BoolFormula.var (symVar M T w.length (t+1) j true)))
+      (implies (BoolFormula.var (symVar M T w.length t j false))
+               (BoolFormula.var (symVar M T w.length (t+1) j false)))) a = true := by
+  -- Each guarded neighbor negation evaluates true.
+  have hgn (p : Int) (hp_ne : p ≠ (stepN M w t).head) :
+      evalFormula (if -(T:Int) ≤ p ∧ p ≤ (w.length:Int) + T then
+          BoolFormula.not (BoolFormula.var (headVar M T w.length t p)) else BoolFormula.tt) a = true := by
+    split_ifs with hrange
+    · have hfalse : evalFormula (BoolFormula.var (headVar M T w.length t p)) a = false :=
+        headVar_eq_false_of_ne M T w a ha t (by omega) p
+          (mem_tablePositions_of_bounds T w.length p ⟨hrange.1, hrange.2⟩) hcanon_marked hp_ne
+      have hu : evalFormula (BoolFormula.not (BoolFormula.var (headVar M T w.length t p))) a
+          = !evalFormula (BoolFormula.var (headVar M T w.length t p)) a := rfl
+      rw [hu, hfalse]; rfl
+    · rfl
+  have hnh := satAssign_noHeadNearby_clause M T w a ha t ht j hj
+  dsimp [transNoHeadNearby] at hnh
+  have hconcl := eval_implies_extract hnh (by
+    simp only [evalFormula, Bool.and_eq_true]
+    exact ⟨hgn (j-1) hjm1, hgn j hjj, hgn (j+1) hjp1⟩)
+  simp only [evalFormula, Bool.and_eq_true] at hconcl
+  simp only [evalFormula, Bool.and_eq_true]
+  exact hconcl.2
+
 /-- **Remaining obligation (completeness core).**  If `a` satisfies the
     Cook-Levin formula, then the canonical iterated table's final row accepts.
 
@@ -3284,7 +3477,264 @@ theorem stepN_zero_tapeAgrees (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assi
 theorem cookLevinTable_accepting (M : SimpleTM) (T : ℕ) (w : BitString)
     (a : Assignment) (ha : evalFormula (cookLevinFormula M T w) a) :
     Config.isAccepting M (cookLevinTable M T w)[T]! = true := by
-  sorry
+  -- Decompose the formula into its five conjuncts; only the initial and accept
+  -- gadgets are used directly here.
+  have ha2 := ha
+  simp only [cookLevinFormula] at ha2
+  simp only [evalFormula, Bool.and_eq_true] at ha2
+  obtain ⟨hinit, _htrans, _hcons, haccept, _hhu⟩ := ha2
+  -- Main invariant: the canonical configuration tracks a's marking row by row.
+  have hinv : ∀ t : ℕ, t ≤ T →
+      (∀ j ∈ tablePositions T w.length,
+        Config.tapeAt M (stepN M w t) j = encodedSym M T w a t j) ∧
+      evalFormula (BoolFormula.var (headVar M T w.length t (stepN M w t).head)) a = true ∧
+      evalFormula (BoolFormula.var
+        (stateVar M T w.length t (stepN M w t).head (stepN M w t).state)) a = true := by
+    intro t
+    induction t with
+    | zero =>
+      intro _
+      constructor
+      · exact stepN_zero_tapeAgrees M T w a ha
+      · constructor
+        · have hhead0 : (stepN M w 0).head = 0 := by rw [stepN_zero]; rfl
+          rw [hhead0]
+          exact satAssign_row0_headAtZero M T w a ha
+        · have hstate0 : (stepN M w 0).state = M.start := by rw [stepN_zero]; rfl
+          have hhead0' : (stepN M w 0).head = 0 := by rw [stepN_zero]; rfl
+          rw [hstate0, hhead0']
+          -- The initial gadget at cell 0 pins the start state.
+          have hcellmem : gadget_initial_cell M w T 0 ∈
+              (tablePositions T w.length).map (fun i => gadget_initial_cell M w T i) :=
+            List.mem_map.mpr ⟨0, mem_tablePositions_of_bounds T w.length 0 ⟨by omega, by omega⟩, rfl⟩
+          have hinitD := hinit
+          dsimp [gadget_initial] at hinitD
+          have hcells := (evalFoldrAnd_true _ _).mp hinitD
+          have hcell := hcells (gadget_initial_cell M w T 0) hcellmem
+          dsimp [gadget_initial_cell] at hcell
+          simp only [evalFormula, Bool.and_eq_true] at hcell
+          exact hcell.2.2
+    | succ k ih =>
+      intro hk
+      have hkT : k ≤ T := by omega
+      obtain ⟨ih_tape, ih_head, ih_state⟩ := ih hkT
+      -- Row-k facts about the canonical configuration.
+      have hbounds_k := stepN_head_bounds M w k
+      set c_k := stepN M w k with hc_k_def
+      have hmem_k : c_k.head ∈ tablePositions T w.length :=
+        mem_tablePositions_of_bounds T w.length c_k.head ⟨by omega, by omega⟩
+      -- The head cell carries the canonical state and symbol under a.
+      have hsym_k : evalFormula (BoolFormula.var
+          (symVar M T w.length k c_k.head (Config.tapeAt M c_k c_k.head))) a = true := by
+        have h1 : Config.tapeAt M c_k c_k.head = encodedSym M T w a k c_k.head :=
+          ih_tape c_k.head hmem_k
+        rw [h1]
+        exact encodedSym_spec M T w a ha k (by omega) c_k.head hmem_k
+      -- Fire the head-leaves clause at (k, c_k.head): the old head cell loses its
+      -- head mark and receives the written symbol.
+      have hHL := satAssign_headLeaves_clause M T w a ha k (by omega) c_k.head hmem_k
+        c_k.state (Config.tapeAt M c_k c_k.head)
+      dsimp [transHeadLeaves] at hHL
+      have hconcl := eval_implies_extract hHL (by
+        simp only [evalFormula, Bool.and_eq_true]
+        exact ⟨ih_head, ih_state, hsym_k⟩)
+      simp only [evalFormula, Bool.and_eq_true] at hconcl
+      obtain ⟨_hnohead, hsymW⟩ := hconcl
+      -- Symbol transport: cells whose symUnchanged implications fire keep their symbol.
+      have symTransport (j' : Int) (hj' : j' ∈ tablePositions T w.length)
+          (hUtrue : evalFormula (implies
+              (BoolFormula.var (symVar M T w.length k j' true))
+              (BoolFormula.var (symVar M T w.length (k+1) j' true))) a = true)
+          (hUfalse : evalFormula (implies
+              (BoolFormula.var (symVar M T w.length k j' false))
+              (BoolFormula.var (symVar M T w.length (k+1) j' false))) a = true) :
+          Config.tapeAt M c_k j' = encodedSym M T w a (k+1) j' := by
+        have hb_spec : evalFormula (BoolFormula.var
+            (symVar M T w.length k j' (encodedSym M T w a k j'))) a = true :=
+          encodedSym_spec M T w a ha k (by omega) j' hj'
+        have htransported : evalFormula (BoolFormula.var
+            (symVar M T w.length (k+1) j' (encodedSym M T w a k j'))) a = true :=
+          symMarked_transport M T w.length k j' a (encodedSym M T w a k j') hUtrue hUfalse hb_spec
+        have heq : encodedSym M T w a (k+1) j' = encodedSym M T w a k j' :=
+          encodedSym_eq_of_symVar M T w a ha (k+1) (by omega) j' hj'
+            (encodedSym M T w a k j') htransported
+        rw [heq]
+        exact ih_tape j' hj'
+      -- Direction dichotomy for the row-k transition.
+      by_cases hdL : (M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.2 = HeadDir.L
+      · -- Direction L: the head moves from c_k.head to c_k.head - 1.
+        have hmem_m1 : c_k.head - 1 ∈ tablePositions T w.length :=
+          mem_tablePositions_of_bounds T w.length (c_k.head - 1) ⟨by omega, by omega⟩
+        have hmem_p1 : c_k.head + 1 ∈ tablePositions T w.length :=
+          mem_tablePositions_of_bounds T w.length (c_k.head + 1) ⟨by omega, by omega⟩
+        -- Arrives-from-right at (c_k.head - 1): head, state and symbol transport.
+        have hFR := satAssign_arriveFromRight_clause M T w a ha k (by omega)
+          (c_k.head - 1) hmem_m1 c_k.state (Config.tapeAt M c_k c_k.head)
+        dsimp [transArriveFromRight] at hFR
+        simp [hdL] at hFR
+        have hFRconcl := eval_implies_extract hFR (by
+          simp only [evalFormula, Bool.and_eq_true]
+
+          exact ⟨ih_head, ih_state, hsym_k⟩)
+        simp only [evalFormula, Bool.and_eq_true] at hFRconcl
+        obtain ⟨hhead_m1, hrest_m1⟩ := hFRconcl
+        obtain ⟨hstate_m1, hU_m1⟩ := hrest_m1
+        -- Departs-from-left at (c_k.head + 1): symbol preservation on the far side.
+        have hFL := satAssign_arriveFromLeft_clause M T w a ha k (by omega)
+          (c_k.head + 1) hmem_p1 c_k.state (Config.tapeAt M c_k c_k.head)
+        dsimp [transArriveFromLeft] at hFL
+        simp [hdL] at hFL
+        have hFLconcl := eval_implies_extract hFL (by
+          simp only [evalFormula, Bool.and_eq_true]
+
+          exact ⟨ih_head, ih_state, hsym_k⟩)
+        simp only [evalFormula, Bool.and_eq_true] at hFLconcl
+        obtain ⟨_hnohead_p1, hU_p1⟩ := hFLconcl
+        -- Assemble the invariant at row k+1.
+        constructor
+        · -- Tape agreement at row k+1.
+          intro j hj
+          have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+          rw [hstepN, Config.tapeAt_step]
+          split_ifs with hjh
+          · -- j = c_k.head: the written symbol.
+            have heq : encodedSym M T w a (k+1) c_k.head =
+                (M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.1 :=
+              encodedSym_eq_of_symVar M T w a ha (k+1) (by omega) c_k.head hmem_k
+                ((M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.1) hsymW
+            rw [hjh]
+            exact heq.symm
+          · -- j ≠ c_k.head: symbol transport via the three clause families.
+            have hpos : j = c_k.head - 1 ∨ j = c_k.head + 1 ∨
+                (j ≠ c_k.head - 1 ∧ j ≠ c_k.head + 1) := by omega
+            rcases hpos with rfl | rfl | ⟨hn1, hn2⟩
+            · -- j = c_k.head - 1: transported by the fromRight clause.
+              exact symTransport (c_k.head - 1) hmem_m1 hU_m1.1 hU_m1.2
+            · -- j = c_k.head + 1: transported by the fromLeft departure clause.
+              exact symTransport (c_k.head + 1) hmem_p1 hU_p1.1 hU_p1.2
+            · -- Far cell: transport via the no-head-nearby clause.
+              have hjm1 : j - 1 ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hn2 (by omega)
+              have hjj' : j ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hjh h
+              have hjp1 : j + 1 ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hn1 (by omega)
+              have hU_far := satAssign_symUnchanged_far M T w a ha k (by omega) j hj
+                ih_head hjm1 hjj' hjp1
+              simp only [evalFormula, Bool.and_eq_true] at hU_far
+              exact symTransport j hj hU_far.1 hU_far.2
+        · -- Head and state components at row k+1.
+          constructor
+          · have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+            rw [hstepN, Config.step_head]
+            simp [hdL]
+            exact hhead_m1
+          · have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+            rw [hstepN, Config.step_head, Config.step_state]
+            simp [hdL]
+            exact hstate_m1
+      · -- Direction R: the head moves from c_k.head to c_k.head + 1.
+        have hdR : (M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.2 = HeadDir.R :=
+          TransitionProof.HeadDir.eq_R_of_ne_L _ hdL
+        have hmem_m1 : c_k.head - 1 ∈ tablePositions T w.length :=
+          mem_tablePositions_of_bounds T w.length (c_k.head - 1) ⟨by omega, by omega⟩
+        have hmem_p1 : c_k.head + 1 ∈ tablePositions T w.length :=
+          mem_tablePositions_of_bounds T w.length (c_k.head + 1) ⟨by omega, by omega⟩
+        -- Arrives-from-left at (c_k.head + 1): head, state and symbol transport.
+        have hFL := satAssign_arriveFromLeft_clause M T w a ha k (by omega)
+          (c_k.head + 1) hmem_p1 c_k.state (Config.tapeAt M c_k c_k.head)
+        dsimp [transArriveFromLeft] at hFL
+        simp [hdR] at hFL
+        have hFLconcl := eval_implies_extract hFL (by
+          simp only [evalFormula, Bool.and_eq_true]
+
+          exact ⟨ih_head, ih_state, hsym_k⟩)
+        simp only [evalFormula, Bool.and_eq_true] at hFLconcl
+        obtain ⟨hhead_p1, hrest_p1⟩ := hFLconcl
+        obtain ⟨hstate_p1, hU_p1⟩ := hrest_p1
+        -- Departs-from-right at (c_k.head - 1): symbol preservation on the far side.
+        have hFR := satAssign_arriveFromRight_clause M T w a ha k (by omega)
+          (c_k.head - 1) hmem_m1 c_k.state (Config.tapeAt M c_k c_k.head)
+        dsimp [transArriveFromRight] at hFR
+        simp [hdR] at hFR
+        have hFRconcl := eval_implies_extract hFR (by
+          simp only [evalFormula, Bool.and_eq_true]
+
+          exact ⟨ih_head, ih_state, hsym_k⟩)
+        simp only [evalFormula, Bool.and_eq_true] at hFRconcl
+        obtain ⟨_hnohead_m1, hU_m1⟩ := hFRconcl
+        -- Assemble the invariant at row k+1.
+        constructor
+        · intro j hj
+          have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+          rw [hstepN, Config.tapeAt_step]
+          split_ifs with hjh
+          · have heq : encodedSym M T w a (k+1) c_k.head =
+                (M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.1 :=
+              encodedSym_eq_of_symVar M T w a ha (k+1) (by omega) c_k.head hmem_k
+                ((M.delta c_k.state (Config.tapeAt M c_k c_k.head)).2.1) hsymW
+            rw [hjh]
+            exact heq.symm
+          · have hpos : j = c_k.head - 1 ∨ j = c_k.head + 1 ∨
+                (j ≠ c_k.head - 1 ∧ j ≠ c_k.head + 1) := by omega
+            rcases hpos with rfl | rfl | ⟨hn1, hn2⟩
+            · -- j = c_k.head - 1: transported by the fromRight departure clause.
+              exact symTransport (c_k.head - 1) hmem_m1 hU_m1.1 hU_m1.2
+            · -- j = c_k.head + 1: transported by the fromLeft arrival clause.
+              exact symTransport (c_k.head + 1) hmem_p1 hU_p1.1 hU_p1.2
+            · have hjm1 : j - 1 ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hn2 (by omega)
+              have hjj' : j ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hjh h
+              have hjp1 : j + 1 ≠ (stepN M w k).head := by
+                intro h; rw [← hc_k_def] at h; exact hn1 (by omega)
+              have hU_far := satAssign_symUnchanged_far M T w a ha k (by omega) j hj
+                ih_head hjm1 hjj' hjp1
+              simp only [evalFormula, Bool.and_eq_true] at hU_far
+              exact symTransport j hj hU_far.1 hU_far.2
+        · constructor
+          · have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+            rw [hstepN, Config.step_head]
+            simp [hdR]
+            exact hhead_p1
+          · have hstepN : stepN M w (k+1) = c_k.step M := by rw [stepN_succ, ← hc_k_def]
+            rw [hstepN, Config.step_head, Config.step_state]
+            simp [hdR]
+            exact hstate_p1
+  -- Apply the invariant at row T.
+  obtain ⟨_hT_tape, hT_head, hT_state⟩ := hinv T (by omega)
+  -- The accept gadget fires: some disjunct headVar(T,i) ∧ stateVar(T,i,accept) is marked.
+  have haccD := haccept
+  dsimp [gadget_accept] at haccD
+  obtain ⟨x, hx_mem, hdisj⟩ := (evalFoldrOr_true _ _).mp haccD
+  have hx_mem' : x ∈ (List.range (2 * T + w.length + 1)).map (acceptDisjunct M T w.length) := hx_mem
+  obtain ⟨k_acc, hk_range, hx_eq⟩ := List.mem_map.mp hx_mem'
+  rw [← hx_eq] at hdisj
+  dsimp [acceptDisjunct] at hdisj
+  simp only [evalFormula, Bool.and_eq_true] at hdisj
+  obtain ⟨hhead_acc, hstate_acc⟩ := hdisj
+  have hk_lt : k_acc < 2 * T + w.length + 1 := List.mem_range.mp hk_range
+  have hb_acc : -(T:Int) ≤ ((k_acc : Int) - T) ∧ ((k_acc : Int) - T) ≤ (w.length:Int) + T := by omega
+  -- Row-T head uniqueness pins both the accept disjunct position and the canonical head.
+  obtain ⟨i_T, hP_T, hunique_T⟩ := satAssign_uniqueHead M T w a ha ⟨T, by omega⟩
+  have hbounds_T := stepN_head_bounds M w T
+  have hcanon_eq_T : (stepN M w T).head = i_T :=
+    hunique_T _ ⟨by omega, by omega, hT_head⟩
+  have hacc_eq : ((k_acc : Int) - T) = i_T := hunique_T _ ⟨hb_acc.1, hb_acc.2, hhead_acc⟩
+  -- Rewrite the accept marks at the canonical head position i_T.
+  rw [hcanon_eq_T] at hT_head hT_state
+  have haccept_marked : evalFormula (BoolFormula.var (stateVar M T w.length T i_T M.accept)) a := by
+    rw [← hacc_eq]
+    exact hstate_acc
+  -- State uniqueness at (T, i_T): the canonical state and accept coincide.
+  obtain ⟨s_uniq, _, huniq_s⟩ := satAssign_uniqueState M T w a ha ⟨T, by omega⟩ i_T
+    ⟨hP_T.1, hP_T.2.1⟩ hT_head
+  have h1 : (stepN M w T).state = s_uniq := huniq_s _ hT_state
+  have h2 : M.accept = s_uniq := huniq_s _ haccept_marked
+  have hfinal : (stepN M w T).state = M.accept := h1.trans h2.symm
+  rw [cookLevinTable_getElem M T w T (by omega)]
+  dsimp [Config.isAccepting]
+  simp [hfinal]
 
 /-- **Theorem:** The Cook-Levin reduction is correct.
     M accepts w within T steps ⟺ φ(w) is satisfiable. -/
