@@ -778,6 +778,18 @@ theorem Config.tapeAt_step (M : SimpleTM) (c : Config M) (p : Int) :
   simp only [Config.step]
   rw [tapeAt_expandToInclude, tapeAt_update_state_head, tapeAt_writeAt]
 
+/-- Extending the window never changes the state field. -/
+theorem Config.state_expandToInclude (M : SimpleTM) (c : Config M) (pos : Int) :
+    (Config.expandToInclude M c pos).state = c.state := by
+  simp only [Config.expandToInclude]
+  split_ifs <;> rfl
+
+/-- The state after one step is δ's new state. -/
+theorem Config.step_state (M : SimpleTM) (c : Config M) :
+    (c.step M).state = (M.delta c.state (Config.tapeAt M c c.head)).1 := by
+  simp only [Config.step, Config.writeAt]
+  rw [Config.state_expandToInclude]
+
 /-- Initial configuration on input w: start state, head at position 0,
     tape contains the input bits followed by blanks. -/
 def Config.initial (M : SimpleTM) (w : BitString) : Config M :=
@@ -1461,6 +1473,97 @@ theorem tableAssignment_symVar (M : SimpleTM) (T : ℕ) (n : ℕ) (table : Compu
     apply decide_eq_true
     exact Or.inr (Or.inr ⟨t, i, b, hi.1, hi.2, rfl, htape⟩)
 
+/-- Under tableAssignment, the head variable at position `-T-1` — one step left of
+    `tablePositions`, referenced only by edge transition clauses — is false: no bounded
+    witness can produce that variable index, because `posOffset T (-T-1) = 0` collides
+    with no in-range offset (all ≥ 1). -/
+theorem tableAssignment_headVar_false_leftEdge (M : SimpleTM) (T n : ℕ)
+    (table : ComputationTable M T) (t : Fin (T + 1)) :
+    evalFormula (BoolFormula.var (headVar M T n t.val (-(T:Int)-1)))
+      (tableAssignment M T n table) = false := by
+  apply Bool.eq_false_of_ne_true
+  intro htrue
+  dsimp [evalFormula, tableAssignment] at htrue
+  have hP := of_decide_eq_true htrue
+  rcases hP with (⟨t', j, hlo, hhi, hv, _⟩ | ⟨t', j, s, hlo, hhi, hv, _, _⟩ | ⟨t', j, b, hlo, hhi, hv, _⟩)
+  · -- headVar witness: cellIndex(t,-T-1) = t*W, but every in-range cellIndex differs
+    dsimp [headVar] at hv
+    have hcell : cellIndex T n t.val (-(T:Int)-1) = cellIndex T n t'.val j := by
+      apply Nat.eq_of_mul_eq_mul_right (cellSizePositive M)
+      exact hv
+    have hpo : posOffset T (-(T:Int)-1) = 0 := by
+      dsimp [posOffset]
+      have hz : (-(T:Int)-1) + (T:Int) + 1 = 0 := by omega
+      rw [hz]
+      simp
+    have hpo' : 1 ≤ posOffset T j ∧ posOffset T j ≤ n + 2*T + 1 := by
+      dsimp [posOffset]
+      have c : ((j + (T:Int) + 1).toNat : Int) = j + (T:Int) + 1 :=
+        Int.toNat_of_nonneg (by omega)
+      constructor <;> omega
+    dsimp [cellIndex] at hcell
+    rw [hpo] at hcell
+    -- hcell : t*W + 0 = t'*W + off' with 1 ≤ off' ≤ W-2: divide both sides by W
+    have e2 : (t.val * (2*T+n+3) + 0) / (2*T+n+3) = t.val :=
+      Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
+    have e1 : (t'.val * (2*T+n+3) + posOffset T j) / (2*T+n+3) = t'.val :=
+      Nat.div_eq_of_lt_le (by nlinarith [hpo'.2]) (by nlinarith [hpo'.2])
+    have htt : t.val = t'.val := by
+      have hdiv := congrArg (· / (2*T+n+3)) hcell
+      rw [e2, e1] at hdiv
+      exact hdiv
+    rw [htt] at hcell
+    have hzero : 0 = posOffset T j := Nat.add_left_cancel hcell
+    omega
+  · exact absurd hv (headVar_ne_stateVar M T n t t' (-(T:Int)-1) j s)
+  · exact absurd hv (headVar_ne_symVar M T n t t' (-(T:Int)-1) j b)
+
+/-- Under tableAssignment, the head variable at position `n+T+1` — one step right of
+    `tablePositions`, referenced only by edge transition clauses — is false: its cell
+    offset is `W-1`, which no in-range offset (≤ `W-2`) can collide with. -/
+theorem tableAssignment_headVar_false_rightEdge (M : SimpleTM) (T n : ℕ)
+    (table : ComputationTable M T) (t : Fin (T + 1)) :
+    evalFormula (BoolFormula.var (headVar M T n t.val ((n:Int)+T+1)))
+      (tableAssignment M T n table) = false := by
+  apply Bool.eq_false_of_ne_true
+  intro htrue
+  dsimp [evalFormula, tableAssignment] at htrue
+  have hP := of_decide_eq_true htrue
+  rcases hP with (⟨t', j, hlo, hhi, hv, _⟩ | ⟨t', j, s, hlo, hhi, hv, _, _⟩ | ⟨t', j, b, hlo, hhi, hv, _⟩)
+  · dsimp [headVar] at hv
+    have hcell : cellIndex T n t.val ((n:Int)+T+1) = cellIndex T n t'.val j := by
+      apply Nat.eq_of_mul_eq_mul_right (cellSizePositive M)
+      exact hv
+    have hpo : posOffset T ((n:Int)+T+1) = n + 2*T + 2 := by
+      dsimp [posOffset]
+      have c : ((((n:Int)+T+1) + (T:Int) + 1).toNat : Int) =
+          ((n:Int)+T+1) + (T:Int) + 1 :=
+        Int.toNat_of_nonneg (by omega)
+      have hR : (((n + 2*T + 2 : ℕ) : Int)) = ((n:Int)+T+1) + (T:Int) + 1 := by
+        push_cast; ring
+      exact_mod_cast c.trans hR.symm
+    have hpo' : 1 ≤ posOffset T j ∧ posOffset T j ≤ n + 2*T + 1 := by
+      dsimp [posOffset]
+      have c : ((j + (T:Int) + 1).toNat : Int) = j + (T:Int) + 1 :=
+        Int.toNat_of_nonneg (by omega)
+      constructor <;> omega
+    dsimp [cellIndex] at hcell
+    rw [hpo] at hcell
+    -- hcell : t*W + (W-1) = t'*W + off' with off' ≤ W-2: divide both sides by W
+    have e2 : (t.val * (2*T+n+3) + (n+2*T+2)) / (2*T+n+3) = t.val :=
+      Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
+    have e1 : (t'.val * (2*T+n+3) + posOffset T j) / (2*T+n+3) = t'.val :=
+      Nat.div_eq_of_lt_le (by nlinarith [hpo'.2]) (by nlinarith [hpo'.2])
+    have htt : t.val = t'.val := by
+      have hdiv := congrArg (· / (2*T+n+3)) hcell
+      rw [e2, e1] at hdiv
+      exact hdiv
+    rw [htt] at hcell
+    have hcancel : n + 2*T + 2 = posOffset T j := Nat.add_left_cancel hcell
+    omega
+  · exact absurd hv (headVar_ne_stateVar M T n t t' ((n:Int)+T+1) j s)
+  · exact absurd hv (headVar_ne_symVar M T n t t' ((n:Int)+T+1) j b)
+
 /-- **Lemma:** The table assignment satisfies the initial gadget.
     If row 0 of the table is the correct initial configuration, then
     every cell constraint in gadget_initial evaluates to true. -/
@@ -1545,21 +1648,25 @@ theorem evalImplies_true (P Q : BoolFormula) (a : Assignment) :
 /-- **Lemma:** The table assignment satisfies the transition gadget.
     If row t+1 is obtained from row t by a single machine step, then every
     transition constraint in `gadget_transition` evaluates to true under
-    `tableAssignment`. -/
+    `tableAssignment`.
+
+    The head-range hypothesis `hhead` is needed: without it, a phantom head
+    parked at `-T-1` (invisible to every bounded clause) could move into range
+    and falsify the guarded no-head clause's conclusion. At the call site it is
+    supplied by `headStaysInBounds`. -/
 theorem tableAssignment_satisfies_transition (M : SimpleTM) (T : ℕ) (n : ℕ)
     (t : ℕ) (i : Int) (table : ComputationTable M T)
     (ht : t < T)
     (hi : -T ≤ i ∧ i ≤ n + T)
+    (hhead : -T ≤ table[t]!.head ∧ table[t]!.head ≤ n + T)
     (hstep : table[t+1]! = (table[t]!).step M) :
     evalFormula (gadget_transition M T n t i) (tableAssignment M T n table) := by
   -- gadget_transition is a foldr-AND over four clause families:
   --   headLeaves, fromLeft, fromRight, and noHead.
-  -- Each clause is an implication whose premise/conclusion mention headVar/stateVar/
-  -- symVar at times t and t+1; under tableAssignment they reduce, via Config.step, to
-  -- facts about head movement (±1) and the symbol written at the old head cell.
-  -- Structured proof deferred: the four sublists are let-bound inside gadget_transition
-  -- (so dsimp inlines them and membership cannot be destructured by name). Fill in per
-  -- case once Config.step helper lemmas land; see transHeadLeaves/transArriveFrom{Left,Right}/transNoHeadNearby.
+  -- Under tableAssignment each clause reduces, via the bridge lemmas
+  -- (tableAssignment_headVar/stateVar/symVar) and the step invariants
+  -- (Config.step_head/step_state/tapeAt_step), to facts about head movement
+  -- (±1), the state transition, and the symbol written at the old head cell.
   sorry
 
 
@@ -2496,8 +2603,9 @@ theorem cookLevinCorrect (M : SimpleTM) (T : ℕ) (w : BitString) :
       rcases List.mem_flatMap.mp hx with ⟨t, ht, hmem⟩
       rcases List.mem_map.mp hmem with ⟨i, hi, rfl⟩
       have htT : t < T := List.mem_range.mp ht
+      have hbnd := headStaysInBounds M T n w table hvalid t (by omega)
       exact tableAssignment_satisfies_transition M T n t i table htT
-        (tablePositions_bounds T n i hi) (hvalid.2.2.1 t htT)
+        (tablePositions_bounds T n i hi) ⟨hbnd.1, by omega⟩ (hvalid.2.2.1 t htT)
     have h_headUniq : evalFormula (gadget_headUniqueness M T n) a = true :=
       tableAssignment_satisfies_headUniqueness M T n w table hvalid
     -- cookLevinFormula's conjuncts, each satisfied by the corresponding table-assignment lemma.
