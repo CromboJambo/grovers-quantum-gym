@@ -3184,6 +3184,38 @@ theorem encodedSym_eq_of_symVar (M : SimpleTM) (T : ℕ) (w : BitString) (a : As
       simp only [encodedSym]; exact ite_eq_right hxne
     exact hES
 
+/-- **Base case of the completeness match-lemma.**  Row 0 of the canonical table is
+    `Config.initial M w`, and its tape agrees with what `a` encodes at every table
+    position: the initial gadget pins each cell's symbol to the input (or blank). -/
+theorem stepN_zero_tapeAgrees (M : SimpleTM) (T : ℕ) (w : BitString) (a : Assignment)
+    (ha : evalFormula (cookLevinFormula M T w) a) :
+    ∀ j ∈ tablePositions T w.length,
+      Config.tapeAt M (stepN M w 0) j = encodedSym M T w a 0 j := by
+  intro j hj
+  rw [stepN_zero]
+  -- The initial gadget holds, so its per-cell clause holds at j.
+  have hinit : evalFormula (gadget_initial M w T) a = true := by
+    have ha2 := ha
+    simp only [cookLevinFormula] at ha2
+    simp only [evalFormula, Bool.and_eq_true] at ha2
+    exact ha2.1
+  dsimp only [gadget_initial] at hinit
+  have hcellmem : gadget_initial_cell M w T j ∈
+      (tablePositions T w.length).map (fun i => gadget_initial_cell M w T i) :=
+    List.mem_map.mpr ⟨j, hj, rfl⟩
+  have hall := (evalFoldrAnd_true _ _).mp hinit
+  have hcell := hall (gadget_initial_cell M w T j) hcellmem
+  dsimp only [gadget_initial_cell] at hcell
+  simp only [evalFormula, Bool.and_eq_true] at hcell
+  obtain ⟨hsym, _hhead⟩ := hcell
+  -- `a` marks the expected symbol at (0, j), so encodedSym extracts it.
+  have hES : encodedSym M T w a 0 j =
+      (if 0 ≤ j ∧ j < w.length then w[j.toNat]! else M.blank) :=
+    encodedSym_eq_of_symVar M T w a ha 0 (Nat.zero_le T) j hj _ hsym
+  rw [hES]
+  -- Config.initial's tape reads the input on [0, n) and blank elsewhere.
+  simp [Config.tapeAt, Config.initial]
+
 /-- **Remaining obligation (completeness core).**  If `a` satisfies the
     Cook-Levin formula, then the canonical iterated table's final row accepts.
 
