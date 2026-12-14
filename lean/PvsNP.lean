@@ -484,6 +484,300 @@ theorem Config.step_head (M : SimpleTM) (c : Config M) :
   simp only [Config.step, Config.writeAt]
   rw [Config.head_expandToInclude]
 
+
+/-! ### Tape-window invariants (infrastructure for the transition gadget) -/
+
+-- ============ replicate/append indexing helpers ============
+
+/-- Index `< k` into `replicate k x ++ l` yields `x`. -/
+theorem getElem!_replicate_append_lt (k : Nat) (x : Bool) (l : List Bool) (j : Nat)
+    (hj : j < k) : (List.replicate k x ++ l)[j]! = x := by
+  simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, hj]
+
+/-- Index `≥ k` into `replicate k x ++ l` lands in `l`. -/
+theorem getElem!_replicate_append_ge (k : Nat) (x : Bool) (l : List Bool) (j : Nat)
+    (hj1 : k ≤ j) : (List.replicate k x ++ l)[j]! = l[j - k]! := by
+  rw [List.getElem!_eq_getElem?_getD, List.getElem!_eq_getElem?_getD, List.getElem?_append,
+    List.length_replicate]
+  split_ifs with h
+  · omega
+  · rfl
+
+/-- Index `< l.length` into `l ++ replicate g x` stays in `l`. -/
+theorem getElem!_append_replicate_lt (l : List Bool) (g : Nat) (x : Bool) (j : Nat)
+    (hj : j < l.length) : (l ++ List.replicate g x)[j]! = l[j]! := by
+  simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, hj]
+
+/-- Index `≥ l.length` (but `< l.length + g`) into `l ++ replicate g x` yields `x`. -/
+theorem getElem!_append_replicate_ge (l : List Bool) (g : Nat) (x : Bool) (j : Nat)
+    (hj1 : l.length ≤ j) (hj2 : j < l.length + g) :
+    (l ++ List.replicate g x)[j]! = x := by
+  simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, hj1, hj2]
+
+-- ============ take/set/drop indexing helpers ============
+
+/-- The reconstruction `take rel w ++ [sym] ++ drop (rel+1) w` has the same length as `w`
+    when `rel < w.length`. -/
+theorem length_take_set_drop (w : List Bool) (rel : Nat) (sym : Bool) (h : rel < w.length) :
+    (w.take rel ++ [sym] ++ w.drop (rel + 1)).length = w.length := by
+  have hle : rel ≤ w.length := by omega
+  rw [List.length_append, List.length_append, List.length_take, List.length_drop,
+    Nat.min_eq_left hle]
+  have h1 : ([sym] : List Bool).length = 1 := by simp
+  rw [h1]
+  omega
+
+/-- Setting index `rel` to `sym`: reading at `rel` yields `sym`. -/
+theorem getElem!_take_set_drop_self (w : List Bool) (rel : Nat) (sym : Bool) (h : rel < w.length) :
+    (w.take rel ++ [sym] ++ w.drop (rel + 1))[rel]! = sym := by
+  rw [List.getElem!_eq_getElem?_getD, List.append_assoc, List.getElem?_append]
+  have hlen : (w.take rel).length = rel := by
+    rw [List.length_take, Nat.min_eq_left (by omega : rel ≤ w.length)]
+  rw [hlen, if_neg (by omega : ¬ rel < rel)]
+  simp
+
+/-- Setting index `rel` to `sym`: reading at any other in-range index `j` yields the old value. -/
+theorem getElem!_take_set_drop_ne (w : List Bool) (rel : Nat) (sym : Bool) (j : Nat)
+    (h : rel < w.length) (hj : j < w.length) (hjr : j ≠ rel) :
+    (w.take rel ++ [sym] ++ w.drop (rel + 1))[j]! = w[j]! := by
+  rw [List.getElem!_eq_getElem?_getD, List.getElem!_eq_getElem?_getD, List.append_assoc,
+    List.getElem?_append]
+  have hlen : (w.take rel).length = rel := by
+    rw [List.length_take, Nat.min_eq_left (by omega : rel ≤ w.length)]
+  rw [hlen]
+  split_ifs with hlt
+  · -- j < rel: the take part keeps the old value
+    rw [List.getElem?_take, if_pos hlt]
+  · -- j ≥ rel and j ≠ rel, so j ≥ rel + 1: lands in the drop part at shifted index
+    have hjr' : rel + 1 ≤ j := by omega
+    rw [List.getElem?_append]
+    have h1 : ([sym] : List Bool).length = 1 := by simp
+    rw [h1, if_neg (by omega : ¬ j - rel < 1), List.getElem?_drop]
+    have hidx : rel + 1 + (j - rel - 1) = j := by omega
+    rw [hidx]
+
+-- ============ expandToInclude branch lemmas + preservation ============
+
+
+
+theorem Config.expandToInclude_of_inWindow (M : SimpleTM) (c : Config M) (pos : Int)
+    (hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < c.tapeWindow.length) :
+    Config.expandToInclude M c pos = c := by
+  simp only [Config.expandToInclude]
+  exact if_pos hwin
+
+theorem Config.expandToInclude_of_left (M : SimpleTM) (c : Config M) (pos : Int)
+    (hwin : ¬(0 ≤ pos - c.windowStart ∧ pos - c.windowStart < c.tapeWindow.length))
+    (hleft : pos - c.windowStart < 0) :
+    Config.expandToInclude M c pos =
+      { state := c.state, head := c.head,
+        tapeWindow := List.replicate (-(pos - c.windowStart)).toNat M.blank ++ c.tapeWindow,
+        windowStart := pos } := by
+  simp only [Config.expandToInclude]
+  rw [if_neg hwin, if_pos hleft]
+
+theorem Config.expandToInclude_of_right (M : SimpleTM) (c : Config M) (pos : Int)
+    (hwin : ¬(0 ≤ pos - c.windowStart ∧ pos - c.windowStart < c.tapeWindow.length))
+    (hright : ¬(pos - c.windowStart < 0)) :
+    Config.expandToInclude M c pos =
+      { state := c.state, head := c.head,
+        tapeWindow := c.tapeWindow ++
+          List.replicate (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat M.blank,
+        windowStart := c.windowStart } := by
+  simp only [Config.expandToInclude]
+  rw [if_neg hwin, if_neg hright]
+
+/-- Extending the window never changes any position's symbol: gaps are filled with
+    blanks, which is exactly what out-of-window positions already read as. -/
+theorem Config.tapeAt_expandToInclude (M : SimpleTM) (c : Config M) (pos p : Int) :
+    Config.tapeAt M (Config.expandToInclude M c pos) p = Config.tapeAt M c p := by
+  by_cases hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < c.tapeWindow.length
+  · rw [expandToInclude_of_inWindow M c pos hwin]
+  · by_cases hleft : pos - c.windowStart < 0
+    · -- LEFT branch: window' = replicate k blank ++ window, windowStart' = pos
+      rw [expandToInclude_of_left M c pos hwin hleft]
+      simp only [Config.tapeAt]
+      have hcast : ((-(pos - c.windowStart)).toNat : Int) = -(pos - c.windowStart) :=
+        Int.toNat_of_nonneg (by omega)
+      have hlen : (List.replicate (-(pos - c.windowStart)).toNat M.blank ++ c.tapeWindow).length =
+          (-(pos - c.windowStart)).toNat + c.tapeWindow.length := by
+        simp [List.length_replicate]
+      rw [hlen]
+      split_ifs with hC hD
+      · -- both in-window: the new index is the old index shifted by the blank prefix
+        have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        have hge := getElem!_replicate_append_ge (-(pos - c.windowStart)).toNat M.blank
+          c.tapeWindow (p - pos).toNat (by omega)
+        rw [hge]; congr 1; omega
+      · -- LHS in extended window, RHS out: p ∈ [pos, windowStart) → blank prefix
+        by_cases hps : p < c.windowStart
+        · have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+          exact getElem!_replicate_append_lt (-(pos - c.windowStart)).toNat M.blank
+            c.tapeWindow (p - pos).toNat (by omega)
+        · exfalso
+          have hnge : (c.tapeWindow.length : Int) ≤ p - c.windowStart := by
+            by_contra h
+            exact hD ⟨by omega, by omega⟩
+          have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+          omega
+      · -- LHS out, RHS in-window: impossible (p ≥ ws forces p - pos ∈ [k, k+len))
+        exfalso
+        have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+        exact hC ⟨by omega, by omega⟩
+      · -- both out: blank = blank
+        rfl
+    · -- RIGHT branch: window' = window ++ replicate gap blank, windowStart' = windowStart
+      rw [expandToInclude_of_right M c pos hwin hleft]
+      simp only [Config.tapeAt]
+      have hlen : (c.tapeWindow ++
+          List.replicate (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat M.blank).length =
+          c.tapeWindow.length + (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat := by
+        simp [List.length_replicate]
+      rw [hlen]
+      split_ifs with hC hD
+      · -- both in old window: identical index, prefix part unchanged
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        exact getElem!_append_replicate_lt c.tapeWindow _ M.blank (p - c.windowStart).toNat
+          (by omega)
+      · -- LHS in extended window, RHS out: p - ws ≥ len → appended blanks
+        have hnge : (c.tapeWindow.length : Int) ≤ p - c.windowStart := by
+          by_contra h
+          exact hD ⟨by omega, by omega⟩
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        exact getElem!_append_replicate_ge c.tapeWindow _ M.blank (p - c.windowStart).toNat
+          (by omega) (by omega)
+      · -- LHS out, RHS in-window: impossible (D true forces C true)
+        exfalso
+        exact hC ⟨by omega, by omega⟩
+      · -- both out: blank = blank
+        rfl
+
+-- ============ writeAt invariants ============
+
+/-- After expansion, `pos` always lies inside the window. -/
+theorem Config.writeAt_pos_inWindow (M : SimpleTM) (c : Config M) (pos : Int) :
+    0 ≤ pos - (Config.expandToInclude M c pos).windowStart ∧
+    pos - (Config.expandToInclude M c pos).windowStart <
+      (Config.expandToInclude M c pos).tapeWindow.length := by
+  by_cases hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < c.tapeWindow.length
+  · rw [expandToInclude_of_inWindow M c pos hwin]; exact hwin
+  · by_cases hleft : pos - c.windowStart < 0
+    · rw [expandToInclude_of_left M c pos hwin hleft]
+      have hk : 1 ≤ (-(pos - c.windowStart)).toNat := by
+        have hcast : ((-(pos - c.windowStart)).toNat : Int) = -(pos - c.windowStart) :=
+          Int.toNat_of_nonneg (by omega)
+        omega
+      constructor <;> simp [List.length_replicate] <;> omega
+    · rw [expandToInclude_of_right M c pos hwin hleft]
+      have hge : (c.tapeWindow.length : Int) ≤ pos - c.windowStart := by
+        by_contra h
+        exact hwin ⟨by omega, by omega⟩
+      have hgap : 1 ≤ (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat := by
+        have hcast : ((pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat : Int) =
+            pos - c.windowStart - (c.tapeWindow.length : Int) + 1 :=
+          Int.toNat_of_nonneg (by omega)
+        omega
+      have hcast2 : ((pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat : Int) =
+          pos - c.windowStart - (c.tapeWindow.length : Int) + 1 :=
+        Int.toNat_of_nonneg (by omega)
+      constructor <;> simp [List.length_replicate] <;> omega
+
+/-- The write symbol lands exactly at `pos`. -/
+theorem Config.tapeAt_writeAt_self (M : SimpleTM) (c : Config M) (pos : Int) (sym : Bool) :
+    Config.tapeAt M (Config.writeAt M c pos sym) pos = sym := by
+  dsimp only [Config.writeAt]
+  have hrange := writeAt_pos_inWindow M c pos
+  have hrel_lt : (pos - (Config.expandToInclude M c pos).windowStart).toNat <
+      (Config.expandToInclude M c pos).tapeWindow.length := by
+    have hcast : ((pos - (Config.expandToInclude M c pos).windowStart).toNat : Int) =
+        pos - (Config.expandToInclude M c pos).windowStart :=
+      Int.toNat_of_nonneg hrange.1
+    omega
+  have hlen : ((Config.expandToInclude M c pos).tapeWindow.take
+        (pos - (Config.expandToInclude M c pos).windowStart).toNat ++
+        [sym] ++
+        (Config.expandToInclude M c pos).tapeWindow.drop
+          ((pos - (Config.expandToInclude M c pos).windowStart).toNat + 1)).length =
+      (Config.expandToInclude M c pos).tapeWindow.length :=
+    length_take_set_drop _ _ _ hrel_lt
+  simp only [Config.tapeAt]
+  rw [if_pos ⟨hrange.1, by omega⟩]
+  exact getElem!_take_set_drop_self _ _ _ hrel_lt
+
+/-- Every position other than `pos` keeps its old symbol. -/
+theorem Config.tapeAt_writeAt_ne (M : SimpleTM) (c : Config M) (pos p : Int) (sym : Bool) (hne : p ≠ pos) :
+    Config.tapeAt M (Config.writeAt M c pos sym) p = Config.tapeAt M c p := by
+  dsimp only [Config.writeAt]
+  rw [← tapeAt_expandToInclude M c pos p]
+  have hrange := writeAt_pos_inWindow M c pos
+  have hrel_lt : (pos - (Config.expandToInclude M c pos).windowStart).toNat <
+      (Config.expandToInclude M c pos).tapeWindow.length := by
+    have hcast : ((pos - (Config.expandToInclude M c pos).windowStart).toNat : Int) =
+        pos - (Config.expandToInclude M c pos).windowStart :=
+      Int.toNat_of_nonneg hrange.1
+    omega
+  have hlen : ((Config.expandToInclude M c pos).tapeWindow.take
+        (pos - (Config.expandToInclude M c pos).windowStart).toNat ++
+        [sym] ++
+        (Config.expandToInclude M c pos).tapeWindow.drop
+          ((pos - (Config.expandToInclude M c pos).windowStart).toNat + 1)).length =
+      (Config.expandToInclude M c pos).tapeWindow.length :=
+    length_take_set_drop _ _ _ hrel_lt
+  simp only [Config.tapeAt]
+  rw [hlen]
+  split_ifs with hC
+  · -- p in-window for the expanded config: index j ≠ rel, old value preserved
+    have hj_lt : (p - (Config.expandToInclude M c pos).windowStart).toNat <
+        (Config.expandToInclude M c pos).tapeWindow.length := by
+      have c1 : ((p - (Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          p - (Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg (by omega)
+      omega
+    have hj : (p - (Config.expandToInclude M c pos).windowStart).toNat ≠
+        (pos - (Config.expandToInclude M c pos).windowStart).toNat := by
+      intro h
+      apply hne
+      have c1 : ((p - (Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          p - (Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg (by omega)
+      have c2 : ((pos - (Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          pos - (Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg hrange.1
+      omega
+    exact getElem!_take_set_drop_ne _ _ _ _ hrel_lt hj_lt hj
+  · -- p out-of-window for both: blank = blank
+    rfl
+
+/-- Combined form: writing at `pos` changes exactly that position. -/
+theorem Config.tapeAt_writeAt (M : SimpleTM) (c : Config M) (pos p : Int) (sym : Bool) :
+    Config.tapeAt M (Config.writeAt M c pos sym) p =
+      if p = pos then sym else Config.tapeAt M c p := by
+  split_ifs with h
+  · rw [h]
+    exact tapeAt_writeAt_self M c pos sym
+  · exact tapeAt_writeAt_ne M c pos p sym h
+
+-- ============ the step invariant ============
+
+/-- Changing only the state/head fields never changes what any position reads. -/
+theorem Config.tapeAt_update_state_head (M : SimpleTM) (c : Config M) (s : Fin M.q) (h : Int) (p : Int) :
+    Config.tapeAt M ({ c with state := s, head := h } : Config M) p = Config.tapeAt M c p := by
+  cases c
+  rfl
+
+/-- After one step, the symbol at the old head position is δ's write symbol;
+    every other position is unchanged. -/
+theorem Config.tapeAt_step (M : SimpleTM) (c : Config M) (p : Int) :
+    Config.tapeAt M (c.step M) p =
+      if p = c.head then (M.delta c.state (Config.tapeAt M c c.head)).2.1
+      else Config.tapeAt M c p := by
+  simp only [Config.step]
+  rw [tapeAt_expandToInclude, tapeAt_update_state_head, tapeAt_writeAt]
+
 /-- Initial configuration on input w: start state, head at position 0,
     tape contains the input bits followed by blanks. -/
 def Config.initial (M : SimpleTM) (w : BitString) : Config M :=
