@@ -207,19 +207,19 @@ The `lean/` directory contains formal correctness work in Lean 4.
 | AlphaRenaming.lean | 8 | Alpha-equivalence for expressions |
 | HSPSkeleton.lean | 8 | Hidden Subgroup Problem (Shor's algorithm) |
 | RiemannHypothesis.lean | 4 | RH statement & basic properties |
-| ShorSkeleton.lean | 4 | Shor's algorithm as HSP instance |
+| ShorSkeleton.lean | 4 defs | Shor's algorithm as HSP instance (definitions only; no theorems yet) |
 | TmpClipped.lean | 4 | Clipping operations |
 | VPvsVNP.lean | 4 | Algebraic complexity classes |
 | NumberTheoryRSA.lean | 2 | RSA number theory foundations |
 | Test files (10) | 25 | Verification experiments |
 
-Build with `lake build` from the `lean/` directory.
+Build with explicit targets from the `lean/` directory (`lake build <Target>`, e.g. `lake build PvsNP`) — bare `lake build` has no default target and silently builds almost nothing. Per-target status: `docs/lean/audit-2026-12-15.md`.
 
 - **PositionalCompress**: Proving that positional tracing compression is lossless — for any sorted sequence S and any k ∈ {0,...,n}, `reconstruct (compress S k) = S`. Most lemmas are proven; the main roundtrip theorem has one remaining inductive case.
 - **KvCacheCompress**: Domain-specific correctness proof applying positional compression to LLM KV caches. Exploits bounded values (f16 range), fixed dimensionality, and temporal smoothness to prove bounded reconstruction error. All 8 theorems proven, no `sorry` remaining.
 - **MagnitudeGeometry**: Formal companion to MDS station experiments 6–8. Two-point magnitude `2/(1+e^{-L})` with unique Leinster weighting (`Z·w = 1`, Leinster 2011); n-point equilateral generalization: for `Fin n` at separation `L > 0` the unique Leinster weighting is constant, giving `|X_n| = n/(1+(n−1)e^{−L})` — strictly between merged value 1 and point count n once n ≥ 2, specializing to the two-point formula at n = 2; the constant weighting is vertex-transitivity made formal (identical similarity rows force identical weights, no point distinguished by its magnitude data); star metric certificate: explicit positive weighting gives magnitude `2(2e−1)/(e+1) > 0`, yet the mean-zero witness `ξ = (3,−1,−1,−1)` yields `∑ ξᵢξⱼd(i,j)² = 6 > 0`, so the star is not of negative type and embeds into no real inner product space — realizability and magnitude are independent invariants.
 
-Build with `lake build` from the `lean/` directory.
+Build with explicit targets from the `lean/` directory (`lake build <Target>`, e.g. `lake build PvsNP`) — bare `lake build` has no default target and silently builds almost nothing. Per-target status: `docs/lean/audit-2026-12-15.md`.
 
 
 ## Station Versioning Policy
@@ -229,10 +229,10 @@ Each station carries its own version and formalization status (see `StationMeta`
 | Version | Meaning |
 |---------|---------|
 | `0.0.x` | Simulation runs correctly; no formal verification in this repo |
-| `0.1.0` | Key mathematical claims have Lean 4 formalization (losslessness, error bounds) |
+| `0.1.0` | Key mathematical claims have **audited** Lean 4 formalization — explicit target build, `#print axioms` closure with no sorryAx, statement-fidelity note (protocol: `docs/lean/audit-2026-12-15.md`) |
 | `1.0.0` | Full theorem coverage for the station's core claims |
 
-**Current status**: 3 of 37 stations formally verified (`positional_tracing` — PositionalCompress + KvCacheCompress theorems; `grover_coset_search` — orbit-stabilizer / HSP promise verification; `multidimensional_scaling` — MagnitudeGeometry). All remaining stations are simulations grounded in established mathematics but without formal proofs in this repository.
+**Current status** (post-audit 2026-12-15): of the 3 stations flagged `formalized: true`, one is fully verified (`multidimensional_scaling` — MagnitudeGeometry, 44/44 declarations axiom-clean), one is partial (`positional_tracing` — KvCacheCompress clean; PositionalCompress main roundtrip theorem admits one inductive case via `compress_reconstruct_aux_lossless`), and one overclaims (`grover_coset_search` — cites no Lean artifact; its verification is Rust-side). All remaining stations are simulations grounded in established mathematics but without formal proofs in this repository. Full per-library results: `docs/lean/audit-2026-12-15.md`.
 
 The goal: as Lean formalizations are completed for each station's core claims, that station's version bumps. The code doesn't claim more than it can prove.
 

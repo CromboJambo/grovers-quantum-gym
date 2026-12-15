@@ -10,7 +10,7 @@
 ///
 /// Versioning policy:
 /// - 0.0.x — simulation runs, no formal verification in this repo
-/// - 0.1.0 — key claims have Lean formalization (e.g., losslessness, error bounds)
+/// - 0.1.0 — key claims have audited Lean formalization: explicit target build, axiom-closure output with no sorryAx, and a statement-fidelity note (protocol + results: docs/lean/audit-2026-12-15.md)
 /// - 1.0.0 — full theorem coverage for the station's core mathematical claims
 pub struct StationMeta {
     pub name: &'static str,

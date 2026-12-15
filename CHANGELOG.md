@@ -4,6 +4,10 @@ All notable changes to shor-grover-exploration are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Versioning policy refined (Dec 2026): station `0.1.0` now requires *audited* Lean formalization — explicit `lake build <target>` success, `#print axioms` closure output with no `sorryAx`, and a statement-fidelity note — not merely a compiling Lean file. First full-repo audit (`docs/lean/audit-2026-12-15.md`): all 14 declared libraries build explicitly; 538 declarations swept for axiom closure across 16 files; 9 libraries fully clean (MagnitudeGeometry, KvCacheCompress, HSPSkeleton, AlphaRenaming, ExprLocallyNameless, PrimeSpectrum, ConcreteGroups, NumberTheoryRSA, ShorSkeleton); PvsNP's 5 admits tracked under the G3 repair plan; PositionalCompress main theorem admits via its aux lemma; `grover_coset_search`'s `formalized: true` flagged as an overclaim (no Lean artifact cited). Build instructions corrected (bare `lake build` has no default target); ShorSkeleton inventory row corrected (4 definitions, 0 theorems).
+
 ### Added
 
 - `tensor_rank_geometry` station (Dec 2026): exact-arithmetic tensor decompositions. Three experiments: Strassen's ⟨2⟩ verified as an explicit rank-7 identity over random integer matrix pairs (i64 entrywise, no floating point); the eight-numbers tensor A = e₁⊗e₁⊗e₂ + e₁⊗e₂⊗e₁ + e₂⊗e₁⊗e₁ where {rank ≤ 2} fails to be closed — a rank-≤2 family (differences of two rank-1 tensors) converges to it exactly while rank(A) = 3, so no best rank-2 approximation exists and low-rank approximation is ill-posed for tensors (de Silva–Lim Thm 1 / Lemma 20); Kruskal identifiability bounds k_A + k_B + k_C ≥ 2r + 2 computed via exact rational Gaussian elimination (case A certifies identifiability, case B fails the criterion). Citations verified against CrossRef/arXiv: de Silva & Lim, SIAM J. Matrix Anal. Appl. 30(3):1084–1127 (2008), arXiv:math/0607647; Kruskal, Linear Algebra Appl. 18 (1977) 95–138; Strassen, Numer. Math. 13 (1969) 354–356. Not formalized in-repo (`formalized: false`, version 0.0.1 = simulation); Lean deformalization of the ⟨2⟩ identity and the semicontinuity expansion listed as next work.
