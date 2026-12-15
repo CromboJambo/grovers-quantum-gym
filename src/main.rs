@@ -17,6 +17,7 @@ const STATIONS: &[&str] = &[
     "abc_conjecture",
     "multidimensional_scaling",
     "tensor_rank_geometry",
+    "tape_multiplication",
 ];
 
 #[derive(Parser)]
@@ -405,6 +406,10 @@ fn main() {
     if should_run(&cli.station, "tensor_rank_geometry") {
         shor_grover_exploration::tensor_rank_geometry::show_tensor_rank_geometry_station();
     }
+    // Tape Multiplication (OpenAI Sept+Nov 2026 - logarithmic exponent on tapes)
+    if should_run(&cli.station, "tape_multiplication") {
+        shor_grover_exploration::tape_multiplication::show_tape_multiplication_station();
+    }
 
 
 
@@ -455,6 +460,7 @@ let stations = [
             (&shor_grover_exploration::abc_conjecture::STATION),
             (&shor_grover_exploration::multidimensional_scaling::STATION),
             (&shor_grover_exploration::tensor_rank_geometry::STATION),
+            (&shor_grover_exploration::tape_multiplication::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());

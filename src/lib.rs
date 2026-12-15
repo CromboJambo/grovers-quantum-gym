@@ -87,4 +87,5 @@ pub use shor::{classical_period_finding, shor_factor};
 pub mod experiment_r;
 pub mod ring_lwe;
 pub mod coset_explorer;
+pub mod tape_multiplication;
 pub use experiment_r::run_experiment_r;

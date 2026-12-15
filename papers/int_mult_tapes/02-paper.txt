@@ -1,0 +1,2258 @@
+               The logarithmic exponent
+           of integer multiplication on tapes
+                                             OpenAI
+
+                                      November 24, 2026
+
+
+                                             Abstract
+         A single deterministic multitape Turing machine multiplies two n-bit integers exactly
+     in n(1 + log n)1/2+o(1) time and visits O(n) tape cells. Under the variable-count Weak
+     Exponential
+         √        Time Hypothesis for 3-SAT, every deterministic multitape multiplier requires
+     Ω(n log n) steps in the worst case at each sufficiently large length. Under this hypothesis
+     the optimal logarithmic exponent is therefore 1/2. Exact integer division and integer
+     square root have the same upper and conditional lower bounds.
+
+
+1    Introduction
+The product of two n-bit integers fits in 2n bits. Reading the operands and writing a string
+of that length takes only linear time. How much more work does it take to determine the
+bits of the product? On a tape the question concerns movement as well as arithmetic. A
+Fourier multiplication algorithm repeatedly combines digits stored far apart, and each tape
+head moves only one cell at a time.
+    We construct one machine whose worst-case time per input bit grows at most as (1 +
+log n)1/2+o(1) . The program, the alphabet and the number of tapes are fixed once for all
+lengths. Under a hypothesis about the time needed to solve satisfiability, the square-root
+exponent is optimal.
+
+Theorem 1.1 (One multiplier for all lengths). There is a deterministic multitape Turing
+machine that computes the full product of two n-bit integers in worst-case time at most
+n(1 + log n)1/2+o(1) , visiting O(n) tape cells.
+
+   The assumption for the converse is variable-count Weak ETH. It says that for no fixed
+                                                                                1−δ
+0 < δ < 1 can a deterministic algorithm decide 3-SAT on v variables in time 2O(v ) times
+a polynomial in the input length [41, 52]. For example, a running time of 2O(v/ log v) is
+compatible with this hypothesis.
+
+Theorem 1.2 (Multiplication lower bound). Assume variable-count Weak ETH. For every
+                                                                         √ c > 0 and n0 such
+deterministic multitape machine that multiplies exactly there are constants
+that, for each n ≥ n0 , some pair of n-bit operands requires at least c n log n steps.
+
+
+
+
+                                                 1
+Integer multiplication on tapes                                                                2
+
+
+    Both theorems use a fixed finite number of one-dimensional tapes, a fixed finite alphabet,
+and one head per tape. Each step reads or writes at the heads and moves each head by at
+most one cell. The operands are nonnegative integers given in binary, high bits first, with a
+delimiter between them. The inputs and outputs occupy prescribed contiguous tape intervals,
+one bit per cell. Leading zeros are allowed, and multiplication returns the full 2n-bit product.
+Space counts the cells ever visited, including temporary work tapes. All logarithms are to
+base two.
+                                                                                          1/2+ϵ )
+    The upper bound in Theorem 1.1 means √ that the same machine takes Oϵ (n(1+log n)
+time for every fixed ϵ > 0. Whether O(n log n) time is attainable remains open. Theorem 1.2
+is a statement at every sufficiently large length, with constants that may depend on the
+machine.
+
+1.1   Division, square root and transposition
+Exact division with remainder and the floor of the square root each have a single linear-space
+algorithm with the time bound of Theorem 1.1. Newton iteration reduces both tasks to
+products at a sequence of increasing precisions. There are also linear-time reductions in the
+reverse direction on exact binary inputs. One division, or three integer square roots, suffices
+to recover a product after padding the operands. The padding can hit every large target
+length. Thus√under Weak ETH even computing the quotient alone or the floor square root
+requires Ω(n log n) worst-case time at every sufficiently large n (Corollaries 6.1 and 6.2).
+    Matrix transposition connects the two halves of the proof. Store a square array on a tape
+one row after another. A scan sees the entries in each row consecutively, while consecutive
+entries of a column are a whole row apart. Transposing the array writes out those columns
+consecutively. The multiplier uses fast changes of order of this kind to bring together the
+digits of its short Fourier transforms. Conversely, Harvey and van der Hoeven showed how to
+transpose a binary matrix using integer multiplication [29].
+    For a matrix of side N , let n = N 2 denote its bit count. The reduction and Theorem 1.1
+give a transposition algorithm with time at most n(1 + log n)1/2+o(1) . Our conditional lower√
+bound for this task holds even on a subset of the inputs. For each fixed 0 ≤ ρ < 1 − 1/ 2,
+a machine that returns the correct transpose√by a common deadline on at least a 2−ρn
+fraction of the matrices needs a deadline of Ω(n log n), at every sufficiently large side length
+(Theorem 8.4).
+
+1.2   Earlier bounds
+Karatsuba and Ofman reduced a product to three products of half the length. Toom and
+Cook split the inputs into more pieces and used evaluation and interpolation to recover
+their product [17, 35, 57]. The nearly linear algorithms treat multiplication as convolution.
+Schönhage and Strassen obtained O(n log n log log n) tape time using Fourier transforms
+                                                                           ∗
+over residue rings [51]. Fürer reduced the factor above n log n to 2O(log n) [24]. Modular
+arithmetic and short lattice vectors gave further constructions [21, 27, 30]. Harvey and van
+der Hoeven reached O(n log n) on a multitape machine using Gaussian resampling to obtain
+multidimensional Fourier transforms of power-of-two side lengths [28].
+    An earlier fixed-tape algorithm combines resampling with a finite network that shares but-
+                                                                                         −182
+terfly operations and address rearrangements. It gives worst-case time O(n(1 + log n)1−2      )
+[45, Theorem 1]. Subsequent optimizations of the finite schedules give larger numerical
+Integer multiplication on tapes                                                              3
+
+
+savings under explicit assumptions on the cost of their component operations [15]. Our imple-
+mentation uses the original stream algorithms and address changes. For the main convolution
+we use short cyclic factors and apply the Fourier operations to many occupied rows at once.
+The companion Fourier paper determines the exponent 1/2 for exact binary linear circuits,
+even when one circuit mixes the inputs of independent transforms [47, Theorem 1.1]. It also
+describes earlier savings in operation counts [3, 36, 43, 44, 56]. To obtain a tape algorithm
+we must move the rows into position, compute the coefficients to sufficient precision, and
+recover every product digit exactly.
+    For online multiplication, which must emit digits as the input arrives, Paterson, Fischer
+and Meyer obtained an Ω(n log n) bound even on mean time, building on the overlap argument
+of Cook and Aanderaa [18, 50]. For moving data, Stoß proved an Ω(N 2 log N ) lower bound
+for transposing an N × N bit matrix in a model that transports its entries intact [53]. An
+ordinary tape machine may read both operands before writing the product and may encode
+several input bits together before moving them.
+    Network coding gives a different route to lower bounds. Adler, Harvey, Jain, Kleinberg
+and Lehman connected the undirected multiple-unicast conjecture to matrix transposition
+[1]. Assuming that conjecture, Afshani, Freksen, Kamma and Larsen proved an Ω(n log n)
+multiplication lower bound for Boolean circuits with bounded fan-in and fan-out [2]. Two
+independent constructions exhibit undirected networks where coding exceeds the capacity of
+fractional routing [11, 58]. Our lower bound allows arbitrary local coding and charges for
+communicating the resulting bits. It assumes variable-count Weak ETH, which is equivalent
+to the Stearns–Hunt hypothesis for CNF satisfiability [41, Theorem 2.4]. Subexponential
+algorithms for 3-SAT [16, 46] refute the original Exponential Time Hypothesis [33] and are
+compatible with this weaker assumption.
+
+1.3   How the algorithm saves tape scans
+To multiply the integers, regard their blocks of binary digits as coefficients of polynomials.
+Choose the convolution length large enough that cyclic convolution gives the ordinary
+coefficient product. Once the coefficients are known, a scan propagates the carries. The work
+in between is to compute Fourier transforms and place the digits needed together at each
+stage. A bound on the number of linear gates in a Fourier circuit does not charge for moving
+their inputs across a tape or for representing a complex scalar to the required precision. The
+algorithm in Part I accounts for both costs.
+
+Sharing the movement. On a power-of-two square array, transposing amounts to ex-
+changing the row and column fields of the binary address. Divide each field into m chunks.
+Swapping the corresponding chunks in turn gives the desired permutation, but applying each
+swap separately entails a new pass over the array. We instead apply combinations of these
+swaps to many independent streams. Each swap has eigenvalues +1 and −1. In a basis that
+diagonalizes all the swaps, their product takes its sign from the parity of the number of minus
+signs.
+    The Fourier companion paper gives a way to compute this parity in bulk [47, Section 4].
+Different sign shifts on the streams give a binomial distribution of counts at each
+                                                                                  √ frequency.
+On the central interval the parity sign is exactly a polynomial of degree O( m log m) in
+the shifted queries. The exceptional streams depend on the frequency. A small set of linear
+combinations carries enough information into the common basis to recover the errors there,
+Integer multiplication on tapes                                                                4
+
+                                                                                   √
+and further applications of the polynomial correct the full batch. This gives about m log m
+stages, each linear in all m swaps.
+    The tape algorithm must perform such a stage without paying for m separate rearrange-
+ments. It groups transfers between streams into rectangles of source and destination labels.
+A change of address layout at a rectangle endpoint can be used for every query there. In the
+new layout the shifts needed for each query are controlled by fields that a tape scan reads
+earlier. These shifts cost linear time. The number of smaller interchanges per stream in a
+stage grows more slowly than any prescribed positive power of m for a suitable choice of the
+finite construction. This is the saving required for the recursion in Theorem 2.1. Section 3
+uses interchange to implement bitwise addition modulo two on selected address positions
+and to put records back in order after each transform.
+
+Sharing the arithmetic. The construction uses many short, pairwise coprime cyclic
+factors. Their product is large enough to hold the digit convolution, and their padded ranges
+still fit in an array of linear bit volume. The Chinese remainder theorem converts the cyclic
+convolution to a convolution on this product. Padding each factor afresh for its Fourier
+transform could multiply the space requirements across all the factors. Instead, a short
+transform borrows occupied coordinates and restores their contents. This lets the short
+transforms use the same sequence of diagonal phases, address permutations and normalized
+Walsh transforms (Lemma 5.2).
+     The one-bit Walsh transform combines two values by taking their normalized sum and
+difference. On selected address bits it factors into transforms on smaller sets of bits, with the
+unselected bits indexing many independent copies. Lemma 4.1 shows how to gather those
+copies, share the work and return every record to its specified place on the tape. Our use
+of the normalized binary algorithm of the Fourier paper keeps intermediate errors under
+control [47, Proposition 5.2]. With O(log n) bits per numerical record the total error in
+the convolution coefficients is less than one half. Rounding therefore recovers the exact
+coefficients before the carry scan. These steps give a multiplier for every fixed exponent
+greater than 1/2 (Theorem 5.1).
+
+One machine. Choosing a new finite construction for each exponent gives a family of
+algorithms. Theorem 1.1 requires a single program with one linear bound on visited space.
+The finite constructions can be generated effectively, and each candidate can test its layout
+and precision conditions before use. To accommodate a candidate with a large space constant,
+the machine tries it on smaller chunks of the operands and assembles the product from the
+results. It runs the candidates with increasing time allowances on a fixed number of tapes,
+abandoning attempts that would cross fixed linear space limits. Every completed attempt
+gives the correct product. For each fixed exponent a suitable candidate eventually fits within
+the limits and incurs only a constant scheduling overhead (Section 6).
+
+1.4   Why a fast transposer would contradict Weak ETH
+To prove the lower bound in Part II, we record how the heads move in a tape run. For a
+binary N × N matrix, split time into epochs of N steps and each tape into blocks of N cells.
+Given the block containing a head at the start of an epoch, the head can visit only that
+block and its two neighbors. Fix the sequence of starting blocks for all heads. Each epoch is
+Integer multiplication on tapes                                                                       5
+
+
+now a vertex of a network. An edge passes the contents of a tape block to the next epoch
+that can touch it, and neighboring epochs exchange the control state and head positions. A
+time bound T gives O(N + T /N ) vertices. Even though the heads move in response to their
+data, there are only 2O(1+T /N ) such coarse traces. Some trace is shared by enough successful
+inputs for the partial transposition bound to apply.
+     That bound prices the wires of the network using the tensor geometry of the companion
+papers [48, 49]. A wire carrying q bits between two sites costs q times their distance. Whatever
+is computed locally, independent bits delivered at prescribed pairs of sites cannot have greater
+total price than the wires supplying them. Weak ETH enters when choosing the sites.
+Uniform expansion for these distances would give a power saving in the variable exponent of
+a 3-SAT algorithm (Theorem 7.1). In the absence of expansion we find a placement with
+short network edges but with typical row and column terminals about one unit apart.
+     Every correctly transposed bit must appear at its row terminal and at its column terminal.
+If the trace succeeds on at least 2−ρn of the arrays, for n = N 2 , the successful arrays contain
+at least (1 − ρ)n bits of joint entropy. Over repeated copies this yields independent wires
+at the corresponding
+         √              rates. An auxiliary vertex choosing
+                                                       √      the rows can supply them for at
+most n/ 2 + o(n) at our placement. For ρ < 1 −√1/ 2 a positive fraction of the demand is
+still unpaid. This forces the network to have Ω(N log N ) vertices (Theorem 8.1), and hence
+forces the claimed transposition time.
+     Finally, given a multiplier at any operand
+                                            √     length m, the reduction of Harvey and van
+der Hoeven transposes a matrix of side ⌊ m⌋ using a constant number of multiplications
+at that very length and O(m(1 + log log(2m))) other steps. This extra cost is smaller than
+the transposition lower bound. The argument therefore bounds multiplication at every
+sufficiently large m, without a monotonicity assumption on its running time [29, full version,
+Corollaries 6.2 and 6.3].
+
+
+Contents
+1    Introduction   .   .   .   .   .    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .    1
+
+
+I    The multiplication algorithm                                                                     6
+2    Interchanging address fields on tapes       .   .   .   .   .   .   .   .   .   .   .   .   .    6
+3    Permuting binary addresses on tapes         .   .   .   .   .   .   .   .   .   .   .   .   .   13
+4    Normalized Walsh layers on tapes        .   .   .   .   .   .   .   .   .   .   .   .   .   .   16
+5    Integer multiplication on fixed tapes       .   .   .   .   .   .   .   .   .   .   .   .   .   20
+6    One machine for all exponents       .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   27
+
+
+II   The conditional lower bound                                                                     32
+7    Why Weak ETH rules out spectral expansion           .   .   .   .   .   .   .   .   .   .   .   32
+8    The cost of partial transposition       .   .   .   .   .   .   .   .   .   .   .   .   .   .   34
+References      .   .   .   .   .   .    .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   40
+Integer multiplication on tapes                                                                   6
+
+
+Part I
+The multiplication algorithm
+2     Interchanging address fields on tapes
+A square matrix stored row by row becomes its transpose when the row and column fields of
+its address exchange places. Multiplication will need the same operation on selected fields of
+a much longer address. For example, the entry at (i, x, g, y, t) must be written at (i, y, g, x, t).
+The blocks indexed by i, the intervening index g, and the records indexed by t can all be
+arbitrarily large. Their total volume affects the time linearly. It is the width of x and y that
+determines the overhead per symbol.
+     Write [d] = {0, . . . , d − 1} and store arrays in lexicographic order, most significant index
+first. The address is the position of a symbol in a stream. The machine never needs a separate
+address record for each symbol.
+Theorem 2.1 (Interchange on fixed tapes). For each α > 1/2 there is a deterministic
+multitape Turing machine with a fixed finite alphabet and a fixed number of one-dimensional
+tapes with the following property. Given positive integers P, G, B, u in canonical binary and
+a bit array in lexicographic order on
+                                  [P ] × [2u ] × [G] × [2u ] × [B],
+it writes the array obtained by interchanging the second and fourth indices. If V = P GB 22u ,
+it uses Oα (V uα ) transitions and visits Oα (V ) tape cells. In each transition each tape head
+moves by at most one cell. The same bounds hold for a stream over any fixed finite alphabet,
+with constants also depending on that alphabet.
+    For P = G = B = 1, Theorem 2.1 transposes a binary matrix of side 2u . A digit-by-digit
+implementation of the swap makes a separate linear-volume pass for each of the u pairs of
+digits. Our algorithm shares a smaller collection of passes among many pairs. We prove the
+result for 1/2 < α < 1, which implies all larger exponents as well.
+
+2.1    Tape operations and the target for one recursive step
+The recursion uses a prime radix b chosen below. A field of f consecutive digits takes values
+in Z/bf Z. A call interchanges two such fields in a single stream, leaving all other coordinates
+fixed. At each level we charge separately for calls and for operations that take linear time in
+the stream volume.
+    Copying aligned streams, combining their entries by a fixed finite table, and splitting
+and merging streams at a fixed digit all take linear time. More generally, an invertible
+lower triangular rational change on a fixed number of fields, read in physical order, costs
+a linear number of tape steps. Apply the changes in descending order of the target field,
+so each controlling field still has its original value. A diagonal scaling acts on one field and
+each off-diagonal term shifts it by a multiple of an earlier field. These operations include
+preparation of the shifts in the presence of arbitrary intervening and trailing indices [45,
+Lemmas 3 and 4].
+    For instance, a fixed value of the controlling field precedes a run of at least bf entries
+containing the shifted field. This run pays for reading the control and computing the wrap
+Integer multiplication on tapes                                                                7
+
+
+point. Rotating contiguous blocks implements the shift. Multiplication by a fixed positive
+integer that is a unit modulo b has a bounded number of increasing pieces, and a finite residue
+counter enumerates the outputs. Reversing the construction gives inverse scaling. For nested
+scans a binary counter on a separate tape tracks each range. Ripple carries, resets, and head
+returns cost linear time over each complete scan [45, Section 2]. For a general invertible
+rational change on d fields, factor its matrix as L1 ΠL2 with lower triangular L1 , L2 and a
+field permutation Π. This requires at most d − 1 calls in addition to the linear work [45,
+Lemma 9]. For this factorization see also [26]. We choose b after all the rational matrices
+and factorizations, avoiding their denominators and the numerators of their required units.
+They then specialize to every modulus bf .
+    At a recursive step the two chunks each contain m main fields of width f . Let Qj
+exchange the jth pair. Their product interchanges all main fields. On a fixed batch of
+independent streams,
+                p       the prediction and exact repair of [47, Theorem 4.1] reduces this
+product to O( m log(2m)) stages, together with conversions on a small fraction of the
+streams. Each stage combines the identity and the individual swaps linearly. Executing its
+m swaps separately would use up the saving in the number of stages.
+    To implement one stage, assign a label to each batch. For the jth swap each source and
+destination label will have its own way of expressing its physical tape address in a common
+coordinate system. Sending a stream to its own label in those coordinates performs the
+swap. We implement the identity on labels as the difference of two maps. The first mixes
+the labels through a matrix of small rank. The second cancels the unwanted off-diagonal
+transfers, whose support is partitioned into rectangles. In a rectangle every source sends
+to every destination, so we can add the sources together before making any copies. The
+cancellation is valid only if both contributions refer to the same logical address.
+    Two quantities therefore matter for the choice of labels. The rank fraction controls
+how many streams enter the full coordinate changes for individual swaps. The number of
+rectangles incident to one label and the dimension of an address change control the work
+shared by all swaps. For every η > 0 we can arrange that the fraction is O(1/m) and that the
+latter two quantities are O(mη ) each. The calls per stream in one stage will then be O(m2η ).
+Even a very large number of labels costs only a fixed factor in the scans, since the labels are
+chosen before the recursion starts. This use of different fields for label transfers and address
+changes builds on [45]. For the index-coding interpretation see [6, 38], and for the intersection
+constructions underlying the two-field method see [4, 22, 39] and [45, Section 1.6].
+
+2.2   A family of labels
+Choose an odd prime p and a power of two q. Here p is the characteristic of the data. The
+address maps will be built over Q. Set h = 2p − 1 and let U = [q]h , of size n0 = q h . Call two
+elements of U far if their Hamming distance is p. A label is an element of V = U h , of size
+N = nh0 . For v, w ∈ V let k(v, w) be the number of coordinates in which the two inner words
+are far. Define the symmetric matrix P∗ on V by assigning a one to each diagonal entry and
+to each pair differing in exactly p coordinates with far inner words in all p. Give the other
+entries value zero.
+                                                                      2
+Lemma 2.2. The rank r∗ of P∗ over Fp satisfies r∗ /N = Op (q −p ). Its off-diagonal support
+is a disjoint union of directed rectangles. Each label belongs to at most
+                                                              2
+                                    λ = Op q p (1 + log q)p
+                                                                  
+Integer multiplication on tapes                                                                  8
+
+
+rectangles on either side. On each rectangle k(v, w) = p across the two sides, and k(v, w) = 0
+within either side.
+
+Proof. For inner words at distance d, the matrix P0 of equal or far pairs has entry 1 − dp−1
+in Fp . Write d as the sum of coordinate inequality indicators and expand. Each resulting
+term depends on at most p − 1 coordinates. It factors as a tensor product of matrices of rank
+at most q on those coordinates and all-ones matrices on the others. There are Op (1) terms,
+so rank(P0 )/n0 = Op (q −p ). Writing e for the outer distance, P∗ is the entrywise product of
+P0⊗h and the matrix with entry 1 − ep−1 . Expand the latter in outer coordinate indicators.
+In each term at least h − (p − 1) = p coordinates retain P0 , and each other coordinate has
+rank at most n0 . The tensor product rank bound and summation over Op (1) terms give the
+claimed estimate.
+    For an ordered far pair of inner words, specify the p differing positions and the common
+letters elsewhere. At the first differing position fix both letters. At each other differing
+position partition ordered pairs of distinct letters into rectangles using the first bit at which
+their binary strings differ. A rectangle specifies the common prefix and the orientation of the
+two next bits. Each letter belongs to at most log2 q such rectangles on a specified side. This
+gives a disjoint inner decomposition with Op (q(1 + log q)p−1 ) incidences per word on either
+side. Words on one side can vary in only p − 1 positions, so no two are far. For the outer
+pairs specify the p differing coordinates, fix the common inner words elsewhere, and take
+a product of these inner rectangles on the differing coordinates. This proves the incidence
+bound and both assertions about k.
+
+   The scalar transfers will take place over Fp . The same labels must also describe coordinate
+changes which can be prepared on tapes. For this purpose we use a rational vector space in
+which two labels on the same side of a rectangle have the same pairwise Gram block, while
+going to the other side exchanges the two coordinates.
+   On the rational vector space with two generators per label take the symmetric bilinear
+form whose (v, w) block is
+                                                                 !
+                                    k(v, w)      k(v, w) 0 1
+                                          
+                                 1−         I2 +             .                               (2.1)
+                                       p            p    1 0
+
+Let D be the quotient by its radical and denote the two resulting vectors by xv , yv . Its
+dimension D satisfies 2 ≤ D = Op (n0 ). Indeed, each summand of k factors through the n0
+inner words of one coordinate, and the constant matrix on labels has rank one. Each (xv , yv )
+is an orthonormal pair for the induced form. Put a = D − 2 and Dv = ⟨xv , yv ⟩⊥ .
+    The parameter D measures the cost of a general change of layout. The two levels of the
+                                                             2
+label construction brought the rank fraction down to Op (q −p ) while keeping D proportional
+to the number of inner words. These rational address changes specialize modulo bf . The
+prime p continues to govern only the scalar data.
+
+2.3    A shared application of a sum of swaps
+Write the m pairs of main fields in physical order as H1 , . . . , Hm , N1 , . . . , Nm , and place
+a = D − 2 reserved fields before and a after them. Every field has width f and ranges over
+all bf values. The reserves index occupied data, so the algorithm must restore these fields.
+Unmentioned spectator indices keep their places. At each label there are R independent
+Integer multiplication on tapes                                                                    9
+
+
+rows, each a stream over a fixed finite commutative Fp -algebra. For Qj the exchange of Hj
+and Nj , one stage acts by
+                                                 m
+                                                 X
+                                          A0 +           Aj Qj ,                               (2.2)
+                                                 j=1
+
+where the Aj are fixed R × R scalar matrices independent of the label. The number of calls
+per input stream, averaged over all RN inputs, is at most
+                                                  mr∗
+                                                                 
+                                   O D(1 + λ) 1 +                       .                      (2.3)
+                                                  N
+All other work costs linear time in the input volume, with a constant allowed to depend on
+the finite stage.
+    To prove this, choose a basis of Dv once for each v. For query j the source address map
+Sv,j uses this basis for the early reserved fields and xv , yv for Hj , Nj . These D columns
+express the corresponding part of the address in D. The late reserved fields and all spectators
+retain their values. The destination map Tv,j uses the same basis of Dv and the reversed
+columns yv , xv . To specify the action of a scalar matrix M on labels, write Xv for the function
+giving the vector of R input symbols at each address of source v. For an address bijection U
+write (U∗ X)(d) = X(U −1 d). Map all source addresses into common coordinates z, apply the
+scalar transfers there, then use the inverse destination maps to return to physical addresses.
+                                                                                         −1
+With transfer matrix M on labels this gives the source-to-destination block Mwv (Tw,j       Sv,j )∗ .
+At a fixed common address the output is consequently
+                                     −1                        −1
+                                                X
+                                Yw (Tw,j z) =         Mwv Xv (Sv,j z).                         (2.4)
+                                                 v
+
+                                                   −1
+For M = I only label w contributes to itself, and Tw,j Sw,j = Qj . Equation (2.4) is linear in
+M . Thus we can use the identity
+                                                     X
+                                      I = P∗ −               1K 1T
+                                                                 L,
+                                                     (L,K)
+
+where (L, K) ranges over the disjoint directed rectangles of Lemma 2.2, with sources in L
+and destinations in K. The two terms may process addresses in different physical orders. At
+every addition or cancellation they must identify the same z.
+
+Preparing one layout for all queries at an endpoint. A rectangle may choose its own
+physical order for the common addresses. We will change basis on the reserves once at each
+of its endpoints. After that preparation every query can reach the common layout using only
+shifts controlled by earlier fields.
+    Fix a rectangle of Lemma 2.2 and list its sources with orientation (xv , yv ) and its
+destinations with orientation (yw , xw ). Write the resulting pairs as (ui , zi ). By (2.1) every
+mutual oriented Gram block is I2 . Choose a reference pair (u0 , z0 ) and set
+
+                     E = span{ui − u0 , zi − z0 : i},              U = E ⊕ ⟨u0 , z0 ⟩.
+
+Here E lies in the orthogonal complement of every oriented pair. Thus the indicated sum is
+direct and U is the span of all oriented vectors. Choose a complement C to U in D and fix
+bases of C and E.
+Integer multiplication on tapes                                                                    10
+
+
+    At endpoint i, lift each chosen basis vector of C to the orthogonal complement of (ui , zi )
+by subtracting its projection onto this pair. The lifts together with the basis of E form a basis
+of that complement. Change the early reserved fields to coordinates in this basis. Exchange
+the E coordinates with a prescribed equal number of late spare fields. This change of address
+on the 2a reserved fields costs O(D) calls and is independent of j. The early positions now
+include the lifted C coordinates, and the late positions include the E coordinates. For every
+j the remaining change to a common rectangle layout is lower triangular. In fact each lift
+differs from its chosen C vector by an element of U , and ui − u0 , zi − z0 lie in E. In physical
+order the common layout therefore has C coordinates early, the u0 , z0 coordinates at Hj , Nj ,
+and E coordinates late. All displaced spare coordinates have the same positions at every
+endpoint. The forward lower triangular change at sources and the inverse at destinations
+both cost linear time. Figure 1 displays the blocks of this change in physical order.
+
+                   Once per endpoint                          For each query j
+
+                  Put the early reserve                        lifts of C ui , zi   E
+                   in a basis of lifted C
+                  vectors and E vectors.                 C         I         0      0
+                                                   u0 , z 0        ∗         I      0
+                    Move E to the late
+                                                       E      ∗        ∗        I
+                  reserve by exchanging
+                                                   Early reserve, main pair, late reserve
+                    equal-width fields.
+                                                      in physical order on both axes
+
+Figure 1. The address change at one endpoint of a directed rectangle. The left-hand preparation is
+shared by all queries. On the right, columns are the prepared endpoint coordinates, and rows are their
+coordinates in the common rectangle layout. Each possible off-diagonal block (∗) adds a contribution
+from an earlier field to a later one, so the remaining change and its inverse require only linear-time
+tape scans. Unshown fields retain their positions during this per-query change.
+
+
+
+Delivery by rectangles. Write a directed rectangle as (L, K), with sources L and des-
+tinations K. To implement M = I, evaluate (2.4) on P∗ and subtract its value on each
+off-diagonal rectangle. For a given rectangle the quantity to send to every w ∈ K at a
+common address z is the same vector
+                                                             −1
+                                                  X
+                                     XL,j (z) =         Xv (Sv,j z).
+                                                  v∈L
+
+Prepare the endpoint changes on the reserved fields once for every incidence, using copies
+at the sources. For each j the lower triangular operations then put the summands of XL,j
+in the same physical order. Add them in a scan, retain a copy of their sum, and send its
+negative to the destinations of the rectangle. Apply Aj pointwise, and at each destination
+accumulate the resulting terms over j after the inverse lower triangular operations. Undo the
+change on the reserved fields only after this accumulation.
+
+Delivery at low rank. For the P∗ contribution choose r∗ independent rows I and r∗
+independent columns J. Over Fp we have
+
+                                  P∗ = (P∗ ):J ((P∗ )IJ )−1 (P∗ )I: .
+Integer multiplication on tapes                                                              11
+
+
+This factorization uses only r∗ intermediate vectors at each common address. Gathering
+them directly in one fixed address order would require reordering all the source streams for
+each j before the first matrix could act. Instead, for basis row i ∈ I the vector required by
+(P∗ )I: at z is
+                                     −1
+                                               X
+                                Xi (Si,j z) +         XL,j (z).
+                                             (L,K): i∈K
+
+The singleton uses the source layout at i. Every other term is a rectangle sum already
+produced in its rectangle layout. Disjointness of the rectangles accounts for each source in
+the row support exactly once. There are at most 1 + λ terms, irrespective of the number
+of sources in the support. Convert these terms to one fixed layout for z, then add. Each
+conversion acts on the early and late fields and Hj , Nj , hence costs O(D) calls per internal
+row. In the fixed layout apply ((P∗ )IJ )−1 and Aj pointwise.
+    The support of each column in J has the same decomposition on the destination side.
+Convert the corresponding intermediate vector to its singleton layout and to each incident
+rectangle layout, then distribute it by the destination lower triangular operations. These
+rectangle contributions enter the same destination sums before the endpoint changes are
+undone. Finally add together all destined rectangle contributions and direct singleton
+contributions at each destination in its ordinary layout (along with the A0 term).
+    Thus the changes on reserved fields cost O(RN D(1+λ)) calls for the entire stage. For each
+j the r∗ basis rows and r∗ basis columns use at most 2Rr∗ (1 + λ) single-stream conversions.
+They cost O(mRr∗ D(1 + λ)) calls in total, proving (2.3). The row matrices are fixed. Their
+applications use a finite number of tapes and table entries.
+    The first term in the call count prepares the endpoints once for all m queries. The second
+is the only term that pays a fresh coordinate change for each query. It does so on the r∗
+intermediate streams at each internal row index. Since mr∗ /N stays bounded, these two
+costs are of the same order after averaging over input streams.
+
+2.4   Spectral conversion and the choice of constants
+Over odd characteristic the swaps Qj have a common spectral coordinate system. On each
+two-element orbit of Qj place the sum at the address with Hj < Nj and the difference (smaller
+address minus larger address) at the address with Hj > Nj . Leave equal pairs as they are.
+Apply these changes independently over all j. Each conversion in either direction requires one
+copied interchange per pair and pointwise operations, using 1/2 in the inverse. The sum and
+difference coordinates have eigenvalues 1 and −1, respectively. Since each positive-width field
+has at least two values, one may take a two-element orbit in every pair and independently
+choose its sum or difference. Thus all 2m sign patterns occur. To generate the comparisons in
+linear time, fix a prefix ending immediately before Nj . Its Hj is known, and its Nj -and-suffix
+fibre splits into three consecutive runs. If the suffix range is S, computing the run lengths
+takes poly(1 + f + log S) steps per prefix, absorbed by the bf S positions in the fibre. The
+elementary-streams lemma provides the nested scans and amortized counters. An arbitrarily
+long prefix index needs only to be advanced, while its controlled field Hj uses O(f ) digits.
+                                       Q
+    To compute the whole product j Qj , use the simultaneous repair program of [47,
+Theorem 4.1 and Corollary 4.5]. It specifies the batch width R and a fixed finite scalar
+extension over Fp , whose elements serve as the data alphabet throughout the recursion. At
+each common frequency a swap has eigenvalue +1 or −1. The program predicts the product
+of these signs on most of the batch and recovers the exceptional rows by interpolation. Its
+Integer multiplication on tapes                                                                12
+
+
+table needs only the sign pattern, which the scans just described generate. The result on
+every one of the R independent
+                         √      input streams is exact.
+    The program uses O( m log m) stages of (2.2), pointwise operations, and at most 4s full
+row conversions at each label, where s ≤ R/(2m3 ). Each full conversion uses m calls. The
+correction thus costs at most 4ms/R calls per input stream. The time spent in the stages is
+controlled by (2.3).
+                                                                                  2
+    Choose 1/2 < γ < α. Take q to be the smallest power of two at least m1/p . Then
+                                   2
+mr∗ /N = Op (1), D = Op (m(2p−1)/p ), and
+                                                2
+                         D(1 + λ) ≤ m(3p−1)/p +op (1)      (m −→ ∞).
+
+Choose p sufficiently large that 1/2 + (3p − 1)/p2 < γ. For sufficiently large fixed m, the
+complete computation of the main swaps on W = RN independent streams uses at most
+W mγ calls. This follows by multiplying (2.3) by the number of stages and adding 4ms/R
+per stream for repair. Also choose m so that
+
+                                        2mγ + 2a < mα .                                     (2.5)
+
+All matrices, bases, row widths, and endpoint instructions have now been fixed. Choose a
+compatible radix prime b > W , with W > 2. All linear operations on data, including scalar
+extension arithmetic, are fixed finite tables. Recursive calls move symbols of this very same
+alphabet, regardless of the depth of recursion.
+
+2.5   Running the recursion
+Proof of Theorem 2.1. First consider two width-e fields in radix b, with arbitrary spectator
+ranges. Set f = ⌊(e − 1)/(m + 2a)⌋. If f = 0 the width is bounded, and individual digit
+moves cost linear time. For f ≥ 1, partition each width-e field, from the front, into one digit,
+a fields of width f , the m main fields of width f , another a fields of width f , and a remainder
+of fewer than m + 2a digits. The first group of a fields in the earlier chunk supplies the early
+reserve. The second group of a fields in the later chunk supplies the late reserve.
+     Split on the first digit of the earlier chunk. Group its b values into batches of W , padding
+the last batch, and retain the batch number as a spectator. The result consists of W aligned
+streams, each of volume V ′ ⌈b/W ⌉/b ≤ 2V ′ /W , where V ′ is the volume at this recursion
+node. Splitting, padding, and subsequent merging cost Oα (V ′ ) independently of the prefix
+range. Run the finite main-swap computation, implementing each call by this same general
+interchange algorithm on a single stream. The complete operation applies the main swaps
+to each row separately and preserves every other address, including both occupied reserves.
+Discard the padding and merge. It remains to interchange 2a corresponding pairs of width-f
+fields and boundedly many pairs of individual digits. Perform the former recursively on the
+full stream and the latter directly.
+     Let T (e) bound time per symbol of the input stream, uniformly over the three spectator
+ranges. The construction gives
+
+                                T (e) ≤ Cα + (2mγ + 2a)T (f ).
+
+Indeed the main computation makes at most W mγ calls on streams of relative volume at
+most 2/W . The other 2a calls each have relative volume one. Since f ≤ e/m, (2.5) and
+induction give T (e) = Oα (eα ).
+Integer multiplication on tapes                                                                 13
+
+
+    For the tape implementation use the depth-first parking schedule of [45, Proposition 11].
+A main call parks the node’s other live streams on stack tapes at their current ends. Returning
+to the node restores them from those ends. Clearing work areas, moving heads, and copying
+parked streams cost Oα (V ′ ) at the node, including all its finitely many descents. The child
+descriptor collapses the spectator ranges to the prefix, gap, and suffix of its two fields. Its
+calculation and the local control stack use polynomial time in 1 + log V ′ , absorbed by Oα (V ′ ).
+Space at an active node is Oα (V ′ ). A main descent shrinks volume by a factor at most
+2/W < 1. During each of the 2a full-volume descents the main streams have already been
+merged and their workspace cleared. Pass the active stream to the child and park only
+a descriptor and return instruction. Consequently the parked arrays sum geometrically
+along any path. The depth is O(1 + log(e + 1)) and the parked descriptors have total size
+Oα ((1 + log(e + 1))(1 + log V ′ )) at a root of volume V ′ , which is Oα (V ′ ). Work tapes and
+their stack areas are reused, so these bounds also count visited cells.
+    Finally, for binary chunks take the least e with be ≥ 2u . Pad each of the two numerical
+ranges from 2u to be by lexicographic scans as in [45, Lemma 12]. The volume increases by a
+factor less than b2 , and the full swap preserves the set of genuine addresses. Scanning out
+those addresses returns the required stream. This costs linear additional time and space, and
+e = O(u). Bits are represented by the distinct elements 0, 1 of the data algebra. A fixed
+larger input alphabet can be encoded in a fixed number of bit streams. This proves the
+theorem.
+
+
+3    Permuting binary addresses on tapes
+Consider a stream of records with two binary address fields X, Y . One step of the Walsh
+algorithm sends the record at (X, Y ) to (X, Y ⊕ X), where ⊕ denotes bitwise addition modulo
+two. For three-bit fields, for instance, the record at (101, 011) goes to (101, 110). Rotating Y
+by five modulo eight gives 000 in the target field because of the carry. Separately flipping
+every bit of Y would require a scan for each bit. We group bit flips into a small number
+of shifts and repair the records on which a carry crosses between groups. This gives a cost
+governed by the width of the two fields, which decreases at each level of the Walsh recursion.
+    Later, the conversion to Chinese remainder coordinates permutes small blocks of address
+bits according to other bits of the address. In that application the available budget depends
+on the width of the whole address. We derive both bounds from Theorem 2.1 and the bit
+packing of [45, Section 5.2].
+    Fix 1/2 < ρ < 1. A stream of M records, each of R bits, has bit volume V = M R. Let
+k ≥ 2 bound the address width up to a constant factor, and assume R = Θ(k) with fixed
+constants. Scanning the address counters once per record thus costs O(V ). All shapes have
+complete ranges in the binary fields on which we operate. A leading row range can have
+arbitrary positive integer length, and the spectator ranges between active fields may be
+combined. An address permutation moves whole records and requires no information about
+their contents.
+    The elementary stream operations of [45, Lemma 3] move a single address bit to any
+position, or permute the four values of any two specified bits, in O(V ) steps. The bounds
+include the binary counters, rewinds and cleanup. Descriptors of the fields are supplied in
+binary. Throughout this section, the tape count and alphabet are fixed, the constants in the
+block widths and polynomial preparation costs are fixed, and the time bounds include this
+Integer multiplication on tapes                                                                  14
+
+
+preparation in the top parameter k even when the active fields are short. The space bound
+in each case is O(V ) + k O(1) visited cells. Interchanges take linear space, and a fixed number
+of streams suffices for the scans and sorts below. Adding an O(k)-bit address to a record
+increases its size by a constant factor.
+
+3.1    Parallel flips in two address fields
+Lemma 3.1 (Bulk XOR between address chunks). Let X, Y, Z be disjoint complete binary
+chunks of a common width L = O(k), occurring in any order with arbitrary intervening
+spectator fields. For each target j in a specified set of positions in Y , choose a source position
+i(j) in X. The simultaneous changes
+
+                                        Yj ←− Yj ⊕ Xi(j)
+
+take O V (1 + Lρ )(1 + log k) + k O(1) fixed multitape steps. Every other address bit, including
+                             
+
+all of Z, is restored.
+Proof. Choose a guard length G − 1, with G = C⌈log2 (2k)⌉ and a fixed integer C to be
+chosen below. For one pass, select disjoint segments of G consecutive bits in Y and the
+corresponding segments in Z. Write j for the low position of a segment, numbering from
+bit zero. We will flip Yj according to a Boolean control cj and restore all other bits of both
+segments. For this pass we may use any unchanged controls preceding both chunks, provided
+the functions cj can be computed in k O(1) steps from descriptions of size k O(1) . For cj = Xi(j) ,
+interchange equal-width chunks to put X first and undo the change of layout at the end.
+    A shift acting on several segments. For two unrestricted integer coordinates u, w, let [u]h
+indicate u ≡ h mod 2. The following eight shifts use the current coordinate values in each
+assignment, in row order from left to right [45, Lemma 13, Equations (20)–(21)].
+
+                                 u ← u − c[w]0      w ← w − c[u]0
+                                 u ← u + c[w]0      w ← w + c[u]0
+                                 w ← w + c[u]1      u ← u + c[w]1
+                                 w ← w − c[u]1      u ← u − c[w]1 .
+
+For c = 0 these shifts fix both integers. For c = 1, on each translated square {2a, 2a + 1} ×
+{2b, 2b + 1} the first four assignments cycle the low-bit pairs (00 01 10) and the last four
+cycle (01 10 11). Their composition flips the low bit of u and restores w.
+   Apply the shifts at all selected segments of Y, Z at once. For example, one assignment
+with target Y is the single rotation
+                                        X
+                            Y ←− Y ±          2j cj [Zj = h]   (mod 2L ).
+                                          j
+
+Interchange Y and Z if necessary to place the target last among these chunks. For every
+prefix preceding the target, compute the shift amount from the control bits and the parity
+bits of the other chunk. The 2L target values occur consecutively as blocks with a common
+suffix length. Split the run at the wrap point and concatenate its two pieces in rotated order
+[45, Lemma 4], keeping each suffix block intact. Undo the interchange. Each prefix accounts
+for at least 2L ≥ 2G records whenever there is a segment. Choosing C sufficiently large covers
+the polynomial cost of calculating one offset per prefix. With a fixed number of field counters
+and Theorem 2.1, all eight rotations cost O(V (1 + Lρ )) + k O(1) steps.
+Integer multiplication on tapes                                                                  15
+
+
+    Repairing carries. The upper G − 1 bits of each selected segment form its guard. Declare
+an address exceptional if any guard in Y or Z has one of its first ten or last ten values. At
+every other address the integer in each segment stays inside its G bits throughout the eight
+shifts, since its displacement is at most eight. Thus the performed permutation S agrees
+there with the desired controlled flips D. The map D preserves every guard. Both S and D
+are bijections and agree on the complement of the exceptional set B, so they both preserve B.
+The remaining permutation DS −1 need only be applied to records now in exceptional slots.
+    With s segment pairs the exceptional fraction is at most 80s2−G , also within any fixed
+row, since each guard assumes all 2G−1 values equally often. A scan identifies these records
+in O(k) steps per address using prepared masks for the guards. It suffices to read their four
+low bits and test whether the higher bits are all zero or all one. Extract each exceptional
+record and attach its destination rank. Compute this rank from its current address by
+reversing the eight rotations and then performing the prescribed bit flips. This takes k O(1)
+steps per extracted record, including address arithmetic in the rectangular layout. Sort these
+tagged records by destination with O(k) stable binary radix passes, then merge them into
+the exceptional slots in stream order. Beyond setup and full scans, this costs
+                                       |B| k O(1) + O(kR) .
+                                                          
+
+There are s = O(k) segment pairs. After fixing the polynomial bounds for the controls,
+offsets and rank calculations, take C large enough that this cost is O(V ). This proves an
+exact pass even when all auxiliary address values are occupied.
+    Covering the targets. Partition the target positions j with j + G ≤ L by their residues
+modulo G. Within each class the segments are disjoint, so one pass with cj = Xi(j) suffices.
+At most G − 1 high positions have too little room for a guard. Treat each by the elementary
+two-bit operation on Xi(j) , Yj . This also handles the entire case L < G. There are O(1 + log k)
+passes in all.
+
+3.2    Permuting positions and blocks
+Corollary 3.2 (Permutations of address positions). An explicitly specified permutation of
+the k binary address positions of 2k records takes Oρ (V (1 + k)ρ (1 + log k)) deterministic fixed
+multitape steps.
+Proof. A permutation is a product of two involutions. On each cycle, number positions
+modulo its length and use the reflections i 7→ −i and i 7→ 1 − i in that order. It suffices to
+perform the disjoint pairs of exchanges in one involution. Split the address into three chunks
+of width ⌊k/3⌋ and at most two remaining bits. Handle the pairs touching the remaining
+bits individually. Between any two chunks perform all exchanges with three simultaneous
+XORs, using the third chunk as the auxiliary chunk in Lemma 3.1. Within a single chunk,
+assign a distinct temporary position t in another chunk to each exchange (i, j). The three
+cross-chunk exchanges (i, t), (j, t), (i, t) effect (i, j) and restore t. This uses a bounded number
+of applications of the lemma. The k O(1) steps to prepare the cycle decompositions and
+position lists are absorbed by the full 2k -record volume.
+
+   The Chinese remainder layout in Section 5 needs to rotate the values of each of several
+short fields by amounts determined by other address bits. The next lemma allows an arbitrary
+permutation table for each such field, including a different table for every assignment of the
+controls.
+Integer multiplication on tapes                                                               16
+
+
+Lemma 3.3 (Controlled permutations on small blocks). On a full k-bit address space, take
+pairwise disjoint target blocks of O(log(2k)) specified bit positions each. Fix δ > 0 and a
+common set of at most (1 − δ)k control positions disjoint from the targets. At each block
+prescribe a permutation of its values depending on the control bits. At any control setting
+its table must be generable in k O(1) tape steps, with uniform polynomial bounds on this
+computation and its description. Applying all block permutations, or all their inverses, to the
+records takes
+                              O V (1 + k)ρ (1 + log k)3 + k O(1)
+                                                       
+
+deterministic fixed multitape steps.
+
+Proof. We first perform controlled flips on a batch of b individual targets, where b ≤ cδ k/G
+for a sufficiently small cδ > 0 and G is the guard parameter above. By Corollary 3.2, place all
+controls first and the targets at the low positions of b disjoint G-bit segments of a chunk Y .
+Reserve a further bG positions for Z. The two chunks fit in the at least δk free positions. Use
+the guarded pass from Lemma 3.1 and undo the rearrangement. Including the two position
+permutations, the cost of one batch is O(V (1 + k)ρ (1 + log k)) + k O(1) . Thus a layer of flips
+on all targets costs O(V (1 + k)ρ (1 + log k)2 ) + k O(1) . Bounded k can always be handled by a
+direct split and merge.
+    For arbitrary block permutations we also need the other bits of each active block as
+controls. Batch the blocks so that each batch uses at most δk/2 positions and at most cδ/2 k/G
+blocks. Greedily filling batches yields O(1 + log k) batches. For large k, a width-limited batch
+occupies Ωδ (k) positions since the next block has only O(log k) bits. A count-limited batch
+contains Ωδ (k/G) blocks.
+    Ignore empty blocks. On a d-bit block with d ≥ 1, any permutation of the 2d values
+is realized by a Beneš network with 2d − 1 stages [7]. Each stage flips one fixed bit as a
+function of all other bits. For the construction, pair inputs differing in one chosen bit, and
+pair outputs the same way. The permutation gives a degree-two bipartite multigraph on the
+input and output pairs. Alternating colors on each cycle, including a doubled edge, assign
+one edge of each color to every pair. An input switch and an output switch along the chosen
+bit place the colors in separate classes. Recurse within each class on the remaining d − 1
+bits, with one switch when d = 1. The successive target positions are fixed, and the switch
+decisions are computable from the permutation table in time polynomial in 2d . Inverting the
+tables gives the inverse operation.
+    Align these schedules within each batch, padding shorter schedules by identities. At one
+stage keep all active block bits except the current targets among the controls. Together with
+the external controls they use at most (1 − δ/2)k positions. There is at most one target per
+block, so a single batch of guarded flips implements the stage. Multiplying the cost of that
+batch by O(1 + log k) stages and O(1 + log k) block batches gives the bound.
+
+
+4    Normalized Walsh layers on tapes
+The multiplication algorithm uses short Fourier transforms on several address fields at once.
+Their factorization in Section 5 requires a Walsh transform on one selected bit in each of
+several fields. On one bit the transform is the normalized butterfly
+                                                 √           √
+                             (u, v) 7−→ ((u + v)/ 2, (u − v)/ 2).
+Integer multiplication on tapes                                                                17
+
+
+Write H = 2−1/2 11 −1
+                    1
+                        
+                        for its matrix. Given a set of bits in a k-bit address, a selected-bit
+Walsh layer applies H on those bits and the identity on the rest. Fixing the other bits gives
+independent copies of the same transform. The cost on tapes includes gathering those copies,
+performing the transform at fixed precision, and returning every record to the prescribed
+order.
+
+Lemma 4.1 (Selected-bit Walsh layers). Fix 1/2 < ρ < 1 and constants c, L, D > 0. Let
+N = 2k , k ≥ 1, and specify s ≤ ck/ log(2 + k) distinct address bits. There is a complex fixed-
+point format with fractional and signed integer widths equal to fixed multiples of k in each real
+component. The multiples depend only on ρ, c, L, D. Given N records in lexicographic order
+representing a vector x with ∥x∥2 ≤ 2Lk , a deterministic fixed multitape machine computes
+the selected-bit Walsh layer to absolute Euclidean error at most 2−Dk . Its output has the
+same format and order. It takes
+
+                             Oρ,c,L,D (N k(1 + k)ρ (1 + log(2 + k)))
+
+steps, including address changes and scalar preparation, and visits Oρ,c,L,D (N k) cells. In the
+exact execution, the maps from the input to any intermediate numerical array and from an
+additive error in such an array to any later numerical array or output have operator norm at
+most C(1 + k)B for fixed C, B. The same bounds hold for the adjoint layer.
+
+Proof. Use Corollary 3.2 to move the selected positions to the low s bits. The other bits now
+index q = 2k−s spectator rows, each holding a complete range of 2s addresses. The empty
+selection is the identity. For odd s apply one butterfly directly and transform the remaining
+s − 1 bits. Splitting into the two bit classes aligns the operands for a scan of sums, differences
+and scalings, followed by a merge. At the precision chosen below this takes O(N k log(2 + k))
+steps,
+  √ including head returns. Bisection with dyadic integer-square comparisons prepares
+1/ 2 to that precision in k O(1) steps. This settles s = 1. In every case undo the initial
+bit-position permutation after the arithmetic.
+
+A batch of transforms. Use the normalized binary construction in [47, Proposition 5.2,
+Equation (5.3) and Section 5]. It supplies fixed integers A ≥ 3, W and σ. On W rows with
+Af address bits per row, it implements a normalized transform of those bits by σ child calls,
+each transforming one f -bit slot of one work row on all its fibers. Here f is even. The strict
+saving is
+                                         σ/W < Aρ .
+We may duplicate the batch and all its calls to obtain W ≥ 2. Apart from the calls, the finite
+instruction list combines aligned rows and changes their addresses. Pointwise scalar choices
+depend on parities of sums of fixed functions of the f columns, each an A-bit tuple with
+one bit from each slot. An address change applies a fixed invertible binary matrix to every
+column. The scalars lie in a fixed finite dyadic list because the normalized child transforms
+already supply the normalization factors. The finite construction is effective for rational ρ.
+For any other admissible ρ one can use a rational exponent strictly between 1/2 and ρ.
+    Divide the even part of the selected width into pieces sized for this recursion. Write
+⌊s/2⌋ = Jj=0 bj Aj , with 0 ≤ bj < A. Allocate bj consecutive pieces of width 2Aj and
+          P
+
+transform the pieces in succession. Append zero spectator rows to make q ′ , the padded
+leading row count, a multiple of W J . Since W J ≤ (1 + s)Oρ (1) and q ≥ 2k/2 for large k,
+Integer multiplication on tapes                                                                        18
+
+
+we have q ′ ≤ 2q. The bounded remaining widths admit direct butterflies. Each full piece
+transform acts independently on all spectator coordinates, so the added rows may be removed
+after the last piece.
+
+A recursive call on tapes. At a node with a = 2Aj consecutive active bits, j > 0,
+the leading row count r is divisible by W j . Set f = a/A. Split the leading rows by their
+residues modulo W onto W streams. The entries at the same position on these streams
+supply the aligned operands for one batch operation. Each stream has exactly 1/W of the
+parent’s volume and leading count r/W , divisible by W j−1 . Each child takes one work stream,
+designates one of its f -bit slots as active, and leaves every other field as a full spectator range.
+Figure 2 shows this repeated layout. The outputs merge by reversing the split. At a = 2
+use the four-point Walsh transform with coefficients ±1/2, splitting and merging its four bit
+classes in a bounded number of scans.
+
+                                     A active slots of f bits each (A = 4 shown)
+
+               Parent      r     passive                                        passive
+                                            1        2         3         4
+               V bits
+                               split the r leading rows onto W streams       one column of four bits
+          One stream
+                         r/W
+           V /W bits
+                               recurse on one slot of this stream
+             One call
+                         r/W                       f bits
+            V /W bits
+
+Figure 2. One level of the Walsh recursion. The leading range counts rows. The orange marks pick
+the same offset in each slot, so a column change acts across slots. Each child transforms one whole
+slot on every setting of its spectator fields. Other work streams remain parked until the child returns.
+
+   Let V be the bit volume of the node, including spectator ranges and record widths.
+Binary elimination factors a column change into a fixed number of slot exchanges and slot
+additions. An exchange uses Theorem 2.1. For an addition, apply Lemma 3.1 with source
+and target slots of width f and a third slot as auxiliary. All three ranges are complete, the
+auxiliary contents are restored, and the leading range r/W may have arbitrary length. These
+address changes together take
+
+                               Oρ (V (1 + aρ )(1 + log(2 + k))) + k Oρ (1)
+
+steps, including the narrow slots handled by direct bit operations in Lemma 3.1. Pointwise
+passes take Oρ (V log(2 + k)) + k Oρ (1) steps. To select a scalar, copy the slots from the address
+counter onto separate tapes, scan all the columns in parallel, accumulate the required parities,
+and rewind. Even a scan of the full O(k)-bit address per record is paid for by its width Θ(k).
+There are only finitely many operands per pointwise operation. Fixed dyadic scalings use
+short exact products before rounding. A general product of two O(k)-bit numbers, as in the
+direct butterfly, costs O(k log(2 + k)) tape steps [28].
+
+Work and visited space. Follow the depth-first schedule of [45, Proposition 11]. Park
+the other streams and the parent descriptor on end-access stacks while one child runs. On
+return, restore them to their marked work areas. Copying, parking, erasing and rewinding
+Integer multiplication on tapes                                                              19
+
+
+add Oρ (V ) + k Oρ (1) work per node. The child needs access only to its current work areas and
+descriptors. Row counts, active widths, and prefix, gap and suffix lengths fit in Oρ (k)-bit
+descriptors and all fixed-arity descriptor computations take k Oρ (1) steps.
+    With the record width fixed throughout, divide time by volume and write T (a) for the
+resulting bound at active width a, omitting the additive polynomial setup costs. The V /W
+volume of each child gives
+
+                    T (a) ≤ Cρ (1 + aρ )(1 + log(2 + k)) + (σ/W )T (a/A).
+
+Relative to aρ , successive levels have ratio σ/(W Aρ ) < 1. Geometric summation with the
+four-point base case yields T (a) = Oρ (aρ (1 + log(2 + k))). Also j bj (2Aj )ρ = Oρ (sρ ). Each
+                                                                      P
+
+piece has constant branching and depth O(log(2 + k)), so all polynomial setup terms together
+remain k Oρ (1) , absorbed by N = 2k . Including both position permutations and the one-bit
+butterfly gives the claimed time on a padded volume of O(N k).
+    One node needs a fixed number of O(V )-bit streams for its scans and for the sparse
+repair sort in Lemma 3.1. Theorem 2.1 also uses linear space. Along a single descent, the
+parked volumes are bounded by a constant multiple of V + V /W + V /W 2 + · · ·. Siblings and
+successive pieces reuse the same tape regions. The additional descriptor and word workspace
+along the stack is k Oρ (1) , so the total number of visited cells is Oρ,c,L,D (N k).
+
+Precision. Give each concatenated set of live numerical arrays its Euclidean norm. At
+one node there are a bounded number of operations on the live arrays. Each has bounded
+norm when a completed child is counted as one operation, since its transform on all fibers is
+unitary. Copies and pointwise combinations have bounded norm from their fixed coefficient
+and stream lists, and permutations are isometries. For an input-to-intermediate estimate,
+descend only into the successive calls containing the given array. An error originating inside a
+child can propagate through its returned stream to the first common ancestor of its operation
+and a later one, then down to the later array. At most a constant norm factor is incurred per
+visited level. The depth is logarithmic in k, giving polynomial gain. If the two operations
+occur in different pieces, all complete intervening pieces are unitary on the padded array.
+Padding and restriction themselves have norm at most one.                                 √
+    Round each real component after arithmetic to a grid of mesh 2−p . Choose 1/ 2 to
+absolute error at most 2−p and store the fixed dyadic coefficients exactly. Temporarily
+                                                                                    √      allow
+unbounded integer parts. Rounding an array costs at most a constant times N 2−p in
+Euclidean norm. The approximate butterfly coefficient introduces an additional error of at
+most a constant times 2−p times the input norm. Thus while all preceding array norms are
+at most 2(L+2)k , a single operation incurs at most
+                                            √
+                                    Cρ 2−p N + 2(L+2)k .
+                                                          
+
+
+Each array contains at most a fixed multiple of N entries. There are k Oρ (1) array operations.
+Freeze their actual rounding faults and propagate these vectors through the exact linear maps.
+The polynomial gain bound then shows that p = ⌈Cρ,c,L,D k⌉ makes the total error at any
+array at most 2−Dk , for a sufficiently large constant. The corresponding ideal intermediate
+norms are at most C(1 + k)B 2Lk . For large k induction therefore preserves the assumed norm
+bound, justifying signed integer width Oρ,c,L,D (k). Temporary exact sums and products
+before rounding have the same order of width. Enlargement of the constant width factors
+covers the bounded remaining lengths. Finally, the layer is self-adjoint since H = H ∗ .
+Integer multiplication on tapes                                                                        20
+
+
+5     Integer multiplication on fixed tapes
+Write each input as a polynomial evaluated at a power of two. To multiply the integers
+it suffices to convolve the coefficient lists exactly and propagate carries. We compute this
+convolution with two forward Fourier transforms, one coordinatewise product and one inverse
+transform. On tapes, the choice of the transform length determines how much time is spent
+reaching the records that each operation needs.
+
+Theorem 5.1 (Multiplication at a fixed exponent). For each ϵ > 0 there is a deterministic
+multitape Turing machine, with fixed alphabet and tape count, that computes the full product
+of two n-bit integers in worst-case time Oϵ (n(1 + log n)1/2+ϵ ), visiting Oϵ (n) cells on its tapes.
+
+    Fix ϵ > 0, and choose a rational exponent 12 < ρ < min{1, 12 + ϵ} for Theorem 2.1 and
+Lemma 4.1. We will store the digits in N = 2k records of width Oρ (k), with k = Θ(log n)
+and N k = Θ(n). We arrange the convolution on many short cyclic axes. Each transform
+then needs only O(log k) layers of record permutations, phase multiplications and selected-bit
+Walsh transforms, preserving the Euclidean norm at every layer boundary. The time budget
+for Theorem 5.1 is                                            
+                            Oρ N k(1 + k)ρ (1 + log(2 + k))O(1) .                        (5.1)
+
+Products within a single record of O(k) bits take O(k log(2 + k)) steps with the multitape
+multiplier of Harvey and van der Hoeven [28]. Marking the extents of its scratch areas lets
+us clear them and return the heads within the same time bound.
+
+5.1    Packing the digits into short cyclic axes
+For n = 1 use direct multiplication. For n ≥ 2, let X(t) = u<h xu tu and Y (t) =                            u
+                                                                P                            P
+                                                                                                 u<h yu t
+be the radix-2b expansions of the inputs, with 0 ≤ xu , yu < 2b . Set
+
+                  b = ⌈log2 n⌉,      h = ⌈n/b⌉,       k = ⌈log2 (4h)⌉,      N = 2k .
+
+A cyclic convolution of length at least 2h − 1 recovers every coefficient of X(t)Y (t). We
+choose its length S as a product of pairwise coprime factors ai . Factor ai has an address
+field of li bits, so its padded axis has 2li positions. We require
+
+      X                                                                         d
+                                                                                Y
+            li = k,    max li = O(log k),         d = O(k/ log k),       S :=         ai ≥ 2h.       (5.2)
+                         i
+        i                                                                       i=1
+
+Short axes give polynomial-size tables in k. Filling a constant fraction of the padded box
+ensures that these tables can act on a stream of only O(h) records, even with separate binary
+address fields for all d axes.
+    For all sufficiently large k, put l = 20⌈log2 k⌉ and x = 2l . Take ⌊k/l⌋ distinct odd primes
+from [x(1 − k −2 ), x], each with li = l. If l does not divide k, append ad = 2k mod l , with
+ld = k mod l. Baker, Harman and Pintz [5] give a prime in [y − y 0.6 , y] for all sufficiently
+large y. The chosen interval contains k disjoint intervals of this form with right endpoints
+near x, since kx0.6 = o(x/k 2 ). Enumeration and trial division take poly(k) bit steps because
+x = k O(1) . The resulting volume satisfies
+
+                                  S ≥ N (1 − k −2 )⌊k/l⌋ ≥ N/2 ≥ 2h.
+Integer multiplication on tapes                                                                21
+
+
+The machine tests the size and coprimality conditions and uses direct multiplication on the
+bounded initial range where they fail.
+    Store the N positions in lexicographic order on the padded axes d, d − 1, . . . , 1, with
+axis 1 varying fastest. A valid address has digits ti < ai for every i. In tape order, these
+valid addresses enumerate the ranks 0, . . . , S − 1 in mixed radix. Count the input length
+with an amortized binary counter and reverse the streams to read their low bits first. As
+the machine enumerates the box it places the successive radix-2b digits at the first h valid
+addresses, writing zero at every other position. A simultaneous scan of the k address bits
+and the marked fields containing their limits tests validity in O(k) steps. The writes, scans
+and rewinds together cost O(N k).
+
+5.2   Changing from digit order to residue order
+The digits enter the tape in increasing order of their mixed-radix rank. For convolution the
+indices must add coordinatewise modulo the ai . Put Pi = j<i aj and µi = Pi−1 mod ai . If
+                                                            Q
+    P
+t = i Pi ti has digits ti , use the scaled residue
+                                                       X
+                          yi = µi t mod ai = ti + µi         Pj tj mod ai .                 (5.3)
+                                                       j<i
+
+These coordinates give an isomorphism Z/SZ → i Z/ai Z. The scaling by µi makes the
+                                                       Q
+
+coefficient of the current digit one. The permutation can therefore use rotations controlled
+by earlier digits, as in the prime-factor algorithm [25] and the triangular layout of [45,
+Equation (42)].
+     Build a balanced binary tree of consecutive axis intervals, splitting an interval after the
+first ⌊|I|/2⌋ axes. The map for I is Equation (5.3) with the sum restricted to j ∈ I. A leaf is
+the identity. Once the two child maps have been applied, each right-child axis i only needs
+the rotation                           X
+                               µi              Pj tj (mod ai ).
+                                 j in the left child
+
+The current left-child address determines its original digits tj by solving the triangular
+equations in increasing order. Use zero rotation for an invalid left-child address and fix values
+outside [0, ai ) on each target axis. Each step is then a permutation of the full padded box.
+For the inverse map, reverse the depth order and negate the rotations.
+     Lemma 3.3 combines all disjoint intervals at one depth as a single controlled permutation.
+The control bits lie in the left children, which collectively contain at most half the axes. Since
+all fields except possibly the last have equal width, the controls occupy at most k/2 + O(log k)
+bits. The target blocks have width O(log k). For a given control setting we can recover the
+left digits and generate all local rotation tables in poly(k) steps. The integers Pj have at most
+k + 1 bits and a table has at most 2l = poly(k) entries. The lemma charges for generating
+these tables as well as for moving the records. A constant fraction of address bits lies outside
+the controls, so the lemma applies at every depth. The O(log k) depths fit the budget in
+Equation (5.1) in both directions.
+
+5.3   Short Fourier transforms on occupied fibers
+After the CRT permutation, each factor has length ai , but its address occupies li bits. A
+radix-two chirp computation may need several times as many coordinates as fit along that
+Integer multiplication on tapes                                                             22
+
+
+axis. Padding every axis by such a factor would increase the size of the tensor product
+exponentially in the number of axes. Instead we borrow coordinates from adjacent fibers,
+perform a short transform, and restore the borrowed values exactly in the ideal complex
+arithmetic.
+    Write e(t) = exp(2πit), and put
+                                                                           !
+                                                                       1 1
+                   Ua = a−1/2 e(jh/a) 0≤j,h<a ,       H = 2−1/2
+                                       
+                                                                            .
+                                                                       1 −1
+
+Lemma 5.2 (Synchronized short Fourier transforms). For the axis lengths and widths of
+Equation (5.2), let k be sufficiently large. On the N = 2k coordinates of the padded residue
+array, both
+                                                              U∗
+                                 O
+                            U=       (Uai ⊕ I2li −ai ) and
+                                  i
+
+factor into O(log(2 + k)) unitary layers. Partition the axes into disjoint consecutive blocks
+of O(log(2 + k)) address bits each. Every layer has one of the following forms.
+  1. A permutation acting independently within each block.
+
+  2. A diagonal whose value at an address is the product of one unit-modulus coefficient
+     from each block.
+
+  3. A normalized Walsh transform on one designated bit from each participating block,
+     using O(k/ log(2 + k)) bits in total.
+For any fixed C > 0, a deterministic fixed-tape machine constructs the schedule, the block
+permutations, and the block phase tables at Ck + O(log(2 + k)) fractional bits in polyC (k)
+steps. It can then stream the coefficients of any full diagonal to absolute error 2−Ck in
+OC (N k log(2 + k)) steps.
+Proof. It suffices to construct the forward transform. Reversing the schedule, inverting the
+permutations and conjugating the phases gives its adjoint.
+
+An exact transform on occupied coordinates. Fix an axis of length a, and take the
+least power of two r ≥ 2a − 1. Inside C2r let T be the space of the first a coordinates and P
+its orthogonal projection. We construct Ua ⊕ I2r−a in O(log a) layers of permutations, phase
+diagonals and operations on disjoint pairs. The inequality 2r < 8a will bound the number of
+neighboring values to borrow.
+    A truncated chirp gives a unitary V whose compression to T is a fixed positive multiple
+of Ua . In detail, zero-extend a−1/2 e(−h2 /(2a)), |h| < a, to a cyclic kernel of length r. Its
+Fourier multipliers are
+                             λξ = a−1/2
+                                        X
+                                             e(−h2 /(2a) + ξh/r).
+                                        |h|<a
+
+We show below that |λξ | ≤ 40, uniformly in a, ξ. Choose J = 64 and ϕ = π/(4J + 2). With
+z = λξ sin ϕ we have |z| ≤ 40π/258 < 1/2. Apply Ur on the first r coordinates, act on each
+pair (ξ, r + ξ) by the unitary
+                                                      p          !
+                                       p z                1 − |z|2
+                              L(z) =                               ,
+                                           1 − |z|2        −z
+Integer multiplication on tapes                                                                      23
+
+
+then apply Ur∗ on the first r coordinates. The compression to these r coordinates is convo-
+lution by the truncated chirp times sin ϕ. The differences j − h of two indices of T lie in
+(−a, a), so their representatives in this interval are unambiguous modulo r. Multiplying the
+active coordinates by e(j 2 /(2a)) before and after the convolution therefore gives Bluestein’s
+factorization [9]. For the resulting unitary V we have P V |T = sin ϕ Ua .
+    Amplitude amplification now makes the first block exact [8, 10, 42]. For each vector v of
+an orthonormal basis of T , put wv = (I − P )V v/ cos ϕ. These vectors in T ⊥ are orthonormal
+because both V and Ua are isometries. In the plane spanned by wv , Ua v,
+
+                                       V v = cos ϕ wv + sin ϕ Ua v.
+
+The reflection I − 2P fixes wv and reverses Ua v. On this plane 2V P V ∗ − I reflects across
+V v, since the other vectors of the basis of V (T ) are orthogonal to the plane. The product of
+the reflections rotates through 2ϕ towards Ua v. Consequently
+                                                               J
+                           B = (2V P V ∗ − I)(I − 2P ) V = Ua ⊕ B ′
+                                 
+
+
+for a unitary B ′ on T ⊥ , since (2J + 1)ϕ = π/2. The only reflection we must implement in
+the original coordinates is a diagonal sign change.
+    To restore the neighboring values, we use B as a change of basis. The chirp
+
+                                 χ(t) = e (t2 + (a mod 2)t)/(2a)
+                                                                         
+
+
+is a-periodic, and χ(j)χ(−h)/χ(j − h) = e(jh/a). Thus Ua = D1 CD3 , where D1 (j) = χ(j),
+D3 (h) = χ(−h) and C is the circulant with kernel a−1/2 χ(t). In the Fourier basis D2 = Ua CUa∗
+is a diagonal of phases,
+                                                      a−1
+                                     D2 (ξ) = a−1/2
+                                                      X
+                                                            χ(h)e(ξh/a).
+                                                      h=0
+
+Extending each of the three diagonals by the identity gives
+
+                            (D1 ⊕ I)B ∗ (D2 ⊕ I)B(D3 ⊕ I) = Ua ⊕ I.
+
+Indeed the middle conjugation acts by C on T and by (B ′ )∗ B ′ = I on its complement. The
+identity holds on arbitrary data in the borrowed coordinates (Figure 3). Each use of Ur or
+its adjoint has radix-two depth O(log a) [19], and the number of such uses is absolute.
+
+          Ua v                                        B               B∗
+                                       T   D3         Ua       D2     Ua∗      D1        Ua
+             2ϕ
+                  2ϕ                                  B′             (B ′ )∗
+                          Vv          T⊥    I                  I               I          I
+                   ϕ
+                          wv                           Execution order
+
+Figure 3. Building Ua ⊕ I on occupied coordinates. In each plane spanned by wv and Ua v, a pair of
+reflections rotates V v towards Ua v by 2ϕ (shown with J = 2). On the right, the cyclic chirp multiplies
+by D2 in the amplified basis. The two transformations of the borrowed coordinates cancel.
+Integer multiplication on tapes                                                               24
+
+
+The uniform multiplier bound. Set uh = e(−h2 /(2a)+ξh/r) and αh = ξ/r−(h+1/2)/a,
+so that uh+1 = uh e(αh ). Over |h| < a the αh traverse an interval of length less than two
+                                √
+in steps of 1/a. With δ = 1/(4 a), at most three δ-neighborhoods of integers meet that
+interval. They contain at most 3(2aδ + 2) terms, each of modulus one. The remaining terms
+split into at most four consecutive runs with αh ∈ [j + δ, j + 1 − δ] for some integer j. On
+each run write uh = (uh − uh+1 )wh , where
+
+                            wh = (1 − e(αh ))−1 = 21 + 2i cot(παh ).
+
+Here |wh | ≤ (2 sin(πδ))−1 and the imaginary parts are monotone. Summation by parts bounds
+the sum on the run by the endpoint moduli plus the variation of wh , at most 2/ sin(πδ) ≤ 1/δ.
+Adding the contributions and normalizing gives
+
+                             |λξ | ≤ a−1/2 3(2aδ + 2) + 4/δ ≤ 40.
+                                                            
+
+
+Thus the fixed number of reflections works for every axis length.
+
+Sharing the workspace. Divide the axes into consecutive blocks of four to seven. Such a
+division is possible for large k, since the number of axes tends to infinity. Each block contains
+O(log(2 + k)) address bits and has only poly(k) coordinates. Process its axes in turn. For
+the chosen axis, the other padded axes give b∗ fibers, a power of two at least eight. Divide
+them into eight equal batches. A batch of v = b∗ /8 fibers needs fewer than 7va borrowed
+coordinates, since each of its a-point transforms uses 2r − a < 7a more coordinates. The other
+seven batches supply at least 7va coordinates. Allocate them disjointly to the active fibers
+and run the circuits in parallel. Only the first a entries of each active fiber change. Every
+borrowed entry is restored before the next batch, even when it holds an earlier transform
+output. The eight batches and at most seven axes keep the block depth O(log(2 + k)).
+
+Three common layer types. In a layer of pair operations, complete its matching with
+identity pairs. A block permutation routes the pairs to the edges of a single address bit. The
+radix-two factorizations and the L(z) steps require only pairs acting by H, L(z), L(z)∗ or I
+once their permutations and phases are separated. We can realize all pairs with the same
+three Walsh rounds and pair-dependent phases.
+    For L(z), first form Q = HL(z). Every entry of Q has modulus at least
+                            q                  √     √         √
+                                1 − |z|2 − |z| / 2 ≥ ( 3 − 1)/(2 2).
+
+Let c = |Q00 |, s = |Q01 |, γ = Q00 /c, and put
+
+                                    Din = diag(1, Q01 /(isγ)),
+                                   Dmid = diag(c + is, c − is),
+                                   Dout = diag(γ, Q10 /(is)).
+
+These are phase diagonals. The matrix HDmid H has c on its diagonal and is off its diagonal.
+The unitary Dout HDmid HDin therefore agrees with Q on the first row and first column.
+Orthogonality determines the fourth entry, giving L(z) = HDout HDmid HDin . For L(z)∗
+replace z by z. For the identity use Q = H in the same formulas. For a pair requiring H,
+Integer multiplication on tapes                                                             25
+
+
+three Walsh rounds with identity phases give H 3 = H. In particular all divisions used to
+prepare the phases have denominators bounded away from zero.
+    Undo the pair-routing permutation. The block schedules now consist entirely of permuta-
+tions, phase diagonals and Walsh rounds. Cycle through the three types, advancing each
+block whenever its next type occurs. Blocks that are idle in a slot act by the identity. Each
+cycle advances every unfinished block, so the total number of global layers is O(log(2 + k)).
+Lemma 3.3 implements the permutations with empty external controls. A global phase is
+the product of the local phases, and a global Walsh round acts on at most one bit per block.
+
+Streaming the coefficients. Every block has polynomially many coordinates. Its assign-
+ments of borrowed positions, pair routings, radix-two permutations and layer schedules can
+all be constructed in poly(k) steps. The same holds for its phase tables with B0 = Θ(k)
+fractional bits. The chirp and radix-two phases are roots of unity of polynomial-size orders.
+                                                                                 √
+The formulas for λξ , D2 (ξ) sum polynomially many such terms and scale by 1/ a. Use range
+reduction and convergent sine and cosine series, for instance with a Machin formula for π,
+and bisection for positive square roots. The arguments 1 − |z|2 are at least 3/4, and the
+phase ratios above have uniformly bounded inverses of their denominators. Only a bounded
+number of such operations follows each sum. B0 + O(log(2 + k)) fractional bits therefore
+suffice to make the local tables accurate to 2−B0 , by deterministic polynomial-time fixed-tape
+computations.
+    To obtain a diagonal in tape order, extend address prefixes one block at a time, from most
+to least significant. Start with the single coefficient 1. For each coefficient on the current
+prefix tape, scan the next block table, multiply by each of its entries, round, and append the
+products to a fresh tape. Rewind the table between prefixes and alternate the two prefix
+tapes. The length at least doubles per pass, so fewer than 2N products are written in all.
+Each table rewind costs at most the scan it repeats. Multiplying OC (k)-bit words takes
+OC (k log(2 + k)) tape steps, giving OC (N k log(2 + k)) steps for the diagonal and the same
+bound to apply it to the records.
+    If a local phase and a rounded complex product each have absolute error at most u, the
+prefix error increases from E to at most (1 + u)E + 2u, since every ideal prefix has modulus
+one. After at most k passes the error is O(ku) for ku ≤ 1. Choosing the extra O(log(2 + k))
+guard bits gives absolute error 2−Ck in the full coefficients while preserving the OC (k)-bit
+width.
+
+5.4   Rounding the convolution to the exact product
+Write A, B for the two padded digit arrays in residue order. The subspace supported on valid
+addresses is invariant under U and its adjoint. There U is the normalized Fourier transform
+of a group of order S. Thus, with ⊙ denoting coordinatewise multiplication, character
+orthogonality gives                     √
+                              A ∗ B = S U ∗ (UA) ⊙ (UB) .
+                                                             
+
+After inverse CRT, entry t at a valid address is [z t ]X(z)Y (z). Indeed, 2h − 2 < S, so the
+ordinary product has no coefficient that wraps around the cyclic index. It suffices to compute
+the displayed vector to absolute Euclidean error less than 1/2.
+Integer multiplication on tapes                                                                26
+
+
+Precision for one transform. Store the real and imaginary parts of every entry on signed
+fixed-point grids. Suppose a forward or adjoint transform receives represented data of norm
+at most 212k . Implement each selected-bit Walsh layer with Lemma 4.1, using an input norm
+allowance of 213k and an absolute Euclidean error allowance of 2−50k . Signed integer and
+fractional widths Oρ (k) suffice. The proof of the lemma permits enlarging these widths to
+any larger fixed multiples of k.
+    For a phase layer, compute the coefficients to absolute error at most 2−70k , and round each
+complex product to absolute error at most 2−70k . A diagonal perturbation has operator norm
+equal to its largest entry error. On inputs of norm at most 213k , the layer error, including
+rounding at N entries, is at most
+                                                √ 
+                                  2−70k 213k + N < 2−50k
+
+for sufficiently large k. Permutations move entire records exactly. For an adjoint transform
+use inverse permutations and conjugate phase tables. Every exact layer is unitary, so existing
+errors pass through it with unchanged norm. Induction over the O(log k) layers keeps
+the boundary norm below 213k and the total error relative to the exact transform of the
+represented input below 2−40k . Lemma 4.1 also bounds the intermediate widths within each
+Walsh layer.
+
+Exact recovery.√ b      A digit array has h nonzero entries at most, each less than 2b . Its norm
+is at most h 2 ≤ 24k for all sufficiently large n, since b/k → 1. Let x = UA, y = UB and
+let x′ , y ′ be the rounded transform outputs. By ∥v ⊙ w∥2 ≤ ∥v∥2 ∥w∥2 ,
+
+                      ∥x′ ⊙ y ′ − x ⊙ y∥2 ≤ ∥x′ − x∥2 ∥y ′ ∥2 + ∥x∥2 ∥y ′ − y∥2 .
+                                               √
+Rounding the products contributes at most N 2−70k . The stored vector therefore has error
+at most 2−30k and norm at most       12k On this input the adjoint transform introduces at most
+                                  √ 2 . k/2
+2−40k  further error. Compute S ≤ 2         to absolute error 2√ −70k by an integer square root in
+
+poly(k) bit steps. Even after scaling the existing errors by S, multiplying by this rounded
+scalar and rounding each entry, the final Euclidean error is less than 1/2. All operands and
+temporary exact products fit in Oρ (k) bits. Rounding the real part of each valid entry to the
+nearest integer now returns every convolution coefficient exactly. The bounded initial range
+of input lengths again admits direct multiplication.
+    After inverse CRT, scan the valid addresses in increasing mixed-radix rank. Each
+coefficient is less than h22b . Add the incoming carry, emit the low b bits, and pass the
+remaining high bits to the next coefficient. This recurrence keeps the carry within O(k)
+bits. Reverse the digit stream and trim or pad leading zeros to write exactly 2n bits in
+most-significant-first order. These scans cost O(N k).
+
+Time and visited cells. Parameter generation, trial division, and construction of the local
+permutation and phase tables take polyρ (k) steps. The full coefficient streams are generated
+as in Lemma 5.2. Each of the three transforms has O(log k) layers. A record permutation or
+selected Walsh layer fits Equation (5.1). A phase layer, including its streamed coefficients,
+and the pointwise product each cost Oρ (N k log(2 + k)) + polyρ (k) steps. Holding a full stream
+while another input is processed costs Oρ (N k) steps for each copy or rewind. The O(log k)
+factor for the number of layers is absorbed by the polylogarithmic factor in Equation (5.1).
+The number of tapes and the alphabet depend only on ρ.
+Integer multiplication on tapes                                                               27
+
+
+    A constant number of full streams occupy Oρ (N k) cells. These include the two alternating
+prefix streams for the phase tables. The permutations of Lemma 3.3 sort at most N
+exceptional records with O(k)-bit destination keys. Their stream storage is Oρ (N k), and
+their interchanges have linear space by Theorem 2.1. The Walsh layers visit Oρ (N k) cells by
+Lemma 4.1. The remaining parameter and short-word computations visit polyρ (k) cells by
+their time bounds. All work areas begin at marked positions and are reused after the heads
+return. Hence the union of the visited cells on all tapes has size Oρ (N k) + polyρ (k) = Oρ (n).
+Finally N k = Θ(n) and k = Θ(log n). Our choice ρ < 1/2 + ϵ absorbs the remaining powers
+of log k in the time bound. This proves Theorem 5.1.
+
+
+6     One machine for all exponents
+Theorem 5.1 gives a multiplier for each exponent above 1/2. Choosing a better exponent
+may change its program, the number of tapes and the constant in its space bound. To prove
+Theorem 1.1 we construct one machine with a fixed number of heads and a fixed linear bound
+on the cells they visit. It runs a sequence of correct multiplication programs under time
+limits. Alongside each program it tries several operand lengths, so that even a program with
+a large space constant can succeed within the common space bound.
+
+6.1   Constructing the candidate programs
+For j ≥ 1 take the target exponent θj = 1/2 + 1/(j + 2) in Theorem 5.1. Choose rational
+intermediate exponents with strict slack. We need a generator that, given j, constructs the
+corresponding finite templates and determines how much precision to use at any input length.
+
+Finding the templates. The repair, Fourier and binary templates of [47, Sections 4
+and 5, including Section 5.5], and the interchange template of Section 2, are built from finite
+sets, integer polynomials and linear algebra over explicitly presented rings or fields. Failing
+offsets can be enumerated, rational bases computed by elimination, and radix primes tested
+against the finite lists of numerators and denominators. Thus each completed construction
+supplies a definite list of instructions, widths and recursive calls. Enumerate the integer
+template parameters, interleaving the searches if necessary. Accept a construction when
+its call counts meet the strict inequalities in the two recursions. Raising to integer powers
+decides a comparison between a positive rational and a rational power of a positive integer.
+The existence proofs guarantee termination for every j.
+    For a given input length the generated program tries the trial divisions and checks the
+volume, coprimality and padding conditions of Equation (5.2). It verifies the space for
+borrowed coordinates and for row padding in a Walsh layer, and the digit-width bound b ≤ 4k
+used in the precision estimates. Here N = 2k is the padded number of numerical records.
+The direct splits of Section 3 apply at small address widths. Use schoolbook multiplication at
+degenerate lengths or if any required shape test fails. For a fixed j the asymptotic estimates
+prove that the fast construction applies at every sufficiently large length. The program can
+therefore handle short inputs without having to compute a cutoff from a prime-gap estimate.
+
+Certifying enough precision. We describe how the program obtains its working widths
+from the finite description and the accepted data shape. At a pointwise instruction in the
+Integer multiplication on tapes                                                              28
+
+
+Walsh template, the sum of the absolute matrix entries bounds the operator norm on its live
+row registers. Include the identities on retained registers and take the maximum over the
+finite coefficient table. Copies and merges have bounds from their finite multiplicities. A
+permutation or a completed normalized child transform has norm one. Choose an integer
+Cj ≥ 2 that bounds the product of all the one-level instruction bounds, each enlarged to at
+least one, including the base case and the direct butterfly.
+    For template arity M ≥ 2 the recursion depth is at most d = 1 + ⌈logM (1 + k)⌉. To
+propagate an error between two internal instructions, follow their paths to their common
+ancestor. Each path costs at most Cjd in gain, and the instructions at the ancestor cost
+at most Cj . The same Cj2d+1 bound works across consecutive pieces since each completed
+piece is unitary. The number of array instructions is polynomial in 1 + k with computable
+exponent, by fixed branching and logarithmic depth. Enumerating these instructions takes
+polyj (1 + k) setup time. It gives explicit polynomial bounds on both individual gains and
+the sum of gains for propagated faults.
+    At the boundaries of the transforms use a norm cap at least√two above the ideal Euclidean
+norms obtained from the digit bound, unitarity, the final scale S and ∥v ⊙ w∥2 ≤ ∥v∥2 ∥w∥2 .
+The cap is 2O(k+1) on the accepted shapes. For a fractional grid 2−P , an error in a coefficient
+                                                                                      √
+costs its absolute size times the operand norm. Coordinate rounding costs at most 2 N ′ 2−P
+in a stream of N ′ = Oj (N ) padded records. Within a layer use the boundary cap times
+the computed gain, allowing one extra unit of internal Euclidean error. The roots and
+square roots in Section 5 give certified local tables. In a product of at most k phases, each
+with coefficient and rounding errors at most 2−P , the total coefficient error is bounded by
+2k(1 + 2−P )k 2−P . Taking 2P ≥ 2k makes the parenthesized power at most two.
+    Multiply each local error bound by the corresponding propagation gain and sum. At the
+boundary of a completed linear layer the incoming discrepancy carries through with unit
+gain. At the one coordinatewise product, twice the norm cap bounds
+                                                                √      the gain from the larger
+of the two input discrepancies. Include the final scaling by S. These operations give an
+integer majorant Hj (k) = 2Oj (k+1) for the coefficient of 2−P in every error bound, including
+the internal errors of a layer executed on its represented input. Take
+
+                                      2P > 8Hj (k) + 2k
+
+and allow enough fractional bits to encode the fixed dyadic coefficients exactly. Take the
+integer width from the computed magnitude bounds, including the extra unit. Induction
+through the instructions now preserves the caps. Each internal discrepancy from the exact
+layer on its represented input is less than one, and the discrepancies at completed boundaries
+are less than 1/4. Rounding the final coefficients gives the exact product. The working
+widths are Oj (1 + k), with the polynomial setup and time orders of Section 5. The calculation
+uses actual instruction counts, so it also certifies short accepted shapes.
+
+6.2   Using a common number of tapes
+At a template node the live streams are aligned arrays. Encode the finitely many roles of
+a fixed candidate as tracks of one sequence of records. To replace a track, scan its data to
+scratch, compute its new entries and merge them back by a scan. Several tracks can be
+accumulated successively. To split into finitely many residue classes, scan out one class at
+a time and mark its positions for the return merge. This serializes the fixed fanout in the
+Integer multiplication on tapes                                                              29
+
+
+radix streams. Elementary scalings and earlier-field controlled translations in an ordered
+affine map use the bounded number of fields, counters and rotation streams of a single
+elementary operation. Any fixed split or merge inside it can be serialized in the same way.
+The comparisons for the spectral table in Section 2.4 produce a binary mask on the role tape,
+one comparison at a time.
+    The resulting scans at a node cost Oj (V ) for its local bit volume V . For a columnwise
+Walsh address selector, extract the finitely many address slots in separate passes. Merge each
+slot with the successive column tuples to append its bit to each tuple. A sequential pass then
+computes the selector. This takes Oj (k) per address, within the record-processing budget.
+    Before a recursive call, extract its single input stream. Park the other live tracks and the
+return descriptor at the end of a stack tape. A full-volume reserve descent of interchange
+parks only the descriptor. Restore the frame from that same end on return and merge the
+child’s output. All the extra scans belong to the parent and occur only a fixed number of
+times there. In particular the child receives its original volume, so the coefficients of the
+recursive costs in the interchange and Walsh bounds are preserved. A symbol of a fixed
+candidate alphabet can be carried as a fixed-length binary block during interchange.
+    Sorting, table iteration, arithmetic in a record, reversal and output use a bounded number
+of streams. The candidates share the fixed short-integer multiplier. Together with the track
+processors and end-access stacks these routines use a common number K of physical tapes
+over one fixed alphabet. The preceding construction therefore generates correct K-tape
+programs Aj with
+                                   Tj (u) = Oj u(1 + log u)θj
+                                                               
+
+time on two u-bit operands. A fixed interpreter can simulate each candidate with one coded
+work tape per head and one tape for the transition list. For fixed j, scanning that list and
+updating the tapes take constant time per step. Generating the program is a constant setup
+cost for that j.
+    Let cj (u + 1) bound the physical cells visited by a complete interpreted run, including
+generation. Such a constant cj exists by the fixed-template space bounds. The serialization
+uses a constant number of copies of each stream for fixed j, stores the same parent frames,
+and adds a finite program description. The schedule below never needs the value of cj .
+
+6.3   Scheduling within linear space
+Mark a distance n + O(1) on either side of the origin of each candidate work tape, once
+in O(n) time. Abort a run if it reaches beyond its marked region, even during program
+generation. Maintain the original inputs, the tentative answer and the scheduling data on
+separate tapes of fixed linear capacity.
+     An attempt chooses a program index j ≥ 1 and a chunk count r = 2k , k ≥ 0, with r ≤ n.
+Skip larger counts. With u = ⌈n/r⌉, left-pad each input to r digits in base 2u . Generate
+Aj and use it for the r2 digit products, one at a time. Accumulate the shifted products in
+2ru ≤ 4n bits and discard the leading padding on output. Only an attempt that completes
+all these operations returns a result. Clear and reuse the visited candidate work area between
+calls. For fixed r, gathering the operands by sequential scans, positioning the additions and
+propagating carries cost Or (n) in total. The loop counts and shifts use O(1 + log n) bits.
+Unary position marks or amortized binary counters suffice during the scans.
+Integer multiplication on tapes                                                               30
+
+
+   For each j, some fixed power of two r > 2cj makes a digit multiplication fit within
+the marked tapes at every sufficiently large n, including its setup. That attempt runs to
+completion in time
+
+                     Oj,r n + r2 u(1 + log(2u))θj = Oj,r n(1 + log n)θj .
+                                                                        
+
+
+All attempts, including ones that time out or cross a mark, share the same absolute O(n)
+bound on visited cells.
+    Use a weighted schedule as in universal search [37]. Number the pairs (j, k) in computable
+diagonal order, reserving index 1 for a schoolbook multiplier with its own fixed linear space
+allowance. In round s = 1, 2, . . ., restart the first s attempts in turn. Give index i at most
+2s−i actual steps and stop at the first completed output. Decoding the pair, generating its
+candidate, copying operands and accumulating the tentative result all count against the
+budget. A clock for 2a steps is a binary counter with its head at the low end. Marking the
+highest nonzero bit detects exhaustion. Over v ticks the decrements and head returns cost
+O(a + v + 1) in total by summing the borrow lengths, including the initial decrement. At
+an abort or timeout, erase the visited scratch and tentative output and rewind the heads.
+Frontier marks track the visited intervals, so cleanup costs time proportional to the work of
+the attempt and its clock setup. The outer space marks stay in place across rounds.
+    The whole of round s costs O(2s ), including the polynomial overhead in s for its clocks
+and control. Schoolbook multiplication terminates in O(n2 ) steps, so the last round has
+s = O(1 + log n). All clocks and scheduling data fit within the claimed space bound. For a
+fixed successful attempt of index i taking t steps, round i + ⌈log2 (t + 1)⌉ allows it to finish.
+The sum of all round costs up to that point is O(2i (t + 1)), in addition to the one initial
+O(n) scan. For every j a fixed index has time Oj (n(1 + log n)θj ) at sufficiently large n. Since
+θj ↓ 1/2, this one machine has the time bound n(1 + log n)1/2+o(1) and visits O(n) cells,
+proving Theorem 1.1.
+
+6.4   Quotients and square roots
+Corollary 6.1 (Exact division and integer square root). On the finite-alphabet multitape
+model of Theorem 1.1, each of the following tasks has a single deterministic machine running
+in worst-case time m(1 + log m)1/2+o(1) with O(m) visited cells. For two m-bit integers a, b
+with b > 0, division returns ⌊a/b⌋ and a mod b, each in m bits. For an m-bit integer a,
+                     √
+square root returns ⌊ a⌋ in m bits. Leading zeros are allowed.
+
+Proof. Use Newton’s classical reductions [12], as for the earlier tape multiplier [45, Section 10
+and Corollary 2]. At each stage the number of accurate bits doubles. The same machine from
+Theorem 1.1 performs all the multiplications. For each fixed η > 0, its cost on u-bit inputs is
+Oη (Bη (u)), where Bη (u) = u(1 + log u)1/2+η . Neither Newton routine takes η as input.
+    Reciprocal. Normalize the divisor as b = 2h c with 1 ≤ c < 2. The update x ← x(2 − cx)
+squares the residual 1 − cx in exact arithmetic. Truncate c to t fractional bits and round
+down each of the two products to this precision. When |1 − cx| ≤ 1/2, the new absolute
+residual is at most
+                                     (1 − cx)2 + 6 · 2−t .
+The truncation contributes at most cx2 2−t and the product roundings at most (cx + c)2−t .
+Here cx2 ≤ 9/4 and cx + c ≤ 7/2. The seed x = 5/8 has residual at most 3/8, so one step
+Integer multiplication on tapes                                                              31
+
+
+at t = 6 gives residual below 1/4. Given residual at most 2−j−1 , take j ′ = min(2j, P ) and
+                                                                                  ′         ′
+t = j ′ + 5 for target precision P . The new residual is at most 2−2j−2 + 6 · 2−j −5 < 2−j −1 .
+    Square root. For a positive radicand write a = 22e c, 1 ≤ c < 4. Start with x = 3/2 and
+                                                   √
+update x ← (x + c/x)/2. Its exact error is (x − c)2 /(2x). In the range 1/2 ≤ x ≤ 5/2 the
+reciprocal routine, after a binary shift to normalize x, gives 1/x to absolute error at most 2−t
+at target t. Indeed the residual is at most 2−t−1 and 1/x ≤ 2. Truncating c, multiplying by
+the approximate reciprocal and rounding the average change the update by at most (9/2)2−t .
+The quotient error is at most (1 + 4 + 2)2−t before averaging. At t = 6 the first step has
+error at most 1/12 + (9/2)2−6 < 1/4. The same capped doubling schedule now preserves
+     √
+|x − c| ≤ 2−j−1 and keeps x in [3/4, 9/4].
+    Use P = 2m + 4 in each routine, handling a zero dividend or radicand by a scan. Multi-
+plying the normalized reciprocal by a and applying the binary scale gives an approximation
+to a/b with error less than 1/4. The rescaled root also has error less than 1/4. Take the floor
+and correct by at most one, testing the candidate against the input by exact multiplication
+and comparison. For division this also supplies the remainder.
+    Make a copy of the normalized input in one scan so that a stage of precision t reads
+only its own prefix. A reciprocal stage uses two O(t)-bit products, and a root stage uses one
+reciprocal computation and one additional product of that size. The sum of the precisions is
+O(P ). Since Bη (t)/t is nondecreasing, summing the reciprocal stages gives Oη (Bη (P )) time.
+Applying this bound to the internal reciprocal calls and summing the root stages gives the
+same time. The initial scans, final products, corrections and linear output padding fit this
+budget. The fixed scratch tapes are reused at bounded call depth, and the total precision
+allocated along a call is O(m). Rewinding and clearing each scratch area cost at most the
+time spent visiting it. The two routines accordingly visit O(m) cells.
+
+Corollary 6.2 (Lower bounds for division and integer square root). Assume variable-count
+Weak ETH. Every fixed deterministic multitape machine computing either the quotient of
+two m-bit integers with
+                    √ positive divisor or the floor square root of an m-bit integer takes
+worst-case time Ω(m log m) at every sufficiently large m. The constant and threshold may
+depend on the machine.
+
+Proof. Brent proved linear equivalences among the corresponding operations at multiple
+floating-point precision [13, Theorem 3.1]. Here shifts and additions give reductions to
+exact integer operations at a prescribed length. Fix 0 ≤ r < 20. On k-bit inputs x, y set
+m = 20k + r and B = 23k+7 , padding every argument of a division or square-root call to
+exactly m bits.
+    For division, one call yields
+                          $          %
+                              xB 2                         xy 2
+                                         = xB + xy,   0≤        < 1.
+                              B−y                          B−y
+
+Subtracting the shift xB gives the product. For square root, let t be one of x, y, x + y. A call
+on B 4 + 4tB 3 returns W = B 2 + 2Bt − 2t2 . Indeed 0 ≤ t < 2k+1 gives B > 8t3 and W ≥ B 2 ,
+so
+                       0 ≤ B 4 + 4tB 3 − W 2 = 8Bt3 − 4t4 < 2W + 1.
+Subtracting W from B 2 + 2Bt and shifting recovers t2 . The three squares yield 2xy =
+(x + y)2 − x2 − y 2 .
+Integer multiplication on tapes                                                                  32
+
+
+    For k ≥ 4 the largest square-root argument is less than 2B 4 = 212k+29 ≤ 2m , and both
+division arguments also fit. Constructing these arguments and extracting the result uses
+O(m) tape steps. If D(m) denotes the worst-case time of the given machine, each fixed r
+thus gives a multiplier with time O(D(20k + r) + k), using schoolbook multiplication for
+k < 4. Theorem 1.2 applied to these twenty fixed multipliers gives the assertion on every
+residue class. Taking the smallest constant and the largest threshold gives the bound at every
+sufficiently large m.
+
+
+Part II
+The conditional lower bound
+7     Why Weak ETH rules out spectral expansion
+Transposition sends each bit from its input row to its output column. A short tape com-
+putation would implement all these transfers with a bounded-degree network. To rule this
+out we will place the vertices in a metric space where the network edges are short and the
+row-to-column distances are typically large. The issue here is the existence of such placements.
+Uniform expansion in the relevant metrics would instead allow a deterministic algorithm to
+decide 3-SAT with a power saving in the number of variables.
+
+7.1    Wire costs and expansion
+In a rational tensor network each edge of width q carries a string of q bits. A vertex table
+assigns a rational coefficient to each tuple of incident strings and external indices. To contract
+the network, fix the external indices, multiply the table entries, and sum over all internal
+strings. A network with no external indices is closed. A bit network has width one on every
+edge.
+    The metric records the cost of sharing information. In the tensor language, a wire is
+equality of two external labels. A one-bit wire allows the joint labels (0, 0) and (1, 1), each
+with coefficient one. To obtain a metric, take tensors over Q at a finite set of at least two sites.
+A spectral point in Strassen’s asymptotic spectrum takes nonnegative real values, preserves
+zero, one, direct sums and tensor products, and is monotone under a linear map at each site
+[54]. Its base-two logarithm, with a positive normalization, is a price. The prices of one-bit
+wires give a pseudometric on the sites. Thus a q-bit wire between two sites at distance d
+costs qd.
+    We use the class X of complete CAT(0) spaces carrying compatible spectral prices for
+rational tensors on all finite subsets, with their distances given by the wire prices. Every finite
+spectral wire pseudometric occurs in a member of X after sites at distance zero are identified.
+Rescaling prices and distances together is allowed [48, Sections 2 and 2.3, Theorem 4.3].
+Place each vertex u at xu in a member of X . Applying the vertex tables as local maps to the
+product of the edge wires gives the contraction. Tables at coincident sites can be applied
+jointly. It follows by monotonicity and additivity of the price that any product of equality
+wires obtained in this way costs at most
+                                         X
+                                               qe d(xu , xv ).
+                                        e=uv
+Integer multiplication on tapes                                                                   33
+
+
+For r copies the right-hand side is multiplied by r, even when the local maps act jointly on
+all copies. If all vertices coincide, every wire costs zero.
+    Characteristic zero admits ports when there are symmetric regular multigraphs of arbi-
+trarily large order, with a common bound on their degrees, and a constant C such that
+
+                                  E d(xU , xV )2 ≤ C E d(xI , xJ )2
+
+for every placement of every such graph in X . Here U, V are independent uniform vertices and
+(I, J) is a uniform directed arc, with a diagonal arc counted once in the degree. This is the
+nonlinear Poincaré inequality for the wire metrics, which depend only on the characteristic
+[48, Definition 11.1].
+
+Theorem 7.1 (Expansion and 3-SAT). If characteristic zero admits ports, then for some
+                                                                      1−δ
+δ > 0 a deterministic algorithm decides 3-SAT on v variables in 2O(v ) bit operations
+times a polynomial in the input length. In particular, under variable-count Weak ETH,
+characteristic zero does not admit ports.
+
+Proof. Suppose characteristic zero admits ports. By the enumerable contraction theorem [49,
+Theorem 13.1], there is 0 < η < 1 such that a closed bit network of volume s (vertices plus
+                                                                                      1−η
+edges) and maximum degree at most s1/20 can be contracted deterministically in 2O(s ) bit
+operations plus the time for that many local entry queries when its entries are integers of
+polynomial bit length. The topology determines an enumerable formula with fixed rational
+constants. For the clause and equality tables below, each query takes constant work given its
+arguments.
+    A general 3-CNF can have order v 3 clauses. To get a power saving in v, we branch
+into formulas of smaller volume by sunflower sparsification [34]. Choose a fixed rational
+0 < α < 1/4 so small that (1 + 4α)(1 − η) < 1. Put r = ⌈v α ⌉ and R = r2 , taking v ≥ 2.
+Remove tautologies and duplicate literals, and handle an empty clause directly. Regard each
+remaining clause as a set of literals. At the outset and after every branch discard duplicate
+clauses and strict supersets of other clauses.
+    At each node choose the first applicable rule below, breaking ties canonically. Each rule
+selects clauses with a common center and pairwise disjoint, nonempty remainders, the petals.
+
+1. If a literal occurs in at least r two-literal clauses, take r of them with that literal as center.
+
+2. If a pair of literals occurs in at least R three-literal clauses, take R of them with that pair
+   as center.
+
+3. If a literal occurs in more than 2R2 three-literal clauses, choose R of them with that literal
+   as center and disjoint two-literal petals. A petal excludes at most 2R candidates since the
+   preceding rule does not apply, so greedy selection suffices.
+
+One child adds the center as a clause. The other adds every petal as a clause. An assignment
+satisfying the parent either satisfies the center or must satisfy every petal. Both children
+imply the parent. Each new clause is a strict subset of a selected clause, so no existing clause
+is contained in it. The new petals are disjoint and hence all survive simplification.
+    Consider a root-to-leaf path. At most 2v unit clauses are added, since each persists. The
+initial run of the first rule adds only units. After that run, each literal belongs to fewer than
+r pairs. Subsequent branches on triples can add one pair or a set of disjoint pairs, so they
+Integer multiplication on tapes                                                                  34
+
+
+raise each pair degree by at most one. The first rule has priority and only deletes pairs. Thus
+pair degrees stay at most r. At any node after the initial run there are O(vr) surviving pairs,
+and each subsequent unit can delete at most r of them. Only units delete pairs, so the total
+number of new pairs along the path is O(vr). Each step adds a unit or a pair, giving depth
+O(vr). Taking the child that adds all petals consumes at least r new units or R new pairs.
+Such a choice occurs only O(v/r) times. Recording the depths of these choices determines
+the leaf, hence there are at most 2O((v/r) log v) leaves. Finding the branches and simplifying
+at each node take polynomial time in the input length.
+    At a leaf the three rules all fail, so there are O(vR2 ) clauses. Construct a closed bit network
+with a clause indicator at each clause and a tree of ternary equality tables to distribute each
+variable to its occurrences. For each unused variable, a wire joining two all-ones unary tables
+supplies its two possible values. Every assignment has a unique compatible labeling of the
+copy wires, and the product of the indicators tests all clauses. Its contraction is therefore
+the number of satisfying assignments of this leaf. The network has degree at most three and
+volume O(v 1+4α ). For volumes too small to meet the degree hypothesis, direct contraction
+costs a constant.
+    Accept if any leaf contraction is positive. The logarithm of the total running time, apart
+from the polynomial input factor, is at most
+                                                              
+                                 O v 1−α log v + v (1+4α)(1−η) .
+
+Taking 0 < δ < min{α, 1 − (1 + 4α)(1 − η)} gives the claimed bound, which variable-count
+Weak ETH excludes.
+
+For the tape lower bound we use the quantitative consequence of nonexpansion from [49,
+Theorem 4.2]. Under Weak ETH, for a regular graph on P ≥ 2 vertices of fixed positive
+degree, the Poincaré constant valid for all placements in X must grow at least as log P , up
+to a degree-dependent factor. One can therefore choose a placement with mean squared
+distance one between independent vertices and mean squared distance O(1/ log P ) along an
+edge. Lemma 8.2 applies this fact to the graph of a tape computation and controls distances
+to the row and column terminals.
+
+
+8    The cost of partial transposition
+Transposing a binary matrix makes each input bit available at a new place. Bit (i, k) enters
+with row i and leaves with column k. On tapes the heads can decide where to move from the
+data they have already seen. Fixing their movements at a coarse resolution gives a small
+network, but only for the inputs that follow those movements. We first bound the size of a
+network that transposes correctly on even an exponentially small set of inputs.
+                                                                                       √
+Theorem 8.1 (Partial transposition). Assume Weak ETH and fix 0 ≤ ρ < 1 − 1/ 2. Let
+a rational tensor network have maximum degree D in edge bundles, each of width at most
+DN bits. Give its N input row strings and N output column strings of length N distinct
+                                                     2
+terminals. Suppose that on a fraction at least 2−ρN of all binary N × N inputs, fixing the
+row strings gives a nonzero
+                         √ scalar multiple of the basis vector for the transposed output. Then
+the network has ΩD,ρ (N log N ) vertices for every sufficiently large N .
+Integer multiplication on tapes                                                                   35
+
+
+    Two estimates give the√bound. The first places the network so that the cost of its edges
+falls by a factor of order log N compared with that of typical row-to-column wires. The
+second turns the entropy of the successful inputs into a lower bound on the cost of those
+wires.
+
+8.1   Charging the wires of a small network
+Represent a shared string of q bits by a wire of width q. Place the vertices of the network
+in a spectral space from Section 7. The price of each wire is its width times the distance
+between its ends. If qe is the width of edge e, the total supply price is
+                                                X
+                                      S=               qe d(xu , xv ).                          (8.1)
+                                                e=uv
+
+    We need a placement with three properties. The network edges must be short, typical
+row and column terminals must be far apart, and there must be a central point from which
+we can identify the chosen input rows at moderate cost. We normalize the typical terminal
+distance to one.
+
+Lemma 8.2 (Short edges and distant terminals). Assume Weak ETH. Let a multigraph have
+P0 vertices, maximum degree D, and edge widths at most Db. For all sufficiently large P0
+there is a placement in some X ∈ X and a point o ∈ X with the following properties. Write
+P for the least power of two at least P0 . All constants below depend only on D.
+                                                            p
+                                           S ≤ CD bP/ log P ,                                   (8.2)
+                                           2
+               Ea∈A, t∈B d(xa , xt ) − 1        ≤ CD P/(N log P ),                              (8.3)
+                                                                                     !1/2
+                           X                  1 X                          P X 2
+                              hv d(xv , o) ≤ √     hv + CD                       h          .   (8.4)
+                            v                  2 v                       log P v v
+
+Here A, B are any two lists of N vertices distinct within each list, the draws from the √
+                                                                                        two lists
+are independent and uniform, and hv ≥ 0 are arbitrary. In particular, when P = O(N log N ),
+                                                                             P
+the mean absolute deviation in (8.3) is o(1). If also max hv = O(b) and hv = O(N b), the
+error in (8.4) is o(N b). These bounds are uniform over the lists, and the weights with the
+indicated bounds.
+
+Proof. Add vertices to reach P and superimpose a scalar expander on all P vertices, of fixed
+degree and with a fixed spectral gap [23, 31]. Add diagonal arcs to make every degree equal
+to a fixed power of two d0 ≥ 2 depending only on D. Each nonloop edge gives two reverse
+arcs, and each diagonal arc counts once. Under Weak ETH (Theorem 7.1), the logarithmic
+obstruction [49, Theorem 4.2], based on nonlinear spectral calculus [40], applies to X (a class
+of Hadamard spaces without ports). It says that the best uniform Poincaré constant of this
+graph over X (in the squared form) is at least cd0 log P . Thus for P large some placement in
+a rescaled space has
+
+                      Ed(xU , xV )2 = 1,           Ed(xI , xJ )2 = OD (1/ log P ).
+
+Here U, V are independent uniform vertices and (I, J) a uniform directed arc of the augmented
+graph. Its d0 P arcs include the original edges. Multiplying their mean length by d0 P and by
+Integer multiplication on tapes                                                                    36
+
+
+the maximum width Db gives (8.2) by Cauchy–Schwarz. The scalar Poincaré inequality on
+the expander subgraph now gives, for every real 1-Lipschitz f on X,
+
+                                       Var f (xU ) ≤ CD / log P.                                 (8.5)
+
+In particular, the bound holds for distance to any fixed point and for g(x) = Ed(x, xU ).
+The conditional variance formula, applied first with V fixed and then to g(xV ), gives
+Var d(xU , xV ) = OD (1/ log P ). Since the second moment is one, the mean µ is 1 +
+OD (1/ log P ).
+   A list of N distinct vertices has uniform density N/P . Consequently its average of
+a nonnegative function is at most P/N times the average over all vertices. For every t
+we therefore have Ea∈A (d(xa , xt ) − g(xt ))2 ≤ CD P/(N log P ). The same bound holds for
+Et∈B (g(xt ) − µ)2 . Adding these deviations in L2 proves (8.3).
+   Take o to be the barycenter of the uniform distribution on the P points. In a complete
+CAT(0) space the mean squared distance to a finite distribution has a unique minimizer o,
+and its value at y exceeds its minimum by at least d(o, y)2 . Both facts follow from strong
+convexity along geodesics, first on midpoints of a minimizing sequence and then along the
+segment from o to y [14, 55]. Averaging the inequality at y = xV gives 2Ed(xU , o)2 ≤ 1.
+Apply (8.5) to d( · , o) and extend the weights by zero to the added vertices. Cauchy–Schwarz
+bounds the weighted deviations from the mean by the last term of (8.4).
+
+8.2    Turning successful inputs into independent wires
+On a good input each bit of an array appears at two prescribed terminals. The bits need
+not be independent, and the network may produce an incorrect output on other inputs. To
+charge a price for the bits that do appear, allow a central source at o to select the local tables
+for a good input. A pin is the index of one such choice at a vertex, incorporating all choices
+at that vertex. Lemma 8.3 charges for transmitting the pins and credits each terminal pair
+with the new information in its bit. Write H for Shannon entropy in bits.
+
+Lemma 8.3 (Entropy at paired terminals). Let a network have pairs of indicated vertices
+(terminals) (aj , tj ), 1 ≤ j ≤ L, and let W = (W1 , . . . , WL ) be a random binary vector. For
+each w in its support, suppose pins Cv (w) at the vertices make the contracted tensor over the
+rationals equal to a nonzero scalar multiple of
+                                       L
+                                       O                        
+                                             (ewj )aj ⊗ (ewj )tj .
+                                       j=1
+
+For every placement in X ∈ X , every o ∈ X, and every ordering of the coordinates, numbered
+in that order, we have
+            L
+            X                                                        X
+                  H(Wj | W1 , . . . , Wj−1 ) d(xaj , xtj ) ≤ S +         H(Cv (W )) d(o, xv ).   (8.6)
+            j=1                                                      v
+
+Proof. To apply the price comparison we must extract a product of independent equality
+wires. Over many uses the two endpoints of pair j see the same binary column. We assign a
+label to that column so that the labels can be chosen independently, at a rate approaching
+the conditional entropy of coordinate j.
+Integer multiplication on tapes                                                                    37
+
+
+    It suffices by continuity to treat a rational probability law p on the given support. Take
+the tensor product of r copies of the network, allowing joint local maps at each vertex, and
+take r through multiples of a common denominator of p. We use arrays of r payloads having
+joint type p, meaning that each w occurs exactly rp(w) times. The number of possible jth
+columns compatible with a fixed prefix of the prescribed type is
+                                                                           !
+                                       Y            r p(W<j = u)
+                            Mj =                                     .
+                                                r p(W<j = u, Wj = 1)
+                                   u∈{0,1}j−1
+
+Each such extension still has the prescribed prefix type and can be continued to a full array.
+The type-counting estimate gives r−1 log Mj → H(Wj | W<j ) [20, Theorem 11.1.3].
+    We need a map of the jth column alone, since its endpoints see only that column. Put
+ℓj = max(0, ⌊log(Mj /r2 )⌋). There is a coloring of the binary r-columns by 2ℓj colors such that
+every compatible prefix admits every color as an extension. Indeed, if ℓj > 0, independent
+uniform colors miss a given color among the Mj extensions with probability at most exp(−r2 ).
+There are at most 2r(j−1) prefixes and 2r colors, so the union bound applies for large r with
+L fixed. For ℓj = 0 the claim is immediate. Choosing columns successively, every tuple of
+colors has a preimage array of type p. Fix one such array for each tuple.
+    We now supply exactly the arrays selected by these labels. At v each array determines a
+stream of r pins whose type is the law of Cv (W ). There are at most 2rH(Cv (W )) such streams,
+so a wire of ⌈rH(Cv (W ))⌉ bits from a new vertex at o can supply its index. A basis index
+for a stream (c1 , . . . , cr ) selects at v the tensor product of its r prescribed local tables. This
+defines a linear local map by extension from the basis indices. At o form the sum, over the
+color tuples, of the basis vectors for their joint pin indices. Distinct selected arrays give
+distinct pin streams somewhere in the network, because the pins determine every displayed
+bit. Each selected array has the same output scalar c∗ = w c(w)rp(w) , where c(w) ̸= 0 is
+                                                                    Q
+
+the one-copy scalar. Divide the tensor at o by c∗ . Applying the coloring map at both ends of
+every column now gives each possible tuple of labels exactly once, with coefficient one. The
+output is therefore the product of ℓj -bit equality wires between aj and tj .
+    The original edges have total cost rS. Including the wires from o, the cost comparison
+using (8.1) reads
+                       X                              X
+                            ℓj d(xaj , xtj ) ≤ rS +       ⌈rH(Cv (W ))⌉ d(o, xv ).
+                        j                             v
+
+Divide by r and let r tend to infinity.
+
+8.3    The price gap for partial transposition
+Proof of Theorem 8.1. Write n = N 2 and Ai , Bk for row and column terminals. Take W
+uniform on the good arrays. At terminal Ai , pin its row and copy it to both the input and
+fresh external indices there. The resulting tensor has a pair of external copies of every√ bit of
+W , at its row and column (Figure 4). It suffices to consider networks with P0 ≤ N log N
+vertices.
+    In the placement of Lemma 8.2 with b = N the error in pricing all N 2 terminal-pair
+distances at one unit, in any sum with weights in [0, 1], is o(n). Thus the left side of (8.6) is
+H(W ) up to o(n) by the chain rule. Since row entropies are at most N , we can use (8.4) on
+Integer multiplication on tapes                                                                  38
+
+                                √
+the right side at a cost of ≤ n/ 2 + o(n) for delivering pins (recall all the relevant weights
+are nonnegative and vanish off row terminals). We obtain
+
+                                             N P0                 n
+                                                           
+                              (1 − ρ)n ≤ OD √                   + √ + o(n).
+                                              log P0               2
+                  √
+The gap 1 − ρ − 1/ 2 is strictly positive, while P√0 ≥ 2N by the distinct terminal assumption.
+The network must therefore have P0 = ΩD,ρ (N log N ) vertices.
+
+
+                  Supplying the rows                     Extracting independent wires
+
+                         A1                  B1                 A1                    B1
+                                network
+            o            A2                  B2                 A2                    B2
+                               of price S
+                         A3                  B3                 A3                    B3
+                                   √
+                Pin cost at most n/ 2 + o(n)                Wire cost at least (1 − ρ)n − o(n)
+
+Figure 4. An array bit in position (2, 1) appears at row terminal A2 and column terminal B1 . Over
+many uses, Lemma 8.3 turns these paired copies into independent wires, with a rate for each pair
+given by its conditional entropy. The prices shown are per use, with n = N 2 as N grows. Three rows
+and columns illustrate the pairing.
+
+
+
+8.4   From adaptive heads to a network
+Theorem√ 8.4 (Transposition on a subset of inputs). Assume Weak ETH and fix 0 ≤ ρ <
+1 − 1/ 2. On a fixed deterministic multitape machine M, suppose that by time T it has
+                                                             2
+halted with the correct transpose on a fraction at least 2−ρN of all binary N × N matrices.
+Inputs and outputs occupy prescribed contiguous intervals in row-major order. The initial
+machine configuration may include auxiliary data fixed independently of the matrix. Then, at
+every sufficiently large side length N ,
+
+                                        T = ΩM,ρ (N 2 log N ).
+                                                        p
+
+
+The constants and threshold are uniform over the auxiliary data. In particular the bound
+holds for the worst-case time of an exact transposition machine.
+
+                      √ data and let G be the matrices correctly transposed by time T . We
+Proof. Fix the auxiliary
+may assume T ≤ N 2 log N . Divide each tape into blocks of N consecutive cells and the
+first T steps into epochs of N steps. Use at least one epoch, pad the final epoch, and freeze
+each halted configuration while enforcing the deadline.
+    At each epoch boundary record just the block containing each head. A head’s recorded
+block number changes by at most one per epoch, so there are at most 2OM (1+T /N ) records
+with the fixed starting positions. Keep a record shared by the largest number of inputs in G.
+The fraction of all matrices in this set is at least
+                                                  2
+                                            2−ρN −OM (1+T /N ) .
+Integer multiplication on tapes                                                                  39
+
+                                              √                        √
+Choose any fixed ρ′ between ρ and 1 − 1/ 2. Since T /N = O(N log N ) = o(N 2 ), the
+                        ′ 2
+fraction is at least 2−ρ N for all sufficiently large N . Individual head offsets and scanned
+symbols can still differ on these inputs.
+    Build a network with one vertex per epoch, using the recorded block numbers to specify
+the graph (compare the blocking method of [32]). During an epoch a head can meet only
+its starting block and its two neighbors. For each of these blocks carry its contents after
+the epoch to the next epoch in whose neighborhood it appears. Pass the control state and
+each head’s offset in its boundary block to the next epoch. The contents of a block require
+OM (N ) bits and all offsets and control information require OM (1 + log N ) bits.
+    Figure 5 shows how an epoch can pass the contents of a block directly over an intervening
+epoch that cannot reach it.
+
+           Epoch 1                      Epoch 2            Epoch 3             Epoch 4
+        start in block 4             start in block 5   start in block 6    start in block 5
+            {3, 4, 5}                    {4, 5, 6}          {5, 6, 7}           {4, 5, 6}
+
+                           block 4                          block 4
+
+Figure 5. Four epochs on one tape, each labeled by the blocks it may reach. The horizontal edges
+communicate the controller state and head offset at successive boundaries. The lower edges carry the
+contents of block 4 between possible uses. A head starting in block 6 during Epoch 3 cannot reach
+block 4 in N steps, so its contents pass directly from Epoch 2 to Epoch 4.
+
+    The local table for an epoch is the indicator of a legal internal run with the specified
+incoming and outgoing block contents, states and head positions. Feed each block its initial
+contents at first use and read its final contents at last use. Any unused block whose initial
+contents affect the output can pass them through directly. The final state must be halted
+by the deadline. Thus local runs with matching boundary data concatenate to an actual
+machine run, and every run that halts by the deadline with this record satisfies the local
+relations. By determinism, on each selected input the network has support only at the correct
+output, with positive coefficient.
+    The fixed tape count bounds the number of incident bundles per epoch. Use a distinct
+terminal for each row and column. An external string crossing a block boundary is joined
+from at most two consecutive blocks, and a block meets at most two such strings at either
+interface. These extra vertices preserve bounded degree. In total there are OM (N + 1 + T /N )
+                                                                          ′ 2
+vertices, with all widths OM (N ). Applying Theorem 8.1 at density 2−ρ N gives
+                                                              p
+                                     N + 1 + T /N = ΩM,ρ (N    log N ),
+
+as required.
+
+Proof of the multiplication lower bound in Theorem 1.2. Let M (m) be the worst-case time
+of a fixed exact multiplier on two m-bit operands. Given m, the reduction of Harvey and
+van der Hoeven [29, full version, Corollaries 6.2 and 6.3] transposes a bit matrix of side
+       √
+N = ⌊ m⌋ in                                                 
+                               O M (m) + m(1 + log log(2m))
+steps. In that reduction, padding to a larger dyadic length is followed by splitting each
+padded multiplication into a bounded number of calls at length m. Thus the bound uses
+Integer multiplication on tapes                                                                   40
+
+
+the actual value M (m) at the specified length. Copying, padding and adapting the ordinary
+binary input and output conventions here take O(m) additional steps.
+    Use m as auxiliary data in Theorem√8.4, with ρ = 0.√ The lower bound on the resulting
+                                       2
+            is uniform in m. Since N log
+transposer
+    √                                      √ N = Θ(m log m) and m(1 + log log(2m)) =
+o(m log m), it follows that M (m) = Ω(m log m) at every sufficiently large m.
+
+
+References
+ [1] M. Adler, N. J. A. Harvey, K. Jain, R. Kleinberg, and A. R. Lehman. On the capacity of
+     information networks. In SODA 2006, pages 241–250, 2006.
+
+ [2] Peyman Afshani, Casper Benjamin Freksen, Lior Kamma, and Kasper Green Larsen. Lower
+     bounds for multiplication via network coding. In 46th International Colloquium on Automata,
+     Languages, and Programming (ICALP 2019), volume 132 of Leibniz International Proceedings in
+     Informatics, pages 10:1–10:12. Schloss Dagstuhl, 2019.
+
+ [3] Josh Alman and Kevin Rao. Faster Walsh–Hadamard and discrete Fourier transforms from
+     matrix non-rigidity. In Proceedings of the 55th Annual ACM Symposium on Theory of Computing,
+     pages 455–462. ACM, 2023.
+
+ [4] Noga Alon. The Shannon capacity of a union. Combinatorica, 18(3):301–310, 1998.
+
+ [5] R. C. Baker, G. Harman, and J. Pintz. The difference between consecutive primes, II. Proceedings
+     of the London Mathematical Society, 83(3):532–562, 2001.
+
+ [6] Ziv Bar-Yossef, Yitzhak Birk, T. S. Jayram, and Tomer Kol. Index coding with side information.
+     In Proceedings of the 47th Annual IEEE Symposium on Foundations of Computer Science, pages
+     197–206. IEEE Computer Society, 2006.
+
+ [7] V. E. Beneš. Optimal rearrangeable multistage connecting networks. Bell System Technical
+     Journal, 43(4):1641–1656, 1964.
+
+ [8] Dominic W. Berry, Andrew M. Childs, Richard Cleve, Robin Kothari, and Rolando D. Somma.
+     Exponential improvement in precision for simulating sparse Hamiltonians. In STOC 2014, 2014.
+     arXiv:1312.1414.
+
+ [9] L. I. Bluestein. A linear filtering approach to the computation of discrete Fourier transform.
+     IEEE Transactions on Audio and Electroacoustics, 18(4):451–455, 1970.
+
+[10] Gilles Brassard, Peter Høyer, Michele Mosca, and Alain Tapp. Quantum amplitude amplification
+     and estimation. In Quantum computation and information, volume 305 of Contemp. Math., pages
+     53–74. Amer. Math. Soc., 2002.
+
+[11] M. Braverman and Z. He. The multiple unicast conjecture is false. arXiv:2610.10108, 2026.
+
+[12] Richard P. Brent. Fast multiple-precision evaluation of elementary functions. Journal of the
+     ACM, 23(2):242–251, 1976.
+
+[13] Richard P. Brent. The complexity of multiple-precision arithmetic. In R. S. Anderssen and R. P.
+     Brent, editors, The Complexity of Computational Problem Solving, pages 126–165. University of
+     Queensland Press, Brisbane, 1976. Author’s edition.
+
+[14] Martin R. Bridson and André Haefliger. Metric Spaces of Non-Positive Curvature, volume 319 of
+     Grundlehren der mathematischen Wissenschaften. Springer, Berlin, 1999.
+Integer multiplication on tapes                                                                    41
+
+
+[15] Jerry Chen and contributors. Shared wires and two helper splits for integer multiplication.
+     Integer Multiplication Bounds project, 2026. Construction and contributor credits, parameter
+     certificate and assumptions.
+
+[16] Claude (Anthropic). A 2o(n) time algorithm for 3-SAT. Hexagon preprint 2610.00577v1, October
+     27, 2026. https://hexagonmath.org/2610.00577v1.
+
+[17] Stephen A. Cook. On the minimum computation time of functions. PhD thesis, Harvard
+     University, 1966. Chapter III.
+
+[18] Stephen A. Cook and Stål O. Aanderaa. On the minimum computation time of functions. Trans.
+     Amer. Math. Soc., 142:291–314, 1969.
+
+[19] James W. Cooley and John W. Tukey. An algorithm for the machine calculation of complex
+     Fourier series. Mathematics of Computation, 19(90):297–301, 1965.
+
+[20] Thomas M. Cover and Joy A. Thomas. Elements of Information Theory. Wiley, second edition,
+     2006.
+
+[21] Anindya De, P. P. Kurur, Chandan Saha, and Ramprasad Saptharishi. Fast integer multiplication
+     using modular arithmetic. SIAM Journal on Computing, 42(2):685–699, 2013.
+
+[22] Peter Frankl and Richard M. Wilson. Intersection theorems with geometric consequences.
+     Combinatorica, 1(4):357–368, 1981.
+
+[23] J. Friedman. A proof of Alon’s second eigenvalue conjecture and related problems. Mem. Amer.
+     Math. Soc., 195(910), 2008.
+
+[24] Martin Fürer. Faster integer multiplication. SIAM Journal on Computing, 39(3):979–1005, 2009.
+     Conference version in STOC 2007, pp. 57–66.
+
+[25] I. J. Good. The interaction algorithm and practical Fourier analysis. Journal of the Royal
+     Statistical Society, Series B, 20(2):361–372, 1958.
+
+[26] D. Yu. Grigor’ev. Additive complexity in directed computations. Theoretical Computer Science,
+     19:39–67, 1982.
+
+[27] David Harvey and Joris van der Hoeven. Faster integer multiplication using short lattice vectors.
+     In Renate Scheidler and Jonathan Sorenson, editors, Proceedings of the Thirteenth Algorithmic
+     Number Theory Symposium, volume 2 of The Open Book Series, pages 293–310. Mathematical
+     Sciences Publishers, 2019. Preprint posted 22 February 2018.
+
+[28] David Harvey and Joris van der Hoeven. Integer multiplication in time O(n log n). Annals of
+     Mathematics, 193(2):563–617, 2021.
+
+[29] David Harvey and Joris van der Hoeven. Integer multiplication is at least as hard as matrix
+     transposition. In 66th Annual IEEE Symposium on Foundations of Computer Science, pages
+     1366–1381, 2025. Full version, arXiv:2503.22848v1.
+
+[30] David Harvey, Joris van der Hoeven, and Grégoire Lecerf. Even faster integer multiplication.
+     Journal of Complexity, 36:1–30, 2016.
+
+[31] Shlomo Hoory, Nathan Linial, and Avi Wigderson. Expander graphs and their applications.
+     Bulletin of the American Mathematical Society, 43:439–561, 2006.
+
+[32] John Hopcroft, Wolfgang Paul, and Leslie Valiant. On time versus space. Journal of the ACM,
+     24(2):332–337, 1977.
+Integer multiplication on tapes                                                                   42
+
+
+[33] Russell Impagliazzo and Ramamohan Paturi. On the complexity of k-SAT. J. Comput. System
+     Sci., 62:367–375, 2001.
+
+[34] Russell Impagliazzo, Ramamohan Paturi, and Francis Zane. Which problems have strongly
+     exponential complexity? J. Comput. System Sci., 63:512–530, 2001.
+
+[35] A. Karatsuba and Yu. Ofman. Multiplication of multidigit numbers on automata. Doklady
+     Akademii Nauk SSSR, 145(2):293–294, 1962. English translation in Soviet Physics Doklady 7
+     (1963), 595–596.
+
+[36] Halit Ziya Kartal. Exact discrete Fourier transform and convolution with saving 312780997/1011 .
+     Big O Speedrun, 2026. Construction, contributor credits, and formal proof.
+
+[37] Leonid A. Levin. Universal sequential search problems. Problems of Information Transmission, 9
+     (3):265–266, 1973.
+
+[38] Eyal Lubetzky and Uri Stav. Nonlinear index coding outperforming the linear optimum. IEEE
+     Transactions on Information Theory, 55(8):3544–3551, 2009. Result numbering refers to the
+     16-page author preprint, https://arxiv.org/pdf/0806.1919.
+
+[39] Jiří Matoušek. Thirty-three Miniatures: Mathematical and Algorithmic Applications of Linear
+     Algebra, volume 53 of Student Mathematical Library. American Mathematical Society, 2010.
+     Miniature 29, pp. 141–143.
+
+[40] Manor Mendel and Assaf Naor. Nonlinear spectral calculus and super-expanders. Publications
+     Mathématiques de l’IHÉS, 119:1–95, 2014.
+
+[41] MIT Hardness Group, J. Brunner, E. D. Demaine, F. Frei, T. Gomez, M. Hecher, J. Li, and
+     J. Lynch. ETH is dead, long live SH. arXiv:2611.02650, 2026.
+
+[42] Michele Mosca and Christof Zalka. Exact quantum Fourier transforms and discrete logarithm
+     algorithms. International Journal of Quantum Information, 2:91–100, 2004.
+
+[43] OpenAI. An explicit power saving for the exact discrete Fourier transform. OpenAI Math Release
+     preprint OAI:An-explicit-power-saving-for-the-exact-discrete-Fourier-transform-September-25-
+     2026, 2026.
+
+[44] OpenAI. Finite tensor savings and exact Fourier circuits. OpenAI Math Release preprint
+     OAI:Finite-tensor-savings-and-exact-Fourier-circuits-September-25-2026, 2026.
+
+[45] OpenAI. Integer multiplication below n log n. OpenAI Math Release preprint OAI:Integer-
+     multiplication-below-n-log-n-September-23-2026, 2026.
+
+[46] OpenAI. The Exponential Time Hypothesis is False. OpenAI Math Release preprint OAI:The-
+     Exponential-Time-Hypothesis-is-False-October-25-2026, 2026.
+
+[47] OpenAI. The logarithmic exponent of finite Fourier transforms. OpenAI Math Release preprint
+     OAI:The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026, 2026.
+
+[48] OpenAI. Euclidean geometry in the asymptotic spectrum of tensors. OpenAI Math Re-
+     lease preprint OAI:Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026,
+     2026.
+
+[49] OpenAI. Circuit lower bounds for Hamiltonian cycle and the permanent. OpenAI Math Release
+     preprint OAI:Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026,
+     2026.
+Integer multiplication on tapes                                                                  43
+
+
+[50] M. S. Paterson, M. J. Fischer, and A. R. Meyer. An improved overlap argument for on-line
+     multiplication. In Complexity of computation, volume 7 of SIAM–AMS Proceedings, pages 97–111.
+     Amer. Math. Soc., 1974.
+
+[51] Arnold Schönhage and Volker Strassen. Schnelle Multiplikation großer Zahlen. Computing, 7:
+     281–292, 1971.
+
+[52] R. E. Stearns and H. B. Hunt, III. Power indices and easier hard problems. Math. Systems
+     Theory, 23:209–225, 1990.
+
+[53] H.-J. Stoß. Rangierkomplexität von Permutationen. Acta Inform., 2:80–96, 1973.
+
+[54] Volker Strassen. The asymptotic spectrum of tensors. Journal für die reine und angewandte
+     Mathematik, 384:102–152, 1988.
+
+[55] Karl-Theodor Sturm. Probability measures on metric spaces of nonpositive curvature. In Heat
+     Kernels and Analysis on Manifolds, Graphs, and Metric Spaces, volume 338 of Contemporary
+     Mathematics, pages 357–390. American Mathematical Society, 2003.
+
+[56] Jacob Sussman. Mixed-target recursion for the exact discrete Fourier transform and convolution.
+     Big O Speedrun, 2026. Construction and formal proof.
+
+[57] A. L. Toom. The complexity of a scheme of functional elements simulating the multiplication of
+     integers. Doklady Akademii Nauk SSSR, 150(3):496–498, 1963.
+
+[58] X. Zhang, B. Li, and Z. Li. Network coding can beat routing in undirected multiple-unicast
+     networks. arXiv:2610.09367, 2026.
+
