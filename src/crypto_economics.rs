@@ -40,42 +40,54 @@ pub const STATION: crate::StationMeta = crate::StationMeta {
     notes: "Cryptographic assumption economics: L_N[1/3] vs poly, RSA vs ECC, cost of obscurity (Nov 2026 AI math cluster)",
 };
 
-/// Compute the L_x(α, c) function from subexponential complexity analysis.
-/// L_x(α, c) = exp(c * (ln x)^α * (ln ln x)^(1-α))
-/// α=0: exponential; α=1: polynomial; 0<α<1: subexponential.
-fn l_function(x: f64, alpha: f64, c: f64) -> f64 {
-    let ln_x = x.ln();
-    let ln_ln_x = ln_x.ln();
-    (c * ln_x.powf(alpha) * ln_ln_x.powf(1.0 - alpha)).exp()
+/// Compute the subexponential complexity function L_N[α, c] in log space.
+///
+/// Convention: the input is `ln_x = ln N` (the log of the modulus), NOT N
+/// itself — N = 2^2048 does not fit in an f64. Standard form:
+///   L_N[α, c] = exp(c · (ln N)^α · (ln ln N)^(1−α))
+///             = exp(c · ln_x^α · (ln ln_x)^(1−α))
+/// Returns the natural log of that cost, so values stay finite where L itself
+/// overflows f64 (L_N[1/3, 105] at RSA-2048 is ~e^4423).
+/// α=1: polynomial in N (cost N^c); α=0: polylogarithmic; 0<α<1: subexponential.
+///
+/// BUG FIX (2026-12-15): this function previously took `ln` of its input,
+/// computing exp(c·(ln ln N)^α·…) — silently dropping one logarithm and
+/// understating every cost by ~33 orders of magnitude at RSA-2048 (GNFS
+/// printed as 4e2 "operations" instead of ~10^35; "N^1" printed as ln N).
+fn l_function_log(ln_x: f64, alpha: f64, c: f64) -> f64 {
+    c * ln_x.powf(alpha) * ln_x.ln().powf(1.0 - alpha)
 }
 
 /// Why L_N[1/3] (Google/Cogentic) does not break RSA-2048 today.
 fn demonstrate_complexity_gap() {
     println!("\n--- EXPERIMENT 1: THE COMPLEXITY GAP ---");
-    println!("RSA-2048 modulus N has ~617 decimal digits, ln(N) ≈ 1418.\n");
-    println!("{:>18} | {:>16} | {}", "Algorithm", "Operations (est.)", "RSA-2048 impact");
-    println!("{}", "-".repeat(65));
+    println!("RSA-2048 modulus N has ~617 decimal digits, ln(N) ≈ 1418.");
+    println!("Costs shown as log10(operations); raw counts overflow f64 past ~1e308.\n");
+    println!("{:>18} | {:>10} | {}", "Algorithm", "log10(ops)", "RSA-2048 impact");
+    println!("{}", "-".repeat(58));
 
-    let ln_n = 2048.0 * 2.0_f64.ln(); // ≈ 1418
+    let ln_n = 2048.0 * 2.0_f64.ln(); // ≈ 1419.6
+    let log10_of_ln = |ln_cost: f64| ln_cost / 10.0_f64.ln();
 
-    // Polynomial: N^1 — would mean factoring is easy
-    let poly = l_function(ln_n, 1.0, 1.0);
-    println!("{:>18} | {:>16.0e} | instant — RSA broken", "N^1 (polynomial)", poly);
+    // Polynomial in N: cost ~ N^1 → log10(cost) = ln(N)/ln(10) ≈ 617
+    let poly = l_function_log(ln_n, 1.0, 1.0); // = ln_n exactly (α=1, c=1)
+    println!("{:>18} | {:>10.1} | instant — RSA broken", "N^1 (polynomial)", log10_of_ln(poly));
 
-    // Google/Cogentic claimed bound: L_N[1/3, 105]
-    let cogentic = l_function(ln_n, 1.0/3.0, 105.0);
-    println!("{:>18} | {:>16.0e} | theoretical, not practical", "L_N[1/3, 105]", cogentic);
+    // Google/Cogentic claimed bound: L_N[1/3, 105] → ~10^1921 at this size
+    let cogentic = l_function_log(ln_n, 1.0/3.0, 105.0);
+    println!("{:>18} | {:>10.1} | theoretical, not practical", "L_N[1/3, 105]", log10_of_ln(cogentic));
 
-    // Current best classical: GNFS = L_N[1/3, (64/9)^(1/3)] ≈ L_N[1/3, 1.923]
-    let gnfs = l_function(ln_n, 1.0/3.0, f64::cbrt(64.0 / 9.0));
-    println!("{:>18} | {:>16.0e} | current best, RSA safe", "GNFS L_N[1/3,1.92]", gnfs);
+    // Current best classical: GNFS = L_N[1/3, (64/9)^(1/3)] ≈ L_N[1/3, 1.923] → ~10^35
+    let gnfs = l_function_log(ln_n, 1.0/3.0, f64::cbrt(64.0 / 9.0));
+    println!("{:>18} | {:>10.1} | current best, RSA safe", "GNFS L_N[1/3,1.92]", log10_of_ln(gnfs));
 
-    // Exponential (obsolete algorithms)
-    let exp_old = 2.0_f64.powf((ln_n * ln_n.ln()).sqrt());
-    println!("{:>18} | {:>16.0e} | obsolete", "2^√(lnN·lnlnN)", exp_old);
+    // Exponential (obsolete algorithms): 2^√(lnN·lnlnN)
+    let exp_old_log2 = (ln_n * ln_n.ln()).sqrt();
+    println!("{:>18} | {:>10.1} | obsolete", "2^√(lnN·lnlnN)", exp_old_log2 * 10.0_f64.log10());
 
     println!("\nKEY: Cogentic's L_N[1/3, 105] has the SAME α=1/3 as GNFS.");
-    println!("Its constant c=105 is WORSE than GNFS's c≈1.92 at this size.");
+    println!("Its constant c=105 is WORSE than GNFS's c≈1.92 at this size");
+    println!("(~10^1921 vs ~10^35 operations — a gap of ~10^1886).");
     println!("This is a THEORETICAL result (unconditional, zero-error), not an attack.");
 }
 
