@@ -11,6 +11,7 @@ All notable changes to shor-grover-exploration are documented here.
 ### Fixed
 
 - `grover_coset_search` station metadata corrected after the audit: `formalized` flag `true` → `false` (its verification is Rust-side orbit-stabilizer checks; no Lean artifact exists for it), version `0.2.0` → `0.0.1` per the refined policy (≥ 0.1.0 requires audited Lean formalization). README, wiki Station Versioning Policy page, and audit doc §3 updated in lockstep.
+- `positional_tracing` station metadata reset per the refined policy: `formalized` `true` → `false`, version `0.1.0` → `0.0.1`. KvCacheCompress is axiom-clean (15/15 declarations), but PositionalCompress's main roundtrip theorem admits one inductive case (`compress_reconstruct_aux_lossless`) — the station re-earns 0.1.0 on discharge. Station notes preserve the clean-library fact.
 
 ### Added
 

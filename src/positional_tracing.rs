@@ -18,9 +18,9 @@
 /// Station metadata for versioning and formalization tracking.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "positional_tracing",
-    version: "0.1.0",
-    formalized: true,
-    notes: "Lossless positional compression — Lean: PositionalCompress, KvCacheCompress",
+    version: "0.0.1",
+    formalized: false,
+    notes: "Lossless positional compression — Lean: PositionalCompress (main roundtrip admits one inductive case), KvCacheCompress (axiom-clean 15/15); re-earns 0.1.0 on aux-lemma discharge (audit 2026-12-15)",
 };
 
 
