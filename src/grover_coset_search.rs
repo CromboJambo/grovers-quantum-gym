@@ -23,9 +23,9 @@ use std::fmt;
 /// Station metadata for the quantum gym.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "grover_coset_search",
-    version: "0.2.0",
-    formalized: true,
-    notes: "Grover's algorithm on coset-structured code search with orbit-stabilizer verification (Dec 2026)",
+    version: "0.0.1",
+    formalized: false,
+    notes: "Grover's algorithm on coset-structured code search with Rust-side orbit-stabilizer verification (Dec 2026); no Lean artifact — see docs/lean/audit-2026-12-15.md",
 };
 
 // ============================================================================
