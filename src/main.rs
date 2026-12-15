@@ -16,7 +16,8 @@ const STATIONS: &[&str] = &[
     "schanuel",
     "abc_conjecture",
     "multidimensional_scaling",
-    ];
+    "tensor_rank_geometry",
+];
 
 #[derive(Parser)]
 #[command(name = "shor-grover-exploration", about = "Grover's Quantum Gym")]
@@ -400,6 +401,10 @@ fn main() {
     if should_run(&cli.station, "multidimensional_scaling") {
         shor_grover_exploration::multidimensional_scaling::show_multidimensional_scaling_station();
     }
+    // Tensor Rank Geometry (Dec 2026 - exact-arithmetic tensor decompositions)
+    if should_run(&cli.station, "tensor_rank_geometry") {
+        shor_grover_exploration::tensor_rank_geometry::show_tensor_rank_geometry_station();
+    }
 
 
 
@@ -448,7 +453,9 @@ let stations = [
             (&shor_grover_exploration::geodesic_tensor_diffusion::STATION),
             (&shor_grover_exploration::schanuel::STATION),
             (&shor_grover_exploration::abc_conjecture::STATION),
-            (&shor_grover_exploration::multidimensional_scaling::STATION),];
+            (&shor_grover_exploration::multidimensional_scaling::STATION),
+            (&shor_grover_exploration::tensor_rank_geometry::STATION),
+        ];
         for meta in stations {
             println!("  {}", meta.display());
         }
