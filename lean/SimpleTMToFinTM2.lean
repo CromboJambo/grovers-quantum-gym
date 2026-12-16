@@ -541,6 +541,611 @@ theorem rightStack_after_step_right {M : SimpleTM} {c : Config M}
 
 
 
+/-! ### Helper lemmas for simOneStep completion (left-stack / left-move arithmetic) -/
+
+/-- Taking fewer elements than a setELEM position is unaffected by the write. -/
+theorem take_setELEM_of_le {α} [DecidableEq α] (l : List α) (n idx : ℕ) (x : α)
+    (h : n ≤ idx) :
+    List.take n (List.setELEM l idx x) = List.take n l := by
+  revert h
+  induction' n with k ih generalizing l idx
+  · intro _; simp [List.take]
+  · intro h
+    cases l with
+    | nil => simp [List.setELEM, List.take]
+    | cons a as =>
+      cases idx with
+      | zero => exfalso; omega
+      | succ m =>
+        have hse : List.setELEM (a :: as) (m + 1) x = a :: List.setELEM as m x := by
+          simp [List.setELEM]
+        rw [hse]
+        have ht1 : List.take (k + 1) (a :: List.setELEM as m x) =
+            a :: List.take k (List.setELEM as m x) := by simp [List.take]
+        have ht2 : List.take (k + 1) (a :: as) = a :: List.take k as := by simp [List.take]
+        rw [ht1, ht2]
+        rw [ih as m (by omega)]
+
+/-- Taking one past an in-range setELEM position splits off the written symbol. -/
+theorem take_succ_setELEM {α} [DecidableEq α] (l : List α) (n : ℕ) (x : α)
+    (h : n < l.length) :
+    List.take (n + 1) (List.setELEM l n x) = List.take n l ++ [x] := by
+  induction' l with a as ih generalizing n
+  · exfalso; simp at h
+  · cases n with
+    | zero => simp [List.setELEM, List.take]
+    | succ m =>
+      have hm : m < as.length := by simpa using h
+      have hse : List.setELEM (a :: as) (m + 1) x = a :: List.setELEM as m x := by
+        simp [List.setELEM]
+      rw [hse]
+      have ht1 : List.take (m + 1 + 1) (a :: List.setELEM as m x) =
+          a :: List.take (m + 1) (List.setELEM as m x) := by simp [List.take]
+      have ht2 : List.take (m + 1) (a :: as) = a :: List.take m as := by simp [List.take]
+      rw [ht1, ht2, ih m hm]
+      simp [List.cons_append]
+
+/-- A setELEM at an in-range position decomposes into take / written cell / drop. -/
+theorem setELEM_eq_take_drop {α} [DecidableEq α] (l : List α) (idx : ℕ) (x : α)
+    (h : idx < l.length) :
+    List.setELEM l idx x = l.take idx ++ [x] ++ l.drop (idx + 1) := by
+  induction' l with a as ih generalizing idx
+  · exfalso; simp at h
+  · cases idx with
+    | zero => simp [List.setELEM, List.take, List.drop]
+    | succ m =>
+      have hm : m < as.length := by simpa using h
+      have hse : List.setELEM (a :: as) (m + 1) x = a :: List.setELEM as m x := by
+        simp [List.setELEM]
+      rw [hse, ih m hm]
+      simp [List.take, List.drop, List.cons_append, List.append_assoc]
+
+/-- The top of the left tape stack (blank when empty) is the tape symbol just
+    left of the head — for heads within the represented window. -/
+theorem leftStack_headD_eq_tapeAt {M : SimpleTM} {c : Config M}
+    (h_in_bounds : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length) :
+    (leftTapeStack M c).headD M.blank = Config.tapeAt M c (c.head - 1) := by
+  have h := leftStack_invariant h_in_bounds.1 h_in_bounds.2 0
+  have hg : (leftTapeStack M c).getD 0 M.blank = (leftTapeStack M c).headD M.blank := by
+    cases leftTapeStack M c <;> simp [List.headD, List.getD]
+  rw [← hg, h]
+  congr 1
+  omega
+
+/-- Writing at the position just past a list's end (after a one-blank right
+    extension) replaces that blank. -/
+theorem setELEM_append_singleton {α} [DecidableEq α] (l : List α) (b x : α) :
+    List.setELEM (l ++ [b]) l.length x = l ++ [x] := by
+  induction' l with a as ih
+  · simp [List.setELEM]
+  · simp [List.setELEM, ih]
+
+/-- **Left-stack update under a right move**: after stepping right from a head
+    within the represented window, the new left tape stack is the written symbol
+    consed onto the old one (the written cell falls behind the head). -/
+theorem leftStack_after_step_right {M : SimpleTM} {c : Config M}
+    (h_in_bounds : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    leftTapeStack M (Config.step M c) =
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 :: leftTapeStack M c := by
+  set x := (M.delta c.state (Config.tapeAt M c c.head)).2.1 with h_x_def
+  set idx := (c.head - c.windowStart).toNat with h_idx_def
+  have h_nonneg : 0 ≤ c.head - c.windowStart := by omega
+  have h_idx_eq_int : (↑idx : ℤ) = c.head - c.windowStart := by
+    simp [h_idx_def, Int.toNat_of_nonneg h_nonneg]
+  have h_idx_le_len : idx ≤ c.tapeWindow.length := by
+    rw [h_idx_def]; norm_cast; linarith [h_in_bounds.2]
+  -- Step geometry: head advances by one, windowStart is preserved
+  have h_new_head : (Config.step M c).head = c.head + 1 := by
+    dsimp [Config.step]
+    aesop (add simp [h_dir_R])
+  have h_ws_pres : (Config.step M c).windowStart = c.windowStart := by
+    dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+    split_ifs <;> try { exfalso; omega }
+    · rfl
+    · rfl
+  have h_new_rel : ((Config.step M c).head - (Config.step M c).windowStart).toNat = idx + 1 := by
+    have h1 : (c.head + 1) - c.windowStart = (↑(idx + 1) : ℤ) := by
+      rw [h_idx_def]; norm_cast; omega
+    rw [h_new_head, h_ws_pres, h1, Int.toNat_natCast]
+  have h_new_gt_ws : ¬((Config.step M c).head ≤ (Config.step M c).windowStart) := by
+    rw [h_new_head, h_ws_pres]; omega
+  -- LHS shape: leftTapeStack of the stepped config
+  have h_lhs : leftTapeStack M (Config.step M c) =
+      (List.take (min (idx + 1) (Config.step M c).tapeWindow.length)
+        (Config.step M c).tapeWindow).reverse := by
+    dsimp only [leftTapeStack]
+    rw [ite_eq_right h_new_gt_ws, h_new_rel]
+  by_cases h_at_end : c.head = c.windowStart + ↑c.tapeWindow.length
+  · -- At-end case: the write extends the window by one blank, then lands there
+    have h_new_window : (Config.step M c).tapeWindow = c.tapeWindow ++ [x] := by
+      dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+      split_ifs with h_in h_left
+      · exfalso; omega
+      · exfalso; omega
+      · have h_rel : c.head - c.windowStart = ↑c.tapeWindow.length := by omega
+        simp [h_rel, setELEM_append_singleton]
+        rfl
+    have h_idx_eq_len : idx = c.tapeWindow.length := by
+      rw [h_idx_def]; norm_cast; omega
+    have h_lhs_end : leftTapeStack M (Config.step M c) =
+        (c.tapeWindow ++ [x]).reverse := by
+      rw [h_lhs, h_new_window]
+      -- Goal: (take (min (idx+1) (ws ++ [x]).length) (ws ++ [x])).reverse = (ws ++ [x]).reverse
+      have h_len : (c.tapeWindow ++ [x]).length = c.tapeWindow.length + 1 := by simp
+      rw [h_idx_eq_len, h_len, min_self]
+      exact congrArg List.reverse
+        (List.take_of_length_le (by simp : (c.tapeWindow ++ [x]).length ≤ c.tapeWindow.length + 1))
+    -- RHS: case on whether the old head was at windowStart
+    have h_rhs_end : x :: leftTapeStack M c = (c.tapeWindow ++ [x]).reverse := by
+      dsimp only [leftTapeStack]
+      by_cases h_len_zero : c.tapeWindow.length = 0
+      · -- len = 0 → head = windowStart → old left stack empty; window is []
+        have h_head_ws : c.head = c.windowStart := by
+          rw [h_at_end]; simp [h_len_zero]
+        have h_ws_nil : c.tapeWindow = [] := List.length_eq_zero_iff.mp h_len_zero
+        simp [h_head_ws, h_ws_nil]
+      · -- len ≥ 1 → head > windowStart; old left stack = ws.reverse
+        have h_rel : c.head - c.windowStart = ↑c.tapeWindow.length := by omega
+        have h_min : min (c.head - c.windowStart).toNat c.tapeWindow.length = c.tapeWindow.length := by
+          rw [h_rel]; simp
+        simp only [ite_eq_right (by omega : ¬(c.head ≤ c.windowStart)), h_min]
+        -- Goal: x :: (take len ws).reverse = (ws ++ [x]).reverse
+        have h_take_full : List.take c.tapeWindow.length c.tapeWindow = c.tapeWindow :=
+          List.take_of_length_le (by simp)
+        rw [h_take_full, List.reverse_append]
+        simp
+    rw [h_lhs_end, h_rhs_end]
+  · -- In-window case: idx < len; window unchanged except the written cell
+    have h_idx_lt_len : idx < c.tapeWindow.length := by omega
+    have h_new_window : (Config.step M c).tapeWindow =
+        List.setELEM c.tapeWindow idx x := by
+      have h_ws_le : c.windowStart ≤ c.head := by omega
+      have h_in : 0 ≤ c.head - c.windowStart ∧ c.head - c.windowStart < ↑c.tapeWindow.length := by
+        constructor <;> omega
+      simp [Config.step, Config.writeAt, Config.expandToInclude, h_ws_le, h_in, h_idx_def, h_x_def]
+    have h_new_len : (Config.step M c).tapeWindow.length = c.tapeWindow.length := by
+      rw [h_new_window]; exact setELEM_preserves_length _ _ _
+    have h_min : min (idx + 1) (Config.step M c).tapeWindow.length = idx + 1 := by
+      rw [h_new_len]; omega
+    have h_lhs_in : leftTapeStack M (Config.step M c) =
+        (List.take (idx + 1) (List.setELEM c.tapeWindow idx x)).reverse := by
+      rw [h_lhs, h_min, h_new_window]
+    have h_take_split : List.take (idx + 1) (List.setELEM c.tapeWindow idx x) =
+        List.take idx c.tapeWindow ++ [x] :=
+      take_succ_setELEM c.tapeWindow idx x h_idx_lt_len
+    have h_lhs_final : leftTapeStack M (Config.step M c) =
+        x :: (List.take idx c.tapeWindow).reverse := by
+      rw [h_lhs_in, h_take_split, List.reverse_append]
+      simp
+    have h_rhs_in : x :: leftTapeStack M c = x :: (List.take idx c.tapeWindow).reverse := by
+      dsimp only [leftTapeStack]
+      by_cases h_head_ws : c.head = c.windowStart
+      · -- idx = 0; take 0 = []; both sides x :: []
+        have h_idx_zero : idx = 0 := by rw [h_idx_def]; norm_cast; omega
+        simp [ite_eq_left (by omega : c.head ≤ c.windowStart), h_idx_zero]
+      · have h_min' : min (c.head - c.windowStart).toNat c.tapeWindow.length = idx := by
+          rw [← h_idx_def]; norm_cast; omega
+        simp only [ite_eq_right (by contrapose! h_head_ws; omega : ¬(c.head ≤ c.windowStart)), h_min']
+    rw [h_lhs_final, h_rhs_in]
+
+/-- Tail of a drop: `(drop n l).tail = drop (n+1) l`. -/
+theorem drop_tail_eq (n : ℕ) (l : List Bool) :
+    (List.drop n l).tail = List.drop (n + 1) l := by
+  induction n with
+  | zero => cases l <;> simp [List.drop]
+  | succ n ih =>
+    cases l with
+    | nil => simp [List.drop]
+    | cons a as => simpa [List.drop] using ih as
+
+/-- Reversing and taking the tail drops the last element: for `1 ≤ k ≤ l.length`,
+    `((l.take k).reverse).tail = (l.take (k-1)).reverse`. -/
+theorem take_reverse_tail {α} (l : List α) (k : ℕ)
+    (h1 : 1 ≤ k) (h2 : k ≤ l.length) :
+    ((l.take k).reverse).tail = (l.take (k - 1)).reverse := by
+  revert h1 h2
+  induction' l with a as ih generalizing k
+  · intro h1 h2; have := h2; simp at this; omega
+  · intro h1 h2
+    simp at h2
+    cases k with
+    | zero => omega
+    | succ m =>
+      have htake : List.take (m + 1) (a :: as) = a :: List.take m as := by simp [List.take]
+      rw [htake, List.reverse_cons]
+      cases m with
+      | zero => simp
+      | succ m' =>
+        have hnorm : m' + 1 + 1 - 1 = m' + 1 := by omega
+        rw [hnorm]
+        have htake2 : List.take (m' + 1) (a :: as) = a :: List.take m' as := by simp [List.take]
+        rw [htake2, List.reverse_cons]
+        -- Goal: ((as.take (m'+1)).reverse ++ [a]).tail = (as.take m').reverse ++ [a]
+        have h_tail_append : ∀ (w : List α), w ≠ [] → (w ++ [a]).tail = w.tail ++ [a] := by
+          intro w hw
+          rcases w with _ | ⟨b, bs⟩
+          · exfalso; exact hw rfl
+          · rfl
+        have h_ne : (List.take (m' + 1) as).reverse ≠ [] := by
+          intro hcontra
+          have hlen : (List.take (m' + 1) as).reverse.length = 0 := by rw [hcontra]; rfl
+          simp [List.length_reverse, List.length_take] at hlen
+          -- simp collapses the length equation to `as = []`, contradicting h2
+          rw [hlen] at h2
+          simp at h2
+        rw [h_tail_append _ h_ne, ih (m' + 1) (by omega) (by omega)]
+        simp
+
+/-- Dropping from just before a setELEM position exposes the overwritten cell,
+    the written symbol, and the tail beyond. -/
+theorem drop_setELEM_pred {α} [DecidableEq α] (l : List α) (p : ℕ) (x : α)
+    (h1 : 1 ≤ p) (h2 : p < l.length) :
+    List.drop (p - 1) (List.setELEM l p x) =
+      [l[p - 1]'(by omega)] ++ [x] ++ List.drop (p + 1) l := by
+  revert h1 h2
+  induction' l with a as ih generalizing p
+  · intro h1 h2; exfalso; simpa using h2
+  · intro h1 h2
+    cases p with
+    | zero => omega
+    | succ m =>
+      have hse : List.setELEM (a :: as) (m + 1) x = a :: List.setELEM as m x := by
+        simp [List.setELEM]
+      rw [hse]
+      cases m with
+      | zero =>
+        -- p = 1: as is nonempty since 1 < (a :: as).length
+        have h_as : as ≠ [] := by intro h; subst h; simp at h2
+        rcases as with _ | ⟨b, bs⟩
+        · exfalso; exact h_as rfl
+        · simp [List.setELEM]
+      | succ m' =>
+        -- p = m'+2; from h2 : m'+1 < as.length. Bridge the dependent indices by
+        -- simp-normalizing both the ih instance and the goal.
+        have hm : m' + 1 < as.length := by simpa using h2
+        have H := ih (m' + 1) (by omega) hm
+        simp [List.drop] at H ⊢
+        exact H
+
+/-- Dropping from just before the end of `l ++ [x]` exposes the last cell of `l`
+    and the appended symbol. -/
+theorem drop_pred_append_singleton {α} (l : List α) (x : α) (n : ℕ)
+    (h_len : l.length = n) (h1 : 1 ≤ n) :
+    List.drop (n - 1) (l ++ [x]) = [l[n - 1]'(by omega)] ++ [x] := by
+  revert h_len
+  induction' l with a as ih generalizing n
+  · intro h; exfalso; simp at h; omega
+  · intro h
+    cases n with
+    | zero => omega
+    | succ m =>
+      have hm : as.length = m := by simpa using h
+      cases m with
+      | zero =>
+        have h_as_nil : as = [] := List.length_eq_zero_iff.mp hm
+        subst h_as_nil
+        simp
+      | succ m' =>
+        -- n = m'+2; as.length = m'+1. Bridge the dependent indices by
+        -- simp-normalizing both the ih instance and the goal.
+        have H := ih (m' + 1) (by omega) hm
+        simp [List.drop] at H ⊢
+        exact H
+
+/-- **Right-stack update under a left move**: after stepping left from a head at
+    or after window start, the new right tape stack is the carried symbol (top of
+    the left stack, blank if empty), then the written symbol, then the old right
+    stack's tail. -/
+theorem rightStack_after_step_left {M : SimpleTM} {c : Config M}
+    (h_in_bounds : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    rightTapeStack M (Config.step M c) =
+      (leftTapeStack M c).head?.getD M.blank ::
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 ::
+      (rightTapeStack M c).tail := by
+  set x := (M.delta c.state (Config.tapeAt M c c.head)).2.1 with h_x_def
+  set idx := (c.head - c.windowStart).toNat with h_idx_def
+  have h_nonneg : 0 ≤ c.head - c.windowStart := by omega
+  have h_idx_eq_int : (↑idx : ℤ) = c.head - c.windowStart := by
+    simp [h_idx_def, Int.toNat_of_nonneg h_nonneg]
+  have h_idx_le_len : idx ≤ c.tapeWindow.length := by
+    rw [h_idx_def]; norm_cast; linarith [h_in_bounds.2]
+  -- Step geometry: head retreats by one, windowStart is preserved
+  have h_new_head : (Config.step M c).head = c.head - 1 := by
+    dsimp [Config.step]
+    aesop (add simp [h_dir_L])
+  have h_ws_pres : (Config.step M c).windowStart = c.windowStart := by
+    dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+    split_ifs <;> try { exfalso; omega }
+    · rfl
+    · rfl
+  -- Head bridge and new-relative-position facts live in the idx ≥ 1 branch below,
+  -- where their nonnegativity side conditions hold.
+  by_cases h_idx_zero : idx = 0
+  · -- head = windowStart: new head is before the window → blanks prepended
+    have h_head_ws : c.head = c.windowStart := by
+      have h_toNat_zero : (c.head - c.windowStart).toNat = 0 := by
+        rw [← h_idx_def]; exact h_idx_zero
+      omega
+    have h_new_lt_ws : (Config.step M c).head < (Config.step M c).windowStart := by
+      rw [h_new_head, h_ws_pres]; omega
+    by_cases h_len_zero : c.tapeWindow.length = 0
+    · -- Empty window: right extension by one blank, then the write lands there
+      have h_ws_nil : c.tapeWindow = [] := List.length_eq_zero_iff.mp h_len_zero
+      have h_new_window : (Config.step M c).tapeWindow = [x] := by
+        dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+        split_ifs with h_in h_left
+        · exfalso; simp [h_ws_nil] at h_in; omega
+        · exfalso; omega
+        · have h_rel : c.head - c.windowStart = 0 := by omega
+          simp [h_rel, h_ws_nil, h_x_def]
+          rfl
+      have h_lhs : rightTapeStack M (Config.step M c) = [M.blank, x] := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_left h_new_lt_ws]
+        have h_rep : ((Config.step M c).windowStart - (Config.step M c).head).toNat = 1 := by
+          rw [h_new_head, h_ws_pres]; omega
+        rw [h_rep, h_new_window]
+        simp [List.replicate_one]
+      have h_rhs : (leftTapeStack M c).head?.getD M.blank :: x :: (rightTapeStack M c).tail =
+          [M.blank, x] := by
+        have h_lts_nil : leftTapeStack M c = [] := by
+          dsimp only [leftTapeStack]
+          rw [ite_eq_left (by omega : c.head ≤ c.windowStart)]
+        have h_rts_nil : rightTapeStack M c = [] := by
+          dsimp only [rightTapeStack]
+          rw [ite_eq_right (by omega : ¬(c.head < c.windowStart))]
+          have h_not_lt : ¬(idx < c.tapeWindow.length) := by omega
+          rw [ite_eq_right h_not_lt]
+        simp [h_lts_nil, h_rts_nil]
+      exact h_lhs.trans h_rhs.symm
+    · -- Nonempty window: in-window write at position 0
+      have h_in : 0 ≤ c.head - c.windowStart ∧ c.head - c.windowStart < ↑c.tapeWindow.length := by
+        constructor <;> omega
+      have h_new_window : (Config.step M c).tapeWindow = List.setELEM c.tapeWindow 0 x := by
+        -- head = windowStart and len ≥ 1: the write is in-window at relative 0
+        have h_exp : Config.expandToInclude M c c.head = c := by
+          dsimp [Config.expandToInclude]
+          exact ite_eq_left ⟨by omega, by omega⟩
+        have h_step_tape : (Config.step M c).tapeWindow =
+            List.setELEM (Config.expandToInclude M c c.head).tapeWindow
+              ((c.head - (Config.expandToInclude M c c.head).windowStart).toNat) x := rfl
+        rw [h_step_tape, h_exp]
+        have h_idx0 : (c.head - c.windowStart).toNat = 0 := by omega
+        rw [h_idx0]
+      have h_se0 : List.setELEM c.tapeWindow 0 x = x :: c.tapeWindow.tail := by
+        set w := c.tapeWindow with hw
+        rcases w with _ | ⟨b, bs⟩
+        · exfalso; have := h_len_zero; simp at this
+        · simp [List.setELEM]
+      have h_lhs : rightTapeStack M (Config.step M c) = [M.blank] ++ (x :: c.tapeWindow.tail) := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_left h_new_lt_ws]
+        have h_rep : ((Config.step M c).windowStart - (Config.step M c).head).toNat = 1 := by
+          rw [h_new_head, h_ws_pres]; omega
+        rw [h_rep, h_new_window, h_se0]
+        simp [List.replicate_one]
+      have h_rts : rightTapeStack M c = c.tapeWindow := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_right (by omega : ¬(c.head < c.windowStart)), ← h_idx_def]
+        have h_idx_lt : idx < c.tapeWindow.length := by omega
+        rw [ite_eq_left h_idx_lt]
+        simp [h_idx_zero]
+      have h_lts_head : (leftTapeStack M c).head?.getD M.blank = M.blank := by
+        have h_lts_nil : leftTapeStack M c = [] := by
+          dsimp only [leftTapeStack]
+          rw [ite_eq_left (by omega : c.head ≤ c.windowStart)]
+        simp [h_lts_nil]
+      have h_rhs : (leftTapeStack M c).head?.getD M.blank :: x :: (rightTapeStack M c).tail =
+          [M.blank] ++ (x :: c.tapeWindow.tail) := by
+        rw [h_rts, h_lts_head]
+        simp
+      exact h_lhs.trans h_rhs.symm
+  · -- idx ≥ 1: head > windowStart; new head still at or after window start
+    have h_idx_ge : 1 ≤ idx := by omega
+    -- Head bridge: the left stack's top is window[idx-1]
+    have h_head_bridge' : (leftTapeStack M c).head?.getD M.blank =
+        c.tapeWindow[idx - 1]'(by omega) := by
+      have h1 : (leftTapeStack M c).head?.getD M.blank = (leftTapeStack M c).getD 0 M.blank := by
+        cases leftTapeStack M c <;> simp [List.head?, Option.getD, List.getD]
+      rw [h1]
+      have h2 : (leftTapeStack M c).getD 0 M.blank = Config.tapeAt M c (c.head - 1) := by
+        simpa using leftStack_invariant h_in_bounds.1 h_in_bounds.2 0
+      rw [h2]
+      dsimp only [Config.tapeAt]
+      have h_rel_nonneg : 0 ≤ (c.head - 1) - c.windowStart := by omega
+      have h_rel_lt_len : (c.head - 1) - c.windowStart < ↑c.tapeWindow.length := by omega
+      rw [ite_eq_left ⟨h_rel_nonneg, h_rel_lt_len⟩]
+      have h_rel_toNat : ((c.head - 1) - c.windowStart).toNat = idx - 1 := by
+        have h_rel_int : (c.head - 1) - c.windowStart = (↑idx : ℤ) - 1 := by linarith [h_idx_eq_int]
+        rw [h_rel_int]
+        have h_nonneg' : 0 ≤ (↑idx : ℤ) - 1 := by
+          have : (1 : ℤ) ≤ ↑idx := by exact_mod_cast h_idx_ge
+          omega
+        simp [Int.toNat_of_nonneg h_nonneg']
+      rw [h_rel_toNat]
+      simp [List.getElem?_eq_none_iff, (by omega : idx - 1 < c.tapeWindow.length)]
+    -- New relative position after the left move
+    have h_new_rel : ((Config.step M c).head - (Config.step M c).windowStart).toNat = idx - 1 := by
+      rw [h_new_head, h_ws_pres]
+      have h_rel_int : (c.head - 1) - c.windowStart = (↑idx : ℤ) - 1 := by linarith [h_idx_eq_int]
+      rw [h_rel_int]
+      have h_nonneg' : 0 ≤ (↑idx : ℤ) - 1 := by
+        have : (1 : ℤ) ≤ ↑idx := by exact_mod_cast h_idx_ge
+        omega
+      simp [Int.toNat_of_nonneg h_nonneg']
+    by_cases h_at_end : c.head = c.windowStart + ↑c.tapeWindow.length
+    · -- At-end: window extended right, write lands on the new last cell
+      have h_new_window : (Config.step M c).tapeWindow = c.tapeWindow ++ [x] := by
+        dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+        split_ifs with h_in h_left
+        · exfalso; omega
+        · exfalso; omega
+        · have h_rel : c.head - c.windowStart = ↑c.tapeWindow.length := by omega
+          simp [h_rel, setELEM_append_singleton]
+          rfl
+      have h_min_lt : idx - 1 < (Config.step M c).tapeWindow.length := by
+        rw [h_new_window]; simp; omega
+      have h_len_eq : c.tapeWindow.length = idx := by
+        have h1 : (c.head - c.windowStart) = ↑c.tapeWindow.length := by omega
+        rw [h_idx_def, h1]
+        simp
+      have h_drop : List.drop (idx - 1) (c.tapeWindow ++ [x]) =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] :=
+        drop_pred_append_singleton c.tapeWindow x idx h_len_eq (by omega)
+      have h_lhs : rightTapeStack M (Config.step M c) =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_right (by rw [h_ws_pres]; omega :
+            ¬((Config.step M c).head < (Config.step M c).windowStart))]
+        rw [h_new_rel, ite_eq_left h_min_lt, h_new_window, h_drop]
+      have h_rts_nil : rightTapeStack M c = [] := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_right (by omega : ¬(c.head < c.windowStart)), ← h_idx_def]
+        have h_not_lt : ¬(idx < c.tapeWindow.length) := by omega
+        rw [ite_eq_right h_not_lt]
+      have h_rhs : (leftTapeStack M c).head?.getD M.blank :: x :: (rightTapeStack M c).tail =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] := by
+        rw [h_head_bridge', h_rts_nil]
+        simp
+      exact h_lhs.trans h_rhs.symm
+    · -- In-window: window unchanged except the written cell
+      have h_idx_lt_len : idx < c.tapeWindow.length := by omega
+      have h_new_window : (Config.step M c).tapeWindow = List.setELEM c.tapeWindow idx x := by
+        -- in-window write at relative position idx
+        have h_exp : Config.expandToInclude M c c.head = c := by
+          dsimp [Config.expandToInclude]
+          exact ite_eq_left ⟨by omega, by omega⟩
+        have h_step_tape : (Config.step M c).tapeWindow =
+            List.setELEM (Config.expandToInclude M c c.head).tapeWindow
+              ((c.head - (Config.expandToInclude M c c.head).windowStart).toNat) x := rfl
+        rw [h_step_tape, h_exp]
+      have h_min_lt : idx - 1 < (Config.step M c).tapeWindow.length := by
+        rw [h_new_window, setELEM_preserves_length]; omega
+      have h_drop : List.drop (idx - 1) (List.setELEM c.tapeWindow idx x) =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] ++ List.drop (idx + 1) c.tapeWindow :=
+        drop_setELEM_pred c.tapeWindow idx x (by omega) h_idx_lt_len
+      have h_lhs : rightTapeStack M (Config.step M c) =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] ++ List.drop (idx + 1) c.tapeWindow := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_right (by rw [h_ws_pres]; omega :
+            ¬((Config.step M c).head < (Config.step M c).windowStart))]
+        rw [h_new_rel, ite_eq_left h_min_lt, h_new_window, h_drop]
+      have h_tail : (rightTapeStack M c).tail = List.drop (idx + 1) c.tapeWindow := by
+        dsimp only [rightTapeStack]
+        rw [ite_eq_right (by omega : ¬(c.head < c.windowStart)), ← h_idx_def,
+          ite_eq_left h_idx_lt_len]
+        exact drop_tail_eq idx c.tapeWindow
+      have h_rhs : (leftTapeStack M c).head?.getD M.blank :: x :: (rightTapeStack M c).tail =
+          [c.tapeWindow[idx - 1]'(by omega)] ++ [x] ++ List.drop (idx + 1) c.tapeWindow := by
+        rw [h_head_bridge', h_tail]
+        simp
+      exact h_lhs.trans h_rhs.symm
+
+/-- **Left-stack update under a left move**: the left tape stack simply loses its
+    top element when the head retreats (the written cell falls behind the head). -/
+theorem leftStack_after_step_left {M : SimpleTM} {c : Config M}
+    (h_in_bounds : c.head ≥ c.windowStart ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    (leftTapeStack M c).tail = leftTapeStack M (Config.step M c) := by
+  set x := (M.delta c.state (Config.tapeAt M c c.head)).2.1 with h_x_def
+  set idx := (c.head - c.windowStart).toNat with h_idx_def
+  have h_nonneg : 0 ≤ c.head - c.windowStart := by omega
+  have h_idx_eq_int : (↑idx : ℤ) = c.head - c.windowStart := by
+    simp [h_idx_def, Int.toNat_of_nonneg h_nonneg]
+  have h_idx_le_len : idx ≤ c.tapeWindow.length := by
+    rw [h_idx_def]; norm_cast; linarith [h_in_bounds.2]
+  have h_new_head : (Config.step M c).head = c.head - 1 := by
+    dsimp [Config.step]
+    aesop (add simp [h_dir_L])
+  have h_ws_pres : (Config.step M c).windowStart = c.windowStart := by
+    dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+    split_ifs <;> try { exfalso; omega }
+    · rfl
+    · rfl
+  by_cases h_head_le_ws : c.head ≤ c.windowStart
+  · -- head = windowStart: after the left move the head is ws - 1 ≤ ws, so both
+    -- left stacks take the empty branch
+    have h_le_step : (Config.step M c).head ≤ (Config.step M c).windowStart := by
+      rw [h_new_head, h_ws_pres]
+      omega
+    have h_lts_nil : leftTapeStack M c = [] := by
+      dsimp only [leftTapeStack]
+      rw [ite_eq_left h_head_le_ws]
+    have h_lts_step_nil : leftTapeStack M (Config.step M c) = [] := by
+      dsimp only [leftTapeStack]
+      rw [ite_eq_left h_le_step]
+    rw [h_lts_nil, h_lts_step_nil]
+    rfl
+  · -- head > windowStart: idx ≥ 1; LHS loses its top via take_reverse_tail
+    have h_idx_ge : 1 ≤ idx := by
+      have h_gt : c.head - c.windowStart ≥ 1 := by omega
+      omega
+    -- New relative position after the left move
+    have h_new_rel : ((Config.step M c).head - (Config.step M c).windowStart).toNat = idx - 1 := by
+      rw [h_new_head, h_ws_pres]
+      have h_rel_int : (c.head - 1) - c.windowStart = (↑idx : ℤ) - 1 := by linarith [h_idx_eq_int]
+      rw [h_rel_int]
+      have h_nonneg' : 0 ≤ (↑idx : ℤ) - 1 := by
+        have : (1 : ℤ) ≤ ↑idx := by exact_mod_cast h_idx_ge
+        omega
+      simp [Int.toNat_of_nonneg h_nonneg']
+    have h_lhs : (leftTapeStack M c).tail = (List.take (idx - 1) c.tapeWindow).reverse := by
+      dsimp only [leftTapeStack]
+      rw [ite_eq_right (by omega : ¬(c.head ≤ c.windowStart))]
+      have h_min : min (c.head - c.windowStart).toNat c.tapeWindow.length = idx := by
+        rw [← h_idx_def]; norm_cast; omega
+      rw [h_min]
+      exact take_reverse_tail c.tapeWindow idx (by omega) h_idx_le_len
+    have h_rhs : leftTapeStack M (Config.step M c) = (List.take (idx - 1) c.tapeWindow).reverse := by
+      dsimp only [leftTapeStack]
+      by_cases h_new_le : (Config.step M c).head ≤ (Config.step M c).windowStart
+      · -- head' ≤ ws' forces idx = 1; take 0 = []
+        have h_idx_eq_one : idx = 1 := by
+          rw [h_new_head, h_ws_pres] at h_new_le
+          omega
+        rw [ite_eq_left h_new_le]
+        simp [h_idx_eq_one]
+      · -- head' > ws': window is setELEM (in-window) or extended (at-end)
+        have h_win_end : c.head = c.windowStart + ↑c.tapeWindow.length →
+            (Config.step M c).tapeWindow = c.tapeWindow ++ [x] := by
+          intro h_at_end
+          dsimp [Config.step, Config.writeAt, Config.expandToInclude]
+          split_ifs with h_in h_left
+          · exfalso; omega
+          · exfalso; omega
+          · have h_rel : c.head - c.windowStart = ↑c.tapeWindow.length := by omega
+            simp [h_rel, setELEM_append_singleton]
+            rfl
+        have h_win_in : c.head ≠ c.windowStart + ↑c.tapeWindow.length →
+            (Config.step M c).tapeWindow = List.setELEM c.tapeWindow idx x := by
+          intro h_at_end
+          -- in-window write at relative position idx
+          have h_exp : Config.expandToInclude M c c.head = c := by
+            dsimp [Config.expandToInclude]
+            exact ite_eq_left ⟨by omega, by omega⟩
+          have h_step_tape : (Config.step M c).tapeWindow =
+              List.setELEM (Config.expandToInclude M c c.head).tapeWindow
+                ((c.head - (Config.expandToInclude M c c.head).windowStart).toNat) x := rfl
+          rw [h_step_tape, h_exp]
+        have h_min : min ((Config.step M c).head - (Config.step M c).windowStart).toNat
+            (Config.step M c).tapeWindow.length = idx - 1 := by
+          rw [h_new_rel]
+          by_cases h_at_end : c.head = c.windowStart + ↑c.tapeWindow.length
+          · have := h_win_end h_at_end
+            rw [this]; simp; omega
+          · have := h_win_in h_at_end
+            rw [this, setELEM_preserves_length]; omega
+        rw [ite_eq_right h_new_le, h_min]
+        by_cases h_at_end : c.head = c.windowStart + ↑c.tapeWindow.length
+        · rw [h_win_end h_at_end]
+          exact congrArg List.reverse (List.take_eq_left_iff.mpr
+            (Or.inr (by omega : idx - 1 ≤ c.tapeWindow.length)))
+        · rw [h_win_in h_at_end]
+          exact congrArg List.reverse (take_setELEM_of_le c.tapeWindow (idx - 1) idx x (by omega))
+    exact h_lhs.trans h_rhs.symm
+
 /-- Helper: `decide (d = HeadDir.R) = false` forces `d = HeadDir.L`. Stated for an
     abstract `d` so unification is insensitive to whether simp normalized the
     head-position projection to `M.delta` or left it as `M.5`. -/
@@ -635,7 +1240,16 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       exact rightStack_after_step_right h_head_in_window h_dir_step
     · -- stk 2 = leftTapeStack M (step M c)
       simp [leftTapeStack]
-      sorry
+      have h_head_sym : (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+        have h1 : (rightTapeStack M c).head?.getD M.blank = (rightTapeStack M c).getD 0 M.blank := by
+          cases rightTapeStack M c <;> simp [List.head?, Option.getD, List.getD]
+        have h2 : (rightTapeStack M c).getD 0 M.blank = Config.tapeAt M c c.head := by
+          simpa using (rightStack_invariant h_head_ge_ws 0)
+        exact h1.trans h2
+      have hL := leftStack_after_step_right h_head_in_window h_dir_step
+      dsimp only [leftTapeStack] at hL
+      rw [h_head_sym]
+      exact hL.symm
   · -- movingRight = false: dir = .L
     have h_dir_false : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = false := by
       cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
@@ -649,6 +1263,17 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       have hf := h_dir_false
       simp [movingRight, readAndCompute] at hf
       exact headDir_L_of_decide_false hf
+    -- TapeAt-form direction + head bridge, derived before `simp [h_dir_L] at *`
+    -- consumes h_dir_L. Used by the stk-0 and stk-2 bullets below.
+    have h_head_sym : (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+      have h1 : (rightTapeStack M c).head?.getD M.blank = (rightTapeStack M c).getD 0 M.blank := by
+        cases rightTapeStack M c <;> simp [List.head?, Option.getD, List.getD]
+      have h2 : (rightTapeStack M c).getD 0 M.blank = Config.tapeAt M c c.head := by
+        simpa using (rightStack_invariant h_head_ge_ws 0)
+      exact h1.trans h2
+    have h_dir_L_tape : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L := by
+      rw [← h_head_sym]
+      exact h_dir_L
     -- Resolve the direction `if` in all remaining goals; this also closes the
     -- `l = some mainLabel` conjunct outright, so only three goals remain.
     simp [h_dir_L] at *
@@ -665,18 +1290,15 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
           simp
         rw [h1, h2]
       aesop
-    · -- stk 0 = rightTapeStack M (step M c): needs a left-direction analogue of
-      -- rightStack_after_step_right (window-boundary arithmetic); structural sorry.
-      sorry
-    · -- stk 2 = leftTapeStack M (step M c): pop-2 leaves lts.tail, but the RHS
-      -- unfolds to window arithmetic that aesop cannot close (exhaustive search
-      -- fails). Remaining obligations, all about `Config.step` under a LEFT move:
-      --   1. head ≤ ws case: (step).head ≤ (step).windowStart ∨ (step).tapeWindow = []
-      --   2. ws < head, head = ws+1: (take (min 1 len) tw).dropLast = []
-      --   3. ws < head: take/dropLast min-index alignment for the new window.
-      -- Needs a left-direction analogue of rightStack_after_step_right; structural sorry.
+    · -- stk 0 = rightTapeStack M (step M c): carried symbol, then written symbol,
+      -- then the old right-stack tail (rightStack_after_step_left).
+      have hR := rightStack_after_step_left h_head_in_window h_dir_L_tape
+      rw [h_head_sym]
+      exact hR.symm
+    · -- stk 2 = leftTapeStack M (step M c): pop-2 leaves lts.tail, which is
+      -- exactly the new left stack after a left move (leftStack_after_step_left).
       simp [leftTapeStack, Function.update]
-      sorry
+      exact leftStack_after_step_left h_head_in_window h_dir_L_tape
 
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
