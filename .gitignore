@@ -12,3 +12,6 @@ test-state-docs.db
 *.lean.bak
 debug_goals.lean
 unsloth-tmp/
+
+# Python caches (audit tooling)
+__pycache__/
