@@ -158,3 +158,30 @@ counts d₁/d₃). No Rat needed beyond ratio display — all core claims are in
 **Version path:** 0.0.1, `formalized: false`. Future 0.1.0: audited in-repo
 Lean library `DistanceSetCertificates` (decidable distance-multiset lemmas for
 explicit configurations), theta-lift precedent.
+
+## Build outcome (Dec 2026, commit ef9c69b)
+
+Shipped as ONE station `distance_sets` at 0.0.1 `formalized: false`, per the
+remap above. Decisions the remap left open, resolved at build time:
+
+- **Falconer**: attributed (station section 4), statement quoted verbatim from
+  lean/docs/073.md; no simulation, reason stated in-station. Confirmed correct
+  call — every other section produces exact checks.
+- **Grid table ranges**: d=2 k=8..24 (planar context), d=3 k=6..12, d=4 k=5..9
+  (theorem range); ratios exact integers over k² since n^(2/d) = k².
+- **D₄ orbit check** added beyond the remap sketch: exhaustive fiber-multiset
+  consistency over all pin orbits, k=4..10 — group theory certifies the fiber
+  code itself (orbit counts match known D₄ structure: k=4 → 3, k=5 → 6).
+- **Circle+center** realized via Gaussian integers at r ∈ {5, 25, 65}; point
+  counts certified by Jacobi r₂(r²) = 4(d₁−d₃) (12/20/36 points).
+- **Three bring-up bugs fixed and pinned**: isqrt doubling-seed stall below
+  sqrt for n > 2^124 (bit-length seed now); negative box positions in
+  difference-vector counts when |v_y| > bound; unit-square fiber test
+  expectation ([1,2], implementation was right).
+- 22 tests; suite 523 passed / 0 failed.
+
+**Version path held**: 0.0.1. The 0.1.0 gate is the audited in-repo library
+`DistanceSetCertificates` (decidable distance-multiset lemmas for explicit
+configurations + D₄ fiber-invariance theorem), theta-lift precedent — Jacobi /
+Lagrange / Legendre stay attributed classical inputs unless a Mathlib check at
+formalization time says otherwise.
