@@ -26,7 +26,9 @@
 //! attributed external results; the station's own claims are the finite exact
 //! checkpoint checks below (integer arithmetic throughout — squared distances
 //! are integers, and sqrt is injective, so distinctness matches the papers'
-//! ‖·‖₂ convention exactly).
+//! ‖·‖₂ convention exactly). The station's own finite claims are formalized
+//! in-repo: lean/DistanceSetCertificates.lean (grid difference-set theorem,
+//! fiber invariance, circle+center exception; audit 2026-12-16).
 
 pub mod exact;
 pub mod grids;
@@ -38,9 +40,9 @@ use crate::StationMeta;
 /// Station metadata (versioning policy: docs in lib.rs StationMeta).
 pub const STATION: StationMeta = StationMeta {
     name: "distance_sets",
-    version: "0.0.1",
-    formalized: false,
-    notes: "Distance-set checkpoints; external Lean scope cited (lean/docs 073/167), own claims are finite exact checks; Falconer attributed, not simulated",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Distance-set checkpoints; own finite claims formalized in lean/DistanceSetCertificates.lean (31 declarations, axiom-clean audit 2026-12-16); external Lean scope cited (lean/docs 073/167); Falconer attributed, not simulated",
 };
 
 pub fn show_distance_sets_station() {

@@ -52,4 +52,7 @@ name = "ShorSkeleton"
 name = "MagnitudeGeometry"
 
 [[lean_lib]]
+name = "DistanceSetCertificates"
+
+[[lean_lib]]
 name = "ThetaLiftMechanism"
