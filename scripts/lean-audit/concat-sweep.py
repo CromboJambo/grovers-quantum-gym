@@ -26,6 +26,7 @@ TARGETS = {
     "ConcreteGroups": "ConcreteGroups.lean",
     "G3Evaluator (orphan)": "G3Evaluator.lean",
     "CookLevinControls (orphan)": "CookLevinControls.lean",
+    "ThetaLiftMechanism": "ThetaLiftMechanism.lean",
 }
 
 NAME = r"[A-Za-z_][A-Za-z0-9_.'!?]*"

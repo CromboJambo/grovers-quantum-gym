@@ -18,6 +18,7 @@ const STATIONS: &[&str] = &[
     "multidimensional_scaling",
     "tensor_rank_geometry",
     "tape_multiplication",
+    "theta_lift_mechanism",
 ];
 
 #[derive(Parser)]
@@ -411,6 +412,11 @@ fn main() {
         shor_grover_exploration::tape_multiplication::show_tape_multiplication_station();
     }
 
+    // Theta-Lift Mechanism (Alpöge–Claude Dirichlet GRH, Nov 2026 - Planat exposition)
+    if should_run(&cli.station, "theta_lift_mechanism") {
+        shor_grover_exploration::theta_lift_mechanism::show_theta_lift_mechanism_station();
+    }
+
 
 
     if run_all {
@@ -461,6 +467,7 @@ let stations = [
             (&shor_grover_exploration::multidimensional_scaling::STATION),
             (&shor_grover_exploration::tensor_rank_geometry::STATION),
             (&shor_grover_exploration::tape_multiplication::STATION),
+            (&shor_grover_exploration::theta_lift_mechanism::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());

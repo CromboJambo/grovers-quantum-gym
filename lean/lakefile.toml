@@ -50,3 +50,6 @@ name = "ShorSkeleton"
 
 [[lean_lib]]
 name = "MagnitudeGeometry"
+
+[[lean_lib]]
+name = "ThetaLiftMechanism"
