@@ -195,7 +195,7 @@ papers/
 
 The `lean/` directory contains formal correctness work in Lean 4.
 
-**Proof inventory (Dec 2026):** 286 theorems, lemmas, and examples across 27 proof files:
+**Proof inventory (Dec 2026):** 324 theorems, lemmas, and examples across 28 proof files:
 
 | File | Proofs | Topic |
 |------|--------|-------|
@@ -204,7 +204,8 @@ The `lean/` directory contains formal correctness work in Lean 4.
 | PrimeSpectrum.lean | 32 | Prime distribution & zeta function |
 | ExprLocallyNameless.lean | 24 | Locally nameless expression binding |
 | MagnitudeGeometry.lean | 32 | Leinster magnitude & Schoenberg realizability |
-| PositionalCompress.lean | 12 | Lossless positional compression roundtrip |
+| ThetaLiftMechanism.lean | 28 | Dirichlet GRH theta-lift mechanism (χ₄ splitting, Gram-determinant index cost, Chebyshev product formula) |
+| PositionalCompress.lean | 22 | Lossless positional compression roundtrip (bounded-width domain; discharged Dec 2026) |
 | ConcreteGroups.lean | 11 | Group theory constructions |
 | SimpleTMToFinTM2.lean | 11 | Turing machine formalizations |
 | KvCacheCompress.lean | 10 | KV cache compression error bounds |
@@ -219,7 +220,7 @@ The `lean/` directory contains formal correctness work in Lean 4.
 
 Build with explicit targets from the `lean/` directory (`lake build <Target>`, e.g. `lake build PvsNP`) — bare `lake build` has no default target and silently builds almost nothing. Per-target status: `docs/lean/audit-2026-12-15.md`.
 
-- **PositionalCompress**: Proving that positional tracing compression is lossless — for any sorted sequence S and any k ∈ {0,...,n}, `reconstruct (compress S k) = S`. Most lemmas are proven; the main roundtrip theorem has one remaining inductive case.
+- **PositionalCompress**: Proving that positional tracing compression is lossless — for any sequence S inside the bounded-width domain (values < 2^63, raw costs below the COST_INF sentinel — mirroring the Rust implementation's i64/i128 arithmetic) and any k, `reconstruct (compress S k) = some S`. Sortedness is not required: all three representation types decode unconditionally inside the domain. Main roundtrip discharged Dec 2026 — 41/41 declarations axiom-clean; statement-fidelity note in `docs/lean/positional-compress-discharge-2026-12-16.md`.
 - **KvCacheCompress**: Domain-specific correctness proof applying positional compression to LLM KV caches. Exploits bounded values (f16 range), fixed dimensionality, and temporal smoothness to prove bounded reconstruction error. All 8 theorems proven, no `sorry` remaining.
 - **MagnitudeGeometry**: Formal companion to MDS station experiments 6–8. Two-point magnitude `2/(1+e^{-L})` with unique Leinster weighting (`Z·w = 1`, Leinster 2011); n-point equilateral generalization: for `Fin n` at separation `L > 0` the unique Leinster weighting is constant, giving `|X_n| = n/(1+(n−1)e^{−L})` — strictly between merged value 1 and point count n once n ≥ 2, specializing to the two-point formula at n = 2; the constant weighting is vertex-transitivity made formal (identical similarity rows force identical weights, no point distinguished by its magnitude data); star metric certificate: explicit positive weighting gives magnitude `2(2e−1)/(e+1) > 0`, yet the mean-zero witness `ξ = (3,−1,−1,−1)` yields `∑ ξᵢξⱼd(i,j)² = 6 > 0`, so the star is not of negative type and embeds into no real inner product space — realizability and magnitude are independent invariants.
 
@@ -236,7 +237,7 @@ Each station carries its own version and formalization status (see `StationMeta`
 | `0.1.0` | Key mathematical claims have **audited** Lean 4 formalization — explicit target build, `#print axioms` closure with no sorryAx, statement-fidelity note (protocol: `docs/lean/audit-2026-12-15.md`) |
 | `1.0.0` | Full theorem coverage for the station's core claims |
 
-**Current status** (post-audit 2026-12-15): of the 3 stations flagged `formalized: true` at audit time, one is fully verified (`multidimensional_scaling` — MagnitudeGeometry, 44/44 declarations axiom-clean), and two were corrected the same day per policy: `positional_tracing` (flag reset to false, version to 0.0.x — KvCacheCompress is axiom-clean but PositionalCompress's main roundtrip theorem admits one inductive case via `compress_reconstruct_aux_lossless`; it re-earns 0.1.0 on discharge) and `grover_coset_search` (no Lean artifact; Rust-side orbit-stabilizer verification). All remaining stations are simulations grounded in established mathematics but without formal proofs in this repository. Full per-library results: `docs/lean/audit-2026-12-15.md`. Added post-audit (same day): `theta_lift_mechanism` ships at 0.1.0 with `lean/ThetaLiftMechanism.lean` — 35 declarations, concat-method axiom sweep clean (zero sorryAx), statement-fidelity note in `docs/lean/theta-lift-audit-2026-12-15.md`.
+**Current status** (post-audit 2026-12-15): of the 3 stations flagged `formalized: true` at audit time, one is fully verified (`multidimensional_scaling` — MagnitudeGeometry, 44/44 declarations axiom-clean), and two were corrected the same day per policy: `positional_tracing` (flag reset to false, version to 0.0.x — KvCacheCompress is axiom-clean but PositionalCompress's main roundtrip theorem admitted one inductive case via `compress_reconstruct_aux_lossless`) and `grover_coset_search` (no Lean artifact; Rust-side orbit-stabilizer verification). All remaining stations are simulations grounded in established mathematics but without formal proofs in this repository. Full per-library results: `docs/lean/audit-2026-12-15.md`. Added post-audit (same day): `theta_lift_mechanism` ships at 0.1.0 with `lean/ThetaLiftMechanism.lean` — 35 declarations, concat-method axiom sweep clean (zero sorryAx), statement-fidelity note in `docs/lean/theta-lift-audit-2026-12-15.md`. Updated 2026-12-16: `positional_tracing` re-earned 0.1.0 (`formalized: true`) on discharge of `compress_reconstruct_aux_lossless` — refactor dropped the sortedness requirement and made the bounded-width domain explicit (values < 2^63, costs below the COST_INF sentinel, mirroring Rust i64/i128 arithmetic); import-method axiom sweep 41/41 declarations clean; statement-fidelity note in `docs/lean/positional-compress-discharge-2026-12-16.md`.
 
 The goal: as Lean formalizations are completed for each station's core claims, that station's version bumps. The code doesn't claim more than it can prove.
 
