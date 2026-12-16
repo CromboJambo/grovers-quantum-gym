@@ -91,4 +91,5 @@ pub mod tape_multiplication;
 pub mod theta_lift_mechanism;
 pub mod lattice_energies;
 pub mod three_observers;
+pub mod projection_convex;
 pub use experiment_r::run_experiment_r;

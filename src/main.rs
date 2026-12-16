@@ -21,6 +21,7 @@ const STATIONS: &[&str] = &[
     "theta_lift_mechanism",
     "lattice_energies",
     "three_observers",
+    "projection_convex",
 ];
 
 #[derive(Parser)]
@@ -429,6 +430,12 @@ fn main() {
         shor_grover_exploration::three_observers::show_three_observers_station();
     }
 
+    // Projection & Convex Geometry (OpenAI Sept-Oct 2026 families 087/088/095 -
+    // Mahler volume products, Petty projection bodies, hyperbolicity-cone lifts)
+    if should_run(&cli.station, "projection_convex") {
+        shor_grover_exploration::projection_convex::show_projection_convex_station();
+    }
+
 
 
     if run_all {
@@ -482,6 +489,7 @@ let stations = [
             (&shor_grover_exploration::theta_lift_mechanism::STATION),
             (&shor_grover_exploration::lattice_energies::STATION),
             (&shor_grover_exploration::three_observers::STATION),
+            (&shor_grover_exploration::projection_convex::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());

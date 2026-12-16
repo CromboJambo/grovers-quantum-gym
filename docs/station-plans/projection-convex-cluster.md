@@ -74,3 +74,30 @@ Medium-large: richest Lean engagement surface of the three clusters (3 families)
 (convex bodies, matrix pencils). Recommended build order: **second** — after `lattice_energies` (strongest
 certificate fit, consolidates vendored Kitaoka/theta-lift material) and before `distance_sets` (whose Falconer
 core resists exact checkpointing). User may reorder to prioritize the projection-thread narrative.
+---
+
+## Build outcome (Dec 2026)
+
+**Decision: shipped as ONE station (`projection_convex`), not split.** The three
+families share a single exact-arithmetic core (`src/projection_convex/exact.rs`:
+normalized `Rat` over i128 with checked ops, fraction-free Bareiss determinants,
+integer Cramer solves, angular sort + shoelace/polygon areas, adjugate, Kronecker
+products) and total ~3.4k lines across four modules (`mahler.rs`,
+`projection_bodies.rs`, `cone_lifts.rs`, plus the shell). Scope never exploded —
+no split rationale materialized.
+
+Shipped 0.0.1, `formalized: false` (external Lean scope cited per family, not
+replicated; 0.1.0 path = audited in-repo Lean for the station's own finite claims,
+theta-lift precedent). Suite: 501 passed / 0 failed (19 new tests).
+
+Pre-build verification tasks resolved against upstream build/ LaTeX sources:
+(a) degree-16-vs-20 "discrepancy" is not a conflict — q = p/det X, p = (det X)·q
+verified exactly, same cone K; (b) paper 03's symplectic-width statement IS in
+formalization scope (lean/docs/087.md, SymmetricPolar.lean: Gromov width 4 +
+ball embeddability); (c) Petty form matches paper 04 thm:main exactly across
+paper, scope doc, and station display; (d) all quoted inequalities taken from
+LaTeX source, never pdftotext.
+
+Two arithmetic bugs found during bring-up and pinned by regression tests:
+`det_bareiss` loop bound (trailing pivot swap overwrote the determinant) and
+`ipow` final-square overflow.
