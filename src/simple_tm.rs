@@ -313,6 +313,12 @@ impl StackSim {
     }
 
     /// One step of the stack simulation. Returns None if halted (accepting).
+    ///
+    /// Both stacks use positional order matching `right_tape_stack`/`left_tape_stack`:
+    /// `right_stack[0]` is the head cell, `left_stack[0]` the cell just left of it.
+    /// All mutation happens at index 0 — an earlier version popped/pushed at the
+    /// vector tail (LIFO convention) while reading the symbol from the front, which
+    /// mixed conventions and desynchronized the tape view after multi-cell moves.
     pub fn step(&mut self, m: &SimpleTM) -> Option<()> {
         // 1. Check if accepting
         if self.state == m.accept {
@@ -320,7 +326,7 @@ impl StackSim {
             return None; // halt
         }
 
-        // 2. Read top of right stack (or blank if empty)
+        // 2. Read head cell (or blank if the right stack is empty)
         let sym = self.right_stack.first().copied().unwrap_or(m.blank);
 
         // 3. Compute transition
@@ -328,23 +334,31 @@ impl StackSim {
             return None; // no transition, halt
         };
 
-        // 4. Pop old cell from right stack
-        self.right_stack.pop();
+        // 4. Write at head: the head cell is right_stack[0]. When the stack is
+        //    empty the head cell was implicit blank — materialize ws so an R move
+        //    carries it onto the left stack instead of losing the write.
+        if self.right_stack.is_empty() {
+            self.right_stack.insert(0, ws);
+        } else {
+            self.right_stack[0] = ws;
+        }
 
-        // 5. Push new cell (write symbol) onto right stack
-        self.right_stack.push(ws);
-
-        // 6. Move based on direction
+        // 5. Move head
         match d {
             HeadDir::R => {
-                // Pop current cell from right, push onto left
-                let carried = self.right_stack.pop().unwrap_or(m.blank);
-                self.left_stack.push(carried);
+                // The written cell becomes the cell just left of the new head
+                let carried = self.right_stack.remove(0);
+                self.left_stack.insert(0, carried);
             }
             HeadDir::L => {
-                // Pop from left (or blank), push onto right
-                let carried = self.left_stack.pop().unwrap_or(m.blank);
-                self.right_stack.push(carried);
+                // The cell just left of the old head becomes the new head cell:
+                // it goes in front of the written cell on the right stack.
+                let carried = if self.left_stack.is_empty() {
+                    m.blank
+                } else {
+                    self.left_stack.remove(0)
+                };
+                self.right_stack.insert(0, carried);
             }
         }
 
@@ -688,6 +702,17 @@ mod tests {
     fn test_cross_check_simulations_left_mover() {
         let m = make_left_mover_tm();
         for input in [&[true][..], &[true, false][..]] {
+            cross_check_simulations(&m, input, 20).unwrap();
+        }
+    }
+
+    #[test]
+    fn test_cross_check_simulations_1n0n() {
+        // A machine that writes different symbols and moves both directions —
+        // exercises the L branch with non-empty left stacks and real writes,
+        // which the write-same mover TMs never touch.
+        let m = make_1n0n_tm();
+        for input in [&[true, false][..], &[true, true, false, false][..]] {
             cross_check_simulations(&m, input, 20).unwrap();
         }
     }
