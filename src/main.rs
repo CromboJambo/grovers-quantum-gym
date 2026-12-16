@@ -20,6 +20,7 @@ const STATIONS: &[&str] = &[
     "tape_multiplication",
     "theta_lift_mechanism",
     "lattice_energies",
+    "three_observers",
 ];
 
 #[derive(Parser)]
@@ -423,6 +424,11 @@ fn main() {
         shor_grover_exploration::lattice_energies::show_lattice_energies_station();
     }
 
+    // Three Observers (Ostrowski 1916 - archimedean vs p-adic metrics on one number line)
+    if should_run(&cli.station, "three_observers") {
+        shor_grover_exploration::three_observers::show_three_observers_station();
+    }
+
 
 
     if run_all {
@@ -475,6 +481,7 @@ let stations = [
             (&shor_grover_exploration::tape_multiplication::STATION),
             (&shor_grover_exploration::theta_lift_mechanism::STATION),
             (&shor_grover_exploration::lattice_energies::STATION),
+            (&shor_grover_exploration::three_observers::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());

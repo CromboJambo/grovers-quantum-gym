@@ -90,4 +90,5 @@ pub mod coset_explorer;
 pub mod tape_multiplication;
 pub mod theta_lift_mechanism;
 pub mod lattice_energies;
+pub mod three_observers;
 pub use experiment_r::run_experiment_r;
