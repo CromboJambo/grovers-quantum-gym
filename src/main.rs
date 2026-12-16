@@ -22,6 +22,7 @@ const STATIONS: &[&str] = &[
     "lattice_energies",
     "three_observers",
     "projection_convex",
+    "distance_sets",
 ];
 
 #[derive(Parser)]
@@ -436,6 +437,12 @@ fn main() {
         shor_grover_exploration::projection_convex::show_projection_convex_station();
     }
 
+    // Distance Sets (OpenAI Sept 2026 families 073/166/167 - grid extremality,
+    // pinned-distance fibers, unit distances; Falconer attributed not simulated)
+    if should_run(&cli.station, "distance_sets") {
+        shor_grover_exploration::distance_sets::show_distance_sets_station();
+    }
+
 
 
     if run_all {
@@ -490,6 +497,7 @@ let stations = [
             (&shor_grover_exploration::lattice_energies::STATION),
             (&shor_grover_exploration::three_observers::STATION),
             (&shor_grover_exploration::projection_convex::STATION),
+            (&shor_grover_exploration::distance_sets::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());

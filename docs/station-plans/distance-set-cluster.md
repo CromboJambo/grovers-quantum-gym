@@ -72,3 +72,89 @@ Medium: cleanest finite experiments of the three clusters (integer squared dista
 Falconer core resists exact checkpointing and family 166 carries the highest verification burden. Recommended
 build order: **third** — after `lattice_energies` and `projection_convex`. Cheapest to start if the user
 prefers quick wins: checkpoints 1–3 are self-contained integer arithmetic.
+---
+
+## Scope remap (Dec 2026, pre-build — supersedes the proposed design above)
+
+All four pre-build verification tasks resolved against upstream `build/` LaTeX
+sources and current repo state (`d8a83e95f`, unchanged since Dec 15):
+
+1. **167.md ambiguity resolved** — paragraph-boundary artifact, not a conflict:
+   the pinned-scope paragraph ends "The separate unit-distance power-saving
+   theorem is not included" (i.e., excluded from the *pinned* formalization);
+   the next paragraph describes the separate `PlanarUnitDistances.lean`
+   formalization in C·n^β form with 1 ≤ β < 4/3 — equivalent to the paper's
+   O(n^(4/3−δ)) (the paper itself states the equivalence). Both comparator
+   files exist: `PinnedDistances.lean`, `PlanarUnitDistances.lean`.
+2. **073 confirmed** — scope doc links both `PlanarFalconer.lean` and
+   `FalconerAllDimensions.lean`; statement verified verbatim: every integer
+   d ≥ 2, compact E ⊂ ℝᵈ with Hausdorff dimension > d/2 ⇒ distance set has
+   positive Lebesgue measure.
+3. **Theorem statements verified from LaTeX** (not pdftotext):
+   - Paper 02 thm:main: for every integer d ≥ 3, ∃c_d > 0 s.t. every finite
+     P ⊂ ℝᵈ of n ≥ 2 distinct points has |Δ(P)| ≥ c_d·n^(2/d). The paper also
+     explains why the constant factor matters (an n^(2/d−o(1)) estimate does
+     not imply it) — narrative material for the station.
+   - Paper 03: k_P(x,y) = |{z ∈ P∖{x} : ‖z−x‖₂ = ‖y−x‖₂}| (counts y itself,
+     per-pin, not pooled); D_x(P) = {‖y−x‖₂ : y ∈ P∖{x}}; thm:main: F_n(s) → 0
+     for every fixed s > 0, uniform over configurations, no explicit rate;
+     cor:pins: fraction of pins with |D_x(P)| < n^(1−ε) tends to 0. The paper
+     notes an exceptional set is necessary (circle + center: the center sees
+     one nonzero distance) — checkpointable exactly via lattice circles.
+   - Paper 04 thm:main: ∃ absolute 0 < C < ∞ and 1 ≤ β < 4/3 with u(n) ≤ C·n^β
+     for every n ≥ 0, u(n) = max unit-distance unordered pairs over n-point
+     planar sets. Matches the scope doc exactly.
+4. **Family 166 still has no Lean link** at current upstream state — paper 02's
+   constant c_d stays paper-claimed; grid experiments are independent finite
+   evidence, not verification. Say so in station output.
+
+### Remapped station design (working name `distance_sets`, 0.0.1, formalized: false)
+
+**Section 1 — Grid extremality (paper 02 / family 166).** Exact |Δ(P_k)| for
+P_k = {0..k−1}^d, d = 2,3,4, via integer squared-distance multisets; grid
+families make n^(2/d) = k² integral so the ratio |Δ|/n^(2/d) is exact.
+Classical certification of the counting machinery: Lagrange four-square
+(d = 4 context) and Legendre three-square theorem (d = 3 context), labeled
+classical (not from vendored papers). d = 2 reports the slower n/sqrt(log n)-type
+ratio decay as labeled empirical evidence for the planar conjecture context.
+Random-set contrast at matched n (grids are far from generic — that is why they
+are extremal). No external formalization exists for family 166: stated plainly.
+
+**Section 2 — Pinned-distance fibers (paper 03 / family 167).** Exact fiber
+sizes k_P(x,y) and |D_x(P)| per pin on structured sets; D₄ orbit-consistency
+check on square grids (symmetry group preserves fibers — exhaustive for all
+pin orbits, a structural self-check of the fiber machinery); the paper's
+circle+center exception realized exactly via lattice points on x²+y² = r²
+(r = 5, 25, 65 — Gaussian-integer factorization; point counts verified against
+r₂(r²) by Jacobi, bridging to Section 3); finite-n fiber-rarity histograms at
+exact integer thresholds (floor n^s via integer roots), labeled empirical
+against the limit claim F_n(s) → 0.
+
+**Section 3 — Unit distances and two squares (paper 04 / family 167).** Exact
+unit-distance pair counts on integer lattices (formula 2m(m−1) verified against
+brute force); counting machinery certified by two classical identities, both
+verified exactly: Jacobi two-square theorem r₂(s) = 4(d₁(s) − d₃(s)) for all
+s ≤ S, and the Gauss circle partial-sum identity Σ_{s≤N} r₂(s) = #{(a,b) ∈ ℤ² :
+a²+b² ≤ N}. Lattice sparsity note: ~2n unit pairs ≪ n^(4/3−δ); the paper's δ
+is not extractable from finite data — labeled.
+
+**Section 4 — Falconer attribution (paper 01 / family 073).** Simulation DROPPED:
+Hausdorff dimension > d/2 ⇒ positive Lebesgue measure of Δ(E) is a limit
+concept with no honest finite proxy (even rational Cantor nets give exact
+squared distances whose *measure* says nothing about the continuum dust). A
+δ-net float experiment would be theater without certificate content; every
+other section produces exact checks. Replaced by: verbatim theorem statement
+(verified above), lean/docs/073.md scope quote, comparator links, and a precise
+"why no finite certificate exists" note. Cross-reference: `multidimensional_scaling`
+station (MDS thread) + wiki Formalization-MagnitudeGeometry page.
+
+**Dropped:** optional finite Euclidean Ramsey extension (not vendored material).
+
+**Exact-arithmetic helpers:** copy the regression-tested core pattern from
+`src/projection_convex/exact.rs` (ipow with the skip-final-square fix; both
+pinned bugs must not regress), plus new integer-only helpers (isqrt, divisor
+counts d₁/d₃). No Rat needed beyond ratio display — all core claims are integer.
+
+**Version path:** 0.0.1, `formalized: false`. Future 0.1.0: audited in-repo
+Lean library `DistanceSetCertificates` (decidable distance-multiset lemmas for
+explicit configurations), theta-lift precedent.

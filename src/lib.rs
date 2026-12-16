@@ -92,4 +92,5 @@ pub mod theta_lift_mechanism;
 pub mod lattice_energies;
 pub mod three_observers;
 pub mod projection_convex;
+pub mod distance_sets;
 pub use experiment_r::run_experiment_r;
