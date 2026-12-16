@@ -188,7 +188,10 @@ papers/
 ├── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
 ├── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
 ├── fermat_pseudoprimes_semiprimes/  # Pineda Montoya et al.: simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082, Nov 2026)
-└── geodesic_tensor_diffusion/       # Geodesic Tensor Diffusion: local metric from second moments of displacement steps (arXiv:2612.02345, Dec 2026)
+├── geodesic_tensor_diffusion/       # Geodesic Tensor Diffusion: local metric from second moments of displacement steps (arXiv:2612.02345, Dec 2026)
+├── projection_convex_geometry/      # Mahler / Petty / hyperbolicity-cone Lax clusters — OpenAI Math Release families 087/088/095 (Dec 2026)
+├── euclidean_distance_sets/         # Falconer + Erdős distinct distances + planar pinned/unit distances — families 073/166/167 (Dec 2026)
+└── triangular_lattice_optimality/   # Triangular-lattice universal optimality, Cohn–Elkies & Sandier–Serfaty certificates — family 090 (Dec 2026)
 ```
 
 ## Lean Formalization
