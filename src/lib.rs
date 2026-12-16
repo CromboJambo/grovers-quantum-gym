@@ -89,4 +89,5 @@ pub mod ring_lwe;
 pub mod coset_explorer;
 pub mod tape_multiplication;
 pub mod theta_lift_mechanism;
+pub mod lattice_energies;
 pub use experiment_r::run_experiment_r;

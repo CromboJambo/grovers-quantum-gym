@@ -19,6 +19,7 @@ const STATIONS: &[&str] = &[
     "tensor_rank_geometry",
     "tape_multiplication",
     "theta_lift_mechanism",
+    "lattice_energies",
 ];
 
 #[derive(Parser)]
@@ -417,6 +418,11 @@ fn main() {
         shor_grover_exploration::theta_lift_mechanism::show_theta_lift_mechanism_station();
     }
 
+    // Lattice Energies (OpenAI Sept 2026 family 090 - triangular-lattice energy minimization)
+    if should_run(&cli.station, "lattice_energies") {
+        shor_grover_exploration::lattice_energies::show_lattice_energies_station();
+    }
+
 
 
     if run_all {
@@ -468,6 +474,7 @@ let stations = [
             (&shor_grover_exploration::tensor_rank_geometry::STATION),
             (&shor_grover_exploration::tape_multiplication::STATION),
             (&shor_grover_exploration::theta_lift_mechanism::STATION),
+            (&shor_grover_exploration::lattice_energies::STATION),
         ];
         for meta in stations {
             println!("  {}", meta.display());
