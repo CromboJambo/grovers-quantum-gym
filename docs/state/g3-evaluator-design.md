@@ -1816,3 +1816,78 @@ simp args, no bare-numeral rewrites in iterate positions).
 `NP_reduces_to_SAT`; it does **not** establish P = NP. Separate obligations remain:
 `SAT_in_NP` (:4795, needs the G3 evaluator machine) and `PolyTimeReducible.trans`
 (:232, mathlib proof_wanted).
+
+### 9.24 G5b leg 4a — the opacity wall and the uniform-family resolution (2026-12-17)
+
+Obligation-level pass triggered by M0 landing (CookLevinBuilder commit 5466217).
+§9.20e scoped leg 4a as "formula-construction computability + polynomial-bound
+bookkeeping"; that scoping **underestimated a structural wall**. Recorded here
+before more machine-building, per the obligation-level-pass convention.
+
+**The obligation, exactly.** `PolyTimeReducible` (local, PvsNP.lean:178) demands
+`∃ _h : TM2ComputableInPolyTime (fun w => w) (fun w => w) f, True`. With
+`ea = eb = id` on `BitString = List Bool`, the alphabet type is forced
+(`αΓ = Bool`) and `TM2ComputableAux` provides **no parameter channel**: the
+machine's entire input is `w` on stack k₀ (`Computable.lean:171-186`). Meanwhile
+`f w = encodeFormula (cookLevinFormulaPartial M_v (T w) (…) (x₀ w))` with
+`B w = v.certBound.eval |w|`, `T w = v.verifyTime.eval (|w| + B w)`, and in
+`NP_reduces_to_SAT` the verifier is `rcases`'d — `M_v`, `cb`, `vt` are **opaque**
+terms in context.
+
+**The wall.** A concrete `stepAux` run cannot:
+1. enumerate opaque polynomial coefficients — nothing on the tape holds them, and
+   pushing a unary counter of length `cb.eval |w|` requires iterating an opaque ℕ;
+2. branch against opaque bounds — `branch (fun st => decide (st.c = M.q))` is a
+   stuck term for symbolic bounds; evaluation chains cannot proceed through it;
+3. know when to stop emitting — the formula's length depends on `T w`, `M.q`.
+
+So **no machine can be exhibited from opaque parameters alone**, and the naive
+reading of leg 4a ("build the machine inside the sorry's proof context") is dead.
+This is not a tactic problem; it is an obligation-shape problem.
+
+**Resolution: prove computability as a uniform family, then specialize.** The
+target theorem becomes
+`∀ (M : SimpleTM) (cb vt : Polynomial ℕ) (w : BitString), TM2OutputsInTime (builder M cb vt) (initList-ish w) (some (bits of f_{M,cb,vt} w)) (time.eval |w|)`
+with `builder`, `time` ranging over terms that *mention* the parameters. Under
+the ∀, each parameter is a rigid variable: case-splitting/induction on its
+inductive structure (Nat zero/succ, List nil/cons, Finset empty/insert for
+polynomial support via destructuring `cb`) proceeds exactly as for concrete
+values — opacity dissolves because proofs never need the *value*, only the
+*structure*. `NP_reduces_to_SAT` then specializes the proved ∀ at opaque
+`M_v/cb/vt` — specialization is opacity-free. **Precedent in-repo:**
+`simAccepts {M : SimpleTM} {w} {n}` (SimpleTMToFinTM2.lean:1865) already proves
+acceptance for an arbitrary machine by `induction' n with k ih generalizing …`;
+the bridge file carries 12+ such generalized inductions over symbolic step counts.
+
+**Design constraints on the builder (binding for M1–M4):**
+1. Every loop is driven by a tape-resident counter built incrementally; induction
+   carries the counter state (the `count_steps` pattern — P0 already conforms).
+2. Every branch compares only against values that reduce after case-splitting on
+   inductive structure — never bare opaque terms.
+3. Emitted bits may be *stuck arithmetic terms* (index expressions over symbolic
+   t/i/q); the target `eb (f w)` carries identical terms, so output equality is
+   established by induction and term matching, **not** reduction to literals.
+4. `time : Polynomial ℕ` may mention cb/vt/M-derived terms; the bound proof is
+   monotonicity bookkeeping over exact step counts (§9.23 fact 4).
+
+**Variant inventory (rejected alternatives):**
+- *V2 extended input* (bounds precomputed on the tape): dead — `B`/`T` are not
+  computable from `w`, so no provider exists; and `ea = id` is forced anyway.
+- *V3 drop the computability conjunct*: guts `PolyTimeReducible`; the
+  NP-completeness meaning (:918 consumer) depends on it. Rejected.
+- *V4 constrain `Verifier` bounds to an "explicitly computable" form*: moves the
+  wall into the structure, does not remove it; rejected for now.
+- *Route through mathlib `TM2ComputableInPolyTime.comp` (:232 proof_wanted)*:
+  inherits an upstream sorry — not a discharge. Off critical path (serves
+  `PolyTimeReducible.trans`, separate gap).
+
+**Open mechanism risk → probe before M1.** Constraint 3 (stuck-term matching in
+`EvalsToInTime` chains) is the one unvalidated mechanic: emit one gadget family
+for symbolic index `k` and match against a term-level `encodeFormula` fragment.
+If matching fails under induction, the fallback is emitting via #eval-pinned
+concrete instances only for fixed parameter shapes — which would force V3/V4
+reconsideration at the owner level. M0's P0 is unaffected (tape-driven).
+
+**M1 replanned** under uniform discipline: counter primitives proven as ∀-statements
+over symbolic counts with generalized accumulators from day one; Horner evaluation
+structured as Finset-support induction over destructured `cb`.

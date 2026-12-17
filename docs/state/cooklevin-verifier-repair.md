@@ -105,7 +105,10 @@ verbatim). Design doc §9.23 corrected in the same pass: K is the stack-index ty
 control state), δ-unrolling rides σ registers + `goto : σ → Λ` dispatch with term-level
 `M.delta` computation inside the `Stmt` state functions, and the stack layout is four-wide
 (preserved-w stack added because P0 consumes stack 0 destructively). Next: M1 counter
-primitives (unary addition, Horner polynomial evaluation for B and T).
+primitives (unary addition, Horner polynomial evaluation for B and T) — **replanned under
+the uniform-family discipline**: §9.24 records the opacity wall (opaque `M_v/cb/vt` cannot
+drive concrete runs; computability must be proved as a ∀-family over parameters, then
+specialized) and the binding design constraints for M1–M4.
 
 ## TL;DR
 
