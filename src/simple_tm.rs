@@ -13,13 +13,19 @@
 /// - Stack encodings agree with tape view after each step
 /// - The right-move stack invariant survives every transition
 ///
-/// Known divergence from the Lean model (deliberate; recorded in
-/// docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md): `step` here eagerly
-/// expands the window to include the new head position after moving; Lean's
-/// `Config.step` resolves out-of-window positions lazily and never expands
-/// after the move. Both read blank outside the window, so observed symbols
-/// agree; window materialization (and thus boundary-step stack encodings)
-/// differs.
+/// Known divergence from the SimpleTMToFinTM2 Lean model (deliberate; recorded
+/// in docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md): `step` here eagerly
+/// expands the window to include the new head position after moving;
+/// `SimpleTMToFinTM2.lean`'s `Config.step` resolves out-of-window positions
+/// lazily and never expands after the move. Both read blank outside the window,
+/// so observed symbols agree; window materialization (and thus boundary-step
+/// stack encodings) differs.
+///
+/// NOTE: `PvsNP.lean`'s `Config.step` is the EAGER variant — it ends with
+/// `expandToInclude M cMoved newHead`, matching this file exactly (its
+/// docstring cites src/simple_tm.rs as the Rust reference model). The two Lean
+/// step definitions are observationally equivalent (same reads, writes always
+/// land); they differ only in window materialization.
 ///
 /// What this does NOT check:
 /// - Semantic equivalence of the FinTM2 simulation (that's the Lean theorem's job — now proved)
@@ -399,7 +405,7 @@ impl StackSim {
         // The tape at position 0 (head) should be right_stack[0]
         // Position 1 should be right_stack[1], etc.
         // Position -1 should be left_stack[0], etc.
-        
+
         // Check that if we move right, the cell we'd see matches
         if let Some(&head_sym) = self.right_stack.first() {
             // This is always true by construction, but check for sanity
@@ -407,7 +413,7 @@ impl StackSim {
                 return Some("head symbol not in right stack".to_string());
             }
         }
-        
+
         None
     }
 }
@@ -466,7 +472,7 @@ pub fn cross_check_simulations(
                 return Err(format!(
                     "Step {}: tape mismatch at pos {} (cfg={}, sim={}) |                      head={} win=[{},{}] right={:?} left={:?}",
                     step, pos, cfg_val, sim_val,
-                    cfg_next.head, cfg_next.window_start, 
+                    cfg_next.head, cfg_next.window_start,
                     cfg_next.window_start + cfg_next.tape_window.len() as i64,
                     sim.right_stack, sim.left_stack
                 ));

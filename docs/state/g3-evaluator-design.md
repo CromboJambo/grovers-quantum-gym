@@ -345,6 +345,12 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   state; merged-record writes have non-local pairing operand). **Coupling
   grind verdict: exhausted at fragment level.** Next per standing order: Rust
   simulator, then goal review.
+- **2026-12-17 (Rust cross-validation, phase 2 start)**: `src/g3_machines.rs`
+  landed — independent Rust ports of `bandWriteTM` + `layRulerTM` with all 9
+  Lean control assertions mirrored as cargo tests; **9/9 green first run**.
+  Divergence note in `simple_tm.rs` clarified: two Lean `Config.step` variants
+  exist (SimpleTMToFinTM2 lazy / PvsNP eager); Rust matches PvsNP exactly.
+  Remaining 7 machines queued for porting.
 
 ## 9. G3.2 design investigation (2026-12-17)
 

@@ -68,6 +68,7 @@ pub mod shor;
 pub mod sorting_bounds;
 pub mod turing;
 pub mod simple_tm;
+pub mod g3_machines;
 pub mod von_neumann;
 pub mod wheeler;
 pub mod yang_mills;
