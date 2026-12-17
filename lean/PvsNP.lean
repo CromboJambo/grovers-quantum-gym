@@ -4295,12 +4295,21 @@ def encodeLenPref (bs : BitString) : BitString :=
 
 /-- Encode a Boolean formula as a bit string.
     Prefix-free scheme with 3-bit tags:
-    000=var, 001=not, 010=and, 011=or, 100=tt, 101=ff -/
+    000=var, 001=not, 010=and, 011=or, 100=tt, 101=ff.
+
+    Structural self-delimitation (fix pass, design doc §9.22): every node begins
+    with its tag and each child encoding is itself self-delimiting, so and/or
+    nodes carry NO length prefixes — the decoder parses children structurally.
+    Only `var` indices keep a length prefix (`encodeLenPref (encNat n)`), the
+    single unbounded-length field. The previous scheme wrapped every and/or
+    child in a unary length prefix, doubling each child's encoded size per
+    level: exponential in formula depth (one transition gadget measured at
+    25,185,693 bits; a T=4,n=8 instance at 3.4×10⁴⁶). -/
 def encodeFormula : BoolFormula -> BitString
   | BoolFormula.var n   => ([false, false, false] : BitString) ++ encodeLenPref (encNat n)
   | BoolFormula.not f   => ([false, false, true] : BitString) ++ encodeFormula f
-  | BoolFormula.and f g => ([false, true, false] : BitString) ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)
-  | BoolFormula.or f g  => ([false, true, true] : BitString) ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)
+  | BoolFormula.and f g => ([false, true, false] : BitString) ++ encodeFormula f ++ encodeFormula g
+  | BoolFormula.or f g  => ([false, true, true] : BitString) ++ encodeFormula f ++ encodeFormula g
   | BoolFormula.tt      => [true, false, false]
   | BoolFormula.ff      => [true, false, true]
 
@@ -4325,14 +4334,15 @@ noncomputable def cookLevinReduction (M : SimpleTM) (p : ℕ → ℕ) (w : BitSt
 
 
 /-- Size of a formula, weighted to reflect its encoded length. Variables are
-    weighted by their `encNat` bit-length (so large indices cost more), and
-    `and`/`or` double their children's sizes to account for the length-prefix
-    overhead in `encodeFormula`. This measure bounds the actual encoding size. -/
+    weighted by their `encNat` bit-length (so large indices cost more). Under the
+    structural encoding (design doc §9.22 fix pass) and/or nodes add only a
+    constant tag cost — no length-prefix doubling — so this measure is linear in
+    node count up to variable-index bits. -/
 def formulaSize : BoolFormula → ℕ
   | BoolFormula.var n    => 1 + (encNat n).length
   | BoolFormula.not f    => 1 + formulaSize f
-  | BoolFormula.and f g  => 1 + 2 * formulaSize f + 2 * formulaSize g
-  | BoolFormula.or f g   => 1 + 2 * formulaSize f + 2 * formulaSize g
+  | BoolFormula.and f g  => 1 + formulaSize f + formulaSize g
+  | BoolFormula.or f g   => 1 + formulaSize f + formulaSize g
   | BoolFormula.tt       => 1
   | BoolFormula.ff       => 1
 
@@ -4347,10 +4357,10 @@ theorem encodeFormula_size_bound (f : BoolFormula) :
       simp [encodeFormula, formulaSize]
       omega
   | and f g ihf ihg =>
-      simp [encodeFormula, formulaSize, encodeLenPref, encLenUnary]
+      simp [encodeFormula, formulaSize]
       omega
   | or f g ihf ihg =>
-      simp [encodeFormula, formulaSize, encodeLenPref, encLenUnary]
+      simp [encodeFormula, formulaSize]
       omega
   | tt =>
       simp [encodeFormula, formulaSize]
@@ -4421,32 +4431,20 @@ def decodeFormulaCore (bs : BitString) (budget : Nat) : Option (BoolFormula × B
             match decodeFormulaCore rest k with
             | none           => none
             | some (f, rem)  => some (BoolFormula.not f, rem)
-        | [false, true, false] =>  -- and: two length-prefixed subformulas
-            match readLenPref rest with
-            | none               => none
-            | some (encF, rest1) =>
-                match decodeFormulaCore encF k with
-                | none           => none
-                | some (f, _)    =>
-                    match readLenPref rest1 with
-                    | none             => none
-                    | some (encG, rem) =>
-                        match decodeFormulaCore encG k with
-                        | none        => none
-                        | some (g, _) => some (BoolFormula.and f g, rem)
-        | [false, true, true] =>  -- or: two length-prefixed subformulas
-            match readLenPref rest with
-            | none               => none
-            | some (encF, rest1) =>
-                match decodeFormulaCore encF k with
-                | none           => none
-                | some (f, _)    =>
-                    match readLenPref rest1 with
-                    | none             => none
-                    | some (encG, rem) =>
-                        match decodeFormulaCore encG k with
-                        | none        => none
-                        | some (g, _) => some (BoolFormula.or f g, rem)
+        | [false, true, false] =>  -- and: two structurally-delimited subformulas
+            match decodeFormulaCore rest k with
+            | none            => none
+            | some (f, rest1) =>
+                match decodeFormulaCore rest1 k with
+                | none          => none
+                | some (g, rem) => some (BoolFormula.and f g, rem)
+        | [false, true, true] =>  -- or: two structurally-delimited subformulas
+            match decodeFormulaCore rest k with
+            | none            => none
+            | some (f, rest1) =>
+                match decodeFormulaCore rest1 k with
+                | none          => none
+                | some (g, rem) => some (BoolFormula.or f g, rem)
         | [true, false, false] =>  -- tt
             some (BoolFormula.tt, rest)
         | [true, false, true] =>  -- ff
@@ -5113,66 +5111,42 @@ lemma decodeFormulaCore_consumes : ∀ (k : ℕ), ∀ (bs : BitString) (f : Bool
               have := ih rest f' rem' hdc
               simp [encodeFormula, List.length_cons]
               omega
-        · -- (false,true,false): and
+        · -- (false,true,false): and — children follow the tag directly (structural)
           simp [decodeFormulaCore] at h
-          match hprf : readLenPref rest with
-          | none => simp [hprf] at h
-          | some prF =>
-              rcases prF with ⟨encF, rest1⟩
-              simp [hprf] at h
-              match hdcF : decodeFormulaCore encF k with
-              | none => simp [hdcF] at h
-              | some pairF =>
-                  rcases pairF with ⟨f', remF⟩
-                  simp [hdcF] at h
-                  match hprf1 : readLenPref rest1 with
-                  | none => simp [hprf1] at h
-                  | some prG =>
-                      rcases prG with ⟨encG, rem'⟩
-                      simp [hprf1] at h
-                      match hdcG : decodeFormulaCore encG k with
-                      | none => simp [hdcG] at h
-                      | some pairG =>
-                          rcases pairG with ⟨g', remG⟩
-                          simp [hdcG] at h
-                          obtain ⟨h1, h2⟩ := h
-                          subst_vars
-                          have ihF := ih encF f' remF hdcF
-                          have ihG := ih encG g' remG hdcG
-                          have hlenF := readLenPref_length hprf
-                          have hlenG := readLenPref_length hprf1
-                          simp [encodeFormula, encodeLenPref_length, List.length_cons]
-                          omega
-        · -- (false,true,true): or
+          match hdcF : decodeFormulaCore rest k with
+          | none => simp [hdcF] at h
+          | some pairF =>
+              rcases pairF with ⟨f', mid⟩
+              simp [hdcF] at h
+              match hdcG : decodeFormulaCore mid k with
+              | none => simp [hdcG] at h
+              | some pairG =>
+                  rcases pairG with ⟨g', rem'⟩
+                  simp [hdcG] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have ihF := ih rest f' mid hdcF
+                  have ihG := ih mid g' rem' hdcG
+                  simp [encodeFormula, List.length_cons]
+                  omega
+        · -- (false,true,true): or — mirror of and (structural)
           simp [decodeFormulaCore] at h
-          match hprf : readLenPref rest with
-          | none => simp [hprf] at h
-          | some prF =>
-              rcases prF with ⟨encF, rest1⟩
-              simp [hprf] at h
-              match hdcF : decodeFormulaCore encF k with
-              | none => simp [hdcF] at h
-              | some pairF =>
-                  rcases pairF with ⟨f', remF⟩
-                  simp [hdcF] at h
-                  match hprf1 : readLenPref rest1 with
-                  | none => simp [hprf1] at h
-                  | some prG =>
-                      rcases prG with ⟨encG, rem'⟩
-                      simp [hprf1] at h
-                      match hdcG : decodeFormulaCore encG k with
-                      | none => simp [hdcG] at h
-                      | some pairG =>
-                          rcases pairG with ⟨g', remG⟩
-                          simp [hdcG] at h
-                          obtain ⟨h1, h2⟩ := h
-                          subst_vars
-                          have ihF := ih encF f' remF hdcF
-                          have ihG := ih encG g' remG hdcG
-                          have hlenF := readLenPref_length hprf
-                          have hlenG := readLenPref_length hprf1
-                          simp [encodeFormula, encodeLenPref_length, List.length_cons]
-                          omega
+          match hdcF : decodeFormulaCore rest k with
+          | none => simp [hdcF] at h
+          | some pairF =>
+              rcases pairF with ⟨f', mid⟩
+              simp [hdcF] at h
+              match hdcG : decodeFormulaCore mid k with
+              | none => simp [hdcG] at h
+              | some pairG =>
+                  rcases pairG with ⟨g', rem'⟩
+                  simp [hdcG] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have ihF := ih rest f' mid hdcF
+                  have ihG := ih mid g' rem' hdcG
+                  simp [encodeFormula, List.length_cons]
+                  omega
         · -- (true,false,false): tt
           simp [decodeFormulaCore] at h
           obtain ⟨h1, h2⟩ := h
@@ -5192,8 +5166,9 @@ lemma decodeFormulaCore_consumes : ∀ (k : ℕ), ∀ (bs : BitString) (f : Bool
     the canonical encoding `encodeFormula f`: no valid encoding of `f` is shorter than
     `encodeFormula f`. The proof runs through `decodeFormulaCore_consumes`: every
     successful parse consumes at least `(encodeFormula f).length + rem.length` bits —
-    tags cost 3, each length-prefix adds `2·len + 1`, and `encNat` is the shortest
-    big-endian numeral for its value. -/
+    tags cost 3, and/or nodes concatenate child encodings directly (structural
+    self-delimitation, §9.22), `var` indices carry a unary length prefix, and
+    `encNat` is the shortest big-endian numeral for its value. -/
 lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
     (h : decodeFormula w = some f) : (encodeFormula f).length ≤ w.length := by
   dsimp [decodeFormula] at h
@@ -5360,6 +5335,172 @@ To go further toward P vs NP, we need:
    cannot be decided in polytime. Known barriers (relativization, natural proofs,
    algebrization) suggest this is genuinely hard.
 -/
+/-- **Lemma:** Reading a unary length never crosses into appended trailing data:
+    if `readLenUnary t` yields `(n, rb)`, then reading from `t ++ r` yields
+    `(n, rb ++ r)` — the scan stops at the same terminator inside `t`. -/
+theorem readLenUnary_append_of_some : ∀ (t : BitString) {n : Nat} {rb : BitString},
+    readLenUnary t = some (n, rb) → ∀ (r : BitString),
+    readLenUnary (t ++ r) = some (n, rb ++ r) := by
+  intro t
+  induction t with
+  | nil =>
+      intro n rb h r
+      simp [readLenUnary] at h
+  | cons b t' ih =>
+      intro n rb h r
+      cases b with
+      | true =>
+          have hb : readLenUnary (true :: t') = some (0, t') := by simp [readLenUnary]
+          rw [hb] at h
+          simp at h
+          obtain ⟨h0, hr⟩ := h
+          subst_vars
+          simp [readLenUnary]
+      | false =>
+          simp [readLenUnary] at h
+          match hd : readLenUnary t' with
+          | none => simp [hd] at h
+          | some (m, rm) =>
+              simp [hd] at h
+              obtain ⟨hnm, hrh⟩ := h
+              have hrec := ih hd r
+              simp [readLenUnary, hrec, ← hnm, ← hrh]
+
+/-- **Lemma:** Reading a length prefix never crosses into appended trailing data. -/
+theorem readLenPref_append_of_some {t : BitString} {p rem : BitString}
+    (h : readLenPref t = some (p, rem)) (r : BitString) :
+    readLenPref (t ++ r) = some (p, rem ++ r) := by
+  match hu : readLenUnary t with
+  | none => simp [readLenPref, hu] at h
+  | some (n, mid) =>
+      have happ : readLenUnary (t ++ r) = some (n, mid ++ r) :=
+        readLenUnary_append_of_some t hu r
+      by_cases hge : mid.length ≥ n
+      · have hpref : readLenPref t = some (mid.take n, mid.drop n) := by
+          simp [readLenPref, hu, hge]
+        rw [hpref] at h
+        -- h : some (mid.take n, mid.drop n) = some (p, rem); simp decomposes it
+        simp at h
+        obtain ⟨hp, hr⟩ := h
+        have hcond : (mid ++ r).length ≥ n := by
+          simp only [List.length_append]
+          omega
+        have hgoal : readLenPref (t ++ r) = some ((mid ++ r).take n, (mid ++ r).drop n) := by
+          simp only [readLenPref, happ]
+          rw [if_pos hcond]
+        rw [hgoal, List.take_append_of_le_length (show n ≤ mid.length by omega),
+          List.drop_append_of_le_length (show n ≤ mid.length by omega), hp, hr]
+      · have hpref : readLenPref t = none := by simp [readLenPref, hu, hge]
+        rw [hpref] at h
+        simp at h
+
+/-- **Lemma (prefix stability):** Parsing never reaches into appended trailing data:
+    if `bs` parses to `(f, rem)` under budget `k`, then `bs ++ r` parses to
+    `(f, rem ++ r)` under the same budget. This is the structural-encoding analogue
+    of `readLenPref_encodeLenPref_tail`: with length prefixes gone from and/or
+    nodes, child parses are lifted across concatenation by induction on the budget. -/
+theorem decodeFormulaCore_append_right : ∀ (k : Nat) (bs : BitString),
+    ∀ (f : BoolFormula) (rem : BitString),
+    decodeFormulaCore bs k = some (f, rem) →
+    ∀ (r : BitString), decodeFormulaCore (bs ++ r) k = some (f, rem ++ r) := by
+  intro k
+  induction k with
+  | zero =>
+      intro bs f rem h r
+      simp [decodeFormulaCore] at h
+  | succ k ih =>
+      intro bs f rem h r
+      by_cases hlen : bs.length < 3
+      · have hnone : decodeFormulaCore bs (k + 1) = none := by
+          simp [decodeFormulaCore, hlen]
+        rw [hnone] at h
+        cases h
+      · obtain ⟨a, b, c, t, rfl⟩ : ∃ a b c t, bs = a :: b :: c :: t := by
+          match bs with
+          | [] => simp at hlen
+          | [d] => simp at hlen
+          | [d, e] => simp at hlen
+          | d :: e :: g :: u => exact ⟨d, e, g, u, rfl⟩
+        have hlen' : ¬(((a :: b :: c :: t) ++ r).length < 3) := by
+          simp only [List.length_append, List.length_cons]
+          omega
+        cases a <;> cases b <;> cases c
+        · -- (false,false,false): var
+          simp [decodeFormulaCore] at h
+          match hprf : readLenPref t with
+          | none => simp [hprf] at h
+          | some pr =>
+              rcases pr with ⟨numBits, remaining⟩
+              simp [hprf] at h
+              match hdc : decNat numBits with
+              | none => simp [hdc] at h
+              | some n =>
+                  simp [hdc] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have hprf' : readLenPref (t ++ r) = some (numBits, remaining ++ r) :=
+                    readLenPref_append_of_some hprf r
+                  simp [decodeFormulaCore, hlen', hprf', hdc]
+        · -- (false,false,true): not
+          simp [decodeFormulaCore] at h
+          match hdc : decodeFormulaCore t k with
+          | none => simp [hdc] at h
+          | some pair =>
+              rcases pair with ⟨f', rem'⟩
+              simp [hdc] at h
+              obtain ⟨h1, h2⟩ := h
+              subst_vars
+              have hrec := ih t f' rem' hdc r
+              simp [decodeFormulaCore, hlen', hrec]
+        · -- (false,true,false): and — two structural child parses
+          simp [decodeFormulaCore] at h
+          match hdcF : decodeFormulaCore t k with
+          | none => simp [hdcF] at h
+          | some pairF =>
+              rcases pairF with ⟨f', mid⟩
+              simp [hdcF] at h
+              match hdcG : decodeFormulaCore mid k with
+              | none => simp [hdcG] at h
+              | some pairG =>
+                  rcases pairG with ⟨g', rem'⟩
+                  simp [hdcG] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have ihF := ih t f' mid hdcF r
+                  have ihG := ih mid g' rem' hdcG r
+                  simp [decodeFormulaCore, hlen', ihF, ihG]
+        · -- (false,true,true): or — mirror of and
+          simp [decodeFormulaCore] at h
+          match hdcF : decodeFormulaCore t k with
+          | none => simp [hdcF] at h
+          | some pairF =>
+              rcases pairF with ⟨f', mid⟩
+              simp [hdcF] at h
+              match hdcG : decodeFormulaCore mid k with
+              | none => simp [hdcG] at h
+              | some pairG =>
+                  rcases pairG with ⟨g', rem'⟩
+                  simp [hdcG] at h
+                  obtain ⟨h1, h2⟩ := h
+                  subst_vars
+                  have ihF := ih t f' mid hdcF r
+                  have ihG := ih mid g' rem' hdcG r
+                  simp [decodeFormulaCore, hlen', ihF, ihG]
+        · -- (true,false,false): tt
+          simp [decodeFormulaCore] at h
+          obtain ⟨h1, h2⟩ := h
+          subst_vars
+          simp [decodeFormulaCore, hlen']
+        · -- (true,false,true): ff
+          simp [decodeFormulaCore] at h
+          obtain ⟨h1, h2⟩ := h
+          subst_vars
+          simp [decodeFormulaCore, hlen']
+        · -- (true,true,false): invalid tag
+          simp [decodeFormulaCore] at h
+        · -- (true,true,true): invalid tag
+          simp [decodeFormulaCore] at h
+
 /-- **Lemma:** Decoding the `var` tag with any positive budget. -/
 theorem decodeFormulaCore_var_aux (n : Nat) (k : Nat) :
     decodeFormulaCore ([false, false, false] ++ encodeLenPref (encNat n)) (k + 1)
@@ -5374,27 +5515,37 @@ theorem decodeFormulaCore_not_aux (f : BoolFormula) (k : Nat)
   simp [decodeFormulaCore]
   rw [h]
 
-/-- **Lemma:** Decoding the `and` tag with any positive budget. -/
+/-- **Lemma:** Decoding the `and` tag with any positive budget. Under the structural
+    encoding the two child encodings follow the tag directly; prefix stability lifts
+    the isolated child round-trips across the concatenation. -/
 theorem decodeFormulaCore_and_aux (f g : BoolFormula) (k : Nat)
     (hf : decodeFormulaCore (encodeFormula f) k = some (f, []))
     (hg : decodeFormulaCore (encodeFormula g) k = some (g, [])) :
     decodeFormulaCore
-      ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
+      ([false, true, false] ++ encodeFormula f ++ encodeFormula g)
       (k + 1) = some (BoolFormula.and f g, []) := by
-  simp [decodeFormulaCore, readLenPref_encodeLenPref_tail,
-       readLenPref_encodeLenPref]
-  rw [hf, hg]
+  have h1 : decodeFormulaCore (encodeFormula f ++ encodeFormula g) k
+      = some (f, encodeFormula g) :=
+    decodeFormulaCore_append_right k (encodeFormula f) f [] hf (encodeFormula g)
+  have hlen : ¬(([false, true, false] ++ encodeFormula f ++ encodeFormula g).length < 3) := by
+    simp only [List.length_append, List.length_cons]
+    omega
+  simp [decodeFormulaCore, hlen, h1, hg]
 
 /-- **Lemma:** Decoding the `or` tag with any positive budget. -/
 theorem decodeFormulaCore_or_aux (f g : BoolFormula) (k : Nat)
     (hf : decodeFormulaCore (encodeFormula f) k = some (f, []))
     (hg : decodeFormulaCore (encodeFormula g) k = some (g, [])) :
     decodeFormulaCore
-      ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
+      ([false, true, true] ++ encodeFormula f ++ encodeFormula g)
       (k + 1) = some (BoolFormula.or f g, []) := by
-  simp [decodeFormulaCore, readLenPref_encodeLenPref_tail,
-       readLenPref_encodeLenPref]
-  rw [hf, hg]
+  have h1 : decodeFormulaCore (encodeFormula f ++ encodeFormula g) k
+      = some (f, encodeFormula g) :=
+    decodeFormulaCore_append_right k (encodeFormula f) f [] hf (encodeFormula g)
+  have hlen : ¬(([false, true, true] ++ encodeFormula f ++ encodeFormula g).length < 3) := by
+    simp only [List.length_append, List.length_cons]
+    omega
+  simp [decodeFormulaCore, hlen, h1, hg]
 
 /-- **Theorem:** Decoding a formula encoding with any sufficient budget. -/
 theorem decodeFormulaCore_encFormula (f : BoolFormula) :
@@ -5421,9 +5572,8 @@ theorem decodeFormulaCore_encFormula (f : BoolFormula) :
     have hB3 : 3 ≤ B := le_trans (encodeFormula_length_ge_3 _) hB
     obtain ⟨k, rfl⟩ : ∃ k, B = k + 1 := ⟨B - 1, by omega⟩
     have hlen : (encodeFormula (BoolFormula.and f g)).length
-        = 3 + (2 * (encodeFormula f).length + 1) + (2 * (encodeFormula g).length + 1) := by
-      simp [encodeFormula, encodeLenPref_length]
-      omega
+        = 3 + (encodeFormula f).length + (encodeFormula g).length := by
+      simp [encodeFormula, List.length_append] <;> omega
     have hkf : (encodeFormula f).length ≤ k := by omega
     have hkg : (encodeFormula g).length ≤ k := by omega
     simpa [encodeFormula] using decodeFormulaCore_and_aux f g k (ihf k hkf) (ihg k hkg)
@@ -5432,9 +5582,8 @@ theorem decodeFormulaCore_encFormula (f : BoolFormula) :
     have hB3 : 3 ≤ B := le_trans (encodeFormula_length_ge_3 _) hB
     obtain ⟨k, rfl⟩ : ∃ k, B = k + 1 := ⟨B - 1, by omega⟩
     have hlen : (encodeFormula (BoolFormula.or f g)).length
-        = 3 + (2 * (encodeFormula f).length + 1) + (2 * (encodeFormula g).length + 1) := by
-      simp [encodeFormula, encodeLenPref_length]
-      omega
+        = 3 + (encodeFormula f).length + (encodeFormula g).length := by
+      simp [encodeFormula, List.length_append] <;> omega
     have hkf : (encodeFormula f).length ≤ k := by omega
     have hkg : (encodeFormula g).length ≤ k := by omega
     simpa [encodeFormula] using decodeFormulaCore_or_aux f g k (ihf k hkf) (ihg k hkg)
@@ -5484,29 +5633,29 @@ theorem decodeFormulaCore_not_tag (f : BoolFormula)
       (([false, false, true] ++ encodeFormula f).length) (le_refl _)
 
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,T,F]` tag followed by
-    two length-prefixed formula encodings, it decodes to `(and f g, [])`. -/
+    two structurally-delimited formula encodings, it decodes to `(and f g, [])`. -/
 theorem decodeFormulaCore_and_tag (f g : BoolFormula)
     (_h_rt_f : decodeFormula (encodeFormula f) = some f)
     (_h_rt_g : decodeFormula (encodeFormula g) = some g) :
-    decodeFormulaCore ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
-      ([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length =
+    decodeFormulaCore ([false, true, false] ++ encodeFormula f ++ encodeFormula g)
+      ([false, true, false] ++ encodeFormula f ++ encodeFormula g).length =
       some (BoolFormula.and f g, []) := by
   simpa [encodeFormula] using
     decodeFormulaCore_encFormula (BoolFormula.and f g)
-      (([false, true, false] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length)
+      (([false, true, false] ++ encodeFormula f ++ encodeFormula g).length)
       (le_refl _)
 
 /-- **Lemma:** When `decodeFormulaCore` encounters a `[F,T,T]` tag followed by
-    two length-prefixed formula encodings, it decodes to `(or f g, [])`. -/
+    two structurally-delimited formula encodings, it decodes to `(or f g, [])`. -/
 theorem decodeFormulaCore_or_tag (f g : BoolFormula)
     (_h_rt_f : decodeFormula (encodeFormula f) = some f)
     (_h_rt_g : decodeFormula (encodeFormula g) = some g) :
-    decodeFormulaCore ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g))
-      ([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length =
+    decodeFormulaCore ([false, true, true] ++ encodeFormula f ++ encodeFormula g)
+      ([false, true, true] ++ encodeFormula f ++ encodeFormula g).length =
       some (BoolFormula.or f g, []) := by
   simpa [encodeFormula] using
     decodeFormulaCore_encFormula (BoolFormula.or f g)
-      (([false, true, true] ++ encodeLenPref (encodeFormula f) ++ encodeLenPref (encodeFormula g)).length)
+      (([false, true, true] ++ encodeFormula f ++ encodeFormula g).length)
       (le_refl _)
 
 /-- **Theorem:** Formula encoding/decoding round-trips.
