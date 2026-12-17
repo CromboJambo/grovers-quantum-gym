@@ -1012,3 +1012,52 @@ interleaved with track A — a **braid**. Analysis:
 Conclusion unchanged: the grid image sharpens the trilemma into a step-level
 principle but does not dissolve it. The band remains the one navigable braid;
 everything it cannot compare remains walled.
+
+#### 9.15g Operation vs medium — the valuation analogy and the locality filter
+
+User's question: *"Is the interleaving itself the operation, or is the
+relationship between the two tracks the operation?"* Answer in three levels:
+
+1. **Semantic level (the operation)**: the relationship — equality, pairing,
+   relative displacement. What the proof demands.
+2. **Physical level (the medium)**: interleaving — the trajectory/layout that
+   would give a device access to the relationship.
+3. **Step level (the constraint)**: one cell read per step — which decides
+   when interleaving is realizable, namely only under locality.
+
+The relationship is accessible only through interleaving; interleaving is
+realizable only under locality; hence relationships with non-local operands are
+inaccessible. **The relationship is the operation; interleaving is its only
+physical form.** Every landed primitive obeys this: consumeRulerTM's gap
+detection, layRulerTM's boundary discovery, and the band's deposition all
+compute relationships exclusively between *local* cells.
+
+**Valuation analogy** (`v_p(a/b) = v_p(a) − v_p(b)`): a cross-track
+relationship decomposed into two independent local computations combined
+semantically. What transfers to SimpleTM: (1) local invariant computation
+while bits are under the head — real; (2) deposition at head-relative offsets
+(the band) — real. What breaks: **the combination step.** Valuations combine
+because results are small numbers that fit in state; string equality would
+require a *perfect* invariant — injective on unbounded-length numerals — which
+cannot fit fixed-width state (pigeonhole: any fixed W-bit hash has colliding
+numeral pairs, and those are valid instances; the adversary picks the
+collision). Tape-stored hashes (unbounded width) still require cross-track
+comparison of the invariant blocks — same wall, new clothing. **The wall is
+representation-invariant: no encoding into small local quantities dissolves
+it, because comparing those quantities is itself a cross-track operation.**
+
+**Navigation resonance** (cf. the three_observers station, Archimedean vs
+p-adic): the tape rewards *relational* navigation — head-relative offsets,
+the band's form — and punishes *absolute* addressing (NR1: walking to
+input-scaled coordinate j from an arbitrary origin). "How does position change
+relative to another track" is exactly the question-form a one-position-per-step
+device can answer, provided the tracks are physically interleaved at write
+time. Reachability ≠ addressability: the machine reaches cells only through
+trajectories; it cannot teleport to coordinates.
+
+**Standing design rule — the locality filter.** Every proposed mechanism must
+name which operand is local at each write/compare step. If neither operand of
+a required pairing is local, reject the mechanism before prototyping. This
+filter kills bytecode compilation, readiness-order evaluation, moving value
+stacks, and perfect-hash dedup in one line each — and it is cheap enough to
+apply to any future image before spending a session on it.
