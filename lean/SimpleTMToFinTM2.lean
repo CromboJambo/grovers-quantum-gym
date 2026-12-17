@@ -1588,6 +1588,263 @@ theorem simOneStep_or {M : SimpleTM} {c : Config M}
   · exact simOneStep h_not_accept ⟨h_full.1, h_full.2⟩
   · exact simOneStep_broken h_not_accept h_broken
 
+/-! ### Run-Level Simulation -/
+
+/-- The foldr formulation of the n-step run equals function iteration. -/
+theorem foldr_step_replicate {M : SimpleTM} (c₀ : Config M) (n : ℕ) :
+    List.foldr (fun _ c => Config.step M c) c₀ (List.replicate n ()) =
+      (Config.step M)^[n] c₀ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [List.replicate_succ, List.foldr_cons, ih, Function.iterate_succ_apply']
+
+/-- `HeadInv` is preserved by iteration of `Config.step`. -/
+theorem HeadInv_iterate {M : SimpleTM} {c : Config M} (h : HeadInv c) : ∀ n : ℕ,
+    HeadInv ((Config.step M)^[n] c) := by
+  intro n
+  induction n with
+  | zero => simpa using h
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact HeadInv_step ih
+
+/-- Disjunctive form of the stack-top bridge. -/
+theorem bridge_or {M : SimpleTM} {c : Config M} (h_inv : HeadInv c) :
+    (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+  rcases h_inv with h_full | h_broken
+  · have h_head_ge_ws : c.head ≥ c.windowStart := h_full.1
+    have h1 : (rightTapeStack M c).head?.getD M.blank =
+        (rightTapeStack M c).getD 0 M.blank := by
+      cases rightTapeStack M c <;> simp [List.head?, Option.getD, List.getD]
+    have h2 : (rightTapeStack M c).getD 0 M.blank =
+        Config.tapeAt M c c.head := by
+      simpa using (rightStack_invariant h_head_ge_ws 0)
+    exact h1.trans h2
+  · exact bridge_broken h_broken
+
+theorem rightStack_after_step_right_or {M : SimpleTM} {c : Config M} (h_inv : HeadInv c)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    (rightTapeStack M c).tail = rightTapeStack M (Config.step M c) := by
+  rcases h_inv with h_full | h_broken
+  · exact rightStack_after_step_right ⟨h_full.1, h_full.2⟩ h_dir_R
+  · exact rightStack_after_step_right_broken h_broken h_dir_R
+
+theorem leftStack_after_step_right_or {M : SimpleTM} {c : Config M} (h_inv : HeadInv c)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    leftTapeStack M (Config.step M c) =
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 :: leftTapeStack M c := by
+  rcases h_inv with h_full | h_broken
+  · exact leftStack_after_step_right ⟨h_full.1, h_full.2⟩ h_dir_R
+  · exact leftStack_after_step_right_broken h_broken h_dir_R
+
+theorem rightStack_after_step_left_or {M : SimpleTM} {c : Config M} (h_inv : HeadInv c)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    rightTapeStack M (Config.step M c) =
+      (leftTapeStack M c).head?.getD M.blank ::
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 ::
+      (rightTapeStack M c).tail := by
+  rcases h_inv with h_full | h_broken
+  · exact rightStack_after_step_left ⟨h_full.1, h_full.2⟩ h_dir_L
+  · exact rightStack_after_step_left_broken h_broken h_dir_L
+
+theorem leftStack_after_step_left_or {M : SimpleTM} {c : Config M} (h_inv : HeadInv c)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    (leftTapeStack M c).tail = leftTapeStack M (Config.step M c) := by
+  rcases h_inv with h_full | h_broken
+  · exact leftStack_after_step_left ⟨h_full.1, h_full.2⟩ h_dir_L
+  · exact leftStack_after_step_left_broken h_broken h_dir_L
+
+/-- One TM2 step from a config whose label is `mainLabel`. -/
+theorem stepAux_mem {M : SimpleTM} {cfg' : Cfg Γ Λ (SimState M)}
+    (hl : cfg'.l = some mainLabel) :
+    stepAux (program M) cfg'.var cfg'.stk ∈ TM2.step (toFinTM2 M).m cfg' := by
+  have hstep : TM2.step (toFinTM2 M).m cfg' = some (stepAux (program M) cfg'.var cfg'.stk) := by
+    cases cfg' with
+    | mk l' v' S' =>
+      have hl' : l' = some mainLabel := by simpa using hl
+      subst hl'
+      rfl
+  rw [hstep]
+  exact Option.mem_some_self _
+
+/-- **Acceptance step**: from a config labelled `mainLabel` whose state component
+matches an accepting SimpleTM state and whose output stack is empty, one TM2 step
+pushes `true` onto the output stack and halts. -/
+theorem acceptStep {M : SimpleTM} {c : Config M} {cfg' : Cfg Γ Λ (SimState M)}
+    (h_acc : c.isAccepting M)
+    (hl : cfg'.l = some mainLabel)
+    (hv1 : cfg'.var.1 = c.state)
+    (hS1 : cfg'.stk 1 = []) :
+    ∃ (cfg'' : Cfg Γ Λ (SimState M)),
+      cfg'' ∈ TM2.step (toFinTM2 M).m cfg' ∧ cfg''.l = none ∧ cfg''.stk 1 = [true] := by
+  rcases cfg' with ⟨l', v', S'⟩
+  subst hl
+  have hv1' : v'.1 = c.state := by simpa using hv1
+  have hS1' : S' 1 = [] := by simpa using hS1
+  have h_acc_prop : c.state = M.accept := by
+    dsimp [Config.isAccepting] at h_acc
+    simp only [decide_eq_true_iff, Fin.ext_iff] at h_acc ⊢
+    exact h_acc
+  have hbranch : isAccepting M v' = true := by
+    simp [isAccepting, decide_eq_true_iff, hv1', h_acc_prop]
+  have hcomp : stepAux (program M) v' S' =
+      ⟨none, v', Function.update S' 1 (true :: S' 1)⟩ := by
+    simp only [program, stepAux.eq_5]
+    rw [hbranch]
+    show stepAux (push 1 (fun _ => true) halt) v' S' =
+        ⟨none, v', Function.update S' 1 (true :: S' 1)⟩
+    rw [stepAux.eq_1, stepAux.eq_7]
+  refine ⟨stepAux (program M) v' S', ?_, ?_, ?_⟩
+  · show stepAux (program M) v' S' ∈ some (stepAux (program M) v' S')
+    exact Option.mem_some_self _
+  · rw [hcomp]
+  · rw [hcomp]
+    simp [Function.update, hS1']
+
+/-! ### Step Congruence and Tracking -/
+
+/-- In the non-accepting branch, `program`'s step depends on the internal state
+only through its first component: `readAndCompute` overwrites the remaining
+components before any of them is read. -/
+theorem stepAux_var_indep {M : SimpleTM} (v v' : SimState M) (S : ∀ k : K, List (Γ k))
+    (h : v.1 = v'.1) (h_not_acc : ¬ decide (v.1 = M.accept)) :
+    stepAux (program M) v S = stepAux (program M) v' S := by
+  rcases v with ⟨q, a, b, d⟩
+  rcases v' with ⟨q', a', b', d'⟩
+  simp at h
+  subst h
+  have hdec : decide (q = M.accept) = false := Bool.of_not_eq_true h_not_acc
+  simp only [program, isAccepting, stepAux.eq_1, stepAux.eq_2, stepAux.eq_3,
+    stepAux.eq_4, stepAux.eq_5, stepAux.eq_6, stepAux.eq_7, hdec,
+    readAndCompute, getWriteSym, storeCarried, getCarriedOrBlank, movingRight,
+    moveRightStep, moveLeftStep]
+  -- `simp` leaves `cond false …` unreduced (cond is `implicit_reducible`);
+  -- definitional equality collapses it and the erased components match.
+  rfl
+
+/-- In the non-accepting branch, `program`'s step never touches stack 1. -/
+theorem stepAux_stk1_eq {M : SimpleTM} {v : SimState M} {S : ∀ k : K, List (Γ k)}
+    (h_not_acc : ¬ decide (v.1 = M.accept)) :
+    (stepAux (program M) v S).stk 1 = S 1 := by
+  rcases v with ⟨q, a, b, d⟩
+  have hdec : decide (q = M.accept) = false := Bool.of_not_eq_true h_not_acc
+  -- Expose the outer branch as an explicit `cond` (definitional unfolding).
+  have hL : stepAux (program M) (q, a, b, d) S =
+      cond (decide (q = M.accept))
+        (stepAux (push 1 (fun _ => true) halt) (q, a, b, d) S)
+        (stepAux (peek 0 (readAndCompute M)
+          (pop 0 (fun s _ => s)
+            (push 0 (getWriteSym M)
+              (branch (movingRight M) (moveRightStep M) (moveLeftStep M)))))
+          (q, a, b, d) S) := rfl
+  rw [hL, hdec]
+  -- Collapse `cond false` definitionally.
+  show (stepAux (peek 0 (readAndCompute M)
+          (pop 0 (fun s _ => s)
+            (push 0 (getWriteSym M)
+              (branch (movingRight M) (moveRightStep M) (moveLeftStep M)))))
+          (q, a, b, d) S).stk 1 = S 1
+  -- Reduce peek/pop/push and expose the inner direction branch.
+  simp only [stepAux.eq_1, stepAux.eq_2, stepAux.eq_3, stepAux.eq_5,
+    readAndCompute, getWriteSym, movingRight]
+  -- `split` doesn't recognize `bif`; convert to `ite` first.
+  rw [Bool.cond_eq_ite]
+  split <;> simp [moveRightStep, moveLeftStep, storeCarried, getCarriedOrBlank,
+    Function.update]
+
+/-- Full congruence: `program`'s non-accepting step respects agreement of the
+internal state's first component and of all three stacks. -/
+theorem stepAux_congr {M : SimpleTM} {v v' : SimState M} {S S' : ∀ k : K, List (Γ k)}
+    (hv : v.1 = v'.1)
+    (hS0 : S 0 = S' 0) (hS1 : S 1 = S' 1) (hS2 : S 2 = S' 2)
+    (h_not_acc : ¬ decide (v.1 = M.accept)) :
+    stepAux (program M) v S = stepAux (program M) v' S' := by
+  have hSS : S = S' := by
+    funext k
+    fin_cases k <;> assumption
+  subst hSS
+  exact stepAux_var_indep v v' S hv h_not_acc
+
+/-- Tracking form of `simOneStep_or`: the four-conjunct conclusion holds for any
+TM2 configuration whose state component and tape stacks match the encoding of a
+non-accepting SimpleTM configuration satisfying `HeadInv`. -/
+theorem simOneStep_track {M : SimpleTM} (c : Config M)
+    (h_not_accept : ¬ c.isAccepting M)
+    (h_inv : HeadInv c)
+    (cfg' : Cfg Γ Λ (SimState M))
+    (hv1 : cfg'.var.1 = c.state)
+    (hS0 : cfg'.stk 0 = rightTapeStack M c)
+    (hS1 : cfg'.stk 1 = [])
+    (hS2 : cfg'.stk 2 = leftTapeStack M c) :
+    let cfg'' := stepAux (program M) cfg'.var cfg'.stk
+    cfg''.l = some mainLabel ∧
+    cfg''.var.1 = (Config.step M c).state ∧
+    cfg''.stk 0 = rightTapeStack M (Config.step M c) ∧
+    cfg''.stk 2 = leftTapeStack M (Config.step M c) := by
+  dsimp only
+  have h_not_acc : ¬ decide (c.state = M.accept) := by
+    dsimp [Config.isAccepting] at h_not_accept
+    simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_accept ⊢
+    exact h_not_accept
+  have h_not_acc' : ¬ decide (cfg'.var.1 = M.accept) := by
+    rw [hv1]
+    exact h_not_acc
+  have hcanon : stepAux (program M) cfg'.var cfg'.stk =
+      stepAux (program M) (encodeConfig M c).var (encodeConfig M c).stk :=
+    stepAux_congr hv1 hS0 hS1 hS2 h_not_acc'
+  have hor := simOneStep_or h_not_accept h_inv
+  dsimp only at hor
+  rw [hcanon]
+  exact hor
+
+
+/-! ### Run-Level Simulation -/
+
+/-- **Run-level simulation**: after `n` steps from `encodeConfig M c₀`, the TM2
+simulation reaches a configuration that either has halted with `true` on the
+output stack, or tracks the SimpleTM run at step `n`. -/
+theorem simRun_or {M : SimpleTM} (c₀ : Config M) (h_inv0 : HeadInv c₀) : ∀ n : ℕ,
+    ∃ (cfg : Cfg Γ Λ (SimState M)),
+      Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a)
+        (encodeConfig M c₀) cfg ∧
+      ((cfg.l = none ∧ cfg.stk 1 = [true]) ∨
+       (cfg.l = some mainLabel ∧
+        cfg.var.1 = ((Config.step M)^[n] c₀).state ∧
+        cfg.stk 0 = rightTapeStack M ((Config.step M)^[n] c₀) ∧
+        cfg.stk 1 = [] ∧
+        cfg.stk 2 = leftTapeStack M ((Config.step M)^[n] c₀))) := by
+  intro n
+  induction n with
+  | zero =>
+    refine ⟨encodeConfig M c₀, Relation.ReflTransGen.refl, Or.inr ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
+  | succ n ih =>
+    obtain ⟨cfg_n, hchain, hdisj⟩ := ih
+    rcases hdisj with hhalt | htrack
+    · exact ⟨cfg_n, hchain, Or.inl hhalt⟩
+    · obtain ⟨hl, hv1, hS0, hS1, hS2⟩ := htrack
+      by_cases h_acc : ((Config.step M)^[n] c₀).isAccepting M
+      · -- Accepting: one more TM2 step pushes `true` and halts.
+        obtain ⟨cfg_h, hmem, hnone, htrue⟩ := acceptStep h_acc hl hv1 hS1
+        exact ⟨cfg_h, Relation.ReflTransGen.tail hchain hmem, Or.inl ⟨hnone, htrue⟩⟩
+      · -- Non-accepting: track one more step.
+        have h_not_acc_dec : ¬ decide (((Config.step M)^[n] c₀).state = M.accept) := by
+          have := h_acc
+          dsimp [Config.isAccepting] at this
+          simp only [decide_eq_true_iff, Fin.ext_iff] at this ⊢
+          exact this
+        have h_not_acc' : ¬ decide (cfg_n.var.1 = M.accept) := by
+          rw [hv1]
+          exact h_not_acc_dec
+        have h_inv_n : HeadInv ((Config.step M)^[n] c₀) := HeadInv_iterate h_inv0 n
+        obtain ⟨hL, hV, hS0', hS2'⟩ :=
+          simOneStep_track ((Config.step M)^[n] c₀) h_acc h_inv_n cfg_n hv1 hS0 hS1 hS2
+        have hS1' : (stepAux (program M) cfg_n.var cfg_n.stk).stk 1 = [] := by
+          rw [stepAux_stk1_eq h_not_acc', hS1]
+        refine ⟨stepAux (program M) cfg_n.var cfg_n.stk,
+          Relation.ReflTransGen.tail hchain (stepAux_mem hl), Or.inr ?_⟩
+        rw [Function.iterate_succ_apply']
+        exact ⟨hL, hV, hS0', hS1', hS2'⟩
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
     then the FinTM2 simulation halts with `true` on the output stack. -/
@@ -1600,8 +1857,16 @@ theorem simAccepts {M : SimpleTM} {w : BitString} {n : ℕ}
         Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a) cfg₀ cfg' ∧
         cfg'.l = none ∧
         cfg'.stk 1 = [true] := by
-  -- Proof by induction on n using simOneStep as the induction step.
-  sorry
+  dsimp only at h_accepts ⊢
+  obtain ⟨cfg, hchain, hdisj⟩ := simRun_or (Config.initial M w) (initial_headInv M w) n
+  rcases hdisj with hhalt | ⟨hl, hv1, hS0, hS1, hS2⟩
+  · exact ⟨cfg, hchain, hhalt.1, hhalt.2⟩
+  · -- Tracking configuration at step n; the SimpleTM run is accepting there.
+    have h_acc : ((Config.step M)^[n] (Config.initial M w)).isAccepting M := by
+      rw [← foldr_step_replicate (Config.initial M w) n]
+      exact h_accepts
+    obtain ⟨cfg', hmem, hnone, htrue⟩ := acceptStep h_acc hl hv1 hS1
+    exact ⟨cfg', Relation.ReflTransGen.tail hchain hmem, hnone, htrue⟩
 
 /-- **Main theorem (soundness)**: The language recognized by SimpleTM M equals
     the language accepted by its FinTM2 simulation. -/
