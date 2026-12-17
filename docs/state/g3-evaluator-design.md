@@ -252,3 +252,149 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   three (11 total), zero errors/warnings. Scratch organization (§5.2) remains OPEN but
   does not block G3.1 — increment correctness is layout-independent. Next: G3.2 parser
   with lenPref verification.
+- **2026-12-17 (G3.2a)**: design investigation landed (§9): decoder leniency
+  finding (child remainders are discarded — §2 overstated strictness), exact-match
+  requirement analysis, monotonicity → destructive-marking legality, marking-based
+  navigation pattern, and the shuttle-distance problem for scratch counters (open;
+  blocks counter-based counting; candidates R1–R4 recorded). First concrete step:
+  `scanLenPrefTM` terminator walker with consumed-cell marking + 4 native_decide
+  controls. Next: G3.2b counting machinery (resolve §9.5 first), then window-bounded
+  tag dispatch.
+
+## 9. G3.2 design investigation (2026-12-17)
+
+### 9.1 Decoder leniency — correction to §2
+
+Code-verified against `decodeFormulaCore` (`PvsNP.lean:4361`): the and/or case
+decodes each child window with `decodeFormulaCore encF k` and **discards the
+remainder** (`some (f, _)`, `:4387`). A child window is accepted as long as *a
+parseable formula starts at its head* — trailing bits inside the declared window
+are ignored. §2's phrasing "each child's encoding consumes exactly m cells"
+overstates strictness. What *is* strict:
+
+- **Top level**: `decodeFormula` requires full consumption (`rem.isEmpty`, `:4416`).
+- **var**: the lenPref must be readable within the current stream (terminator
+  present, `n ≤ rest.length` — else `readLenPref` returns none), and `n ≥ 1`
+  (`decNat [] = none`, so a zero-length numeral is rejected).
+- **not**: open-ended — the child's structural parse determines the extent; no
+  window, no length check.
+- **and/or**: child windows are exactly the declared m cells; length checks
+  *inside* a child are relative to that window (`readLenPref` checks against the
+  window remainder, since the child is decoded as an independent stream).
+
+Footnote: `decodeFormulaCore`'s `budget` parameter never decreases at any
+recursive call site (vestigial); recursion terminates on BitString structure
+(suffix/take are strictly shorter), not on the budget.
+
+Consequence for S3: the machine must replicate *window-relative* parsing, not
+merely "count and compare totals". The §2 lockstep sketch (consumed == declared)
+suffices only for top-level strictness; nested windows need per-read bound
+checks against the active window end.
+
+### 9.2 Exact-match requirement + a concrete divergence
+
+`SAT_in_NP.simulates` is an iff over **all** `pairEncode` tapes: machine
+acceptance must equal `{pairEncode w c : SAT_verify w c = true}` exactly. Two
+wrong extremes, both with concrete counterexample tapes:
+
+- **Unbounded structural parsing** (ignore lenPref values, just recurse on tags)
+  accepts strictly more than the decoder — §2's argument stands.
+- **Absolute window enforcement** (a lenPref read inside a child must stay
+  within the *parent tape's* extent rather than the child window) also diverges:
+  take an `and` tape whose child1 window contains a `var` node whose lenPref
+  terminator lies *past* child1's declared length, inside child2's territory.
+  The decoder rejects (`readLenUnary` exhausts `encF` → none); a machine that
+  keeps reading into child2's cells finds the terminator there and accepts.
+
+Hence S3 must track the **active window bound** during descent: every lenPref
+read inside a window must find its terminator (and full numeral) within that
+window, while the top-level check is consumption of exactly the w region.
+
+### 9.3 Monotonicity → destructive marking is legal
+
+The parse pass is monotonic: tag reads, lenPref counting, numeral skips, and
+window jumps all advance rightward, and nothing re-reads consumed cells —
+and/or resumption happens at the *declared* window end, not at the structural
+parse end (trailing garbage inside a window is discarded by the decoder too).
+Therefore the machine may overwrite consumed `false` cells (e.g. mark them
+`true`) without losing information: this resolves the escape-symbol problem
+(§5.2 option B) *locally*, by consumption order, with no alphabet extension.
+
+Caveats: only rightward walks over consumed/discarded territory may mark;
+approach phases that cross unconsumed input must not write; window jumps must
+mark cells they jump over (they are discarded remainder — keeping the marked
+region contiguous is what makes §9.4 navigation work).
+
+### 9.4 Marking-based navigation pattern
+
+With the marking discipline (§9.3), boundary detection needs no position
+arithmetic while scratch stays pristine (blank = `false`):
+
+- **Walking left** from any consumed position: cells behind are all marked
+  `true`; the first `false` cell encountered is the boundary between the
+  consumed region and pristine scratch/input (i.e. cell −1 on a negative-offset
+  scratch layout).
+- **Walking right to resume**: "first `false`" locates the first unconsumed
+  cell *only when that cell's original bit is `false`*. If the resumption target
+  holds an original `true` (tag bits do), pure marking cannot signal the
+  boundary. Candidate fixes for G3.2b: pre-marking one cell ahead (marked region
+  extends to current+1, with state-discipline bookkeeping), storing the return
+  position on scratch (needs §9.5 machinery), or phase restructuring so excursions
+  start/end at positions knowable from declared lengths alone.
+
+This pattern works **only while scratch regions are pristine**: binary counter
+bits written into scratch include `false`s that masquerade as boundaries. Before
+mixing marked navigation with scratch counters, either keep counters in a
+sentinel-framed region or commit to a §5.2 layout.
+
+### 9.5 The shuttle-distance problem (open — blocks counter-based counting)
+
+Incrementing a scratch counter per consumed cell requires the head to physically
+visit the counter's LSB cell. `incTM` avoids the issue only because its head
+starts *adjacent* to its counter (cell 0 next to the LSB at −1). During a parse
+walk, the distance from the current position to a fixed negative-offset counter
+grows unboundedly, and finite control cannot know it — so a naive "shuttle left,
+increment, shuttle back" loop has no terminating condition. Candidate resolutions:
+
+- **R1 — unary counting by marking**: the count is the *length of the marked
+  run*; comparing two lengths = lockstep walking of two marked regions (the §2
+  "lockstep" idea, but over unary runs navigated via §9.4). No binary arithmetic;
+  costs O(m) per comparison instead of O(m·W).
+- **R2 — pre-laid ruler**: write a unary ruler on scratch during setup (fixed
+  distance from start); unresolved: tying input positions to ruler positions
+  still needs distance knowledge.
+- **R3 — §5.2 option D (header reuse)**: after S2 counts p, header cells are dead
+  space at *known offsets from the separator*; shuttle distances become bounded
+  by p (a known number). Likely the eventual answer — this couples G3.2 to G3.3.
+- **R4 — two-pass verification**: verify lenPref values by re-walking the same
+  region with lockstep marking instead of storing counters during the first pass.
+
+### 9.6 Window-bound tracking and the frame stack
+
+and/or resumption is always at the declared window end, and not-chains propagate
+completion without creating a boundary — so per-level state is just (bound,
+which-child-am-I). But a nested and/or parent must remember its pending declared
+lengths across child parses: that is a **frame stack**. For instance-bounded
+depth D the frames fit in finite control (prototype-acceptable); unbounded
+nesting needs the §5.2 stack. Top-level strictness (head at w-end = 2p+1) needs
+p as a number — same comparison machinery as §9.5.
+
+### 9.7 Tape convention for parser controls
+
+Standalone raw tapes have **no detectable end** (blank = `false` collides with
+input zeros), so no machine can check "consumed exactly the input" on them.
+Parser controls must therefore run on `pairEncode w c` tapes, where S2's header
+count p gives the w region extent [p+1, 2p+1) — this also matches deployment
+(`simulates` quantifies over `pairEncode`). The G3.2a walker milestone is
+insensitive to tape ends (it halts on the first `true`, and bounded-run controls
+cover the no-terminator case), so raw tapes remain fine there.
+
+### 9.8 G3.2a milestone (landed)
+
+`scanLenPrefTM`: terminator walker + marker — walks right from cell 0 over
+`false` cells, marking each consumed zero `true`; halts-accepting on the first
+original `true`. Validates: (a) halt position = index of first `true`;
+(b) marking discipline (consumed region all-`true`, marking stops at the
+terminator); (c) bounded-run behavior on terminator-less tapes. Four
+native_decide controls. Counting/verification machinery (resolve §9.5 first) is
+G3.2b; window-bounded tag dispatch after that.

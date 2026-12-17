@@ -28,6 +28,11 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   (`zeroTestTM`), and a toy interleaved-band copy (`copyTM`). Increment and
   zero-test/copy are control-validated prototypes; scratch *organization*
   (§5.2) stays open until G3.3. See the G3.1 section below.
+- **G3.2a** (this file): parser S3 first step — `scanLenPrefTM` terminator
+  walker with consumed-cell marking (design doc §9). Design investigation
+  recorded in §9: decoder leniency correction, exact-match divergence tapes,
+  monotonicity → marking legality, shuttle-distance problem (open). See the
+  G3.2a section below.
 -/
 
 /-! ## Control harness -/
@@ -488,4 +493,84 @@ theorem ctrl_copy_interleaved2 :
     Config.tapeAt copyTM (runSteps copyTM copyEx2 6) 1 = false ∧
     Config.tapeAt copyTM (runSteps copyTM copyEx2 6) 3 = true ∧
     Config.tapeAt copyTM (runSteps copyTM copyEx2 6) 5 = false := by
+  native_decide
+
+/-! ## G3.2a: lenPref terminator walker with consumed-cell marking
+
+First concrete step of parser S3 (design doc §9). `scanLenPrefTM` walks right
+from cell 0 over `false` cells, MARKING each consumed zero `true`, and halts on
+the first original `true` (the lenPref terminator). Marking is safe here because
+the parse pass is monotonic — consumed cells are never re-read (§9.3) — and it
+gives later phases a boundary-detection primitive: walking left from any
+consumed position, the first `false` cell is the boundary with pristine
+scratch/input (§9.4).
+
+This milestone validates the walker + marking discipline only. Counting the
+lenPref value into a scratch counter (and the shuttle-distance problem that
+requires) is G3.2b — see §9.5 for candidate resolutions; window-bounded tag
+dispatch after that (§9.2, §9.6).
+-/
+
+/-- Two states: state 0 scans right, marking every consumed `false` cell
+    `true`; on reading an original `true` (terminator) it enters accept state 1
+    and preserves the terminator cell. State 1 is a harmless self-loop. -/
+def scanLenPrefTM : SimpleTM := {
+  q := 2,
+  start := ⟨0, by decide⟩,
+  accept := ⟨1, by decide⟩,
+  blank := false,
+  delta := fun q s =>
+    match q.val with
+    | 0 => if s
+             then (⟨1, by decide⟩, true, HeadDir.R)   -- terminator → accept, cell preserved
+             else (⟨0, by decide⟩, true, HeadDir.R)   -- mark consumed zero, advance
+    | _ => (⟨1, by decide⟩, s, HeadDir.R)             -- post-accept self-loop
+}
+
+/-- m = 0: the tape starts with the terminator. -/
+private def spEx0 : BitString := [true, false]
+
+/-- m = 3 with junk after the terminator. -/
+private def spEx3 : BitString := [false, false, false, true, true]
+
+/-- m = 1 followed by `false` junk — marks must STOP at the terminator. -/
+private def spEx1Junk : BitString := [false, true, false, false]
+
+/-- No terminator: the walk must loop forever without accepting. -/
+private def spNoTerm : BitString := [false, false, false]
+
+/-- Positive control (m = 0): immediate acceptance at position 0; terminator
+    preserved; nothing marked. -/
+theorem ctrl_scanpref_ex0_accepts :
+    (runSteps scanLenPrefTM spEx0 1).isAccepting = true ∧
+    (runSteps scanLenPrefTM spEx0 1).head = 1 ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx0 1) 0 = true := by
+  native_decide
+
+/-- Positive control (m = 3): accepts after 4 steps; cells 0..2 marked, cell 3
+    (terminator) preserved. -/
+theorem ctrl_scanpref_ex3_accepts :
+    (runSteps scanLenPrefTM spEx3 4).isAccepting = true ∧
+    (runSteps scanLenPrefTM spEx3 4).head = 4 ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx3 4) 0 = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx3 4) 1 = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx3 4) 2 = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx3 4) 3 = true := by
+  native_decide
+
+/-- Marking stops at the terminator: cells after it keep their original bits. -/
+theorem ctrl_scanpref_ex1Junk_marksStop :
+    (runSteps scanLenPrefTM spEx1Junk 2).isAccepting = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx1Junk 2) 0 = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx1Junk 2) 2 = false ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spEx1Junk 2) 3 = false := by
+  native_decide
+
+/-- Negative control: a tape with no terminator never accepts; the walk marks
+    everything it passes and the head advances monotonically. -/
+theorem ctrl_scanpref_noTerm_loops :
+    (runSteps scanLenPrefTM spNoTerm 5).isAccepting = false ∧
+    (runSteps scanLenPrefTM spNoTerm 5).head = 5 ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spNoTerm 5) 0 = true ∧
+    Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spNoTerm 5) 4 = true := by
   native_decide
