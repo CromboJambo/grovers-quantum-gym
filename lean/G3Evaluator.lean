@@ -51,6 +51,12 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   deployment geometry, plus 5 post-parse composition controls (§9.13, K5
   resolved: parse leaves FALSE markers + sentinel breadcrumb; laying phase =
   `layRulerTM` on the post-parse tape). See the G3.2e section below.
+- **G3.2f** (this file): ruler-consumption machine `consumeRulerTM` — K1
+  resolved (§9.14): exhaustion via erase-and-peek chaining on gap-augmented
+  ruler geometry; approach recognizes the gap as the unique length-1 false
+  run with finite memory. The fetch sweep itself is proved blocked (per-index
+  c access, bit storage, distant-region compare — the information-flow wall,
+  §9.14b). 5 controls green. See the G3.2f section below.
 -/
 
 /-! ## Control harness -/
@@ -1138,4 +1144,164 @@ theorem ctrl_lrpp_interior :
     Config.tapeAt M c0 17 = true ∧
     Config.tapeAt M c0 23 = false ∧
     Config.tapeAt M c0 24 = false := by
+  native_decide
+
+/-! ## G3.2f: ruler-consumption machine `consumeRulerTM` — K1 resolved (§9.14)
+
+The fetch-sweep design pass (§9.14) split the K1/K3 pair cleanly: exhaustion
+detection (K1) is resolvable and lands here; bit storage (K3) and per-index c
+access are proved blocked for the R-B sweep as specified (§9.14b). This
+machine consumes ruler marks right-to-left by an erase-and-peek chain — O(1)
+work per mark, exhaustion detected locally when the peek finds the unwritten
+header `false`. No long discovery walks, no overshoot into negative cells.
+
+**Why a gap cell is load-bearing.** On the contiguous ruler `layRulerTM`
+produces (marks at `p-m..p-1`, separator adjacent), no consumption discipline
+works from cell 0: left-to-right chaining peeks into the separator (TRUE) and
+eats it; right-to-left chaining cannot find its start, because marks +
+separator + sea merge into one TRUE run with no discoverable right end. The
+fix is geometric: a FALSE **gap** at cell `p-1`, marks at `p-m-1..p-2`. Then
+the gap is the *unique length-1 false run* on the tape (unwritten header and
+mark runs are uniform; sentinel is length 2), so a single rightward approach
+walk recognizes it with finite memory: state qC reading `true` confirms the
+gap (T-F-T pattern); state qC reading `false` means false-run ≥ 2 after a true
+run = the sentinel → m = 0, accept untouched. Two leftward transit steps land
+on the rightmost mark; the chain erases leftward until the first unwritten
+`false` = exhaustion.
+
+**Step counts** (Python prototype, verified): m ≥ 1 → `p + m + 3`, head ends
+at `p-m-1`; m = 0 → `2p + 1`, head at `2p+1`. The first δ-table draft had a
+pass-through bug (gap confirmation erased the separator) — caught by the
+prototype before Lean, same failure class as G3.2e's qLeftWalk.
+
+**Contract**: gap-augmented post-lay tape (`gapLayTape`). `layRulerTM` lays
+marks contiguously with no gap; the assembly needs a layRulerTM variant whose
+leftward excursion skips the first header false after the separator (one added
+state) — §9.14d assembly work item. This machine resolves K1 only: the fetch
+sweep's per-index c access (K2/K4) and bit storage (K3) remain blocked — see
+§9.14b's information-flow wall. -/
+
+def consumeRulerTM : SimpleTM := {
+  q := 6,
+  start := ⟨0, by omega⟩,
+  accept := ⟨5, by omega⟩,
+  blank := false,
+  delta := fun q s =>
+    if h0 : q.val = 0 then                                 -- qA: walk unwritten header false's
+      if s then (⟨1, by omega⟩, s, HeadDir.R)              -- first true: mark run starts
+      else (⟨0, by omega⟩, s, HeadDir.R)                   -- pass through unwritten false
+    else if h1 : q.val = 1 then                            -- qB: inside a true run
+      if s then (⟨1, by omega⟩, s, HeadDir.R)              -- keep walking the run
+      else (⟨2, by omega⟩, s, HeadDir.R)                   -- false after true: gap candidate
+    else if h2 : q.val = 2 then                            -- qC: candidate cell is behind
+      if s then (⟨3, by omega⟩, s, HeadDir.L)              -- true: gap confirmed; transit left
+      else (⟨5, by omega⟩, s, HeadDir.R)                   -- false-run ≥ 2 = sentinel: m=0 accept
+    else if h3 : q.val = 3 then                            -- qD: second left step (pass-through)
+      (⟨4, by omega⟩, s, HeadDir.L)                        -- land on rightmost mark
+    else if h4 : q.val = 4 then                            -- qChain: erase-and-peek consumption
+      if s then (⟨4, by omega⟩, false, HeadDir.L)          -- erase mark, continue leftward
+      else (⟨5, by omega⟩, s, HeadDir.R)                   -- unwritten false: exhaustion, accept
+    else (q, s, HeadDir.R)                                 -- accept self-loop
+}
+
+/-! #### Ruler-consumption controls
+
+Exact step counts and heads from the Python prototype of the δ table. Control
+tapes: `gapLayTape p m cLen` — gap-augmented post-lay geometry. -/
+
+/-- Gap-augmented post-lay tape (consumeRulerTM contract): unwritten header
+    `false^(p-m-1)` at cells 0..p-m-2, m marks at p-m-1..p-2, gap cell p-1 =
+    false, separator p = true, w = TRUE sea, sentinel pair at 2p-1..2p, then
+    all-true c. -/
+private def gapLayTape (p m cLen : ℕ) : BitString :=
+  List.replicate (p - m - 1) false ++
+    List.replicate m true ++
+    [false] ++
+    [true] ++
+    List.replicate (p - 2) true ++
+    [false, false] ++
+    List.replicate cLen true
+
+/-- p = 8, one mark at cell 6: erased by the chain; header all false, gap and
+    separator untouched. -/
+theorem ctrl_cr_p8m1 :
+    let M := consumeRulerTM
+    let c0 := runSteps M (gapLayTape 8 1 2) 12
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 6 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = false ∧
+    Config.tapeAt M c0 7 = false ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 15 = false ∧
+    Config.tapeAt M c0 16 = false ∧
+    Config.tapeAt M c0 17 = true := by
+  native_decide
+
+/-- p = 8, three marks at cells 4..6: all erased; unwritten cell 3 and gap 7
+    untouched, separator intact. -/
+theorem ctrl_cr_p8m3 :
+    let M := consumeRulerTM
+    let c0 := runSteps M (gapLayTape 8 3 2) 14
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 4 ∧
+    Config.tapeAt M c0 3 = false ∧
+    Config.tapeAt M c0 4 = false ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = false ∧
+    Config.tapeAt M c0 7 = false ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 15 = false ∧
+    Config.tapeAt M c0 16 = false := by
+  native_decide
+
+/-- p = 6, no marks: approach walks the header and sea, rejects the sentinel
+    (false-run ≥ 2 after a true run) and accepts untouched. -/
+theorem ctrl_cr_p6m0 :
+    let M := consumeRulerTM
+    let c0 := runSteps M (gapLayTape 6 0 2) 13
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 13 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 11 = false ∧
+    Config.tapeAt M c0 12 = false ∧
+    Config.tapeAt M c0 13 = true := by
+  native_decide
+
+/-- p = 12, two marks at cells 9..10: erased; sea cell 13 and c cell 25
+    untouched. -/
+theorem ctrl_cr_p12m2 :
+    let M := consumeRulerTM
+    let c0 := runSteps M (gapLayTape 12 2 2) 17
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 9 ∧
+    Config.tapeAt M c0 8 = false ∧
+    Config.tapeAt M c0 9 = false ∧
+    Config.tapeAt M c0 10 = false ∧
+    Config.tapeAt M c0 11 = false ∧
+    Config.tapeAt M c0 12 = true ∧
+    Config.tapeAt M c0 13 = true ∧
+    Config.tapeAt M c0 23 = false ∧
+    Config.tapeAt M c0 24 = false ∧
+    Config.tapeAt M c0 25 = true := by
+  native_decide
+
+/-- Empty-c edge (p = 6, m = 0, cLen = 0): tape ends at the sentinel; machine
+    accepts at step 13 with head on blank. -/
+theorem ctrl_cr_p6m0c0 :
+    let M := consumeRulerTM
+    let c0 := runSteps M (gapLayTape 6 0 0) 13
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 13 ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 11 = false ∧
+    Config.tapeAt M c0 12 = false := by
   native_decide

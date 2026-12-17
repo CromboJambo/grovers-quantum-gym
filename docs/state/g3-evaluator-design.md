@@ -300,6 +300,19 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   last legal tag-start cell). New knot K6: dedup/Res integration (ruler counts
   occurrences; semantics need distinct count + numeral→index mapping). Next:
   K1/K3 paired resolution for the fetch sweep, then K6.
+- **2026-12-17 (G3.2f)**: K1 RESOLVED, fetch sweep BLOCKED (§9.14).
+  `consumeRulerTM` landed: erase-and-peek chain consumes a gap-augmented ruler
+  with purely local exhaustion detection; the approach recognizes the gap as
+  the unique length-1 false run with finite memory (single rightward walk).
+  The gap cell is load-bearing — on layRulerTM's contiguous ruler, marks +
+  separator merge into one TRUE run and no consumption discipline works from
+  cell 0. 5 controls green (Python prototype caught a separator-erasing
+  pass-through bug pre-transcription; step counts m≥1 → p+m+3, m=0 → 2p+1).
+  Negative result (§9.14b): per-index c access (K2/K4), monotone-fetch bit
+  storage (K3 in universal form: preservation-vs-uniformity dilemma), and
+  distant-region dedup compare (K6) are all blocked for one-head fixed-TM —
+  the information-flow wall. Next: architecture decision on §9.14c (diagonal
+  scratch band / K7), layRulerTM gap variant (§9.14d).
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -738,3 +751,113 @@ pass dedups). Open — this is the next design problem after K1/K3.
 **Next**: K1/K3 paired resolution for the fetch sweep (ruler consumption as
 countdown + bit storage), then K6. The lockstep validator (§9.10c) remains
 queued behind that decision.
+
+### 9.14 K1 RESOLVED + fetch-sweep negative result (G3.2f, 2026-12-17)
+
+The K1/K3 paired-resolution pass split cleanly: **K1 (exhaustion detection) is
+resolved and landed** as `consumeRulerTM`; **K3 (bit storage) and per-index c
+access are proved blocked** for the R-B sweep as specified. The resolution
+forced a ruler-geometry change; the negative result forces an architecture
+decision (§9.14c).
+
+#### 9.14a K1 resolution — erase-and-peek chaining on gap-augmented geometry
+
+The exhaustion problem (§9.11) was: a sweep consuming one ruler mark per fetch
+cycle must detect "no marks remain" without position knowledge, and long
+discovery walks overshoot into negative cells at exhaustion. Resolution:
+**never take a long walk.** Consumption is an erase-and-peek chain — at mark
+cell u: erase (write FALSE), step left, read u-1: TRUE → next mark, continue;
+FALSE → exhaustion, accept. O(1) work per mark, purely local signal.
+
+The chain needs a start position and a uniform FALSE region to its left, which
+forces **gap-augmented ruler geometry**: marks at `p-m-1..p-2`, FALSE gap at
+`p-1`, separator at `p`. On layRulerTM's contiguous ruler (marks at
+`p-m..p-1`) no discipline works from cell 0: left-to-right chaining peeks into
+the separator (TRUE) and eats it; right-to-left chaining cannot find its start
+because marks + separator + sea merge into one TRUE run with no discoverable
+right end. With the gap, the approach is a single rightward walk recognizing
+the gap as the **unique length-1 false run** (unwritten header and mark runs
+are uniform; sentinel is length 2): finite-memory pattern states — qC reading
+TRUE confirms the gap (T-F-T), qC reading FALSE means false-run ≥ 2 after a
+true run = sentinel → m = 0, accept untouched. Two leftward transit steps land
+on the rightmost mark; chain consumption follows.
+
+**Landed**: `consumeRulerTM`, 6 states, 5 native_decide controls green on
+first elaboration (p=8/m=1, p=8/m=3, p=6/m=0 sentinel-reject, p=12/m=2, empty-c
+edge). Exact step counts from the Python prototype: m ≥ 1 → `p + m + 3`, head
+ends at `p-m-1`; m = 0 → `2p + 1`, head at `2p+1`. The first δ draft erased the
+separator on gap confirmation (pass-through bug) — caught by the prototype,
+second consecutive session where prototyping caught a write-value error before
+Lean.
+
+#### 9.14b Negative results — the information-flow wall
+
+Every construction for the remaining sweep/dedup requirements reduces to one of
+two forbidden primitives: **blind walks over arbitrary data** (input-dependent
+distance with no discoverable boundary) or **state storage of unbounded values**
+(fixed TM, `∃ M ∀ w c`). Enumerated:
+
+- **NR1 — per-index fetch access (K2/K4).** A sweep cycle that consumes mark j
+  and fetches `c[j]` needs the head at c-start + j. Reaching c-start is
+  navigable (disciplined crossing of gap/sentinel, fixed distances), but the
+  j-step leg from c[0] to c[j] has no boundary signal — c bits are arbitrary,
+  normalize-on-read only helps behind the head. Counting j requires unbounded
+  state. Blocked.
+- **NR2 — monotone fetch cannot store (K3, universal form).** A chained walk
+  through `c[0..t)` can read bits but not persist them: writes ahead corrupt
+  unread data, writes behind are NR1 round-trips, state holds one bit. The
+  exhaustion count t = D also needs a co-located countdown — impossible because
+  the fetch path is occupied by input data (marks cannot be laid inside c).
+- **NR3 — dedup compare shuttling (K6).** Comparing numeral n against a strip
+  entry requires alternating visits to two arbitrary-data regions at
+  input-dependent distance: per-bit shuttle = NR1; carrying the numeral in
+  state = unbounded. The universal form of K3 is the **preservation-vs-
+  uniformity dilemma**: preserving numerals for comparison breaks discovery
+  walks (holes are arbitrary); normalizing them destroys the values. Escape
+  encoding cannot fit in-place (delimiter-free content of equal length =
+  identity); diagonal copies collide across occurrences. Blocked.
+- **NR4 — corollary.** Any architecture in the ruler/marker family must deliver
+  bit values to evaluation without per-index access (NR1), persistent storage
+  during a monotone walk (NR2), or distant-region compare (NR3). Bits must be
+  consumed immediately by a walk that also has tree context — but tree context
+  post-parse is destroyed and pre-parse the bits are not yet fetchable (D
+  unknown until dedup completes). The ordering conflict is real, not an
+  artifact of the strip-based dedup design.
+
+No free lunch via abstract existence either: `simulates` pins M to the fixed
+polynomial bound `verifyTime.eval` (PvsNP.lean:703), so "some machine decides
+it" reproduces the construction requirement — poly-time decidability of
+SAT_verify *is* the content being proved.
+
+#### 9.14c Revised direction — diagonal scratch and K7
+
+The one navigable way to create persistent structure during a walk is
+**fixed-offset local writes**: at frontier cell x, write to cell x−Δ for
+machine-constant Δ (transit = Δ states, cf. incTM carry pattern). This admits
+a **diagonal scratch band**: as parse consumes w cell x, it writes one derived
+bit into consumed sea at x−Δ — a band growing behind the parse frontier,
+navigable by chaining, never colliding with unread data (targets are always
+behind the head). One record cell per consumed cell; open questions: fitting
+node-type records (6 types need ≥ 3 bits), dedup state, and the bit-delivery
+problem into a band-based evaluator.
+
+**K7 (new knot): bit delivery to evaluation.** Given NR1–NR4, how does a
+var occurrence's certificate bit reach the evaluating walk? Candidates:
+(i) diagonal-band records + a second structure walk that reads bits from band
+cells at fixed offset (band layout must survive laying/consumption phases);
+(ii) streaming evaluation fused into parse with speculative fetch and deferred
+correction (no known correction mechanism — dedup ordering blocks it);
+(iii) abandon in-tape evaluation for a reduction to a different obligation
+(no known polynomial-bound reduction exists). K7 is the central open problem;
+K6 folds into it (dedup state also needs band-resident storage).
+
+#### 9.14d Assembly work items
+
+1. **layRulerTM gap variant**: leftward excursion skips the first header false
+   after the separator (one added state: "ignore first header cell"), so marks
+   land at `p-m-1..p-2` with gap preserved; subsequent frontier discovery works
+   unchanged (skip-gap discipline applies per excursion). Re-control needed.
+2. **Pipeline update**: S2 count → parse (+ strict check) → breadcrumb →
+   laying (gap variant) → consumption (`consumeRulerTM`) → [K7 architecture].
+3. **Budget re-check (§4)**: consumeRulerTM adds O(p + m) steps; the diagonal-
+   band evaluator's cost model is not yet written — verifyTime must absorb it.
