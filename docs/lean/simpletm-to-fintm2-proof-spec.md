@@ -1,7 +1,8 @@
 ---
 title: Prove the SimpleTM-to-FinTM2 behavioral simulation
-status: active
+status: discharged
 created: 2026-11-29
+discharged: 2026-12-17
 priority: high
 ---
 
@@ -103,3 +104,22 @@ If a proof goal fails because the statement or model is inconsistent, provide:
 4. the smallest proposed correction, clearly separating theorem-statement changes from semantics changes.
 
 Do not replace the proof with a weaker theorem or an unapproved model change.
+
+## Discharge (2026-12-17)
+
+All acceptance criteria met; full record in
+`docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md`:
+
+- `lake build SimpleTMToFinTM2` — clean, exit 0.
+- Zero `sorry`/`admit` in the file; import-method axiom sweep 81/81 declarations
+  resolved, zero sorryAx, dependencies within [propext, Classical.choice,
+  Quot.sound] (`simOneStep`, `simAccepts`, `simSoundness` individually verified).
+- The step-preserved invariant is stated and proved in generalized (disjunctive)
+  form — `HeadInv`: head inside the window OR one cell left of it, with
+  initialization, preservation, and iteration lemmas — and drives both
+  inductions; boundary configurations are handled by the broken-config mirror
+  lemma family rather than assumed away.
+- Both acceptance directions proved from the existing semantics (forward:
+  `simRun_or`; backward: `simRun_converse` chain induction with no spurious
+  halting). All three target statements byte-identical to the spec-era baseline
+  `5b0fc37` — no weakening, no semantic edit.

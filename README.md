@@ -208,7 +208,7 @@ papers/
 
 The `lean/` directory contains formal correctness work in Lean 4.
 
-**Proof inventory (Dec 2026):** 341 theorems, lemmas, and examples across 29 proof files:
+**Proof inventory (Dec 2026):** 411 theorems, lemmas, and examples across 29 proof files:
 
 | File | Proofs | Topic |
 |------|--------|-------|
@@ -221,7 +221,7 @@ The `lean/` directory contains formal correctness work in Lean 4.
 | DistanceSetCertificates.lean | 17 | Distance-set certificates (grid difference sets, fiber invariance, circle+center exception; Jacobi/Gauss small-scale instances) |
 | PositionalCompress.lean | 22 | Lossless positional compression roundtrip (bounded-width domain; discharged Dec 2026) |
 | ConcreteGroups.lean | 11 | Group theory constructions |
-| SimpleTMToFinTM2.lean | 11 | Turing machine formalizations |
+| SimpleTMToFinTM2.lean | 81 | Turing machine formalizations (SimpleTM → FinTM2 simulation; discharged Dec 2026) |
 | KvCacheCompress.lean | 10 | KV cache compression error bounds |
 | AlphaRenaming.lean | 8 | Alpha-equivalence for expressions |
 | HSPSkeleton.lean | 8 | Hidden Subgroup Problem (Shor's algorithm) |
@@ -237,6 +237,7 @@ Build with explicit targets from the `lean/` directory (`lake build <Target>`, e
 - **PositionalCompress**: Proving that positional tracing compression is lossless — for any sequence S inside the bounded-width domain (values < 2^63, raw costs below the COST_INF sentinel — mirroring the Rust implementation's i64/i128 arithmetic) and any k, `reconstruct (compress S k) = some S`. Sortedness is not required: all three representation types decode unconditionally inside the domain. Main roundtrip discharged Dec 2026 — 41/41 declarations axiom-clean; statement-fidelity note in `docs/lean/positional-compress-discharge-2026-12-16.md`.
 - **KvCacheCompress**: Domain-specific correctness proof applying positional compression to LLM KV caches. Exploits bounded values (f16 range), fixed dimensionality, and temporal smoothness to prove bounded reconstruction error. All 8 theorems proven, no `sorry` remaining.
 - **MagnitudeGeometry**: Formal companion to MDS station experiments 6–8. Two-point magnitude `2/(1+e^{-L})` with unique Leinster weighting (`Z·w = 1`, Leinster 2011); n-point equilateral generalization: for `Fin n` at separation `L > 0` the unique Leinster weighting is constant, giving `|X_n| = n/(1+(n−1)e^{−L})` — strictly between merged value 1 and point count n once n ≥ 2, specializing to the two-point formula at n = 2; the constant weighting is vertex-transitivity made formal (identical similarity rows force identical weights, no point distinguished by its magnitude data); star metric certificate: explicit positive weighting gives magnitude `2(2e−1)/(e+1) > 0`, yet the mean-zero witness `ξ = (3,−1,−1,−1)` yields `∑ ξᵢξⱼd(i,j)² = 6 > 0`, so the star is not of negative type and embeds into no real inner product space — realizability and magnitude are independent invariants.
+- **SimpleTMToFinTM2**: The SimpleTM → FinTM2 simulation theorem — discharged Dec 2026. A windowed-tape SimpleTM is simulated exactly by a Mathlib stack TM (`FinTM2`) with three stacks encoding right tape / output flag / left tape: `simOneStep` (one-step correspondence), `simAccepts` (an accepting run ⇒ the TM2 simulation halts with `true` on the output stack), and `simSoundness` (both directions — acceptance in one model holds iff it holds in the other). The head-position invariant is disjunctive (`HeadInv`: head inside the window OR one cell left of it) because a post-step head can lie outside the window after a boundary write; boundary configurations are handled by a mirror lemma family rather than assumed away, and the backward direction proves no spurious halting. Audit: `lake build SimpleTMToFinTM2` clean; import-method axiom sweep 81/81 declarations resolved, zero sorryAx, all dependencies within [propext, Classical.choice, Quot.sound]; statements byte-identical to the spec-era baseline (no semantic edits); statement-fidelity note in `docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md`, including the recorded lazy-vs-eager window-materialization divergence between the Lean model and the Rust checkpoint (`src/simple_tm.rs`).
 
 Build with explicit targets from the `lean/` directory (`lake build <Target>`, e.g. `lake build PvsNP`) — bare `lake build` has no default target and silently builds almost nothing. Per-target status: `docs/lean/audit-2026-12-15.md`.
 

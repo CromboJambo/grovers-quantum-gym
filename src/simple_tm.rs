@@ -1,17 +1,28 @@
 /// SimpleTM: Windowed-tape Turing machine model (deformalizer of lean/SimpleTMToFinTM2.lean)
 ///
 /// This is an executable checkpoint for the Lean formalization. It mirrors the
-/// exact structure of the Lean `SimpleTM` model — including the window expansion
-/// semantics that are the source of boundary bugs — so we can run concrete tests
-/// against it while the Lean proofs are still incomplete.
+/// structure of the Lean `SimpleTM` model — including the window expansion
+/// semantics that are the source of boundary bugs — so concrete runs can be
+/// tested against it. The Lean proofs are now complete (discharged Dec 2026:
+/// `simOneStep`, `simAccepts`, `simSoundness`, zero sorries), so this file's
+/// role is executable validation of transition/stack logic, not covering
+/// ground the proofs miss.
 ///
-/// What this checks (that Lean proofs don't yet):
+/// What this checks executably:
 /// - Window expansion at boundaries (head before windowStart, after windowEnd)
 /// - Stack encodings agree with tape view after each step
 /// - The right-move stack invariant survives every transition
 ///
+/// Known divergence from the Lean model (deliberate; recorded in
+/// docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md): `step` here eagerly
+/// expands the window to include the new head position after moving; Lean's
+/// `Config.step` resolves out-of-window positions lazily and never expands
+/// after the move. Both read blank outside the window, so observed symbols
+/// agree; window materialization (and thus boundary-step stack encodings)
+/// differs.
+///
 /// What this does NOT check:
-/// - Semantic equivalence of the FinTM2 simulation (that's the Lean theorem's job)
+/// - Semantic equivalence of the FinTM2 simulation (that's the Lean theorem's job — now proved)
 /// - Absence of counterexamples (tests find bugs, not prove their absence)
 
 use std::collections::HashMap;
