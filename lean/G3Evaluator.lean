@@ -58,9 +58,10 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   c access, bit storage, distant-region compare — the information-flow wall,
   §9.14b). 5 controls green. See the G3.2f section below.
 - **G3.3 prep** (this file): Tier-1 locality filter — `validTable_head_bound`
-  (reachability costs steps: `|head_t| ≤ t` in any valid table) and
-  `pairEncode_local_ctrl` (encoding-honesty instance control; universal version
-  queued, design doc §9.16). Guards `simulates` against answer-embedding
+  (reachability costs steps: `|head_t| ≤ t` in any valid table) and the
+  encoding-honesty pair `pairEncode_local_ctrl` + universal `pairEncode_local`
+  (every cell is a positional constant or one input bit at a fixed offset;
+  design doc §9.16). Guards `simulates` against answer-embedding
   trivializations of the encoding.
 -/
 
@@ -1366,21 +1367,9 @@ definition. Such an encoding cannot satisfy an analogous locality theorem:
 fix `w`, vary `c` across inputs with different answers; any fixed offset reads
 a constant bit while the answer flips.
 
-The universal statement (queued, §9.16 Tier-1b) is:
-
-```lean
-theorem pairEncode_local (w c : BitString) (i : Nat) :
-    (pairEncode w c)[i]! =
-      if i < w.length then false
-      else if i = w.length then true
-      else if i ≤ 2 * w.length then w[i - w.length - 1]!
-      else c[i - 2 * w.length - 1]!
-```
-
-The proof stalls only on symbolic cons-indexing (`(true :: l)[i − |w|]?`
-needs an explicit `i − |w| = 0` vs `m+1` split against the live goal state);
-the instance controls below pin the same property where `native_decide` can
-reach it, catching accidental redefinitions of the encoding in the meantime. -/
+The universal form is proved immediately below (`pairEncode_local`); this
+control pins the same decomposition where `native_decide` can reach it — a
+fast tripwire against accidental redefinitions of the encoding. -/
 theorem pairEncode_local_ctrl :
     let t := pairEncode [false, true, false] [true, false]
     t.length = 9 ∧
@@ -1389,3 +1378,51 @@ theorem pairEncode_local_ctrl :
     t[4]! = false ∧ t[5]! = true ∧ t[6]! = false ∧    -- w-region bits
     t[7]! = true ∧ t[8]! = false := by                 -- c-region bits
   native_decide
+
+/-- **Encoding honesty, universal form** (Tier-1b; design doc §9.16). Every
+cell of `pairEncode w c` is determined by position alone (header/separator
+framing) or equals exactly one input bit at an offset fixed by the position
+and `|w|`. No cell depends on any global computation over the inputs — the
+property answer-embedding encodings cannot satisfy. -/
+theorem pairEncode_local (w c : BitString) (i : Nat) :
+    (pairEncode w c)[i]! =
+      if i < w.length then false
+      else if i = w.length then true
+      else if i ≤ 2 * w.length then w[i - w.length - 1]!
+      else c[i - 2 * w.length - 1]! := by
+  -- Indexing helpers, self-proved in the file's existing style (no reliance
+  -- on cons-indexing lemma names).
+  have hz : ∀ (x : Bool) (l : List Bool), (x :: l)[0]! = x := by simp
+  have hs : ∀ (x : Bool) (l : List Bool) (m : Nat), (x :: l)[m + 1]! = l[m]! := by
+    simp
+  have happ : ∀ (l₁ l₂ : List Bool) (j : Nat), (l₁ ++ l₂)[j]! =
+      if j < l₁.length then l₁[j]! else l₂[j - l₁.length]! := by
+    intro l₁ l₂ j
+    simp only [List.getElem!_eq_getElem?_getD, List.getElem?_append]
+    by_cases h : j < l₁.length <;> simp [h]
+  -- Right-associate the body so the header splits off at exactly |w| cells.
+  have hre : pairEncode w c = List.replicate w.length false ++ ([true] ++ (w ++ c)) := by
+    simp [pairEncode, List.append_assoc]
+  rw [hre]
+  by_cases h1 : i < w.length
+  · -- header cell: positional constant false
+    simp [happ, h1]
+  · by_cases h2 : i = w.length
+    · -- separator cell: positional constant true
+      subst h2
+      simp
+    · by_cases h3 : i ≤ 2 * w.length
+      · -- w-region cell at offset i − |w| − 1
+        have hw : w.length < i := by omega
+        obtain ⟨m, hm⟩ : ∃ m, i - w.length = m + 1 := ⟨i - w.length - 1, by omega⟩
+        by_cases hmlt : m < w.length
+        · simp [happ, h1, h2, h3, hmlt, hm, hs]
+        · -- m ≥ p with i ≤ 2p would give i ≥ 2p+1: contradiction
+          exfalso
+          omega
+      · -- c-region cell (or blank default past the tape end)
+        have hi : 2 * w.length < i := by omega
+        obtain ⟨m, hm⟩ : ∃ m, i - w.length = m + 1 := ⟨i - w.length - 1, by omega⟩
+        have hnm : ¬(m < w.length) := by omega
+        have hidx : m - w.length = i - 2 * w.length - 1 := by omega
+        simp [happ, h1, h2, h3, hnm, hm, hs, hidx]

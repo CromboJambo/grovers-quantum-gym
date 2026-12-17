@@ -331,8 +331,10 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   (pairEncode appears only in three sorry'd simulates obligations). Encoding
   honesty = local derivability. Tier-1 landed green: `validTable_head_bound`
   (reachability costs steps) + `pairEncode_local_ctrl` (honesty instance
-  control); universal `pairEncode_local` queued (Tier-1b, symbolic cons
-  indexing); uniform lower bound = Tier-2 research-grade.
+  control); universal `pairEncode_local` **proved** (Tier-1b: region splits
+  with explicit if-reduction hypotheses, witness-form offset split, self-proved
+  indexing helpers; three iterate-against-residuals cycles); uniform lower
+  bound = Tier-2 research-grade.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -1115,10 +1117,16 @@ while the answer flips.
   as a theorem: only the old head position changes per step) and
   `Config.step_head` (±1 movement).
 
-**Tier-1b queued**: universal `pairEncode_local` (statement preserved in the
-control's docstring). The proof stalls only on symbolic cons-indexing —
-`(true :: l)[i − |w|]?` needs an explicit `i − |w| = 0` vs `m+1` split against
-the live goal state; minutes of interactive work, not a design problem.
+**Tier-1b landed**: universal `pairEncode_local` proved green (0 errors, 0
+warnings). The earlier stall was blind scripting against a live goal state;
+iterating against error-reported residuals closed it in three cycles. The
+working proof: region case-splits with *explicit* if-reduction hypotheses
+(`hmlt`/`hnm` — simp cannot derive them from inequalities alone), witness-form
+offset split (`i − |w| = m + 1` via an omega-proved anonymous constructor),
+and self-proved cons/append indexing helpers (`hz`, `hs`, `happ`) so no
+toolchain lemma names are guessed. One linter lesson recorded: Lean's
+"`try` can be removed" means *replace `try t` with `t`*, not delete the line —
+the w-region case initially regressed when the whole tactic was dropped.
 
 **Tier-2 (research-grade, not this session)**: the uniform lower bound — no
 fixed SimpleTM decides string equality at unbounded distance within poly
