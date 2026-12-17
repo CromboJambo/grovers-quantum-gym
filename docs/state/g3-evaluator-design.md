@@ -335,6 +335,16 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   with explicit if-reduction hypotheses, witness-form offset split, self-proved
   indexing helpers; three iterate-against-residuals cycles); uniform lower
   bound = Tier-2 research-grade.
+- **2026-12-17 (coupling grind)**: §9.17 — `bandWriteTM` landed (K7 storage
+  side, §9.15a queued): reads each c bit, deposits it Δ=3 behind the head;
+  3 controls green on first elaboration (Python prototype first); mixed-bit
+  control's four flips distinguish deposition from pass-through. Exact-T
+  execution — halting discipline deferred to assembly's certificate-format
+  decision. Final coupling pass under the locality filter: combination still
+  dies on both candidate shapes (numeral↔rank correspondence unbounded in
+  state; merged-record writes have non-local pairing operand). **Coupling
+  grind verdict: exhausted at fragment level.** Next per standing order: Rust
+  simulator, then goal review.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -1158,3 +1168,44 @@ block-concatenation encodings — those negative results stand as-is. The
 honesty formalization adds the guard that prevents "solving" G3 by cheating,
 and it is a precondition for any P-vs-NP claim resting on this formalization:
 the representation must not contain the computation it is supposed to verify.
+
+### 9.17 Band-write fragment — deposition validated, combination still walled (2026-12-17)
+
+The coupling-grind phase landed its last queued concrete artifact: **`bandWriteTM`**
+(G3Evaluator.lean), the storage side of the diagonal-band idea (§9.15a's queued
+"machine not yet landed"). 12 states, Δ=3 fixed, 3 controls green on first
+elaboration (Python prototype first — step counts and tape assertions exact).
+
+**The machine.** A walk over the c region that reads each bit at its source
+cell x and deposits it at x−Δ: qRead branches on the bit into L_T/L_F transit
+chains (the bit rides in the state alphabet), W overwrites the target, R transit
+returns to the next source cell. 7 steps per bit; budget T = 2p+1+(2Δ+1)·L.
+
+**Controls.** All-true contract (sea flips at cells 6..8 prove W writes the
+carried bit), mixed c=[T,F,T,F,T] (four flips — 6:F→T, 8:F→T, 9:T→F, 10:F→T —
+catch bit-loss bugs in transit that all-true cannot), and L=3 boundary (targets
+entirely inside the sea zone). Exact-T execution throughout: halting discipline
+requires an end-of-c signal, which requires the certificate-format decision
+(§9.15f self-delimiting lever) — a false stopper is indistinguishable from
+false data bits while qRead must cycle on both. The `accept` field is vestigial
+for this fragment; halting lands at assembly.
+
+**Locality-filter audit.** Every write head-relative (W at x−Δ after exactly Δ
+left steps from the read position); transit states pass through writing the read
+value back, so the single-position principle holds by construction. The fragment
+is filter-compliant — and it is the *only* filter-compliant shape for pairing:
+§9.15f's braid analysis says braids are creatable exactly by walks depositing
+both operands adjacently at write time, which is what W does.
+
+**Final coupling pass under the filter (the grind verdict).** Two instantiations
+of the deposition primitive remain unlanded but filter-compliant as fragments:
+structure-record deposition during parse (same shape, record content instead of
+c bits) and band-readback (chain-walk the deposited cells). The *combination* —
+structure records + fetched bits at one navigable position — dies under the
+filter on both candidate shapes: a merging walk must carry the numeral↔rank
+correspondence in state (unbounded ✗), or traverse both zones writing merged
+records whose pairing operand is non-local at write time (✗). The §9.15c
+trilemma is unchanged. **Coupling grind verdict: exhausted at the fragment
+level.** Deposition validated on both sides independently; combination has no
+filter-surviving candidate. Per the standing order, next phase: Rust simulator
+(harden), then goal review.

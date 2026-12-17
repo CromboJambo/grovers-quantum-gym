@@ -57,6 +57,13 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   run with finite memory. The fetch sweep itself is proved blocked (per-index
   c access, bit storage, distant-region compare — the information-flow wall,
   §9.14b). 5 controls green. See the G3.2f section below.
+- **Band-write fragment** (this file): `bandWriteTM` — K7 storage side (§9.15a
+  queued, §9.15f braid analysis): reads each c bit and deposits it Δ=3 cells
+  behind the head, building the interleaved band in one pass; exact-T
+  execution (halting discipline deferred to assembly's certificate-format
+  decision). 3 controls green on first elaboration; the mixed-bit control's
+  four flips distinguish deposition from pass-through. See the band-write
+  section below.
 - **G3.3 prep** (this file): Tier-1 locality filter — `validTable_head_bound`
   (reachability costs steps: `|head_t| ≤ t` in any valid table) and the
   encoding-honesty pair `pairEncode_local_ctrl` + universal `pairEncode_local`
@@ -1310,6 +1317,143 @@ theorem ctrl_cr_p6m0c0 :
     Config.tapeAt M c0 6 = true ∧
     Config.tapeAt M c0 11 = false ∧
     Config.tapeAt M c0 12 = false := by
+  native_decide
+
+/-! ### Band-write fragment — K7 storage side (§9.15a queued, §9.15f braid analysis)
+
+The diagonal-band idea's only realizable form: a walk that reads each c bit at
+its source cell and deposits it Δ cells behind the head, building an
+interleaved band in one pass. This is the deposition primitive — the fragment
+any future K7 solution needs (§9.15f: braids are creatable only by walks
+depositing both operands adjacently at write time).
+
+**Locality filter compliance**: every write is head-relative — the W state
+writes at x−Δ after exactly Δ left steps from the read position at x. The
+single-position principle (`Config.tapeAt_step`) is satisfied by construction:
+transit states pass through writing the read value back, so no cell other than
+the target changes.
+
+**Why exact-T execution**: halting discipline requires an end-of-c signal,
+which requires the certificate-format decision (self-delimiting escaped bits +
+terminator, §9.15f lever) or a sentinel geometry incompatible with mixed-bit
+validation — qRead must cycle on `false` data bits, so a false stopper is
+indistinguishable from data. Controls therefore run an exact step budget and
+assert tape state at T; the `accept` field is vestigial for this fragment.
+Halting discipline lands at assembly.
+
+**Contract geometry**: `false^p · true (separator) · false^p (w-sea) · c-bits`.
+Entry: qEnter1 walks the header false-run and crosses the separator on the
+first true; qEnter2 walks the w-sea false-run and begins the cycle on the
+first true (c_0 must be true — entry discipline; deployment re-derives entry
+at assembly). Per-bit cycle (7 steps for Δ=3): qRead branches on the bit,
+Δ−1 left transit states carry it in the state alphabet, W overwrites x−Δ with
+the carried bit (deposition), Δ right transit states return, one step right to
+the next source cell. Step budget: T = 2p + 1 + (2Δ+1)·L lands on qRead one
+past the last c bit.
+
+**K7 status**: storage side validated; combination side (structure records +
+bits at one navigable position) remains walled — the §9.15c trilemma is
+unchanged by this fragment. -/
+
+def bandWriteTM : SimpleTM := {
+  q := 12,
+  start := ⟨0, by omega⟩,
+  accept := ⟨0, by omega⟩,   -- vestigial: exact-T fragment, no halting discipline
+  blank := false,
+  delta := fun q s =>
+    if h0 : q.val = 0 then                                 -- qEnter1: walk header false's
+      if s then (⟨1, by omega⟩, s, HeadDir.R)              -- separator true: cross right
+      else (⟨0, by omega⟩, s, HeadDir.R)                   -- pass through header false
+    else if h1 : q.val = 1 then                            -- qEnter2: walk w-sea false's
+      if s then (⟨2, by omega⟩, s, HeadDir.L)              -- c-start true: cycle bit 0 begins
+      else (⟨1, by omega⟩, s, HeadDir.R)                   -- pass through sea false
+    else if h2 : q.val = 2 then                            -- L1_T: left transit carrying true
+      (⟨3, by omega⟩, s, HeadDir.L)                        -- pass through
+    else if h3 : q.val = 3 then                            -- L2_T: second left step
+      (⟨4, by omega⟩, s, HeadDir.L)                        -- arrive at target x−Δ
+    else if h4 : q.val = 4 then                            -- W_T: deposition
+      (⟨5, by omega⟩, true, HeadDir.R)                     -- overwrite target with carried bit
+    else if h5 : q.val = 5 then                            -- R1: right transit (bit-blind)
+      (⟨6, by omega⟩, s, HeadDir.R)
+    else if h6 : q.val = 6 then                            -- R2
+      (⟨7, by omega⟩, s, HeadDir.R)
+    else if h7 : q.val = 7 then                            -- R3: back at source cell x
+      (⟨11, by omega⟩, s, HeadDir.R)                       -- step right to x+1
+    else if h8 : q.val = 8 then                            -- L1_F: left transit carrying false
+      (⟨9, by omega⟩, s, HeadDir.L)
+    else if h9 : q.val = 9 then                            -- L2_F
+      (⟨10, by omega⟩, s, HeadDir.L)
+    else if h10 : q.val = 10 then                          -- W_F: deposition
+      (⟨5, by omega⟩, false, HeadDir.R)                    -- overwrite target with carried bit
+    else                                                   -- qRead (11): branch on next bit
+      if s then (⟨2, by omega⟩, s, HeadDir.L)              -- true: carry through L path
+      else (⟨8, by omega⟩, s, HeadDir.L)                   -- false: carry through F path
+}
+
+/-! #### Band-write controls
+
+Exact step counts and heads from the Python prototype of the δ table. Control
+tapes: `bwTape p cbits` — contract geometry. -/
+
+/-- Band-write contract tape: `false^p · true · false^p · cbits`. -/
+private def bwTape (p : ℕ) (cbits : BitString) : BitString :=
+  List.replicate p false ++ [true] ++ List.replicate p false ++ cbits
+
+/-- p = 4, L = 5 all-true c: band cells 6..10 deposited (sea flips visible);
+    separator, sea cell 5, and remaining c bits untouched. T = 9 + 7·5 = 44;
+    head on qRead one past the last c bit. -/
+theorem ctrl_bw_p4l5_alltrue :
+    let M := bandWriteTM
+    let c0 := runSteps M (bwTape 4 (List.replicate 5 true)) 44
+    c0.state.val = 11 ∧
+    c0.head = 14 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 9 = true ∧
+    Config.tapeAt M c0 10 = true ∧
+    Config.tapeAt M c0 11 = true ∧
+    Config.tapeAt M c0 12 = true ∧
+    Config.tapeAt M c0 13 = true := by
+  native_decide
+
+/-- p = 4, mixed c = [T,F,T,F,T]: band = [T,F,T,F,T] at cells 6..10. Four
+    flips (6: F→T, 8: F→T, 9: T→F, 10: F→T) distinguish deposition from
+    pass-through — a bit-loss bug in the transit states would fail here;
+    sea cell 5 and c bits 11..13 preserved. -/
+theorem ctrl_bw_p4l5_mixed :
+    let M := bandWriteTM
+    let c0 := runSteps M (bwTape 4 [true, false, true, false, true]) 44
+    c0.state.val = 11 ∧
+    c0.head = 14 ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 7 = false ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 9 = false ∧
+    Config.tapeAt M c0 10 = true ∧
+    Config.tapeAt M c0 11 = true ∧
+    Config.tapeAt M c0 12 = false ∧
+    Config.tapeAt M c0 13 = true := by
+  native_decide
+
+/-- p = 4, L = 3: T = 9 + 7·3 = 30; band cells 6..8 deposited entirely within
+    the sea/boundary zone (targets 6..8 < c-start 9), head at 12. -/
+theorem ctrl_bw_p4l3 :
+    let M := bandWriteTM
+    let c0 := runSteps M (bwTape 4 (List.replicate 3 true)) 30
+    c0.state.val = 11 ∧
+    c0.head = 12 ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 9 = true ∧
+    Config.tapeAt M c0 10 = true ∧
+    Config.tapeAt M c0 11 = true := by
   native_decide
 
 /-!
