@@ -21,6 +21,12 @@ poly eval) → M2 index emission (encNat binary + lenpref, #eval-pinned) →
 M3 gadget emission loops (five families, δ unrolled via σ registers) →
 M4 assembly (`outputsFun`) → M5 discharge PvsNP.lean:6239.
 
+**SUPERSEDED by the §9.27 V-A staging** (Gate 1 → Gate 2): the production
+builder is a CLOSED schema (no verifier construction parameters — owner
+acceptance criterion); δ data enters via tape, not finite control. Current
+state: M1′ encoding/parser round-trips + M2′a closed parse machine landed
+(repair ledger UPDATEs 13–14). The §9.23 map is retained as historical plan.
+
 Type-level roles (mathlib FinTM2): K = stack index type (here `Fin 4`:
 0 = input w, destructively consumed; 1 = output accumulator; 2 = count markers /
 work scratch; 3 = preserved w, reversed), Λ = function labels (`BuilderPhase`),
@@ -335,3 +341,273 @@ theorem readPolyCoeffBlock_head (p : Polynomial ℕ) :
         List.flatMap (fun i => encLenUnary (p.coeff i.val))
           (List.finRange (p.natDegree + 1))) :=
   readLenUnary_encLenUnary_tail p.natDegree _
+
+/-!
+## M2′a — Closed parse machine: header consumption from tape (criterion 2, stage 1)
+
+Owner criterion 2: "Prove the parser consumes the encoded transition data from
+tape." Sequential traversal of `enc(v)` must pass through the header first, so
+this stage builds the closed multi-block consumer: `parseTM` — no parameters,
+like `peelTM` — consumes the header of `tmEncoding M ++ rest`:
+
+- P0: peel q block → stack 1 (q markers)
+- P1: peel start-position block → stack 2 (start.val markers)
+- P2: peel accept-position block → stack 3 (accept.val markers)
+- P3: consume blank bit → register; halt
+
+The δ block and `rest` remain on stack 0 for the emission phase (M3′). Trace
+lemma `parseTM_steps` is ∀ over the opaque SimpleTM — step count
+`((1 + (accept+1)) + (start+1)) + (q+1)`, index written right-addend = front
+block so each `Function.iterate_add_apply` split isolates one phase's peel loop
+as the innermost application (no add_comm shuffles). Each phase loop is an
+instance of the validated tape-peel mechanism (`probe-tape-peel.lean`):
+induction on the generating parameter, iota exposure supplies constructor
+shapes, machine fixed throughout.
+
+δ-block consumption (finRange enumeration + per-entry unary-position peels) is
+M2′b — the next increment; it needs finRange equation recon first.
+-/
+
+/-- **The parse machine — CLOSED: no parameters.** Header of `tmEncoding M ++
+rest` enters through tape only; there is no verifier argument to hardcode from
+(acceptance criterion, structurally enforced). Stack roles: 0 = input (δ block
++ rest survive for emission), 1 = q counter, 2 = start-position counter,
+3 = accept-position counter. -/
+def parseTM : FinTM2 where
+  K := Fin 4
+  k₀ := 0
+  k₁ := 1
+  Γ _ := Bool
+  Λ := BuilderPhase
+  main := 0
+  σ := Option Bool
+  initialState := none
+  m := fun ph =>
+    match ph.val with
+    | 0 =>
+        -- P0: peel q block → stack 1 markers; terminator → P1
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (1 : BuilderPhase)))
+            (push (1 : Fin 4) (fun _ => false)
+              (goto (fun _ => (0 : BuilderPhase)))))
+    | 1 =>
+        -- P1: peel start-position block → stack 2; terminator → P2
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (2 : BuilderPhase)))
+            (push (2 : Fin 4) (fun _ => false)
+              (goto (fun _ => (1 : BuilderPhase)))))
+    | 2 =>
+        -- P2: peel accept-position block → stack 3; terminator → P3
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (3 : BuilderPhase)))
+            (push (3 : Fin 4) (fun _ => false)
+              (goto (fun _ => (2 : BuilderPhase)))))
+    | 3 =>
+        -- P3: consume blank bit → register; halt (δ block stays on stack 0)
+        pop (0 : Fin 4) (fun _ h => h) halt
+    | _ => halt
+
+/-- Config equality glue for parseTM. -/
+theorem parse_cfg_eq {l₁ l₂ : Option BuilderPhase} {v₁ v₂ : Option Bool}
+    {S₁ S₂ : Fin 4 → List Bool}
+    (hl : l₁ = l₂) (hv : v₁ = v₂) (hs : ∀ k, S₁ k = S₂ k) :
+    (⟨l₁, v₁, S₁⟩ : parseTM.Cfg) = ⟨l₂, v₂, S₂⟩ := by
+  rw [hl, hv, funext hs]
+
+-- ---- P0 one-step lemmas ----
+
+theorem parse_p0_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (0 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (0 : BuilderPhase), some false, bStk t (false :: c1) c2 c3⟩ := by
+  show parseTM.step ⟨some (0 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem parse_p0_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (0 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (1 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show parseTM.step ⟨some (0 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- P1 one-step lemmas ----
+
+theorem parse_p1_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (1 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (1 : BuilderPhase), some false, bStk t c1 (false :: c2) c3⟩ := by
+  show parseTM.step ⟨some (1 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem parse_p1_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (1 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (2 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show parseTM.step ⟨some (1 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- P2 one-step lemmas ----
+
+theorem parse_p2_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (2 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (2 : BuilderPhase), some false, bStk t c1 c2 (false :: c3)⟩ := by
+  show parseTM.step ⟨some (2 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem parse_p2_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (2 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (3 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show parseTM.step ⟨some (2 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- P3 one-step lemma ----
+
+theorem parse_p3_blank (b : Bool) (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind parseTM.step)
+        (some ⟨some (3 : BuilderPhase), v, bStk (b :: t) c1 c2 c3⟩) =
+      some ⟨none, some b, bStk t c1 c2 c3⟩ := by
+  show parseTM.step ⟨some (3 : BuilderPhase), v, bStk (b :: t) c1 c2 c3⟩ = _
+  simp [parseTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine parse_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- Phase loop lemmas (tape-peel instances, ∀ generating parameter) ----
+
+theorem parse_p0_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind parseTM.step)^[n + 1]
+        (some ⟨some (0 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (1 : BuilderPhase), some true,
+        bStk X (List.replicate n false ++ t1) t2 t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, parse_p0_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        parse_p0_marker, ih X (false :: t1) t2 t3 (some false),
+        rep_false_succ_append]
+
+theorem parse_p1_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind parseTM.step)^[n + 1]
+        (some ⟨some (1 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (2 : BuilderPhase), some true,
+        bStk X t1 (List.replicate n false ++ t2) t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, parse_p1_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        parse_p1_marker, ih X t1 (false :: t2) t3 (some false),
+        rep_false_succ_append]
+
+theorem parse_p2_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind parseTM.step)^[n + 1]
+        (some ⟨some (2 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (3 : BuilderPhase), some true,
+        bStk X t1 t2 (List.replicate n false ++ t3)⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, parse_p2_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        parse_p2_marker, ih X t1 t2 (false :: t3) (some false),
+        rep_false_succ_append]
+
+/-- **Criterion 2 (stage 1): the closed parse machine consumes the tmEncoding
+    header from tape.** For EVERY SimpleTM M — opaque included — and every tail
+    `rest`: `((1 + (accept+1)) + (start+1)) + (q+1)` steps take the machine from
+    phase P0 with the encoded header on stack 0 to halted, with q / start.val /
+    accept.val reconstructed as unary marker counters on stacks 1/2/3, the blank
+    bit in the register, and the δ block + rest preserved on stack 0 for the
+    emission phase. Index order: right-addend = front block (each
+    `iterate_add_apply` split peels one phase's loop innermost). -/
+theorem parseTM_steps (M : SimpleTM) (rest : BitString) :
+    (flip bind parseTM.step)^[((1 + (M.accept.val + 1)) + (M.start.val + 1)) + (M.q + 1)]
+        (some ⟨some (0 : BuilderPhase), none, bStk (tmEncoding M ++ rest) [] [] []⟩) =
+      some ⟨none, some M.blank,
+        bStk (encDeltaBlock M ++ rest) (List.replicate M.q false)
+          (List.replicate M.start.val false) (List.replicate M.accept.val false)⟩ := by
+  -- normalize tape association: expose each unary block as leftmost append
+  have htape : tmEncoding M ++ rest
+      = List.replicate M.q false ++ [true]
+        ++ (List.replicate M.start.val false ++ [true]
+          ++ (List.replicate M.accept.val false ++ [true]
+            ++ ([M.blank] ++ (encDeltaBlock M ++ rest)))) := by
+    simp [tmEncoding, encLenUnary, encFinPos, List.append_assoc]
+  rw [htape]
+  -- P0 block (right-addend = front block convention)
+  rw [Function.iterate_add_apply, parse_p0_steps]
+  -- P1 block
+  rw [Function.iterate_add_apply, parse_p1_steps]
+  -- P2 block
+  rw [Function.iterate_add_apply, parse_p2_steps]
+  -- expose the blank bit as a cons layer, then consume it (P3)
+  have hblank : [M.blank] ++ (encDeltaBlock M ++ rest)
+      = M.blank :: (encDeltaBlock M ++ rest) := by simp
+  rw [Function.iterate_one, hblank, parse_p3_blank]
+  -- marker counters: replicate n false ++ [] = replicate n false
+  simp [List.append_nil]

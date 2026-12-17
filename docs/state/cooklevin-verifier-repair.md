@@ -212,6 +212,35 @@ encoded input, not from verifier-specific finite-control construction."
   then the witness-consistent leg 4a retarget (`set M_v := Classical.choose
   v.simulates`). Sorry baseline unchanged (6, all in PvsNP).
 
+**UPDATE 14 (2026-12-17, M2′a landed — criterion 2 stage 1, green round 1):**
+- **`parseTM` — closed parse machine, no parameters.** Consumes the tmEncoding
+  header from tape ∀ opaque SimpleTM: P0 peels q block → stack 1 markers; P1
+  start position → stack 2; P2 accept position → stack 3; P3 blank bit →
+  register; halt. The δ block + rest remain on stack 0 for the emission phase
+  (M3′). `parseTM_steps` composes three ∀-quantified phase-loop lemmas (each an
+  instance of the validated tape-peel mechanism) into one trace: step count
+  `((1+(accept+1))+(start+1))+(q+1)`, final stacks = unary marker counters.
+- **Index convention:** right-addend = front block. The composed iterate index
+  is written so each `Function.iterate_add_apply` split isolates one phase's
+  peel loop as the innermost application — no add_comm shuffles (M0 precedent
+  confirmed: rw picks the root split deterministically even with nested adds).
+- **Association lesson generalized:** tape terms must be normalized
+  (`List.append_assoc`) before loop-lemma pattern matching; encoding blocks are
+  defined right-associated for exactly this reason. One `hblank` cons-exposure
+  rewrite bridges `[M.blank] ++ Z` to the P3 step lemma's `b :: t` pattern.
+- **M2′b recon (δ-block consumption):** `List.finRange n = List.ofFn id`
+  (`implicit_reducible`); `ofFn_zero`/`ofFn_succ` rewrite cleanly — cons
+  exposure at succ shape is equationally available for the finRange induction.
+  Design note: after peeling the head state's entry group, the remaining
+  enumeration is `ofFn (Fin.succ)`-shaped, NOT `finRange n`-shaped — the M2′b
+  trace lemma must generalize over enumeration tails (or use `ofFn_succ'`
+  concat form + flatMap-concat lemmas). Per-entry unary-position peels
+  instantiate `readLenUnary_encLenUnary_tail`/peel machinery at opaque
+  `(M.delta s sym).1.val` — ∀-quantified, instantiation free.
+- File state: CookLevinBuilder.lean 607 lines, 0 sorries; PvsNP baseline
+  unchanged (6). Milestone-map header note added (§9.23 map marked superseded
+  by §9.27 V-A staging).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
