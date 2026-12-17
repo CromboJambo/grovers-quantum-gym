@@ -1624,3 +1624,70 @@ criterion's line, now with machine-checked teeth on both sides.
 5. Mixing simp-normalized hypotheses (`.getD false` form) with notation goals
    (`[i]!`) causes pattern-match failures; prefer one full `simp` carrying all
    facts over manual form-matching across hypothesis/goal boundaries.
+
+### 9.22 G5b boundary test — the serialization contract is exponential in formula depth (2026-12-17)
+
+**Context.** G5b = TM2-computability of the reduction function `f` in
+`NP_reduces_to_SAT` (leg 4a, the isolated sorry at PvsNP.lean:6090). Owner
+constraint: treat G5b as a boundary test, not just another proof obligation.
+Cross-validation route C ran first: an independent Rust port of the Lean formula
+builder + serializer (`src/cook_levin_formula.rs`, 7 unit tests green) against
+Lean `#eval` on tiny instances (`G5Plumbing.quickAcceptTM`, T=1 n=2 and T=2 n=3).
+
+**Result: the Lean side cannot materialize its own output.** `#eval` of
+`encodeFormula (cookLevinFormulaPartial qaTM 1 2 [false,true])` was OOM-killed
+(exit 137, ~50s). Component probes (tablePositions, single gadget_transition,
+initial gadget, transitions list) all construct fine; the blowup is in
+`encodeFormula`.
+
+**Root cause (exact).** A Nat-arithmetic size model — no BitString materialization —
+reproduces the measurement to the bit: `gadget_transition(0,0)` encodes to
+**25,185,693 bits**. The culprit is `encodeLenPref` at and/or nodes:
+`lenpref(L) = 2L+1` (unary length prefix + payload), so **every and/or node doubles
+each child's encoded size** → encoded size is exponential in tree depth. Chain probe
+(right-nested and-chains, depths 0–8): `[3, 23, 63, 147, 315, 655, 1335, 2695, 5415]`
+— doubling per level.
+
+| Instance | Current scheme (exact) | Proposed fix (exact) |
+|---|---|---|
+| gadget_transition(0,0) | 25,185,693 bits | 1,726 bits |
+| f1: T=1, n=2 | 6,612,524,113 bits (≈160–210 GB as List Bool → the OOM) | 11,783 bits |
+| f2: T=2, n=3 | 38,121,010,946,865 bits | 41,325 bits |
+| f3: T=4, n=8 | 3.4×10⁴⁶ bits | 212,918 bits |
+
+**The formalization already knew.** `formulaSize` bakes the doubling into its
+definition (`and f g => 1 + 2*fs f + 2*fs g`, docstring: "double their children's
+sizes to account for the length-prefix overhead"). `encodeFormula_size_bound`
+(≤ 20·formulaSize) is honestly proved — but *vacuous for polynomiality*: what G5b
+needs is size polynomial in |w|, and formulaSize is 2^Θ(depth). The
+`cookLevinReduction` docstring claim "each clause has constant size" is **false**
+under the current scheme, and the leg-4a comment ("the remaining work is
+formula-construction computability + polynomial-bound bookkeeping") understates the
+wall: the remaining work includes fixing the serialization contract itself.
+
+**Verdict on G5b.** Leg 4a (TM2ComputableInPolyTime f) is **unprovable under the
+frozen encoding** — a poly-time TM cannot write 2^Θ(poly(|w|)) output bits. This is
+not a TM2-machinery gap; no amount of assembly work reaches a polynomial bound on an
+exponential-size output.
+
+**Fix sketch (minimal, preserves the scheme's spirit).** Drop `encodeLenPref` from
+the and/or cases of `encodeFormula`: children are already structurally self-delimiting
+(every node starts with a 3-bit tag; var keeps its lenpref'd `encNat` index, which is
+the only unbounded-length field). Decoder and/or cases parse children directly from
+the remainder stream instead of `readLenPref`. `formulaSize` un-doubles → the size
+bound becomes genuinely linear. Post-fix sizes are linear in node count × log(maxVar)
+(table above).
+
+**Cost.** §1 freezes `encodeFormula`/`decodeFormulaCore`; its rationale ("re-proving
+them buys nothing") is invalidated by this wall — leg 4a cannot be stated provable
+without re-proving the ~15-lemma round-trip family (`decodeFormulaCore_consumes`,
+`decode_len_ge_encode`, the encode/decode inverse family). Induction structure of
+those proofs survives; length arithmetic simplifies (lenpref disappears from and/or
+cases). `pairEncode` stays frozen — tape encoding, separate concern. The Rust port
+mirrors the current scheme faithfully and gets the fixed scheme in the same pass.
+
+**Status.** Owner decision required: unfreeze `encodeFormula`/`decodeFormulaCore`
+and execute the fix pass (encoder + decoder + formulaSize + size bound + round-trip
+family + Rust port mirror), then G5b TM2 assembly proceeds against a polynomial-size
+contract. Cross-validation artifacts: `src/cook_levin_formula.rs` (committed), size
+model probes in scratch (`probe-size.lean`, `probe-size2.lean`).

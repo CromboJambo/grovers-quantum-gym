@@ -47,6 +47,18 @@ from `cookLevinCorrect_partial` + `v.simulates` + `pad_invariant`. Only **G5b**
 (TM2-computability of the reduction function; upstream `proof_wanted`) remains, as a
 documented sorry. Sorry count 5 → 6 (the new one is the isolated G5b leg).
 
+**UPDATE 6 (2026-12-17, G5b boundary test):** cross-validation (Rust port ↔ Lean
+`#eval`, tiny instances) localized the G5b wall to the **serialization contract**:
+`encodeFormula`'s unary length prefixes double each child's encoding at every and/or
+node → `f(w)` is 2^Θ(poly(|w|)) bits. Measured exactly (size model matches
+measurement to the bit): one transition gadget = 25,185,693 bits; T=4,n=8 instance =
+3.4×10⁴⁶ bits. Leg 4a is unprovable under the frozen encoding — a poly-time TM cannot
+write exponential-size output. `formulaSize` bakes in the doubling, so
+`encodeFormula_size_bound` is honest but vacuous for polynomiality. Fix sketch + exact
+numbers: `docs/state/g3-evaluator-design.md` §9.22. **Owner decision required:**
+unfreeze `encodeFormula`/`decodeFormulaCore` (§1) and re-prove the round-trip family;
+`pairEncode` stays frozen.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
