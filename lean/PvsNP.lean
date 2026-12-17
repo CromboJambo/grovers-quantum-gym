@@ -6046,3 +6046,94 @@ example : ((BridgeTM.Config.step (toBridgeTM quickAcceptTM))^[1]
     native_decide)
 
 end G5Plumbing
+
+/-! ## NP reduces to SAT — the Cook–Levin reduction (Part 2 split)
+
+§9.20f's split, landed with G5a candidate 2 (`Verifier.pad_invariant`) in force.
+For any `L ∈ NP` with verifier `v`, the reduction sends `w` to the Cook–Levin
+formula for `v`'s simulating machine `M_v` run on inputs `x₀ w ++ s`, where `s`
+ranges over tails of the certificate-bound length `B w`.
+
+Legs 1–3 and the formula side of leg 4 are **proved**:
+
+- **A** `SAT (f w) ↔ ∃ a, evalFormula φ a` — via `decodeEncode_formula`.
+- **B** `… ↔ ∃ s, |s| = B w ∧ acceptsInSteps M_v (T w) (x₀ w ++ s)` —
+  `cookLevinCorrect_partial` with `n = |x₀ w| + B w`.
+- **C** `… ↔ ∃ s, |s| = B w ∧ verify w s` — `v.simulates`; fixing `|s| = B w`
+  makes the exact time bound `verifyTime.eval (|w| + |s|) = T w` match, and
+  `pairEncode w s = x₀ w ++ s` holds definitionally.
+- **D** `… ↔ L w` — `v.sound` (⇐) and `v.complete` + `v.pad_invariant` (⇒):
+  the short completeness certificate is padded to length `B w` without changing
+  acceptance. This is precisely what G5a candidate 2 buys.
+
+Only **leg 4a** — TM2-computability of the reduction function `f` (G5b, §9.20e) —
+remains open. -/
+
+theorem NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT := by
+  intro L hL
+  rcases hL with ⟨v, _⟩
+  obtain ⟨M_v, h_sim⟩ := v.simulates
+  -- Reduction data: certificate bound B, input prefix x₀, run-time bound T.
+  set B  : BitString → ℕ        := fun w => v.certBound.eval w.length
+  set x₀ : BitString → BitString := fun w => List.replicate w.length false ++ [true] ++ w
+  set T  : BitString → ℕ := fun w => v.verifyTime.eval (w.length + B w)
+  -- f(w) = Cook–Levin formula for M_v running T w steps on inputs x₀ w ++ s.
+  set f  : BitString → BitString := fun w =>
+    encodeFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w))
+  use f
+  constructor
+  · -- Leg 4a: TM2-computability of f — G5b (§9.20e), the assembly wall.
+    -- Bounded syntactic iteration over M_v's δ table and T w; the construction
+    -- routes through TM2ComputableInPolyTime.comp (mathlib proof_wanted, the
+    -- :232 sorry). The remaining work is formula-construction computability +
+    -- polynomial-bound bookkeeping, not simulation transport.
+    sorry
+  · -- Legs 1–3 + formula side of leg 4: L w = SAT (f w).
+    intro w
+    have hpair : ∀ s, pairEncode w s = x₀ w ++ s := fun _ => rfl
+    -- Step A: SAT (f w) ↔ the Cook–Levin formula is satisfiable.
+    have hSAT : SAT (f w) ↔ ∃ a, evalFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w)) a := by
+      have hd : decodeFormula (encodeFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w)))
+          = some (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w)) :=
+        decodeEncode_formula _
+      simp only [f, SAT, hd]
+      by_cases h : ∃ a, evalFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w)) a <;> simp [h]
+    -- Step B: satisfiable ↔ some tail of length B w is accepted within T w steps.
+    have hCL : (∃ a, evalFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w)) a) ↔
+        ∃ s, s.length = B w ∧ acceptsInSteps M_v (T w) (x₀ w ++ s) := by
+      have := cookLevinCorrect_partial M_v (T w) ((x₀ w).length + B w) (x₀ w) (by omega)
+      simp only [Nat.add_sub_cancel_left] at this
+      exact this
+    -- Step C: tail-acceptance ↔ verification (simulates; |s| = B w aligns the time bound).
+    have hHS : (∃ s, s.length = B w ∧ acceptsInSteps M_v (T w) (x₀ w ++ s)) ↔
+        ∃ s, s.length = B w ∧ v.verify w s := by
+      constructor
+      · rintro ⟨s, hs, hacc⟩
+        refine ⟨s, hs, ?_⟩
+        have hsim := h_sim w s
+        have htime : v.verifyTime.eval (w.length + s.length) = T w := by simp [T, hs]
+        rw [htime, hpair s] at hsim
+        exact hsim.mpr hacc
+      · rintro ⟨s, hs, hv⟩
+        refine ⟨s, hs, ?_⟩
+        have hsim := h_sim w s
+        have htime : v.verifyTime.eval (w.length + s.length) = T w := by simp [T, hs]
+        rw [htime, hpair s] at hsim
+        exact hsim.mp hv
+    -- Step D: ∃ verified tail of length B w ↔ L w (complete + padding ⇒, sound ⇐).
+    have hVC : (∃ s, s.length = B w ∧ v.verify w s) ↔ L w := by
+      constructor
+      · rintro ⟨s, _hs, hv⟩
+        exact v.sound w s hv
+      · intro hLw
+        obtain ⟨c, hclen, hcv⟩ := v.complete w hLw
+        refine ⟨c ++ List.replicate (B w - c.length) false, ?_, ?_⟩
+        · rw [List.length_append, List.length_replicate]
+          have hcle : c.length ≤ B w := by simpa [B] using hclen
+          omega
+        · have := v.pad_invariant w c (B w - c.length)
+          exact this.mp hcv
+    -- Chain the equivalences and read off Bool equality.
+    have hchain : L w ↔ SAT (f w) :=
+      hVC.symm.trans (hHS.symm.trans (hCL.symm.trans hSAT.symm))
+    cases h1 : L w <;> cases h2 : SAT (f w) <;> simp_all

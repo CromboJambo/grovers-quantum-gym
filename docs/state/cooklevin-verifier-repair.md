@@ -36,6 +36,17 @@ answer-embedding exclusion (`pairEncode_no_answer_embedding`). Verdict: option
 (ii) is legitimate as structural relocation; the encoding route relocates the
 comparison wall, it does not dissolve it. Design doc §9.21.
 
+**UPDATE 5 (2026-12-17, G5a candidate 2 + Part 2 split):** **G5a is resolved.** A
+`Verifier.pad_invariant` field (`verify w c ↔ verify w (c ++ false^k)`) was added — the
+verdict is independent of trailing blanks. `SAT_verify` satisfies it because `getBitAt`
+reads positionally and defaults out-of-range reads to `false`; all three Verifier
+instances (`P_subset_NP`, `InNP_union`, `SAT_in_NP`) carry the field (`cc2f665`). With
+G5a in force, the Part 2 split `NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT`
+is landed: legs A–D (formula ↔ tail-acceptance ↔ verified-tail ↔ `L w`) are fully proved
+from `cookLevinCorrect_partial` + `v.simulates` + `pad_invariant`. Only **G5b**
+(TM2-computability of the reduction function; upstream `proof_wanted`) remains, as a
+documented sorry. Sorry count 5 → 6 (the new one is the isolated G5b leg).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

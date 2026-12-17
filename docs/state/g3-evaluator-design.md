@@ -1452,6 +1452,12 @@ within T — worth remembering if any future leg needs slack.)
 
 #### 9.20d G5a — certificate padding / bound enforcement (the real wall)
 
+> **Status (landed, `cc2f665`):** resolved by **candidate 2** (padding-invariance
+> field). `Verifier.pad_invariant : verify w c ↔ verify w (c ++ false^k)` was added;
+> `SAT_verify` satisfies it because `getBitAt` reads positionally and defaults
+> out-of-range reads to `false`, and all three Verifier instances carry the field.
+> The (⇒) wall is discharged — see leg D of the landed split (§9.20f).
+
 The (⇐) direction is clean: a satisfying tail `s` of length B(w) yields
 `verify w s` via `simulates` backwards (exact time match), then `v.sound` gives
 L w. The (⇒) direction walls: `v.complete` produces a *short* certificate
@@ -1494,7 +1500,16 @@ The obligation shape is `TM2ComputableInPolyTime (fun w => w) (fun w => w) f`
   computation chain. The remaining assembly is formula-construction computability
   + polynomial-bound bookkeeping, not simulation transport.
 
-#### 9.20f Proposed split (paste-ready, deferred until G5a is decided)
+#### 9.20f Proposed split — LANDED as `NP_reduces_to_SAT`
+
+> **Status (landed):** `NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT` is
+> proved in `PvsNP.lean`. Legs A–D (formula ↔ tail-acceptance ↔ verified-tail ↔ `L w`)
+> are fully discharged via `cookLevinCorrect_partial` + `v.simulates` + G5a's
+> `pad_invariant`. Two facts make leg C line up: `pairEncode w s = x₀ w ++ s` holds
+> definitionally, and fixing `|s| = B w` makes the exact time bound match — note the
+> landed `T w := verifyTime.eval (|w| + B w)` (matching `simulates`'s bound exactly),
+> not the skeleton's `|x₀ w| + B w`. Only **leg 4a** (G5b TM2-computability of f)
+> remains, as a documented sorry. The skeleton below is historical.
 
 ```lean
 theorem NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT := by
