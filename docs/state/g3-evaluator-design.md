@@ -275,6 +275,16 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   problem, two-counter lockstep knot, negative-cell preload constraint, and
   fixed-width scaling recorded in §9.10. Next: prototype the lockstep validator
   or the skip restructuring pass.
+- **2026-12-17 (G3.2d design pass)**: skip-restructuring investigation (§9.11),
+  user-directed over the lockstep validator. Code-verified scope facts: fixed TM
+  (`∃ M ∀ w c`, :703) kills input-scaled state; SAT_verify reads only `c[0..D)`
+  (first-occurrence indexing, varsIn not deduped); numerals need no Nat decoding.
+  Impossibility core proved for "walk exactly n cells" (three-resource argument);
+  erasure-is-counting corollary: R1′ counting destroys its unary clock by
+  construction. Four reusable navigability fragments (N1–N4) and four knots
+  (K1–K4) inventoried; three candidate architectures (R-A single-pass eval,
+  R-B header-ruler sweep, R-C skip-in-compare) mapped with blocking relations.
+  Next: N2 ruler-laying prototype machine, then K1/K3 paired resolution.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -501,3 +511,107 @@ actually ranges over before committing.
 **Next**: G3.2d = Python-prototype of the two-counter lockstep validator (§9.10c)
 or the skip restructuring pass (§9.10b), depending on which unblocks S3 assembly
 first; window-bounded tag dispatch after that.
+
+### 9.11 Skip-restructuring design pass (G3.2d, 2026-12-17)
+
+User-directed choice: attack §9.10b before the lockstep validator. Result of the
+pass: the blind-walk problem is mapped rigorously — it is not one knot but a
+family, with proven sub-mechanisms and an inventoried failure set. No machine
+was landed; the deliverable is the design-space map below.
+
+**Scope facts (code-verified this session):**
+
+- `simulates : ∃ M : SimpleTM, ∀ w c` (`PvsNP.lean:703`) — ONE fixed TM for all
+  inputs. Any state encoding that scales with input size (countdown values,
+  carried numerals) is dead on arrival for the assembly, regardless of how
+  convenient it is for controls.
+- `SAT_verify` (`PvsNP.lean:4449`): var `n ↦ c[findFirstIdx n (varsIn f)]`;
+  `varsIn` is preorder and NOT deduplicated; the certificate is indexed by
+  first-occurrence position. The machine therefore reads only the contiguous
+  prefix `c[0..D)`, D = number of distinct numerals ≤ k ≤ p/4 (§5.1).
+- Numerals need NO Nat decoding anywhere machine-side: dedup is string equality
+  (§6 bit-carrying compares); `encNat` arithmetic never appears in the machine.
+  This kills a whole class of feared machinery (binary adders for decode).
+- Var node = `000 ++ lenPref(encNat n)`; the lenPref value IS the numeral
+  length, so parse must consume exactly k cells per var (numeral skip), and S5
+  needs `c[j]` addressing. **These are the same primitive**: "walk/consume
+  exactly n cells over arbitrary data, n available only as a binary tape
+  counter at fixed negative offsets."
+
+**Impossibility core.** A per-step stopping event over arbitrary data needs one
+of three resources, and each is unavailable:
+
+1. *Tape cells on the path* — arbitrary bits carry no intrinsic boundary;
+   marking creates per-cell events but marks do not say when to stop.
+2. *Counter visits* — decrement/increment requires an LSB visit per cell; every
+   return path from deep in c (or unconsumed w) crosses unnormalized data with
+   no discoverable boundary. Leftward legs over destructively-marked regions
+   ARE navigable (§9.4, N1 below); rightward legs into arbitrary territory are
+   not.
+3. *Finite state* — forbidden by the fixed-TM quantification for input-scaled
+   values.
+
+**Corollary (erasure-is-counting).** R1′ counting cannot preserve its ruler:
+target discovery requires a uniform processed/unprocessed contrast, and
+processing flips cells; a non-mutating cycle is physically indistinguishable
+from the next, so no terminating count exists without mutation. After counting,
+only the binary remains at fixed negative offsets — the unary clock is destroyed
+by construction, not by accident. Any architecture retaining per-element
+addressing inherits the wall.
+
+**Navigability results that DID fall out (reusable fragments):**
+
+- **N1**: from any position in destructively-marked consumed w, a leftward walk
+  finds separator (TRUE) then the header FALSE boundary with fixed offset to
+  the write frontier — excursions parse→scratch are navigable without distance
+  knowledge.
+- **N2**: a scratch ruler can be laid during parse at one mark per event via
+  N1 + TRUE-run frontier discovery, with NO countdown: D-length structures grow
+  incrementally and never need D known in advance. (This is §3's "strip position
+  = occurrence index" made navigable.)
+- **N3**: right-to-left processing chains via "walk left until first false" when
+  processed cells are uniform and distinct from unprocessed ones.
+- **N4**: normalize-on-read makes the visited prefix of c uniformly TRUE,
+  enabling leftward excursions from depth in c — for the first excursion only;
+  chaining is blocked by unread-cell arbitrariness (K2).
+
+**Knot inventory** (every candidate architecture dies on at least one):
+
+- **K1 exhaustion detection**: a Bool tape cannot simultaneously support
+  moving-front discovery and exhaustion-boundary discovery over the same run —
+  consumed/unprocessed contrast collides with run/end contrast at the far edge.
+  Exhaustion without counting requires a sentinel distinguishable from both
+  countdown cells and boundary cells; no arrangement found.
+- **K2 c-region chaining**: a monotone rightward sweep chains by stepping (no
+  frontier discovery needed), but any excursion that stores data behind the
+  front and must return forward re-introduces blind walks.
+- **K3 storage-vs-uniformity**: storing fetched bits into countdown/ruler cells
+  destroys the uniformity front discovery depends on; separate storage revives
+  K2's return problem.
+- **K4 input-dependent transits**: fixed-distance returns of length D (or k)
+  need the distance in state ✗ fixed TM.
+
+**Candidate architectures:**
+
+- **R-A single-pass evaluation** (merge S3/S4/S5 into one preorder parse;
+  destructive w marking; value stack on scratch): eliminates the S5 re-walk
+  phase entirely and is a prerequisite for N1–N3. Does not by itself solve skip
+  or addressing — var numeral consumption still happens during parse.
+- **R-B header ruler + monotone fetch sweep**: ruler laid via N2 during parse;
+  post-parse, one sweep consumes the ruler as a physical countdown while reading
+  `c[0..D)` monotonically. Blocked on K1 (exhaustion), K3 (bit storage), K2
+  (chaining vs storage). Most promising direction; K1/K3 must be resolved as a
+  pair (candidate: two-region header layout with sentinel gap + deferred
+  bit-write pass — unproven, needs its own design session).
+- **R-C skip folded into compare traversal**: first-occurrence compares already
+  visit numeral cells physically, so the skip could ride along for free. Blocked
+  on carrying numeral bits across strip visits (state ✗ K4) or navigating back
+  to numeral cells per entry pass (✗ K2).
+
+**Recommended next prototype**: a standalone N2 machine — parse stub over a
+`pairEncode` tape that lays one header mark per simulated first-occurrence event
+via leftward excursions. It is the load-bearing new mechanism, and its
+navigability claims are control-testable today on deployment geometry (§9.7).
+If N2 machines cleanly, attack K1/K3 resolution as a paired design problem
+before building any sweep; the lockstep validator (§9.10c) remains queued
+behind that decision.
