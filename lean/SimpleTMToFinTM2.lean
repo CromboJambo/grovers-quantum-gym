@@ -1217,6 +1217,128 @@ theorem HeadInv_step {M : SimpleTM} {c : Config M} (_h : HeadInv c) :
     · exact Or.inr (by omega)
     · exact Or.inl ⟨by omega, by omega⟩
 
+/-! ### Broken-Config Geometry: head = windowStart - 1 -/
+
+/-- **Geometry of a right step from a broken config**: the write at `head` expands the
+window left by exactly one blank (so `windowStart' = head` and the written symbol lands
+at index 0), and the head moves one cell right. -/
+theorem step_geometry_broken_R {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    Config.step M c =
+      { state := (M.delta c.state (Config.tapeAt M c c.head)).1
+        head := c.head + 1
+        tapeWindow := (M.delta c.state (Config.tapeAt M c c.head)).2.1 :: c.tapeWindow
+        windowStart := c.head } := by
+  rw [Config.step_eq_stepWith, h_dir_R]
+  -- Expose writeAt/expandToInclude without simplifying their conditions yet.
+  simp only [Config.stepWith, Config.writeAt, Config.expandToInclude]
+  have h_not_in : ¬(0 ≤ c.head - c.windowStart ∧ c.head - c.windowStart < ↑c.tapeWindow.length) := by omega
+  have h_left : c.head - c.windowStart < 0 := by omega
+  have h_gap : (-(c.head - c.windowStart)).toNat = 1 := by omega
+  have h_wsa : c.windowStart + (c.head - c.windowStart) = c.head := by omega
+  -- Reduce the nested dites of expandToInclude: not in window, but left of it.
+  rw [dif_neg h_not_in, dif_pos h_left]
+  rw [h_gap, h_wsa]
+  -- The written symbol lands at index 0 of `blank :: tw`.
+  have h_rel : (c.head - c.head).toNat = 0 := by omega
+  simp [List.setELEM, h_rel]
+
+/-- **Geometry of a left step from a broken config**: same one-blank left expansion;
+the head moves one cell left (landing exactly one before the new window start). -/
+theorem step_geometry_broken_L {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    Config.step M c =
+      { state := (M.delta c.state (Config.tapeAt M c c.head)).1
+        head := c.head - 1
+        tapeWindow := (M.delta c.state (Config.tapeAt M c c.head)).2.1 :: c.tapeWindow
+        windowStart := c.head } := by
+  rw [Config.step_eq_stepWith, h_dir_L]
+  simp only [Config.stepWith, Config.writeAt, Config.expandToInclude]
+  have h_not_in : ¬(0 ≤ c.head - c.windowStart ∧ c.head - c.windowStart < ↑c.tapeWindow.length) := by omega
+  have h_left : c.head - c.windowStart < 0 := by omega
+  have h_gap : (-(c.head - c.windowStart)).toNat = 1 := by omega
+  have h_wsa : c.windowStart + (c.head - c.windowStart) = c.head := by omega
+  rw [dif_neg h_not_in, dif_pos h_left]
+  rw [h_gap, h_wsa]
+  have h_rel : (c.head - c.head).toNat = 0 := by omega
+  simp [List.setELEM, h_rel]
+
+/-- Stack facts for a broken config (`head = windowStart - 1`), mirroring the
+inv-full lemmas above: the right stack is `[blank] ++ window`, the left stack is empty,
+and the four update equations hold with identical statements. -/
+theorem rightStack_broken {M : SimpleTM} {c : Config M} (h_broken : c.head = c.windowStart - 1) :
+    rightTapeStack M c = [M.blank] ++ c.tapeWindow := by
+  have h1 : c.head < c.windowStart := by omega
+  have h2 : (c.windowStart - c.head).toNat = 1 := by omega
+  simp [rightTapeStack, h1, h2]
+
+theorem leftStack_broken {M : SimpleTM} {c : Config M} (h_broken : c.head = c.windowStart - 1) :
+    leftTapeStack M c = [] := by
+  dsimp [leftTapeStack]
+  simp [show c.head ≤ c.windowStart by omega]
+
+theorem bridge_broken {M : SimpleTM} {c : Config M} (h_broken : c.head = c.windowStart - 1) :
+    (rightTapeStack M c).head?.getD M.blank = Config.tapeAt M c c.head := by
+  have h_sym : Config.tapeAt M c c.head = M.blank := by
+    dsimp [Config.tapeAt]
+    have hneg : ¬(0 ≤ c.head - c.windowStart ∧ c.head - c.windowStart < ↑c.tapeWindow.length) := by omega
+    rw [if_neg hneg]
+  rw [rightStack_broken h_broken, h_sym]
+  simp
+
+theorem rightStack_after_step_right_broken {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    (rightTapeStack M c).tail = rightTapeStack M (Config.step M c) := by
+  rw [step_geometry_broken_R h_broken h_dir_R, rightStack_broken h_broken]
+  have h_not_lt : ¬(c.head + 1 < c.head) := by omega
+  cases c.tapeWindow with
+  | nil => simp [rightTapeStack, h_not_lt]
+  | cons a as => simp [rightTapeStack, h_not_lt]
+
+theorem leftStack_after_step_right_broken {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_R : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R) :
+    leftTapeStack M (Config.step M c) =
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 :: leftTapeStack M c := by
+  -- LHS: the stepped config has head+1 > windowStart = head, so the else branch
+  -- applies with idx = min 1 (length) = 1; take 1 of a cons is a singleton.
+  have h_lhs : leftTapeStack M (Config.step M c) =
+      [(M.delta c.state (Config.tapeAt M c c.head)).2.1] := by
+    rw [step_geometry_broken_R h_broken h_dir_R]
+    dsimp only [leftTapeStack]
+    have h_not_le : ¬(c.head + 1 ≤ c.head) := by omega
+    have h_toNat : (c.head + 1 - c.head).toNat = 1 := by omega
+    have h_min : min 1 ((M.delta c.state (Config.tapeAt M c c.head)).2.1 :: c.tapeWindow).length = 1 := by
+      simp only [List.length_cons]
+      omega
+    rw [if_neg h_not_le, h_toNat, h_min]
+    simp
+  rw [h_lhs, leftStack_broken h_broken]
+
+theorem rightStack_after_step_left_broken {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    rightTapeStack M (Config.step M c) =
+      (leftTapeStack M c).head?.getD M.blank ::
+      (M.delta c.state (Config.tapeAt M c c.head)).2.1 ::
+      (rightTapeStack M c).tail := by
+  rw [step_geometry_broken_L h_broken h_dir_L, rightStack_broken h_broken,
+      leftStack_broken h_broken]
+  have h_lt : c.head - 1 < c.head := by omega
+  have h_toNat : (c.head - (c.head - 1)).toNat = 1 := by omega
+  simp [rightTapeStack, h_lt, h_toNat]
+
+theorem leftStack_after_step_left_broken {M : SimpleTM} {c : Config M}
+    (h_broken : c.head = c.windowStart - 1)
+    (h_dir_L : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L) :
+    (leftTapeStack M c).tail = leftTapeStack M (Config.step M c) := by
+  rw [step_geometry_broken_L h_broken h_dir_L, leftStack_broken h_broken]
+  have h_le : c.head - 1 ≤ c.head := by omega
+  simp [leftTapeStack, h_le]
+
 /-- Helper: `decide (d = HeadDir.R) = false` forces `d = HeadDir.L`. Stated for an
     abstract `d` so unification is insensitive to whether simp normalized the
     head-position projection to `M.delta` or left it as `M.5`. -/
