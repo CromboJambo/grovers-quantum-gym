@@ -364,6 +364,14 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   every control: exact step counts, head positions, state values, and tape
   cells across all 54 Lean control theorems (one-to-one with the cargo tests).
   Phase 2 (harden) done; next per standing order: goal review.
+- **2026-12-17 (goal review)**: §9.18 — sorry inventory (5 in PvsNP.lean),
+  critical-path map, and stale-doc correction (G4 core theorems discharged +
+  audited; only SimpleTM-copy reconciliation and bridge import remain). Key
+  findings: `Cook_Levin` Part 1 is `exact SAT_in_NP` (G3 on critical path),
+  but Part 2 splits out as a standalone theorem provable now via G5 (bridge
+  ready); option (ii) occurrence-indexed certificates would dissolve K6 and
+  narrow K7 to evaluation-combining, pending an honesty-criterion audit.
+  Standing order complete: coupling grind → Rust simulator → goal review.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -1228,3 +1236,93 @@ trilemma is unchanged. **Coupling grind verdict: exhausted at the fragment
 level.** Deposition validated on both sides independently; combination has no
 filter-surviving candidate. Per the standing order, next phase: Rust simulator
 (harden), then goal review.
+
+### 9.18 Goal review — sorry inventory and critical-path map (2026-12-17)
+
+The standing order's third phase: enumerate what remains, what consumes it,
+and where the sanctioned paths are. Code-verified against PvsNP.lean at HEAD.
+
+#### 9.18a Sorry inventory (5 in PvsNP.lean)
+
+| Line | Goal | Blocker | Cook-Levin critical path? |
+|------|------|---------|---------------------------|
+| :231 | `PolyTimeReducible.trans` | mathlib `proof_wanted` (`TM2ComputableInPolyTime.comp`) | no — pre-existing, upstream-blocked |
+| :745 | `P_subset_NP.simulates` | FinTM2→SimpleTM reverse bridge does not exist | no — documented, folded into G4 scope; Cook-Levin chain does not need it |
+| :785 | `InNP_union.simulates` | local TM composition (run two SimpleTMs sequentially) | no — self-contained, scoped, untouched |
+| :5135 | `SAT_in_NP.simulates` (G3) | evaluator assembly; K6/K7 walls (§9.14–§9.17) | **yes** — `Cook_Levin` Part 1 is literally `exact SAT_in_NP` |
+| :5229 | `Cook_Levin` Part 2 (G5) | reduction construction + `TM2ComputableInPolyTime` via bridge | yes (Part 2 only) |
+
+#### 9.18b Stale-doc correction: G4 is half-discharged
+
+`cooklevin-verifier-repair.md` (2026-12-14) says "Remaining: G3–G5", but the
+discharge audit (`simpletm-to-fintm2-discharge-2026-12-17.md`) proves G4's core
+theorems — `simOneStep`/`simAccepts`/`simSoundness` — with zero sorries and a
+clean axiom closure `[propext, Classical.choice, Quot.sound]`. What remains of
+G4 (verified still true at HEAD):
+
+- **Reconcile the two `SimpleTM` copies**: PvsNP.lean:250 and
+  SimpleTMToFinTM2.lean:56 both still exist (drift risk the repair plan flags).
+- **Wire PvsNP to import the bridge**: PvsNP.lean imports mathlib only — no
+  `SimpleTMToFinTM2` import.
+
+Both are scoped, low-risk plumbing that unblocks G5.
+
+#### 9.18c Critical-path restructuring: split Cook_Levin Part 2 out
+
+`Cook_Levin : NPComplete SAT` is a conjunction whose parts are independent:
+Part 1 (SAT ∈ NP) is blocked by G3/K7; Part 2 (∀ L ∈ NP, L ≤p SAT) is blocked
+by G5 alone. **Part 2 can be stated and proved as a standalone theorem now**
+(e.g. `NP_reduces_to_SAT`), which isolates G3 as the sole remaining blocker of
+the full conjunction and converts an open-ended wall into a bounded work item.
+
+G5's shape (from the :5229 TODO comment): M_v comes free from the `simulates`
+field; f(w) = `encodeFormula (cookLevinFormula M_v (T w) w)`; correctness via
+`cookLevinCorrect` + verifier properties. The open piece is step 3 —
+`TM2ComputableInPolyTime` for the *construction* of f. The bridge proves
+simulation correctness, not constructibility: building the tableau formula
+needs its own machine (simulate M_v step-by-step, emit rows) and its own design
+pass. This is representation plumbing in the same spirit as G4 — no new logic.
+
+#### 9.18d K7 strategic options after the grind verdict
+
+- **(i) Self-delimiting certificate format** (§9.15f lever): escaped assignment
+  bits + TT terminator gives the fetch walk a discoverable end. Fixes fetch
+  exhaustion only; K6/K7 untouched. Ripples through SAT_verify, completeness
+  witness, soundness, certBound (+1 slack).
+- **(ii) Occurrence-indexed certificate + encoding-side interleaving** (new
+  observation from this review): if the certificate is indexed by var
+  *occurrence* and bits are placed at fixed offsets from their tags in the
+  encoding, then (a) dedup vanishes — **K6 dissolves**; (b) the braid condition
+  (§9.15f: one operand local at write time) is satisfied by the *encoding*, not
+  by TM construction; (c) local derivability still holds in substance — every
+  cell remains exactly one input bit at a position-fixed offset, no computed
+  content — but the honesty criterion needs a refinement distinguishing
+  *structural relocation* (legitimate encoding-side permutation of input bits)
+  from *answer-embedding* (computing SAT_verify's output into a cell). That
+  audit is a precondition. What survives of K7 narrows to one question:
+  **evaluation combining under unbounded tree depth with one head and fixed
+  state** — the moving-stack variant died (§9.15c), stationary header stacks
+  hit T1's resume wall, and stack-in-state is unbounded. Narrower, not solved.
+- **(iii) Tier-2 uniform lower bound** (§9.16): prove no fixed SimpleTM decides
+  string equality at unbounded distance within poly steps. Upgrades the walls
+  from "every construction we tried fails" to a theorem; discharges no sorry;
+  research-grade. Right place to cash out the L_r(h_t) formalization at scale.
+- **(iv) G3 assembly as specified**: exhausted at fragment level (§9.17); no
+  filter-surviving candidate for the combination step.
+
+#### 9.18e Recommended sequencing
+
+1. **G4 wiring** (reconcile SimpleTM copies, import bridge into PvsNP) — scoped
+   plumbing, unblocks G5, zero research risk.
+2. **Split Part 2 out** as `NP_reduces_to_SAT` + G5 design pass on the
+   construction machine — concrete progress while K7 is open.
+3. **Option (ii) honesty audit** — cheap (encoding-level theorem work), and it
+   decides whether the only K6-dissolving candidate is legitimate before any
+   machine work; if it audits clean, K7 narrows to evaluation combining.
+4. :231 and :745 stay as documented upstream/scope gaps; :785 (union
+   composition) is queued behind the above as independent scoped work.
+
+The Rust cross-validation (phase 2, commit `13b7bdd`) hardens everything the
+assembly will consume: all 9 machines and 54 controls now have two agreeing
+implementations, so machine-level transcription bugs are excluded as a failure
+mode for whatever assembly path is chosen.

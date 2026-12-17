@@ -3,6 +3,12 @@
 **Date:** 2026-12-14 · **Status:** G1 DONE — repair landed, building green · **Priority:** high (blocks `Cook_Levin`)
 **Predecessor:** `pvsnp-matchlemma-handoff.md` (match lemma done, committed `72f5fb0`)
 
+**UPDATE (2026-12-17):** G4's core theorems (`simOneStep`/`simAccepts`/`simSoundness`)
+are discharged and axiom-audited — see `docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md`.
+Remaining in G4: reconcile the two `SimpleTM` copies (PvsNP.lean:250 /
+SimpleTMToFinTM2.lean:56) and wire PvsNP to import the bridge. Goal review with
+the full sorry inventory and critical-path map: `docs/state/g3-evaluator-design.md` §9.18.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
