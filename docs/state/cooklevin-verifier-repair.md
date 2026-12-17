@@ -73,6 +73,25 @@ differing positions over 11,783 bits; crossval tests pin size + trues + head/tai
 three instances (crate-wide 588/588 green). G5b leg 4a now has a polynomial-size contract
 to assemble against. Details: `docs/state/g3-evaluator-design.md` §9.22 Status.
 
+**UPDATE 8 (2026-12-17, G5b leg 4a architecture validated):** The TM2 construction
+mechanics for leg 4a are proven end-to-end in an architecture checkpoint (`lean/probe-tm2-arch.lean`,
+committed separately as a non-production reference; green under `lake env lean` — zero errors,
+zero sorries). Architecture: a
+3-label control machine (consume input → build output on a work stack → drain to the output
+stack → halt with haltList-exact config), with reusable loop lemmas (`consume_steps`,
+accumulator-generalized `drain_steps`) assembled via `Function.iterate_add_apply`. The key
+tractability fact: one `TM2.step` = one goto-delimited block, so a loop costs one step per
+iteration — polynomial time bounds are arithmetic bookkeeping over the validated step counts
+(`|w|+1`, `|l|+1`). Endpoint shape confirmed: `TM2OutputsInTime tm l l' m` unfolds to
+`EvalsToInTime tm.step (initList tm l) (some (haltList tm l')) m`, exactly what the probe's
+loop lemmas produce. All proof mechanics (FinTM2 instance synthesis, explicit
+`TM2.step`/`stepAux` simp args, flip-bind one-step lemma form, numeral-rewrite motive hazard,
+funext/omega stack-field glue) are documented in the probe header and the gym skill.
+Remaining leg-4a work: replace the fixed-output control machine with the real builder that
+computes formula bits from `(M, T, n, x₀)` (variable indices via cellIndex/headVar/stateVar/
+symVar arithmetic — `cookLevinFormulaPartial` is a deterministic syntactic function), then
+assemble the `Polynomial ℕ` bound and discharge the G5b sorry.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
