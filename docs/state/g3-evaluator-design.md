@@ -1319,6 +1319,8 @@ pass. This is representation plumbing in the same spirit as G4 — no new logic.
 3. **Option (ii) honesty audit** — cheap (encoding-level theorem work), and it
    decides whether the only K6-dissolving candidate is legitimate before any
    machine work; if it audits clean, K7 narrows to evaluation combining.
+   **LANDED 2026-12-17 (§9.21): audits clean — verdict + exclusion theorem in
+   G3Evaluator.lean.**
 4. :231 and :745 stay as documented upstream/scope gaps; :785 (union
    composition) is queued behind the above as independent scoped work.
 
@@ -1512,3 +1514,98 @@ Deferred deliberately: the skeleton's leg-3 shape depends on the G5a decision
 (option 1 vs 2 vs 3 changes what "certificate" means mid-proof). Splitting
 before that decision would bake in a guess — the same anti-pattern §9.17
 warned about for machine assembly.
+
+### 9.21 Item-3 honesty audit — option (ii) verdict (2026-12-17)
+
+Sequencing item 3 from §9.18e, executed as ordered: decide whether the
+occurrence-indexed certificate encoding (option (ii), §9.18d) is *legitimate*
+under the honesty criterion (§9.16) before any machine work touches it.
+
+**Verdict: legitimate.** The audit landed two-sided and fully machine-checked
+(`G3Evaluator.lean`, item-3 block after `pairEncode_local`; zero new sorries):
+
+#### 9.21a The distinction being enforced
+
+§9.16's criterion — every tape cell equals a positional constant or exactly one
+input bit at an offset fixed by position/lengths — has two failure modes that
+it must separate:
+
+- **Structural relocation**: the encoding permutes *where* input bits sit.
+  Legitimate iff each cell still reads exactly one input bit at a
+  position-fixed offset. This is what option (ii) claims to be.
+- **Answer-embedding**: the encoding computes the verifier's *output* into a
+  cell. Cheating: it trivializes `simulates` by moving the work into the
+  representation (§9.16's exclusion argument).
+
+#### 9.21b The layout and its controls
+
+`occInterleave : BitString → BitString → BitString` — the canonical option-(ii)
+layout: pairwise interleave `[tag₀, bit₀, tag₁, bit₁, …]`, truncating at the
+shorter stream (the layout never invents content). Controls per house episteme:
+truncation semantics and concrete projection decomposition under
+`native_decide`; extent `(occInterleave t b).length = 2 · min |t| |b|` proved
+by induction. Out-of-range cells get a **kernel-level** control (`rfl`), not
+`native_decide`: out-of-range `l[i]!` *panics* on the compiled path even when
+the equation is rfl-provable (toolchain lesson, §9.21f).
+
+#### 9.21c Positive side: relocation satisfies local derivability
+
+- `occInterleave_get_even`: in-range cell `2j` equals exactly the tag stream's
+  bit `j`.
+- `occInterleave_get_odd`: in-range cell `2j+1` equals exactly the bit
+  stream's bit `j`.
+- `occInterleave_past_end`: cells past `2 · min |t| |b|` are positional
+  constants (blank default).
+
+Proof shape: induction on the tag stream generalizing the bit stream; index
+trichotomy (`rcases`); two-cell peel for the tail step. Every cell is a source
+position fixed by `(i, |t|, |b|)` — the criterion's positive side holds with no
+escape hatch.
+
+#### 9.21d Negative side: answer-embedding is excluded
+
+`pairEncode_no_answer_embedding`: given a verify that is **not determined by
+any single certificate position** (hypothesis: for every `w, c, q` there is a
+variant `c'` agreeing with `c` at `q` but flipping the answer — SAT_verify's
+shape), then no fixed cell `i` of `pairEncode w c` equals `verify w c` for all
+inputs.
+
+Proof: contradiction schema (agreeing cells + differing answers refute any
+embedding) instantiated over a region analysis with `w := [false]` fixed. The
+header/separator/w-regions compute directly (`simp [pairEncode]` — cells are
+positional constants there); the c-region reads `c[i − 2|w| − 1]!` via
+`pairEncode_local`, and the hypothesis flips the verify *at the source
+position* while the cell value stays put. The argument is encoding-agnostic:
+it transfers verbatim to `occInterleave` (any locally derivable encoding),
+since locality fixes each cell's source position independently of the answer.
+
+The honest case survives deliberately: a verify that IS a projection of one
+input bit satisfies no non-projection hypothesis, and reading an input bit is
+not cheating — computing the output into the representation is. That is the
+criterion's line, now with machine-checked teeth on both sides.
+
+#### 9.21e What this decides (and what it doesn't)
+
+- Option (ii) is cleared for machine work **as structural relocation**. It does
+  not dissolve the comparison wall (§9.16 stands: interleaving relocates
+  comparison cost, it does not eliminate it) — the coupling grind remains the
+  work, and K7's evaluation-combining question is untouched by this audit.
+- What changes is the *auditability* of future encoding proposals: they now get
+  checked against a proved template (positive: relocation lemmas; negative:
+  exclusion schema) instead of re-argued from scratch. The §9.18d candidate
+  that "dissolves K6" dissolves it only in the honest sense — the relationship
+  becomes locally readable, not free.
+
+#### 9.21f Toolchain lessons (this block's development)
+
+1. Out-of-range `l[i]!` panics under `native_decide` (`List.get!Internal
+   invalid index`) even when rfl-provable → kernel-level controls for those.
+2. `rcases` on Nat presents succ chains (`j + 1 + 1`), not `j + 2` — bridge
+   facts must be stated in the presented syntax or they won't match.
+3. `simp at h` closes the goal when a hypothesis simplifies to False (already
+   recorded); trailing tactics then hit "no goals".
+4. Rewriting an `ite` condition with `rw` breaks the Decidable motive
+   ("motive is not type correct") → case-split on the condition instead.
+5. Mixing simp-normalized hypotheses (`.getD false` form) with notation goals
+   (`[i]!`) causes pattern-match failures; prefer one full `simp` carrying all
+   facts over manual form-matching across hypothesis/goal boundaries.

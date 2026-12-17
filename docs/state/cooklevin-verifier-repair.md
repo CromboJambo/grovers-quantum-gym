@@ -29,6 +29,13 @@ certificates to their paddings) and **G5b** TM2-computability assembly for the
 reduction function (`TM2ComputableInPolyTime.comp` is an upstream
 `proof_wanted`). Full anatomy + candidate resolutions: design doc §9.20.
 
+**UPDATE 4 (2026-12-17, item-3 honesty audit):** the option-(ii) audit landed
+in G3Evaluator.lean — `occInterleave` layout with local-derivability theorems
+(`occInterleave_get_even/odd`, `occInterleave_past_end`) and the
+answer-embedding exclusion (`pairEncode_no_answer_embedding`). Verdict: option
+(ii) is legitimate as structural relocation; the encoding route relocates the
+comparison wall, it does not dissolve it. Design doc §9.21.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

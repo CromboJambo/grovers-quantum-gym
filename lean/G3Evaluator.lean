@@ -1570,3 +1570,180 @@ theorem pairEncode_local (w c : BitString) (i : Nat) :
         have hnm : ¬(m < w.length) := by omega
         have hidx : m - w.length = i - 2 * w.length - 1 := by omega
         simp [happ, h1, h2, h3, hnm, hm, hs, hidx]
+
+/-! # Option (ii) honesty audit — scratch development copy (§9.18e item 3) -/
+
+open Computability Turing List Polynomial Nat
+
+
+/-- **Option (ii) layout** (§9.18d): occurrence-indexed certificate bits placed
+at fixed offsets from their tags. `tags` is the occurrence-tag stream, `bits`
+the certificate-bit stream; the output interleaves `[tag₀, bit₀, tag₁, bit₁, …]`,
+truncating at the shorter stream (occurrences beyond the certificate length are
+dropped — the layout never invents content). -/
+def occInterleave : BitString → BitString → BitString
+  | [], _ => []
+  | _, [] => []
+  | t :: ts, b :: bs => t :: b :: occInterleave ts bs
+
+-- ============ controls on the layout ============
+
+-- Control 1: truncation semantics (min length wins; extra tags dropped).
+example : occInterleave [true, false, true] [false, true]
+    = [true, false, false, true] := by native_decide
+
+-- Control 2: concrete projection decomposition (in-range cells only —
+-- out-of-range `l[i]!` panics under native_decide even when rfl-provable).
+example : ∀ j < 4,
+    (occInterleave [true, false, true, false] [false, true, true, false])[2*j]! =
+      [true, false, true, false][j]! ∧
+    (occInterleave [true, false, true, false] [false, true, true, false])[2*j+1]! =
+      [false, true, true, false][j]! := by native_decide
+
+-- Control 3: past-the-end cells are positional constants (blank default).
+-- Kernel-level control — see the note on Control 2.
+example : (occInterleave [true, false] [false])[4]! = false := by rfl
+example : (occInterleave [true, false] [false]).length = 2 := by native_decide
+
+-- ============ local derivability (structural relocation) ============
+
+/-- The interleaved layout's extent: exactly `2 · min |t| |b|` cells. -/
+theorem occInterleave_length (t b : BitString) :
+    (occInterleave t b).length = 2 * min t.length b.length := by
+  induction t generalizing b with
+  | nil => simp [occInterleave]
+  | cons t' ts ih =>
+    cases b with
+    | nil => simp [occInterleave]
+    | cons b' bs =>
+      have hunfold : occInterleave (t' :: ts) (b' :: bs) = t' :: b' :: occInterleave ts bs := rfl
+      rw [hunfold, List.length_cons, List.length_cons, ih bs]
+      simp only [List.length_cons]
+      omega
+
+/-- **Locality, even cells**: cell `2j` of the interleaved layout is exactly
+the tag stream's bit `j` (in-range). -/
+theorem occInterleave_get_even (t b : BitString) :
+    ∀ j, j < min t.length b.length → (occInterleave t b)[2 * j]! = t[j]! := by
+  have hs : ∀ (x y : Bool) (l : List Bool) (m : Nat), (x :: y :: l)[m + 2]! = l[m]! := by
+    intro x y l m
+    simp
+  induction t generalizing b with
+  | nil =>
+    intro j h
+    simp at h
+  | cons t' ts ih =>
+    intro j h
+    cases b with
+    | nil =>
+      simp at h
+    | cons b' bs =>
+      have hunfold : occInterleave (t' :: ts) (b' :: bs) = t' :: b' :: occInterleave ts bs := rfl
+      rw [hunfold]
+      rcases j with _ | j'
+      · -- j = 0: cell 0 is the tag head
+        simp
+      · -- j = j'+1: peel two cells down to the tail, then apply ih
+        have hmin : j' < min ts.length bs.length := by
+          simp only [List.length_cons] at h
+          omega
+        have hidx : 2 * (j' + 1) = 2 * j' + 2 := by omega
+        rw [hidx, hs, ih bs j' hmin]
+        · -- RHS: (t' :: ts)[j'+1]! = ts[j']!
+          simp
+
+/-- **Locality, odd cells**: cell `2j+1` is exactly the bit stream's bit `j`. -/
+theorem occInterleave_get_odd (t b : BitString) :
+    ∀ j, j < min t.length b.length → (occInterleave t b)[2 * j + 1]! = b[j]! := by
+  have hs : ∀ (x y : Bool) (l : List Bool) (m : Nat), (x :: y :: l)[m + 2]! = l[m]! := by
+    intro x y l m
+    simp
+  induction t generalizing b with
+  | nil =>
+    intro j h
+    simp at h
+  | cons t' ts ih =>
+    intro j h
+    cases b with
+    | nil =>
+      simp at h
+    | cons b' bs =>
+      have hunfold : occInterleave (t' :: ts) (b' :: bs) = t' :: b' :: occInterleave ts bs := rfl
+      rw [hunfold]
+      rcases j with _ | j'
+      · -- j = 0: cell 1 is the bit head
+        simp
+      · -- j = j'+1: index 2(j'+1)+1 = (2j'+1)+2 → peel to tail, apply ih
+        have hmin : j' < min ts.length bs.length := by
+          simp only [List.length_cons] at h
+          omega
+        have hidx : 2 * (j' + 1) + 1 = (2 * j' + 1) + 2 := by omega
+        rw [hidx, hs, ih bs j' hmin]
+        · -- RHS: (b' :: bs)[j'+1]! = bs[j']!
+          simp
+
+/-- **Locality, past-the-end cells**: positional constants (blank default). -/
+theorem occInterleave_past_end (t b : BitString) (i : ℕ)
+    (h : 2 * min t.length b.length ≤ i) : (occInterleave t b)[i]! = false := by
+  have hl : (occInterleave t b).length = 2 * min t.length b.length := occInterleave_length t b
+  rw [List.getElem!_eq_getElem?_getD]
+  have hnone : (occInterleave t b)[i]? = none := by
+    rw [List.getElem?_eq_none]
+    omega
+  rw [hnone]
+  rfl
+
+-- ============ answer-embedding exclusion (the criterion has teeth) ============
+
+/-- **The refined honesty criterion's negative side** (§9.21): if `verify` is
+not determined by any single certificate position — for every `(w, c, q)` there
+is a variant `c'` agreeing with `c` at `q` but flipping the answer — then no
+fixed cell of `pairEncode` embeds it. Every cell reads a source position fixed
+by `(i, |w|)` (`pairEncode_local`); the variant agrees at that position while
+the embedded answer flips — contradiction. This excludes answer-embedding for
+any verify that genuinely depends on ≥ 2 certificate positions (SAT_verify's
+shape), while permitting the honest case: a verify that IS a projection of one
+input bit (the tape contains the answer as input; reading it is not cheating).
+The argument transfers verbatim to any locally derivable encoding, `occInterleave` included. -/
+theorem pairEncode_no_answer_embedding
+    (verify : BitString → BitString → Bool)
+    (h_nonproj : ∀ (w c : BitString) (q : ℕ),
+      ∃ c' , c'[q]! = c[q]! ∧ verify w c' ≠ verify w c) :
+    ∀ (i : ℕ), ¬ ∀ (w c : BitString), (pairEncode w c)[i]! = verify w c := by
+  intro i h_emb
+  -- Contradiction schema: agreeing cells + differing answers refute any embedding.
+  have contra : ∀ (w c₁ c₂ : BitString),
+      (pairEncode w c₁)[i]! = (pairEncode w c₂)[i]! →
+      verify w c₁ ≠ verify w c₂ → False := fun w c₁ c₂ hcell hne =>
+    hne ((h_emb w c₁).symm.trans (hcell.trans (h_emb w c₂)))
+  -- Region analysis on cell i, with w := [false] fixed (|w| = 1).
+  by_cases hreg : i < 1
+  · -- header region: cell 0 is the positional constant false, independent of c
+    have hi0 : i = 0 := by omega
+    subst hi0
+    obtain ⟨c₂, _, hc₂ne⟩ := h_nonproj [false] [true] 0
+    have hcell : (pairEncode [false] [true])[0]! = (pairEncode [false] c₂)[0]! := by
+      simp [pairEncode]
+    exact contra [false] [true] c₂ hcell (Ne.symm hc₂ne)
+  · by_cases hsep : i = 1
+    · -- separator region: cell 1 is the positional constant true
+      subst hsep
+      obtain ⟨c₂, _, hc₂ne⟩ := h_nonproj [false] [true] 0
+      have hcell : (pairEncode [false] [true])[1]! = (pairEncode [false] c₂)[1]! := by
+        simp [pairEncode]
+      exact contra [false] [true] c₂ hcell (Ne.symm hc₂ne)
+    · by_cases hw : i ≤ 2
+      · -- w-region: i = 2 forced; cell is w[0]!, independent of c
+        have hi2 : i = 2 := by omega
+        subst hi2
+        obtain ⟨c₂, _, hc₂ne⟩ := h_nonproj [false] [true] 0
+        have hcell : (pairEncode [false] [true])[2]! = (pairEncode [false] c₂)[2]! := by
+          simp [pairEncode]
+        exact contra [false] [true] c₂ hcell (Ne.symm hc₂ne)
+      · -- c-region: cell reads c[i − 2·|w| − 1]!; flip the verify AT THE SOURCE
+        obtain ⟨c₂, hc₂q, hc₂ne⟩ := h_nonproj [false] [true] (i - 2 * 1 - 1)
+        have h1 := pairEncode_local [false] [true] i
+        have h3 := pairEncode_local [false] c₂ i
+        have hcell : (pairEncode [false] [true])[i]! = (pairEncode [false] c₂)[i]! := by
+          simp [hreg, hsep, hw, h1, h3, hc₂q]
+        exact contra [false] [true] c₂ hcell (Ne.symm hc₂ne)
