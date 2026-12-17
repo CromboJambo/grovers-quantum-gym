@@ -39,12 +39,21 @@ the window whenever a write occurs outside the current range.
 ## Status
 
 The FinTM2 construction, configuration encoding, and right-stack lookup invariant
-compile. `simOneStep` is stated with a real proposition but not yet proved.
-`simAccepts` and `simSoundness` depend on it.
+compile. All three spec-target theorems (`simOneStep`, `simAccepts`,
+`simSoundness`) are proved — see `docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md`.
+
+G4 wiring (2026-12-17): the definitions below are namespaced `BridgeTM`.
+PvsNP.lean carries its own copy with EAGER window semantics; this file's
+`Config.step` is LAZY (no post-move expansion). The two are observationally
+equivalent — transport lemmas live in the `BridgeInterop` section of
+PvsNP.lean — but cannot be merged without re-proving one side, so they
+coexist under distinct names.
 -/
 
 open Computability Turing List Polynomial Nat
 open TM2 Stmt
+
+namespace BridgeTM
 
 abbrev BitString := List Bool
 
@@ -130,6 +139,11 @@ theorem Config.step_eq_stepWith {M : SimpleTM} {c : Config M} :
         (M.delta c.state (Config.tapeAt M c c.head)).2.1
         (M.delta c.state (Config.tapeAt M c c.head)).2.2 := by
   simp only [Config.step, Config.stepWith]
+
+end BridgeTM
+
+-- Short names for the rest of the file; importers see only `BridgeTM.*`.
+open BridgeTM
 
 /-! ## The FinTM2 Bridge -/
 

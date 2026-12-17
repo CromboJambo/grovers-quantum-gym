@@ -19,6 +19,7 @@ import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Data.List.Basic
 import Mathlib.Data.List.Lemmas
 import Mathlib.Tactic
+import SimpleTMToFinTM2
 
 set_option maxErrors 1000
 
@@ -5423,4 +5424,392 @@ theorem decodeEncode_formula (f : BoolFormula) :
   rw [decodeFormulaCore_encFormula f (encodeFormula f).length (le_refl _)]
   simp
 
+/-! ## Bridge interop — reconciliation with SimpleTMToFinTM2 (G4 wiring)
 
+PvsNP's `Config.step` is EAGER: after writing at the old head and moving, it
+expands the window to include the new head position (matches Rust
+src/simple_tm.rs and the Cook–Levin table semantics). The bridge file's
+`BridgeTM.Config.step` is LAZY: no post-move expansion; its simulation proofs
+were built around a disjunctive head invariant for exactly that reason.
+
+The two semantics cannot be merged without re-proving one side (~2000 lines of
+bridge proofs vs. the table machinery above), but they are observationally
+equivalent: window expansion never changes any position's symbol value
+(`tapeAt` reads `blank` outside the window in both worlds). This section
+proves the equivalence — same state, same head, pointwise-equal tape reads at
+every step (`run_equiv`) — so G5 can consume bridge simulation results for
+PvsNP machines via `toBridgeTM` without re-proving either side.
+
+House pattern: delta-table definitions → native_decide controls → formal
+lemmas. The controls below pin the transport on an oscillating machine that
+walks the head negative (exercising left expansion in both worlds).
+
+Follow-up (G5): `acceptsInSteps ↔ iterate-isAccepting` table plumbing, then
+feeding `simAccepts` through this transport.
+-/
+
+namespace BridgeInterop
+
+/-- HeadDir transport between the two copies (both are L/R inductives). -/
+def headDirMap : HeadDir → BridgeTM.HeadDir
+  | .L => .L
+  | .R => .R
+
+theorem headDirMap_L : headDirMap HeadDir.L = BridgeTM.HeadDir.L := rfl
+theorem headDirMap_R : headDirMap HeadDir.R = BridgeTM.HeadDir.R := rfl
+
+/-- A PvsNP machine is structurally a bridge machine: identical fields up to
+    HeadDir transport. -/
+abbrev toBridgeTM (M : SimpleTM) : BridgeTM.SimpleTM where
+  q := M.q
+  start := M.start
+  accept := M.accept
+  blank := M.blank
+  delta := fun q s =>
+    let (q', w, d) := M.delta q s
+    (q', w, headDirMap d)
+
+theorem toBridgeTM_delta (M : SimpleTM) (q : Fin M.q) (s : Bool) :
+    (toBridgeTM M).delta q s =
+      ((M.delta q s).1, (M.delta q s).2.1, headDirMap (M.delta q s).2.2) := by
+  simp [toBridgeTM]
+
+-- ============ bridge-world expandToInclude branch lemmas ============
+-- Mirrors of PvsNP's Config.expandToInclude_of_{inWindow,left,right}; the
+-- bridge definition uses dependent ifs and `windowStart + rel` in the left
+-- branch, so the left lemma normalizes to `pos` via omega.
+
+theorem BridgeExpand_of_inWindow (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) (pos : Int)
+    (hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < ↑c.tapeWindow.length) :
+    BridgeTM.Config.expandToInclude M c pos = c := by
+  simp only [BridgeTM.Config.expandToInclude]
+  exact dite_eq_left hwin
+
+theorem BridgeExpand_of_left (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) (pos : Int)
+    (hwin : ¬(0 ≤ pos - c.windowStart ∧ pos - c.windowStart < ↑c.tapeWindow.length))
+    (hleft : pos - c.windowStart < 0) :
+    BridgeTM.Config.expandToInclude M c pos =
+      { tapeWindow := List.replicate (-(pos - c.windowStart)).toNat M.blank ++ c.tapeWindow,
+        windowStart := pos,
+        state := c.state,
+        head := c.head } := by
+  simp only [BridgeTM.Config.expandToInclude]
+  rw [dite_eq_right hwin, dite_eq_left hleft]
+  have hws : c.windowStart + (pos - c.windowStart) = pos := by omega
+  rw [hws]
+
+theorem BridgeExpand_of_right (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) (pos : Int)
+    (hwin : ¬(0 ≤ pos - c.windowStart ∧ pos - c.windowStart < ↑c.tapeWindow.length))
+    (hright : ¬(pos - c.windowStart < 0)) :
+    BridgeTM.Config.expandToInclude M c pos =
+      { tapeWindow := c.tapeWindow ++
+          List.replicate (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat M.blank,
+        windowStart := c.windowStart,
+        state := c.state,
+        head := c.head } := by
+  simp only [BridgeTM.Config.expandToInclude]
+  rw [dite_eq_right hwin, dite_eq_right hright]
+
+/-- Bridge world: extending the window never changes any position's symbol. -/
+theorem BridgeTapeAt_expandToInclude (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M)
+    (pos p : Int) :
+    BridgeTM.Config.tapeAt M (BridgeTM.Config.expandToInclude M c pos) p =
+      BridgeTM.Config.tapeAt M c p := by
+  by_cases hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < ↑c.tapeWindow.length
+  · rw [BridgeExpand_of_inWindow M c pos hwin]
+  · by_cases hleft : pos - c.windowStart < 0
+    · -- LEFT branch: window' = replicate k blank ++ window, windowStart' = pos
+      rw [BridgeExpand_of_left M c pos hwin hleft]
+      simp only [BridgeTM.Config.tapeAt]
+      have hcast : ((-(pos - c.windowStart)).toNat : Int) = -(pos - c.windowStart) :=
+        Int.toNat_of_nonneg (by omega)
+      have hlen : (List.replicate (-(pos - c.windowStart)).toNat M.blank ++ c.tapeWindow).length =
+          (-(pos - c.windowStart)).toNat + c.tapeWindow.length := by
+        simp [List.length_replicate]
+      rw [hlen]
+      split_ifs with hC hD
+      · -- both in-window: the new index is the old index shifted by the blank prefix
+        have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        have hge := getElem!_replicate_append_ge (-(pos - c.windowStart)).toNat M.blank
+          c.tapeWindow (p - pos).toNat (by omega)
+        rw [hge]; congr 1; omega
+      · -- LHS in extended window, RHS out: p ∈ [pos, windowStart) → blank prefix
+        by_cases hps : p < c.windowStart
+        · have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+          exact getElem!_replicate_append_lt (-(pos - c.windowStart)).toNat M.blank
+            c.tapeWindow (p - pos).toNat (by omega)
+        · exfalso
+          have hnge : (c.tapeWindow.length : Int) ≤ p - c.windowStart := by
+            by_contra h
+            exact hD ⟨by omega, by omega⟩
+          have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+          omega
+      · -- LHS out, RHS in-window: impossible (p ≥ ws forces p - pos ∈ [k, k+len))
+        exfalso
+        have c1 : ((p - pos).toNat : Int) = p - pos := Int.toNat_of_nonneg (by omega)
+        exact hC ⟨by omega, by omega⟩
+      · -- both out: blank = blank
+        rfl
+    · -- RIGHT branch: window' = window ++ replicate gap blank, windowStart unchanged
+      rw [BridgeExpand_of_right M c pos hwin hleft]
+      simp only [BridgeTM.Config.tapeAt]
+      have hlen : (c.tapeWindow ++
+          List.replicate (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat M.blank).length =
+          c.tapeWindow.length + (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat := by
+        simp [List.length_replicate]
+      rw [hlen]
+      split_ifs with hC hD
+      · -- both in old window: identical index, prefix part unchanged
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        exact getElem!_append_replicate_lt c.tapeWindow _ M.blank (p - c.windowStart).toNat
+          (by omega)
+      · -- LHS in extended window, RHS out: p - ws ≥ len → appended blanks
+        have hnge : (c.tapeWindow.length : Int) ≤ p - c.windowStart := by
+          by_contra h
+          exact hD ⟨by omega, by omega⟩
+        have c2 : ((p - c.windowStart).toNat : Int) = p - c.windowStart :=
+          Int.toNat_of_nonneg (by omega)
+        exact getElem!_append_replicate_ge c.tapeWindow _ M.blank (p - c.windowStart).toNat
+          (by omega) (by omega)
+      · -- LHS out, RHS in-window: impossible (D true forces C true)
+        exfalso
+        exact hC ⟨by omega, by omega⟩
+      · -- both out: blank = blank
+        rfl
+
+/-- Bridge world: after expansion, `pos` always lies inside the window. -/
+theorem BridgeWriteAt_pos_inWindow (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) (pos : Int) :
+    0 ≤ pos - (BridgeTM.Config.expandToInclude M c pos).windowStart ∧
+    pos - (BridgeTM.Config.expandToInclude M c pos).windowStart <
+      (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length := by
+  by_cases hwin : 0 ≤ pos - c.windowStart ∧ pos - c.windowStart < ↑c.tapeWindow.length
+  · rw [BridgeExpand_of_inWindow M c pos hwin]; exact hwin
+  · by_cases hleft : pos - c.windowStart < 0
+    · rw [BridgeExpand_of_left M c pos hwin hleft]
+      have hk : 1 ≤ (-(pos - c.windowStart)).toNat := by
+        have hcast : ((-(pos - c.windowStart)).toNat : Int) = -(pos - c.windowStart) :=
+          Int.toNat_of_nonneg (by omega)
+        omega
+      constructor <;> simp [List.length_replicate] <;> omega
+    · rw [BridgeExpand_of_right M c pos hwin hleft]
+      have hge : (c.tapeWindow.length : Int) ≤ pos - c.windowStart := by
+        by_contra h
+        exact hwin ⟨by omega, by omega⟩
+      have hgap : 1 ≤ (pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat := by
+        have hcast : ((pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat : Int) =
+            pos - c.windowStart - (c.tapeWindow.length : Int) + 1 :=
+          Int.toNat_of_nonneg (by omega)
+        omega
+      have hcast2 : ((pos - c.windowStart - (c.tapeWindow.length : Int) + 1).toNat : Int) =
+          pos - c.windowStart - (c.tapeWindow.length : Int) + 1 :=
+        Int.toNat_of_nonneg (by omega)
+      constructor <;> simp [List.length_replicate] <;> omega
+
+/-- Bridge world: the write symbol lands exactly at `pos`. -/
+theorem BridgeTapeAt_writeAt_self (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M)
+    (pos : Int) (sym : Bool) :
+    BridgeTM.Config.tapeAt M (BridgeTM.Config.writeAt M c pos sym) pos = sym := by
+  dsimp only [BridgeTM.Config.writeAt]
+  have hrange := BridgeWriteAt_pos_inWindow M c pos
+  have hrel_lt : (pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat <
+      (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length := by
+    have hcast : ((pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat : Int) =
+        pos - (BridgeTM.Config.expandToInclude M c pos).windowStart :=
+      Int.toNat_of_nonneg hrange.1
+    omega
+  rw [SimpleTMSim.setELEM_eq_take_drop _ _ _ hrel_lt]
+  have hlen : ((BridgeTM.Config.expandToInclude M c pos).tapeWindow.take
+        (pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat ++
+        [sym] ++
+        (BridgeTM.Config.expandToInclude M c pos).tapeWindow.drop
+          ((pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat + 1)).length =
+      (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length :=
+    length_take_set_drop _ _ _ hrel_lt
+  simp only [BridgeTM.Config.tapeAt]
+  rw [ite_eq_left ⟨hrange.1, by omega⟩]
+  exact getElem!_take_set_drop_self _ _ _ hrel_lt
+
+/-- Bridge world: every position other than `pos` keeps its old symbol. -/
+theorem BridgeTapeAt_writeAt_ne (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M)
+    (pos p : Int) (sym : Bool) (hne : p ≠ pos) :
+    BridgeTM.Config.tapeAt M (BridgeTM.Config.writeAt M c pos sym) p =
+      BridgeTM.Config.tapeAt M c p := by
+  dsimp only [BridgeTM.Config.writeAt]
+  rw [← BridgeTapeAt_expandToInclude M c pos p]
+  have hrange := BridgeWriteAt_pos_inWindow M c pos
+  have hrel_lt : (pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat <
+      (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length := by
+    have hcast : ((pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat : Int) =
+        pos - (BridgeTM.Config.expandToInclude M c pos).windowStart :=
+      Int.toNat_of_nonneg hrange.1
+    omega
+  rw [SimpleTMSim.setELEM_eq_take_drop _ _ _ hrel_lt]
+  have hlen : ((BridgeTM.Config.expandToInclude M c pos).tapeWindow.take
+        (pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat ++
+        [sym] ++
+        (BridgeTM.Config.expandToInclude M c pos).tapeWindow.drop
+          ((pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat + 1)).length =
+      (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length :=
+    length_take_set_drop _ _ _ hrel_lt
+  simp only [BridgeTM.Config.tapeAt]
+  rw [hlen]
+  split_ifs with hC
+  · -- p in-window for the expanded config: index ≠ rel, old value preserved
+    have hj_lt : (p - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat <
+        (BridgeTM.Config.expandToInclude M c pos).tapeWindow.length := by
+      have c1 : ((p - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          p - (BridgeTM.Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg (by omega)
+      omega
+    have hj : (p - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat ≠
+        (pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat := by
+      intro h
+      apply hne
+      have c1 : ((p - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          p - (BridgeTM.Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg (by omega)
+      have c2 : ((pos - (BridgeTM.Config.expandToInclude M c pos).windowStart).toNat : Int) =
+          pos - (BridgeTM.Config.expandToInclude M c pos).windowStart :=
+        Int.toNat_of_nonneg hrange.1
+      omega
+    exact getElem!_take_set_drop_ne _ _ _ _ hrel_lt hj_lt hj
+  · -- p out-of-window for both: blank = blank
+    rfl
+
+/-- Bridge world combined writeAt form. -/
+theorem BridgeTapeAt_writeAt (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M)
+    (pos p : Int) (sym : Bool) :
+    BridgeTM.Config.tapeAt M (BridgeTM.Config.writeAt M c pos sym) p =
+      if p = pos then sym else BridgeTM.Config.tapeAt M c p := by
+  split_ifs with h
+  · rw [h]
+    exact BridgeTapeAt_writeAt_self M c pos sym
+  · exact BridgeTapeAt_writeAt_ne M c pos p sym h
+
+/-- Bridge world: changing only state/head never changes what any position reads. -/
+theorem BridgeTapeAt_update_state_head (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M)
+    (s : Fin M.q) (h : Int) (p : Int) :
+    BridgeTM.Config.tapeAt M ({ c with state := s, head := h } : BridgeTM.Config M) p =
+      BridgeTM.Config.tapeAt M c p := by
+  cases c
+  rfl
+
+-- ============ bridge-world step projections ============
+
+theorem BridgeStep_state (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) :
+    (BridgeTM.Config.step M c).state =
+      (M.delta c.state (BridgeTM.Config.tapeAt M c c.head)).1 := by
+  rw [BridgeTM.Config.step_eq_stepWith]
+  rfl
+
+theorem BridgeStep_head (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) :
+    (BridgeTM.Config.step M c).head =
+      match (M.delta c.state (BridgeTM.Config.tapeAt M c c.head)).2.2 with
+      | BridgeTM.HeadDir.R => c.head + 1
+      | BridgeTM.HeadDir.L => c.head - 1 := by
+  rw [BridgeTM.Config.step_eq_stepWith]
+  rfl
+
+theorem BridgeTapeAt_step (M : BridgeTM.SimpleTM) (c : BridgeTM.Config M) (p : Int) :
+    BridgeTM.Config.tapeAt M (BridgeTM.Config.step M c) p =
+      if p = c.head then (M.delta c.state (BridgeTM.Config.tapeAt M c c.head)).2.1
+      else BridgeTM.Config.tapeAt M c p := by
+  rw [BridgeTM.Config.step_eq_stepWith]
+  simp only [BridgeTM.Config.stepWith]
+  rw [BridgeTapeAt_update_state_head, BridgeTapeAt_writeAt]
+
+-- ============ the transport relation ============
+
+/-- Two configs — one from each world — that agree on everything observable:
+    state, head position, and every tape read. -/
+def RunEquiv (M : SimpleTM) (c₁ : Config M) (c₂ : BridgeTM.Config (toBridgeTM M)) : Prop :=
+  c₁.state = c₂.state ∧
+  c₁.head = c₂.head ∧
+  ∀ p : Int, Config.tapeAt M c₁ p = BridgeTM.Config.tapeAt (toBridgeTM M) c₂ p
+
+theorem runEquiv_step {M : SimpleTM} {c₁ : Config M} {c₂ : BridgeTM.Config (toBridgeTM M)}
+    (h : RunEquiv M c₁ c₂) :
+    RunEquiv M (c₁.step M) (BridgeTM.Config.step (toBridgeTM M) c₂) := by
+  have hstate : c₁.state = c₂.state := h.1
+  have hhead : c₁.head = c₂.head := h.2.1
+  have htape : ∀ p : Int, Config.tapeAt M c₁ p = BridgeTM.Config.tapeAt (toBridgeTM M) c₂ p := h.2.2
+  have hsym : Config.tapeAt M c₁ c₁.head =
+      BridgeTM.Config.tapeAt (toBridgeTM M) c₂ c₂.head := by
+    rw [hhead]; exact htape _
+  -- δ components agree across the transport
+  have hd1 : (M.delta c₁.state (Config.tapeAt M c₁ c₁.head)).1 =
+      ((toBridgeTM M).delta c₂.state
+        (BridgeTM.Config.tapeAt (toBridgeTM M) c₂ c₂.head)).1 := by
+    rw [toBridgeTM_delta, hstate, hsym]
+  have hd2 : (M.delta c₁.state (Config.tapeAt M c₁ c₁.head)).2.1 =
+      ((toBridgeTM M).delta c₂.state
+        (BridgeTM.Config.tapeAt (toBridgeTM M) c₂ c₂.head)).2.1 := by
+    rw [toBridgeTM_delta, hstate, hsym]
+  have hd3 : ((toBridgeTM M).delta c₂.state
+        (BridgeTM.Config.tapeAt (toBridgeTM M) c₂ c₂.head)).2.2 =
+      headDirMap (M.delta c₁.state (Config.tapeAt M c₁ c₁.head)).2.2 := by
+    rw [toBridgeTM_delta, hstate, hsym]
+  constructor
+  · -- state: both steps project to δ's first component
+    rw [Config.step_state, BridgeStep_state, hd1]
+  · constructor
+    · -- head: PvsNP moves L on .L; bridge moves L on headDirMap .L = .L
+      rw [Config.step_head, BridgeStep_head, hd3, ← hhead]
+      generalize hdA : (M.delta c₁.state (Config.tapeAt M c₁ c₁.head)).2.2 = dA
+      cases dA with
+      | L => simp [headDirMap_L]
+      | R => simp [headDirMap_R]
+    · -- tape: single-position principle in both worlds
+      intro p
+      rw [Config.tapeAt_step, BridgeTapeAt_step]
+      by_cases hp : p = c₁.head
+      · subst hp
+        rw [ite_eq_left rfl, hd2, hhead, ite_eq_left rfl]
+      · rw [ite_eq_right hp, ite_eq_right (fun h => hp (h.trans hhead.symm)), htape p]
+
+/-- The eager (PvsNP) and lazy (bridge) runs of the same machine agree on
+    everything observable at every step. -/
+theorem run_equiv (M : SimpleTM) (w : BitString) (t : ℕ) :
+    RunEquiv M ((Config.step M)^[t] (Config.initial M w))
+      ((BridgeTM.Config.step (toBridgeTM M))^[t]
+        (BridgeTM.Config.initial (toBridgeTM M) w)) := by
+  induction t with
+  | zero =>
+    refine ⟨rfl, rfl, fun p => ?_⟩
+    simp only [Function.iterate_zero, id, Config.initial, BridgeTM.Config.initial, toBridgeTM,
+      Config.tapeAt, BridgeTM.Config.tapeAt]
+    rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    exact runEquiv_step ih
+
+-- ============ controls (delta-table → controls → lemmas house pattern) ============
+
+/-- Control machine: flip-and-walk-left at state 0, preserve-and-walk-right at
+    state 1; state 2 (accept) unreachable so runs are total. Exercises writes,
+    left moves, and negative head positions in both worlds. -/
+def ctrlTM : SimpleTM :=
+  { q := 3, start := 0, accept := 2, blank := false,
+    delta := fun s b =>
+      if s.val = 0 then (⟨1, by decide⟩, !b, HeadDir.L)
+      else (⟨0, by decide⟩, b, HeadDir.R) }
+
+def ctrlRunA : ℕ → Config ctrlTM := fun t =>
+  ((Config.step ctrlTM)^[t] (Config.initial ctrlTM [false, true]))
+
+def ctrlRunB : ℕ → BridgeTM.Config (toBridgeTM ctrlTM) := fun t =>
+  ((BridgeTM.Config.step (toBridgeTM ctrlTM))^[t]
+    (BridgeTM.Config.initial (toBridgeTM ctrlTM) [false, true]))
+
+example : (ctrlRunA 8).state = (ctrlRunB 8).state := by native_decide
+example : (ctrlRunA 8).head = (ctrlRunB 8).head := by native_decide
+
+example : ∀ p ∈ [(-4:Int), -3, -2, -1, 0, 1, 2, 3, 4],
+    Config.tapeAt ctrlTM (ctrlRunA 8) p =
+      BridgeTM.Config.tapeAt (toBridgeTM ctrlTM) (ctrlRunB 8) p := by
+  native_decide
+
+end BridgeInterop

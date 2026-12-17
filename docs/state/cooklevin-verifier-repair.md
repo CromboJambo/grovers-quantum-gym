@@ -9,6 +9,14 @@ Remaining in G4: reconcile the two `SimpleTM` copies (PvsNP.lean:250 /
 SimpleTMToFinTM2.lean:56) and wire PvsNP to import the bridge. Goal review with
 the full sorry inventory and critical-path map: `docs/state/g3-evaluator-design.md` §9.18.
 
+**UPDATE 2 (2026-12-17, G4 wiring):** the reconciliation landed — bridge
+definitions namespaced `BridgeTM`, PvsNP imports the bridge, and the
+`BridgeInterop` section of PvsNP.lean proves the eager/lazy step semantics
+observationally equivalent (`run_equiv`: same state, head, and pointwise tape
+reads at every step). See §9.19 of the design doc. G4 is complete; what remains
+under its old label is G5 work: the `acceptsInSteps ↔ iterate` table plumbing
+and the Part 2 split.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

@@ -1326,3 +1326,69 @@ The Rust cross-validation (phase 2, commit `13b7bdd`) hardens everything the
 assembly will consume: all 9 machines and 54 controls now have two agreeing
 implementations, so machine-level transcription bugs are excluded as a failure
 mode for whatever assembly path is chosen.
+
+
+### 9.19 G4 wiring — bridge reconciliation landed (2026-12-17)
+
+Sequencing item 1 from §9.18e: reconcile the two `SimpleTM` copies and wire
+PvsNP to the audited bridge. Landed in three moves, all builds green.
+
+#### 9.19a Namespacing (SimpleTMToFinTM2.lean)
+
+The bridge's definition block (`BitString` … `Config.step_eq_stepWith`, incl.
+`List.setELEM`) is now inside `namespace BridgeTM`; the ~1800-line proof body
+keeps its short names via a file-local `open BridgeTM`. The stale header
+docstring ("simOneStep … not yet proved") was corrected to point at the
+discharge audit. Full bridge target rebuild: green, axiom baseline unchanged.
+
+#### 9.19b Transport layer (PvsNP.lean, `namespace BridgeInterop`)
+
+The two `Config.step` definitions differ only in window materialization:
+PvsNP's is EAGER (expands to include the post-move head; matches Rust
+`src/simple_tm.rs` and the table machinery), the bridge's is LAZY (its proofs
+were built around a disjunctive head invariant). They cannot be merged without
+re-proving one side, so the section proves observational equivalence instead:
+
+- `headDirMap` / `toBridgeTM` (an `abbrev` — reducibility matters for rw
+  matching at implicit transparency) + `toBridgeTM_delta`: machine isomorphism.
+- `BridgeExpand_of_{inWindow,left,right}` branch lemmas, then
+  `BridgeTapeAt_expandToInclude`: expansion never changes a position's symbol
+  (mirror of PvsNP's own preservation suite; the bridge's dependent ifs need
+  `dite_eq_left/right`, and its left branch normalizes `windowStart + rel = pos`).
+- `BridgeWriteAt_pos_inWindow` / `BridgeTapeAt_writeAt_{self,ne}`: setELEM via
+  `SimpleTMSim.setELEM_eq_take_drop` + PvsNP's take/drop indexing helpers.
+- `BridgeStep_{state,head}` / `BridgeTapeAt_step`: step projections through
+  `step_eq_stepWith`.
+- `RunEquiv` (state ∧ head ∧ pointwise tape agreement) + `runEquiv_step` +
+  `run_equiv`: by induction over `Function.iterate`, the eager and lazy runs of
+  the same machine agree on everything observable at every step.
+
+House-pattern controls: `ctrlTM` (flip-and-walk-left / preserve-and-walk-right,
+accept unreachable) run 8 steps in both worlds; native_decide pins state
+agreement, head agreement, and tape agreement at positions −4…4. The machine
+deliberately walks the head negative — left expansion exercised in both worlds.
+
+#### 9.19c Verification
+
+- `lake build` (all libs): green; PvsNP re-elaborates with the bridge import.
+- Sorry count unchanged at 5; zero inside BridgeInterop.
+- G3Evaluator, CookLevinControls: elaborate clean against rewired PvsNP.
+- debug_goals.lean: open line fixed (`BridgeTM` added); its two remaining
+  errors are pre-existing stub debt (`exact ⟨rfl, sorry, sorry, sorry⟩` lines
+  from the stepAux exploration era), not namespacing fallout. Non-build file.
+- ScratchRT2.lean's `open PvsNP` references a namespace that does not exist —
+  stale before this change; untouched.
+
+#### 9.19d What G5 now has (and what it still needs)
+
+Landed: any PvsNP machine M transports (`toBridgeTM`) into the audited bridge,
+and `run_equiv` guarantees bridge simulation results about M's runs describe
+the same observable run the table machinery uses.
+
+Still open for G5 (documented in-section):
+1. `acceptsInSteps ↔ iterate-isAccepting` — PvsNP's acceptance is table-shaped
+   (`ComputationTable` = List of configs, forced rows); bridging to the
+   iterate form `simAccepts` consumes needs List.getElem! row-uniqueness
+   plumbing. Orthogonal to eager/lazy equivalence.
+2. The Part 2 split (`NP_reduces_to_SAT`) and the construction-machine design
+   pass (§9.18e item 2).
