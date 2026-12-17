@@ -5192,10 +5192,16 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
     
     **Status after G1 repair (2026-12-14):** `Verifier` now carries a
     `simulates` field, so the simulating machine `M_v` comes from the
-    hypothesis rather than needing construction. Remaining gaps: (G2)
-    partial-input Cook-Levin formula — input prefix fixed by `w`, certificate
-    cells free; (G5) polytime-computability of the reduction function via the
-    SimpleTM→FinTM2 bridge. See `docs/state/cooklevin-verifier-repair.md`. -/
+    hypothesis rather than needing construction.
+
+    **Status update (2026-12-17):** G2 is resolved — `cookLevinCorrect_partial`
+    (partial-input formula: prefix fixed, tail free) is proved. The bridge is
+    wired (`BridgeInterop`, design doc §9.19) and acceptance transports across
+    worlds (`G5Plumbing.acceptsInSteps_bridge`, §9.20). Remaining for Part 2:
+    the certificate-padding design decision (G5a) and TM2-computability
+    assembly for the reduction function (G5b). See
+    `docs/state/g3-evaluator-design.md` §9.20 and
+    `docs/state/cooklevin-verifier-repair.md`. -/
 theorem Cook_Levin : NPComplete SAT := by
   constructor
   · -- Part 1: SAT ∈ NP (fully proven)
@@ -5813,3 +5819,141 @@ example : ∀ p ∈ [(-4:Int), -3, -2, -1, 0, 1, 2, 3, 4],
   native_decide
 
 end BridgeInterop
+
+
+/-! ### G5 plumbing — acceptance transport (table ↔ iterate ↔ bridge)
+
+`acceptsInSteps` is table-shaped (`ComputationTable` = List of configs with
+forced rows); the FinTM2 bridge's `simAccepts` consumes the iterate form. This
+block bridges the two and transports acceptance across the G4 wiring:
+
+1. `range_map_getElem!` — indexing a map over `List.range`.
+2. `validTable_eq_iterate` — forced rows: row `i` of any valid table is the
+   configuration after `i` steps (induction on the step relation).
+3. `acceptsInSteps_iff_iterate` — table form ↔ iterate form; the backward
+   direction constructs the table as `(List.range (T+1)).map (step^[·] init)`.
+4. `acceptsInSteps_bridge` — PvsNP-world acceptance within T steps implies the
+   transported machine's lazy bridge run is accepting at step T: exactly the
+   input shape `simAccepts` consumes (up to `SimpleTMSim.foldr_step_replicate`).
+
+Controls: a one-step-to-accept machine witnesses both directions independently
+(hand-built valid table vs. native_decide iterate evaluation), plus the bridge
+transport firing on the same data. Zero new sorries.
+-/
+
+namespace G5Plumbing
+
+open BridgeInterop
+
+/-- getElem! of a map over `List.range` reads the function at the index. -/
+theorem range_map_getElem! [Inhabited β] (f : ℕ → β) (n i : ℕ) (h : i < n) :
+    ((List.range n).map f)[i]! = f i := by
+  rw [List.getElem!_eq_getElem?_getD, List.getElem?_map, List.getElem?_range h]
+  simp
+
+/-- Forced rows: a valid computation table is exactly the iterate run — row `i`
+    is the configuration after `i` steps. -/
+theorem validTable_eq_iterate (M : SimpleTM) (T : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hv : validTable M T w table) :
+    ∀ i ≤ T, table[i]! = (Config.step M)^[i] (Config.initial M w) := by
+  intro i hi
+  induction i with
+  | zero =>
+    have h0 : (Config.step M)^[0] (Config.initial M w) = Config.initial M w := rfl
+    rw [h0]
+    exact hv.2.1
+  | succ i ih =>
+    have hstep := hv.2.2.1 i (by omega)
+    rw [hstep, ih (by omega)]
+    exact (Function.iterate_succ_apply' (Config.step M) i (Config.initial M w)).symm
+
+/-- **Acceptance, iterate form:** M accepts w within T steps iff the T-fold
+    iterate of `Config.step` from the initial configuration is accepting.
+    Bridges the table-shaped definition to the iterate form the FinTM2 bridge
+    (`simAccepts`) consumes. -/
+theorem acceptsInSteps_iff_iterate (M : SimpleTM) (T : ℕ) (w : BitString) :
+    acceptsInSteps M T w ↔ ((Config.step M)^[T] (Config.initial M w)).isAccepting M = true := by
+  constructor
+  · rintro ⟨table, hv⟩
+    have hrow := validTable_eq_iterate M T w table hv T (le_refl T)
+    rw [← hrow]
+    exact hv.2.2.2
+  · intro hacc
+    refine ⟨(List.range (T + 1)).map (fun i => (Config.step M)^[i] (Config.initial M w)), ?_⟩
+    have hlen : ((List.range (T + 1)).map
+        (fun i => (Config.step M)^[i] (Config.initial M w))).length = T + 1 := by simp
+    refine ⟨hlen, ?_, ?_, ?_⟩
+    · -- row 0 is the initial configuration
+      have h0 := range_map_getElem! (fun i => (Config.step M)^[i] (Config.initial M w))
+        (T + 1) 0 (by omega)
+      simp only [Function.iterate_zero, id] at h0
+      exact h0
+    · -- each row follows from the previous by one step
+      intro t ht
+      have ht1 := range_map_getElem! (fun i => (Config.step M)^[i] (Config.initial M w))
+        (T + 1) (t + 1) (by omega)
+      have ht0 := range_map_getElem! (fun i => (Config.step M)^[i] (Config.initial M w))
+        (T + 1) t (by omega)
+      rw [ht1, ht0]
+      exact Function.iterate_succ_apply' (Config.step M) t (Config.initial M w)
+    · -- the last row is accepting by hypothesis
+      have hT := range_map_getElem! (fun i => (Config.step M)^[i] (Config.initial M w))
+        (T + 1) T (by omega)
+      rw [hT]
+      exact hacc
+
+-- ============ bridge transport corollary ============
+
+/-- **Acceptance transport:** if the PvsNP-world run accepts within T steps,
+    the transported machine's lazy (bridge) run is accepting at step T — the
+    exact input shape `simAccepts` consumes (up to the foldr↔iterate rewrite
+    `SimpleTMSim.foldr_step_replicate`). -/
+theorem acceptsInSteps_bridge (M : SimpleTM) (T : ℕ) (w : BitString)
+    (h : acceptsInSteps M T w) :
+    ((BridgeTM.Config.step (toBridgeTM M))^[T]
+      (BridgeTM.Config.initial (toBridgeTM M) w)).isAccepting = true := by
+  have h_iter := (acceptsInSteps_iff_iterate M T w).mp h
+  have hr := run_equiv M w T
+  simp only [Config.isAccepting, BridgeTM.Config.isAccepting, decide_eq_true_iff] at h_iter ⊢
+  rw [← hr.1]
+  exact h_iter
+
+-- ============ controls ============
+
+/-- Control machine: one step to the accept state on input `[false]`. -/
+def quickAcceptTM : SimpleTM :=
+  { q := 2, start := 0, accept := 1, blank := false,
+    delta := fun s b =>
+      if s.val = 0 then (⟨1, by decide⟩, b, HeadDir.R)
+      else (⟨1, by decide⟩, b, HeadDir.R) }
+
+-- Control A: hand-built valid table witnesses acceptance (no iff involved).
+example : acceptsInSteps quickAcceptTM 1 [false] := by
+  refine ⟨[Config.initial quickAcceptTM [false],
+            (Config.initial quickAcceptTM [false]).step quickAcceptTM], ?_⟩
+  refine ⟨by simp, by simp, ?_, ?_⟩
+  · intro t ht
+    have : t = 0 := by omega
+    subst this
+    simp
+  · native_decide
+
+-- Control B: the iterate form evaluates to accepting on the same data.
+example : ((Config.step quickAcceptTM)^[1]
+    (Config.initial quickAcceptTM [false])).isAccepting quickAcceptTM = true := by
+  native_decide
+
+-- Control C: both forms agree via the iff (cross-check of A and B).
+example : acceptsInSteps quickAcceptTM 1 [false] ↔
+    ((Config.step quickAcceptTM)^[1]
+      (Config.initial quickAcceptTM [false])).isAccepting quickAcceptTM = true := by
+  exact acceptsInSteps_iff_iterate quickAcceptTM 1 [false]
+
+-- Control D: the bridge transport fires on the control machine.
+example : ((BridgeTM.Config.step (toBridgeTM quickAcceptTM))^[1]
+    (BridgeTM.Config.initial (toBridgeTM quickAcceptTM) [false])).isAccepting = true :=
+  acceptsInSteps_bridge quickAcceptTM 1 [false] (by
+    rw [acceptsInSteps_iff_iterate]
+    native_decide)
+
+end G5Plumbing

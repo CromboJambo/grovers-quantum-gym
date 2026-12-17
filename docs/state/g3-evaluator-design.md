@@ -1392,3 +1392,123 @@ Still open for G5 (documented in-section):
    plumbing. Orthogonal to eager/lazy equivalence.
 2. The Part 2 split (`NP_reduces_to_SAT`) and the construction-machine design
    pass (§9.18e item 2).
+
+
+### 9.20 G5 design pass — Part 2 anatomy after the plumbing (2026-12-17)
+
+Session deliverables: (1) the G5 plumbing block landed in PvsNP.lean (proved,
+zero new sorries); (2) the discovery that G2 is already resolved; (3) a Part 2
+anatomy with the remaining walls precisely named.
+
+#### 9.20a Landed: acceptance transport (`G5Plumbing` in PvsNP.lean)
+
+- `range_map_getElem!` — indexing a map over `List.range`, via
+  `getElem!_eq_getElem?_getD` + `getElem?_map` + `getElem?_range`.
+- `validTable_eq_iterate` — forced rows: row `i` of any valid table is the
+  configuration after `i` steps (induction through the step relation).
+- `acceptsInSteps_iff_iterate` — table form ↔ iterate form; the backward
+  direction constructs the table as `(List.range (T+1)).map (step^[·] init)`.
+- `acceptsInSteps_bridge` — PvsNP-world acceptance within T steps implies the
+  transported machine's lazy bridge run is accepting at step T: exactly the
+  input shape `simAccepts` consumes (up to `SimpleTMSim.foldr_step_replicate`).
+- Controls: `quickAcceptTM` witnesses both directions independently (hand-built
+  valid table vs. native_decide iterate evaluation), plus the bridge transport
+  firing on the same data.
+- Verification: `lake build PvsNP` green; sorry count unchanged at 5;
+  G3Evaluator + CookLevinControls elaborate clean.
+
+#### 9.20b Discovery: G2 already resolved
+
+`cookLevinCorrect_partial` (PvsNP.lean:4085, proved): satisfiability of
+`cookLevinFormulaPartial M T n x₀` ⟺ ∃ tail `s` with `|s| = n − |x₀|` and
+`acceptsInSteps M T (x₀ ++ s)`. This is exactly the partial-input formula the
+repair plan listed as an open gap — it landed without a status update (the same
+staleness pattern §9.18b found in the repair plan itself). The Cook_Levin
+docstring was corrected in place.
+
+The alignment with `pairEncode` is exact: `pairEncode w c = false^|w| ++ [true]
+++ w ++ c`, so `x₀ := false^|w| ++ [true] ++ w` fixes the question and the tail
+*is* the certificate region.
+
+#### 9.20c Part 2 anatomy — chain legs with status
+
+Target: `PolyTimeReducible L SAT` = ∃ f, TM2ComputableInPolyTime f ∧ ∀ w,
+L w = SAT (f w). With B(w) := certBound.eval |w| and x₀(w) as above:
+
+| Leg | Statement | Status |
+|-----|-----------|--------|
+| 1 | L w ↔ ∃ c, \|c\| ≤ B(w) ∧ verify w c | provable from `v.sound` + `v.complete` |
+| 2 | … ↔ ∃ c, acceptsInSteps M_v (eval(\|w\|+\|c\|)) (pairEncode w c) | provable from `v.simulates` (rcases the ∃ — G1 repair made M_v hypothesis-given) |
+| 3 | … ↔ ∃ s, \|s\| = B(w) ∧ acceptsInSteps M_v T(w) (x₀ ++ s) | `cookLevinCorrect_partial` ✓ + padding alignment — **G5a open** |
+| 4 | … ↔ SAT (f w), with f TM2ComputableInPolyTime | formula side ✓ via G2; computability assembly — **G5b open** |
+
+Time-bound note: fixing the tail length at B(w) makes the exact time bound
+`verifyTime.eval (|w| + |s|) = T(w)` match the formula's parameter — no
+monotonicity of `acceptsInSteps` in T is needed in either direction, *given* a
+resolution of G5a. (`acceptsInSteps` requires acceptance exactly at row T, not
+within T — worth remembering if any future leg needs slack.)
+
+#### 9.20d G5a — certificate padding / bound enforcement (the real wall)
+
+The (⇐) direction is clean: a satisfying tail `s` of length B(w) yields
+`verify w s` via `simulates` backwards (exact time match), then `v.sound` gives
+L w. The (⇒) direction walls: `v.complete` produces a *short* certificate
+`|c| ≤ B(w)`; the fixed-length-tail formula needs a length-B tail `s` with
+`verify w s`. Padding `c` to length B changes the certificate, and nothing in
+the Verifier structure ties `verify w c` to `verify w (pad c)`.
+
+Candidate resolutions (design decision needed before the split theorem is
+pasted):
+
+1. **Fixed-length certificates**: strengthen `Verifier.complete` to produce
+   `|c| = B(w)` exactly. Contained statement change; ripples into every
+   Verifier instance and the `simulates` usage sites.
+2. **Padding-invariance field**: add `verify w c ↔ verify w (pad c)` to the
+   structure. Preserves `complete`; adds a hypothesis burden to every
+   Verifier instance (defensible as "canonical verifier form").
+3. **Variable-length tails**: handle `≤ B` certificates inside the encoding —
+   self-delimiting or occurrence-indexed certificate regions (§9.18d option
+   (ii) territory). Largest work, but dissolves the wall without touching the
+   Verifier definition, and connects to the K6-dissolution thread.
+
+Recommendation: decide between 1 and 2 first (cheap, unblocks the split); keep
+3 as the research-grade path if/when the occurrence-indexed audit (§9.18e
+item 3) lands anyway.
+
+#### 9.20e G5b — TM2-computability assembly for f
+
+f(w) = `encodeFormula (cookLevinFormulaPartial M_v T(w) (|x₀ w| + B w) (x₀ w))`.
+The obligation shape is `TM2ComputableInPolyTime (fun w => w) (fun w => w) f`
+(per PolyTimeReducible's usage). Notes:
+
+- The construction is a bounded syntactic iteration over M_v's δ table and
+  T(w) — f's output does not require simulating M_v's run.
+- `TM2ComputableInPolyTime.comp` is a mathlib `proof_wanted` (PvsNP.lean:226–230,
+  the :232 sorry): if f's construction routes through composition of partial
+  computables, that upstream gap bites directly.
+- What the G4/G5 plumbing discharges here: any sub-argument phrased as "M_v's
+  run is TM2-computable" now has a bridge-backed path —
+  `acceptsInSteps_bridge` → `simAccepts` (via `foldr_step_replicate`) → FinTM2
+  computation chain. The remaining assembly is formula-construction computability
+  + polynomial-bound bookkeeping, not simulation transport.
+
+#### 9.20f Proposed split (paste-ready, deferred until G5a is decided)
+
+```lean
+theorem NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT := by
+  intro L hL
+  rcases hL with ⟨v, _⟩
+  obtain ⟨M_v, h_sim⟩ := v.simulates
+  -- f(w) := encodeFormula (cookLevinFormulaPartial M_v (T w) (|x₀ w| + B w) (x₀ w))
+  --   where x₀ w := false^{|w|} ++ [true] ++ w,
+  --         B w := v.certBound.eval |w|,
+  --         T w := v.verifyTime.eval (|x₀ w| + B w)
+  -- Leg 1: sound+complete; Leg 2: h_sim; Leg 3: cookLevinCorrect_partial
+  --   + G5a resolution (padding/bound alignment); Leg 4: G5b assembly.
+  sorry
+```
+
+Deferred deliberately: the skeleton's leg-3 shape depends on the G5a decision
+(option 1 vs 2 vs 3 changes what "certificate" means mid-proof). Splitting
+before that decision would bake in a guess — the same anti-pattern §9.17
+warned about for machine assembly.

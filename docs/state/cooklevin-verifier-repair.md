@@ -17,6 +17,18 @@ reads at every step). See §9.19 of the design doc. G4 is complete; what remains
 under its old label is G5 work: the `acceptsInSteps ↔ iterate` table plumbing
 and the Part 2 split.
 
+**UPDATE 3 (2026-12-17, G5 pass):** the acceptance plumbing landed
+(`G5Plumbing` in PvsNP.lean: `validTable_eq_iterate`,
+`acceptsInSteps_iff_iterate`, `acceptsInSteps_bridge` — zero new sorries), and
+the design pass found **G2 already resolved**: `cookLevinCorrect_partial` is
+proved (partial-input formula, prefix fixed / tail free), aligning exactly with
+`pairEncode`'s structure. Part 2's remaining walls are now precisely named:
+**G5a** certificate padding/bound enforcement (the (⇒) direction needs
+length-B verifying certificates; the Verifier structure doesn't tie short
+certificates to their paddings) and **G5b** TM2-computability assembly for the
+reduction function (`TM2ComputableInPolyTime.comp` is an upstream
+`proof_wanted`). Full anatomy + candidate resolutions: design doc §9.20.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
