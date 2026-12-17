@@ -11,7 +11,7 @@
 //! Provenance (each fn cites its Lean source):
 //! - [`BoolFormula`]        ← PvsNP.lean:61  (`inductive BoolFormula`)
 //! - variable numbering     ← PvsNP.lean:931-957 (`posOffset`/`cellSize`/`cellIndex`/`headVar`/`stateVar`/`symVar`)
-//! - encoding               ← PvsNP.lean:4284-4305 (`encNat`/`encLenUnary`/`encodeLenPref`/`encodeFormula`)
+//! - encoding               ← PvsNP.lean `encNat`/`encLenUnary`/`encodeFormula` — structural scheme: lenpref retired from and/or children (grammar position delimits), kept for the `var` index (design doc §9.22 fix pass)
 //! - transition gadgets     ← PvsNP.lean:1022-1180 (`transHeadLeaves`/`transArriveFromLeft`/`transArriveFromRight`/`transNoHeadNearby`/`gadget_transition`)
 //! - initial gadget         ← PvsNP.lean:3925-3949 (`gadget_initial_partial_cell`/`gadget_initial_partial`)
 //! - accept/uniqueness/etc  ← PvsNP.lean:1185-1258 (`acceptDisjunct`/`gadget_accept`/`gadget_headUniqueness`/`gadget_stateUniqueness`/`gadget_symbolConsistency`/`gadget_consistency`)
@@ -164,14 +164,23 @@ fn enc_len_unary(n: usize) -> Vec<bool> {
 }
 
 /// `encodeLenPref bs` — self-delimiting unary length prefix + payload.
+/// Mirrors Lean's `encodeLenPref`. Under the structural scheme (design doc
+/// §9.22 fix pass) formula encoding uses it for exactly one field: the `var`
+/// index — the sole unbounded-length payload. And/or children are delimited
+/// by grammar position instead. The tape-machine encodings (`scanLenPrefTM`
+/// et al.) also use it on Lean's side.
 fn encode_len_pref(bs: &[bool]) -> Vec<bool> {
     let mut v = enc_len_unary(bs.len());
     v.extend_from_slice(bs);
     v
 }
 
-/// `encodeFormula` — prefix-free 3-bit-tag scheme.
-/// Tags: 000=var, 001=not, 010=and, 011=or, 100=tt, 101=ff.
+/// `encodeFormula` — prefix-free 3-bit-tag scheme with structural child
+/// delimiting. Tags: 000=var, 001=not, 010=and, 011=or, 100=tt, 101=ff.
+/// And/or children follow the tag directly (no length prefixes): the grammar
+/// position delimits each child, so decoding recurses structurally. The `var`
+/// index keeps a unary length prefix — it is the single unbounded-length
+/// field, and the prefix makes every var node self-delimiting.
 pub fn encode_formula(f: &BoolFormula) -> Vec<bool> {
     match f {
         Var(n) => {
@@ -181,19 +190,19 @@ pub fn encode_formula(f: &BoolFormula) -> Vec<bool> {
         }
         Not(g) => {
             let mut v = vec![false, false, true];
-            v.extend(encode_formula(g));
+            v.extend_from_slice(&encode_formula(g));
             v
         }
         And(a, b) => {
             let mut v = vec![false, true, false];
-            v.extend(encode_len_pref(&encode_formula(a)));
-            v.extend(encode_len_pref(&encode_formula(b)));
+            v.extend_from_slice(&encode_formula(a));
+            v.extend_from_slice(&encode_formula(b));
             v
         }
         Or(a, b) => {
             let mut v = vec![false, true, true];
-            v.extend(encode_len_pref(&encode_formula(a)));
-            v.extend(encode_len_pref(&encode_formula(b)));
+            v.extend_from_slice(&encode_formula(a));
+            v.extend_from_slice(&encode_formula(b));
             v
         }
         Tt => vec![true, false, false],
@@ -589,6 +598,98 @@ mod tests {
             encode_formula(&Var(0)),
             vec![false, false, false, false, true, false]
         );
+        // var 5: tag 000 ++ lenPref(encNat 5 = [T,F,T]) = 000 ++ (len=3: F,F,F,T) ++ [T,F,T]
+        assert_eq!(
+            encode_formula(&Var(5)),
+            vec![false, false, false, false, false, false, true, true, false, true]
+        );
+    }
+
+    #[test]
+    fn encode_formula_and_or_structural() {
+        // and tt ff: tag 010 ++ [T,F,F] ++ [T,F,T] — children directly delimited
+        assert_eq!(
+            encode_formula(&And(Box::new(Tt), Box::new(Ff))),
+            vec![false, true, false, true, false, false, true, false, true]
+        );
+        // or tt ff: tag 011 ++ [T,F,F] ++ [T,F,T]
+        assert_eq!(
+            encode_formula(&Or(Box::new(Tt), Box::new(Ff))),
+            vec![false, true, true, true, false, false, true, false, true]
+        );
+    }
+
+    /// `quickAcceptTM` mirror (PvsNP.lean:6162): 2 states, start 0, accept 1,
+    /// blank false; every transition writes the read symbol and moves R.
+    fn quick_accept_tm() -> SimpleTM {
+        SimpleTM::new(
+            2,
+            0,
+            1,
+            false,
+            vec![
+                Some((1, false, HeadDir::R)),
+                Some((1, true, HeadDir::R)),
+                Some((1, false, HeadDir::R)),
+                Some((1, true, HeadDir::R)),
+            ],
+        )
+    }
+
+    /// Cross-validation against Lean `#eval` (probe-postfix.lean, post-fix):
+    /// f1 = cookLevinFormulaPartial quickAcceptTM 1 2 [false,true] → 11,783 bits.
+    /// Pre-fix this instance serialized to 6,612,524,113 bits (OOM).
+    #[test]
+    fn crossval_f1_size_and_ends() {
+        let bits = serialize(&quick_accept_tm(), 1, 2, &[false, true]);
+        assert_eq!(bits.len(), 11_783);
+        assert_eq!(bits.iter().filter(|b| **b).count(), 3681);
+        let head48: Vec<bool> = vec![
+            false, true, false, false, true, false, false, true, false, false, false, false,
+            false, false, false, false, true, true, false, false, false, false, false, true,
+            false, false, false, false, false, false, true, true, false, true, false, true,
+            false, false, true, false, false, false, false, false, false, false, false, true,
+        ];
+        assert_eq!(&bits[..48], &head48[..]);
+        let tail48: Vec<bool> = vec![false, false, true, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, true, true, true, false, true, true, true, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, true, false, false, true, false, false];
+        assert_eq!(&bits[bits.len() - 48..], &tail48[..]);
+    }
+
+    /// f2 = quickAcceptTM 2 3 [true,false,false] → 41,325 bits.
+    /// Pre-fix: 38,121,010,946,865 bits.
+    #[test]
+    fn crossval_f2_size_and_ends() {
+        let bits = serialize(&quick_accept_tm(), 2, 3, &[true, false, false]);
+        assert_eq!(bits.len(), 41_325);
+        assert_eq!(bits.iter().filter(|b| **b).count(), 12_156);
+        let head48: Vec<bool> = vec![
+            false, true, false, false, true, false, false, true, false, false, false, false,
+            false, false, false, false, true, true, false, false, false, false, false, true,
+            false, false, false, false, false, false, true, true, false, true, false, true,
+            false, false, true, false, false, false, false, false, false, false, false, true,
+        ];
+        assert_eq!(&bits[..48], &head48[..]);
+        let tail48: Vec<bool> = vec![true, false, false, false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, true, true, false, false, true, false, false, true, false, false];
+        assert_eq!(&bits[bits.len() - 48..], &tail48[..]);
+    }
+
+    /// f3 = quickAcceptTM 4 8 (alternating x₀) → 212,918 bits.
+    /// Pre-fix: ≈3.4×10⁴⁶ bits — not materializable by any physical machine.
+    #[test]
+    fn crossval_f3_size_and_ends() {
+        let x0 = [false, true, false, true, false, true, false, true];
+        let bits = serialize(&quick_accept_tm(), 4, 8, &x0);
+        assert_eq!(bits.len(), 212_918);
+        assert_eq!(bits.iter().filter(|b| **b).count(), 61_605);
+        let head48: Vec<bool> = vec![
+            false, true, false, false, true, false, false, true, false, false, false, false,
+            false, false, false, false, true, true, false, false, false, false, false, true,
+            false, false, false, false, false, false, true, true, false, true, false, true,
+            false, false, true, false, false, false, false, false, false, false, false, true,
+        ];
+        assert_eq!(&bits[..48], &head48[..]);
+        let tail48: Vec<bool> = vec![false, false, false, false, false, false, false, false, false, false, true, true, true, true, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, false, true, false, false, false, true, true, false, false, true, false, false];
+        assert_eq!(&bits[bits.len() - 48..], &tail48[..]);
     }
 
     #[test]
