@@ -1881,13 +1881,23 @@ the bridge file carries 12+ such generalized inductions over symbolic step count
   inherits an upstream sorry — not a discharge. Off critical path (serves
   `PolyTimeReducible.trans`, separate gap).
 
-**Open mechanism risk → probe before M1.** Constraint 3 (stuck-term matching in
-`EvalsToInTime` chains) is the one unvalidated mechanic: emit one gadget family
-for symbolic index `k` and match against a term-level `encodeFormula` fragment.
-If matching fails under induction, the fallback is emitting via #eval-pinned
-concrete instances only for fixed parameter shapes — which would force V3/V4
-reconsideration at the owner level. M0's P0 is unaffected (tape-driven).
+**Mechanism risk → RESOLVED (probe green, 2026-12-17).** `lean/probe-stuck-terms.lean`
+elaborates clean (zero errors/sorries) in two rounds. Validated:
+(a) stuck Bool values flow through `push`/`peek`/`pop` without reduction —
+`stepAux` conses `f v` unconditionally (StackTuringMachine.lean:158); the toy
+emitter's loop lemma `emit_steps` accumulates `decide (k = 0)` under induction
+with `k` rigid (count_steps pattern, generalized accumulator + `rep_succ_append`);
+(b) term-level matching against the real encodings closes by normalization —
+`encodeFormula`/`encNat`/`encodeNatAux` unfold to expected stuck shapes at
+symbolic indices (B1/B3), and different arithmetic expressions under `decide`
+normalize equal (B2/B4: `(j+2)%2 = 1` vs `j%2 = 1`). Fatal-when-stuck points
+confirmed as exactly `branch` (`cond`) and `goto` (label must reduce for the
+next `M l`). **M3 caveat:** δ-dispatch via `goto` requires labels computed from
+σ registers with incrementally-built concrete structure — never bare symbolic
+bounds. No open mechanic risk remains for M1; fallback variants V2–V4 stay
+rejected unless M3 hits an unanticipated wall at the owner level.
 
-**M1 replanned** under uniform discipline: counter primitives proven as ∀-statements
+**M1 proceeds under uniform discipline**: counter primitives proven as ∀-statements
 over symbolic counts with generalized accumulators from day one; Horner evaluation
-structured as Finset-support induction over destructured `cb`.
+structured as Finset-support induction over destructured `cb`; emission correctness
+lemmas ride on B3-style successor-shape unfolding of `encNat`/`encodeNatAux`.
