@@ -970,3 +970,45 @@ dedup pass; no walk survives to use both.
 
 Lean: (C) first — it is cheap and decides whether (A) is worth more swings;
 (B) is the right banking move either way.
+
+#### 9.15f The grid image — braids, the single-position principle, and one lever
+
+User's follow-up image: head movement as a grid tour `A1, B2, A2, B1` — an
+*interleaved* visit of two tracks. On a 1D tape that order requires
+`pos(A1) < pos(B2) < pos(A2) < pos(B1)`: track B stored reversed and physically
+interleaved with track A — a **braid**. Analysis:
+
+- **Braids can only be created by walks that deposit both operands adjacently
+  at write time.** Reading operand X next to operand Y requires the head to
+  read Y while writing X — possible iff Y is *local* (under the head or at a
+  head-relative constant offset).
+- **The diagonal band is exactly such a braid** — and this is why storage and
+  reading worked (§9.15a): the copied operand `c[j]` is under the head at
+  write time, the target is head-relative. Grid motion is realizable precisely
+  when one operand is local.
+- **Single-position principle** (crisp form of the wall): a SimpleTM step reads
+  exactly one cell. Every pairing of two positions decomposes into legs plus
+  local work; legs between input-determined positions are input-scaled with no
+  discoverable interior, and pre-interleaved layouts require simultaneous reads
+  of both operands. All three required pairings — dedup (numeral ↔ strip),
+  fetch countdown (c[j] ↔ mark j), evaluation (bit ↔ occurrence node) — have
+  exactly one local operand: deposition works, comparison/consumption does not.
+- **Clarification on certificate indexing**: `complete` builds
+  `c := map (fun n => a n) (varsIn f)` — occurrence-indexed, length k, and
+  `SAT_verify` reads at *first-occurrence positions* `{findFirstIdx n vs}`, a
+  subset of `[0..k)` that need not be a contiguous prefix (e.g. occurrences
+  [A,B,A,C] reads c[0], c[1], c[3]). The earlier "reads only c[0..D)" framing
+  was an upper-bound simplification; over-fetching all k bits covers the read
+  set, and the ruler already counts k.
+- **One real lever surfaced**: the certificate format is ours to choose (the
+  Verifier is an existential structure). A *self-delimiting* certificate —
+  e.g. escaped assignment bits (each bit b → pair (b, ¬b), so `TT` never occurs
+  in content) plus a `TT` terminator — gives the fetch walk a discoverable end
+  signal and removes the need for any countdown during fetching. Scope is
+  honest: it fixes fetch exhaustion only; dedup (K6) and coupling (K7) are
+  untouched, and the change ripples through `SAT_verify`, the completeness
+  witness, soundness, and `certBound` (needs +1 slack).
+
+Conclusion unchanged: the grid image sharpens the trilemma into a step-level
+principle but does not dissolve it. The band remains the one navigable braid;
+everything it cannot compare remains walled.
