@@ -241,6 +241,48 @@ encoded input, not from verifier-specific finite-control construction."
   unchanged (6). Milestone-map header note added (§9.23 map marked superseded
   by §9.27 V-A staging).
 
+**UPDATE 15 (2026-12-17, M2′b landed — criterion 2 FULLY proven, green round 2):**
+- **`deltaTM` — closed δ-consuming machine.** Header P0–P3 (q/start/accept →
+  marker stacks; blank consumed + register reset) then per-marker δ-pair
+  consumption: D0 pops a stack-1 marker (empty → halt), peel_a/peel_b walk the
+  two unary position blocks one iota layer per step, DA/DB consume the data
+  bits. **`stepAux` chains pop/push/load — only branch/goto/halt terminate a
+  step** — so each 2-bit data phase is ONE step.
+- **Register discipline**: peels use head-carrying pop (branch reads σ);
+  DA/DB use identity-f pops and DB ends with `load some false`, making the
+  per-pair register invariant uniform (`some false`). Theorem B carries it as
+  precondition AND postcondition; P3 loads the same constant so the δ phase
+  always starts in the invariant state.
+- **Theorem A** (`delta_pair_consume`): ∀ opaque positions/bits — one
+  state-pair consumed in `pos1 + pos2 + 5` steps, index internally rewritten to
+  nested right-addend form via omega.
+- **Theorem B** (`delta_block_consume`): ∀ n and ∀ position/bit functions —
+  the whole `flatMap … (finRange n)` block in `deltaSteps n` steps. Induction
+  via cons decomposition `finRange (k+1) = 0 :: map Fin.succ (finRange k)`
+  (`ofFn_succ` + `map_ofFn`); the ∀-quantified functions let the IH apply to
+  compositions `∘ Fin.succ`. Marker ledger: `replicate (k+1) false ++ m =
+  false :: (replicate k false ++ m)` leaves exactly one marker for the head
+  pair.
+- **Connection lemma**: `encDeltaBlock M = flatMap (deltaPairEnc at M.delta
+  projections) (finRange q)` — ties the machine trace to M's ACTUAL δ data,
+  pointwise encoder equality + funext under flatMap.
+- **`deltaTM_steps`**: full pipeline ∀ opaque SimpleTM — header + entire δ
+  block + halting detection in `(1 + deltaSteps q) + header` steps, ending
+  halted with stack 0 = rest, marker stack drained, position counters intact.
+  Proven as factored `hHeader`/`hDelta` compositions to keep each iterate
+  chain single-top-application (bare `iterate_add_apply` rw is ambiguous on
+  nested applications — factor instead of occurrence-selecting).
+- **Round-2 fixes**: redundant `ext i; rfl` after `congr 1` (simp+congr had
+  closed the function equality); `^(` vs `^[…]` bracket typos in two `have`
+  statements ("Function expected" errors).
+- **M3′ notes**: per-entry δ values are DISCARDED during traversal
+  (identity-f pops) — the emission phase must preserve them (marker runs or
+  register pairs) or re-read from a preserved copy. Polynomial-bound preview:
+  positions are `Fin q` values (< q), so `deltaSteps q ≤ q·(2q+3)` — quadratic
+  in q, absorbed by M4′'s affine bound anchored at `verifierPrefix`.
+- State: builder file 1230 lines, 0 sorries; PvsNP baseline unchanged (6
+  tactic sorries; a 7th loose-grep match is a comment mention at :6237).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

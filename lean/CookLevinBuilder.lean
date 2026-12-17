@@ -611,3 +611,621 @@ theorem parseTM_steps (M : SimpleTM) (rest : BitString) :
   rw [Function.iterate_one, hblank, parse_p3_blank]
   -- marker counters: replicate n false ++ [] = replicate n false
   simp [List.append_nil]
+
+/-!
+## M2′b — Closed δ-block consumption (criterion 2, stage 2)
+
+`deltaTM` — second closed machine (no parameters), extending the parse
+pipeline: after header phases P0–P3 (q → stack 1 markers, start → stack 2,
+accept → stack 3, blank consumed + register reset to `some false`), phase D0
+pops one marker per state and consumes that state's δ pair — two entries, each
+a unary position block (`false`-run + `true` terminator) followed by two data
+bits (written symbol, direction):
+
+- P4 (D0):     pop stack 1; empty → halt; marker → P5
+- P5 (peel_a): pop stack 0 until `true` (opaque position — one iota layer per
+               step, the validated tape-peel mechanism) → P6
+- P6 (DA):     pop two data bits — identity-f pops chain in ONE step
+               (`stepAux` chains pop/push/load; only branch/goto/halt terminate)
+               → P7
+- P7 (peel_b): second entry's unary peel → P8
+- P8 (DB):     two data bits + `load some false` register reset → P4
+
+Register discipline: peels use head-carrying pop (branch reads σ); DA/DB use
+identity-f pops and DB ends with a constant load, so every pair terminates with
+register = `some false` uniformly. Theorem B carries that invariant as both
+precondition and postcondition; P3 loads the same constant, so the δ phase
+always starts in the invariant state.
+
+Step accounting: `deltaSteps` recurses on the enumeration via the cons
+decomposition `finRange (k+1) = 0 :: map Fin.succ (finRange k)` (`ofFn_succ` +
+`map_ofFn`), head-pair term LAST in the sum so the index splits B + A with the
+head pair innermost under `Function.iterate_add_apply` (right-addend = front
+block convention from M2′a).
+
+Trace architecture:
+- Theorem A (`delta_pair_consume`): ∀ positions/bits — one state-pair in
+  `pos1 + pos2 + 5` steps, register reset to `some false`.
+- Theorem B (`delta_block_consume`): ∀ n and ∀ position/bit functions — the
+  whole `flatMap … (finRange n)` block consumed in `deltaSteps n` steps; the
+  induction applies the IH to composed functions `∘ Fin.succ`.
+- Connection: `encDeltaBlock M = flatMap (deltaPairEnc of M.delta projections)
+  (finRange q)` — ties the machine trace to M's ACTUAL δ data.
+- `deltaTM_steps`: full pipeline ∀ opaque SimpleTM — header + entire δ block +
+  halting detection, ending with stack 0 = rest and position counters intact.
+-/
+
+/-- One state's δ pair encoder: entry(sym=false) then entry(sym=true), each a
+unary position block + two data bits (written symbol, direction). Generalizes
+`encDeltaEntry` pairs to arbitrary position/bit functions so the consumption
+trace can induct over the enumeration with composed functions. -/
+def deltaPairEnc {n : ℕ} (pf pt : Fin n → ℕ) (f1 f2 f3 f4 : Fin n → Bool)
+    (s : Fin n) : BitString :=
+  encLenUnary (pf s) ++ [f1 s, f2 s] ++ (encLenUnary (pt s) ++ [f3 s, f4 s])
+
+/-- Total δ-consumption steps for n state-pairs. Cons decomposition: the head
+state's pair costs `pf 0 + pt 0 + 5`; tail recurses on `∘ Fin.succ`. Head term
+placed LAST so the index splits as B + A with the head pair innermost (front
+block) under `Function.iterate_add_apply`. -/
+def deltaSteps : ∀ (n : ℕ), (Fin n → ℕ) → (Fin n → ℕ) → ℕ
+  | 0, _, _ => 0
+  | k + 1, pf, pt =>
+      deltaSteps k (pf ∘ Fin.succ) (pt ∘ Fin.succ)
+        + (pf (0 : Fin (k + 1)) + pt (0 : Fin (k + 1)) + 5)
+
+/-- **The δ-consuming machine — CLOSED: no parameters.** Extends the parse
+pipeline with per-state δ-pair consumption guided by stack 1's q markers.
+Labels: 0–2 header peels, 3 blank + register reset, 4 D0 marker check,
+5 peel_a, 6 DA bits, 7 peel_b, 8 DB bits + reset. -/
+def deltaTM : FinTM2 where
+  K := Fin 4
+  k₀ := 0
+  k₁ := 1
+  Γ _ := Bool
+  Λ := BuilderPhase
+  main := 0
+  σ := Option Bool
+  initialState := none
+  m := fun ph =>
+    match ph.val with
+    | 0 =>
+        -- P0: peel q block → stack 1 markers; terminator → P1
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (1 : BuilderPhase)))
+            (push (1 : Fin 4) (fun _ => false)
+              (goto (fun _ => (0 : BuilderPhase)))))
+    | 1 =>
+        -- P1: peel start-position block → stack 2; terminator → P2
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (2 : BuilderPhase)))
+            (push (2 : Fin 4) (fun _ => false)
+              (goto (fun _ => (1 : BuilderPhase)))))
+    | 2 =>
+        -- P2: peel accept-position block → stack 3; terminator → P3
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (3 : BuilderPhase)))
+            (push (3 : Fin 4) (fun _ => false)
+              (goto (fun _ => (2 : BuilderPhase)))))
+    | 3 =>
+        -- P3: consume blank bit; reset register; → D0
+        pop (0 : Fin 4) (fun s _ => s)
+          (load (fun _ => some false) (goto (fun _ => (4 : BuilderPhase))))
+    | 4 =>
+        -- D0: pop marker from stack 1; empty → halt; marker → peel_a
+        pop (1 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some _ => false)
+            halt
+            (goto (fun _ => (5 : BuilderPhase))))
+    | 5 =>
+        -- peel_a: unary position block of entry sym=false → DA
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | some b => b | none => false)
+            (goto (fun _ => (6 : BuilderPhase)))
+            (goto (fun _ => (5 : BuilderPhase))))
+    | 6 =>
+        -- DA: two data bits of entry sym=false (identity pops, one step) → peel_b
+        pop (0 : Fin 4) (fun s _ => s)
+          (pop (0 : Fin 4) (fun s _ => s)
+            (goto (fun _ => (7 : BuilderPhase))))
+    | 7 =>
+        -- peel_b: unary position block of entry sym=true → DB
+        pop (0 : Fin 4) (fun _ h => h)
+          (branch (fun st => match st with | some b => b | none => false)
+            (goto (fun _ => (8 : BuilderPhase)))
+            (goto (fun _ => (7 : BuilderPhase))))
+    | 8 =>
+        -- DB: two data bits of entry sym=true + register reset → D0
+        pop (0 : Fin 4) (fun s _ => s)
+          (pop (0 : Fin 4) (fun s _ => s)
+            (load (fun _ => some false) (goto (fun _ => (4 : BuilderPhase)))))
+    | _ => halt
+
+/-- Config equality glue for deltaTM. -/
+theorem delta_cfg_eq {l₁ l₂ : Option BuilderPhase} {v₁ v₂ : Option Bool}
+    {S₁ S₂ : Fin 4 → List Bool}
+    (hl : l₁ = l₂) (hv : v₁ = v₂) (hs : ∀ k, S₁ k = S₂ k) :
+    (⟨l₁, v₁, S₁⟩ : deltaTM.Cfg) = ⟨l₂, v₂, S₂⟩ := by
+  rw [hl, hv, funext hs]
+
+-- ---- Header step lemmas (P0–P2 identical programs to parseTM) ----
+
+theorem delta_p0_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (0 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (0 : BuilderPhase), some false, bStk t (false :: c1) c2 c3⟩ := by
+  show deltaTM.step ⟨some (0 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p0_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (0 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (1 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show deltaTM.step ⟨some (0 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p1_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (1 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (1 : BuilderPhase), some false, bStk t c1 (false :: c2) c3⟩ := by
+  show deltaTM.step ⟨some (1 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p1_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (1 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (2 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show deltaTM.step ⟨some (1 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p2_marker (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (2 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩) =
+      some ⟨some (2 : BuilderPhase), some false, bStk t c1 c2 (false :: c3)⟩ := by
+  show deltaTM.step ⟨some (2 : BuilderPhase), v, bStk (false :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p2_terminator (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (2 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩) =
+      some ⟨some (3 : BuilderPhase), some true, bStk t c1 c2 c3⟩ := by
+  show deltaTM.step ⟨some (2 : BuilderPhase), v, bStk (true :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_p3_goto (b : Bool) (t c1 c2 c3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (3 : BuilderPhase), v, bStk (b :: t) c1 c2 c3⟩) =
+      some ⟨some (4 : BuilderPhase), some false, bStk t c1 c2 c3⟩ := by
+  show deltaTM.step ⟨some (3 : BuilderPhase), v, bStk (b :: t) c1 c2 c3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- Header loop lemmas (copies of parse_p*_steps for deltaTM) ----
+
+theorem delta_hp0_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[n + 1]
+        (some ⟨some (0 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (1 : BuilderPhase), some true,
+        bStk X (List.replicate n false ++ t1) t2 t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, delta_p0_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        delta_p0_marker, ih X (false :: t1) t2 t3 (some false),
+        rep_false_succ_append]
+
+theorem delta_hp1_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[n + 1]
+        (some ⟨some (1 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (2 : BuilderPhase), some true,
+        bStk X t1 (List.replicate n false ++ t2) t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, delta_p1_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        delta_p1_marker, ih X t1 (false :: t2) t3 (some false),
+        rep_false_succ_append]
+
+theorem delta_hp2_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[n + 1]
+        (some ⟨some (2 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (3 : BuilderPhase), some true,
+        bStk X t1 t2 (List.replicate n false ++ t3)⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, delta_p2_terminator]
+      simp
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        delta_p2_marker, ih X t1 t2 (false :: t3) (some false),
+        rep_false_succ_append]
+
+-- ---- δ-phase step lemmas ----
+
+theorem delta_d0_marker (t m t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (4 : BuilderPhase), v, bStk t (false :: m) t2 t3⟩) =
+      some ⟨some (5 : BuilderPhase), some false, bStk t m t2 t3⟩ := by
+  show deltaTM.step ⟨some (4 : BuilderPhase), v, bStk t (false :: m) t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_d0_halt (t t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (4 : BuilderPhase), v, bStk t [] t2 t3⟩) =
+      some ⟨none, none, bStk t [] t2 t3⟩ := by
+  show deltaTM.step ⟨some (4 : BuilderPhase), v, bStk t [] t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_pa_false (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (5 : BuilderPhase), v, bStk (false :: t) t1 t2 t3⟩) =
+      some ⟨some (5 : BuilderPhase), some false, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (5 : BuilderPhase), v, bStk (false :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_pa_true (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (5 : BuilderPhase), v, bStk (true :: t) t1 t2 t3⟩) =
+      some ⟨some (6 : BuilderPhase), some true, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (5 : BuilderPhase), v, bStk (true :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_da_step (b1 b2 : Bool) (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (6 : BuilderPhase), v, bStk (b1 :: b2 :: t) t1 t2 t3⟩) =
+      some ⟨some (7 : BuilderPhase), v, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (6 : BuilderPhase), v, bStk (b1 :: b2 :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_pb_false (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (7 : BuilderPhase), v, bStk (false :: t) t1 t2 t3⟩) =
+      some ⟨some (7 : BuilderPhase), some false, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (7 : BuilderPhase), v, bStk (false :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_pb_true (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (7 : BuilderPhase), v, bStk (true :: t) t1 t2 t3⟩) =
+      some ⟨some (8 : BuilderPhase), some true, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (7 : BuilderPhase), v, bStk (true :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+theorem delta_db_step (b1 b2 : Bool) (t t1 t2 t3 : List Bool) (v : Option Bool) :
+    (flip bind deltaTM.step)
+        (some ⟨some (8 : BuilderPhase), v, bStk (b1 :: b2 :: t) t1 t2 t3⟩) =
+      some ⟨some (4 : BuilderPhase), some false, bStk t t1 t2 t3⟩ := by
+  show deltaTM.step ⟨some (8 : BuilderPhase), v, bStk (b1 :: b2 :: t) t1 t2 t3⟩ = _
+  simp [deltaTM, TM2.step, TM2.stepAux, bStk]
+  congr 1
+  refine delta_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl <;> simp [Function.update, bStk]
+
+-- ---- δ peel loop lemmas (tape-peel instances, ∀ generating parameter) ----
+
+theorem delta_pa_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[n + 1]
+        (some ⟨some (5 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (6 : BuilderPhase), some true, bStk X t1 t2 t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, delta_pa_true]
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        delta_pa_false, ih X t1 t2 t3 (some false)]
+
+theorem delta_pb_steps : ∀ (n : ℕ) (X t1 t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[n + 1]
+        (some ⟨some (7 : BuilderPhase), v,
+          bStk (List.replicate n false ++ [true] ++ X) t1 t2 t3⟩) =
+      some ⟨some (8 : BuilderPhase), some true, bStk X t1 t2 t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, delta_pb_true]
+  | succ m ih =>
+      intros X t1 t2 t3 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        delta_pb_false, ih X t1 t2 t3 (some false)]
+
+-- ---- Theorem A: one state-pair ----
+
+/-- **Theorem A (per-pair consumption).** For EVERY pair of opaque positions
+and data bits: from D0 with the encoded pair on stack 0 and one marker on
+stack 1, `pos1 + pos2 + 5` steps consume the pair entirely — both unary
+position blocks peeled one iota layer per step, all four data bits popped —
+returning to D0 with the marker consumed and register reset to `some false`. -/
+theorem delta_pair_consume : ∀ (pos1 pos2 : ℕ) (b1 b2 b3 b4 : Bool)
+    (m rest t2 t3 : List Bool) (v : Option Bool),
+    (flip bind deltaTM.step)^[pos1 + pos2 + 5]
+        (some ⟨some (4 : BuilderPhase), v,
+          bStk (encLenUnary pos1 ++ [b1, b2] ++ (encLenUnary pos2 ++ [b3, b4]) ++ rest)
+            (false :: m) t2 t3⟩) =
+      some ⟨some (4 : BuilderPhase), some false, bStk rest m t2 t3⟩ := by
+  intro pos1 pos2 b1 b2 b3 b4 m rest t2 t3 v
+  -- index in right-addend = front block form: D0(1) + peel_a(pos1+1) + DA(1)
+  -- + peel_b(pos2+1) + DB(1), nested from the outside in
+  rw [show pos1 + pos2 + 5 = (((1 + (pos2 + 1)) + 1) + (pos1 + 1)) + 1 by omega]
+  have htape : encLenUnary pos1 ++ [b1, b2] ++ (encLenUnary pos2 ++ [b3, b4]) ++ rest
+      = (List.replicate pos1 false ++ [true])
+        ++ ([b1, b2] ++ ((List.replicate pos2 false ++ [true]) ++ ([b3, b4] ++ rest))) := by
+    simp [encLenUnary, List.append_assoc]
+  rw [htape]
+  -- D0: pop marker → peel_a
+  rw [Function.iterate_add_apply, Function.iterate_one, delta_d0_marker]
+  -- peel_a: pos1 + 1 steps
+  rw [Function.iterate_add_apply, delta_pa_steps]
+  -- DA: two data bits (cons-shape bridge)
+  have hcons : [b1, b2] ++ ((List.replicate pos2 false ++ [true]) ++ ([b3, b4] ++ rest))
+      = b1 :: b2 :: ((List.replicate pos2 false ++ [true]) ++ ([b3, b4] ++ rest)) := by simp
+  rw [Function.iterate_add_apply, Function.iterate_one, hcons, delta_da_step]
+  -- peel_b: pos2 + 1 steps
+  rw [Function.iterate_add_apply, delta_pb_steps]
+  -- DB: two data bits + register reset → D0
+  have hcons2 : [b3, b4] ++ rest = b3 :: b4 :: rest := by simp
+  rw [Function.iterate_one, hcons2, delta_db_step]
+
+-- ---- Theorem B: whole δ block by enumeration induction ----
+
+/-- **Theorem B (block consumption).** For EVERY n and EVERY position/bit
+functions: from D0 with the encoded block `flatMap (deltaPairEnc …) (finRange n)`
+on stack 0 and n markers on stack 1, `deltaSteps n` steps consume the entire
+block, leaving the tail `rest`, the marker tail `m`, and register `some false`.
+Induction via the cons decomposition `finRange (k+1) = 0 :: map Fin.succ
+(finRange k)`: head pair by Theorem A, tail by IH at composed functions. -/
+theorem delta_block_consume : ∀ (n : ℕ)
+    (pf pt : Fin n → ℕ) (f1 f2 f3 f4 : Fin n → Bool)
+    (rest m t2 t3 : List Bool),
+    (flip bind deltaTM.step)^[deltaSteps n pf pt]
+        (some ⟨some (4 : BuilderPhase), some false,
+          bStk (List.flatMap (deltaPairEnc pf pt f1 f2 f3 f4) (List.finRange n) ++ rest)
+            (List.replicate n false ++ m) t2 t3⟩) =
+      some ⟨some (4 : BuilderPhase), some false, bStk rest m t2 t3⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros pf pt f1 f2 f3 f4 rest m t2 t3
+      simp [deltaSteps]
+  | succ k ih =>
+      intros pf pt f1 f2 f3 f4 rest m t2 t3
+      -- enumeration split: finRange (k+1) = 0 :: map Fin.succ (finRange k)
+      have hfr : List.finRange (k + 1)
+          = (0 : Fin (k + 1)) :: List.map Fin.succ (List.finRange k) := by
+        simp [List.finRange, List.ofFn_succ, List.map_ofFn]
+        congr 1
+      -- tape split: head pair ++ (tail block ++ rest)
+      have hcomp : (fun a => deltaPairEnc pf pt f1 f2 f3 f4 (Fin.succ a))
+          = deltaPairEnc (pf ∘ Fin.succ) (pt ∘ Fin.succ)
+              (f1 ∘ Fin.succ) (f2 ∘ Fin.succ) (f3 ∘ Fin.succ) (f4 ∘ Fin.succ) := by
+        funext a
+        rfl
+      have htape : List.flatMap (deltaPairEnc pf pt f1 f2 f3 f4) (List.finRange (k + 1)) ++ rest
+          = deltaPairEnc pf pt f1 f2 f3 f4 (0 : Fin (k + 1))
+            ++ (List.flatMap (deltaPairEnc (pf ∘ Fin.succ) (pt ∘ Fin.succ)
+                (f1 ∘ Fin.succ) (f2 ∘ Fin.succ) (f3 ∘ Fin.succ) (f4 ∘ Fin.succ))
+              (List.finRange k) ++ rest) := by
+        rw [hfr, List.flatMap_cons, List.flatMap_map, hcomp, List.append_assoc]
+      -- marker split: one marker for the head pair, rest for the IH
+      have hmark : List.replicate (k + 1) false ++ m
+          = false :: (List.replicate k false ++ m) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [htape, hmark]
+      -- index: deltaSteps (k+1) = tail block + head pair (right-addend = front)
+      have hidx : deltaSteps (k + 1) pf pt
+          = deltaSteps k (pf ∘ Fin.succ) (pt ∘ Fin.succ)
+            + (pf (0 : Fin (k + 1)) + pt (0 : Fin (k + 1)) + 5) := by
+        simp [deltaSteps]
+      rw [hidx, Function.iterate_add_apply]
+      -- head pair via Theorem A (bridge deltaPairEnc → entry shape)
+      rw [show deltaPairEnc pf pt f1 f2 f3 f4 (0 : Fin (k + 1))
+          = encLenUnary (pf (0 : Fin (k + 1))) ++ [f1 (0 : Fin (k + 1)), f2 (0 : Fin (k + 1))]
+            ++ (encLenUnary (pt (0 : Fin (k + 1))) ++ [f3 (0 : Fin (k + 1)), f4 (0 : Fin (k + 1))])
+        from rfl]
+      rw [delta_pair_consume]
+      -- tail via IH at composed functions
+      rw [ih (pf ∘ Fin.succ) (pt ∘ Fin.succ) (f1 ∘ Fin.succ) (f2 ∘ Fin.succ)
+        (f3 ∘ Fin.succ) (f4 ∘ Fin.succ) rest m t2 t3]
+
+-- ---- Connection: encDeltaBlock is a deltaPairEnc flatMap ----
+
+/-- **Connection lemma**: M's δ block IS the generalized pair encoding at M's
+actual delta projections — this ties the machine traces to real verifier data. -/
+theorem encDeltaBlock_eq_flatMap_deltaPairEnc (M : SimpleTM) :
+    encDeltaBlock M = List.flatMap
+      (deltaPairEnc (fun s => (M.delta s false).1.val)
+        (fun s => (M.delta s true).1.val)
+        (fun s => (M.delta s false).2.1)
+        (fun s => dirBit (M.delta s false).2.2)
+        (fun s => (M.delta s true).2.1)
+        (fun s => dirBit (M.delta s true).2.2))
+      (List.finRange M.q) := by
+  have h : ∀ s : Fin M.q,
+      encDeltaEntry M s false ++ encDeltaEntry M s true
+        = deltaPairEnc (fun s => (M.delta s false).1.val)
+            (fun s => (M.delta s true).1.val)
+            (fun s => (M.delta s false).2.1)
+            (fun s => dirBit (M.delta s false).2.2)
+            (fun s => (M.delta s true).2.1)
+            (fun s => dirBit (M.delta s true).2.2) s := by
+    intro s
+    simp [encDeltaEntry, deltaPairEnc, List.append_assoc]
+  rw [encDeltaBlock]
+  rw [show (fun s => encDeltaEntry M s false ++ encDeltaEntry M s true)
+      = (fun s => deltaPairEnc (fun s => (M.delta s false).1.val)
+          (fun s => (M.delta s true).1.val)
+          (fun s => (M.delta s false).2.1)
+          (fun s => dirBit (M.delta s false).2.2)
+          (fun s => (M.delta s true).2.1)
+          (fun s => dirBit (M.delta s true).2.2) s) from funext h]
+
+-- ---- Full pipeline trace ----
+
+/-- **Criterion 2 (stage 2): the closed δ-machine consumes M's ACTUAL
+transition data from tape.** For EVERY SimpleTM M — opaque included — and every
+tail `rest`: header + entire δ block + halting detection in
+`(1 + deltaSteps q) + header` steps, ending halted with stack 0 = rest, marker
+stack drained, position counters intact. The δ data the machine consumed is
+exactly `M.delta`, via the connection lemma. -/
+theorem deltaTM_steps (M : SimpleTM) (rest : BitString) :
+    (flip bind deltaTM.step)^[(1 + deltaSteps M.q
+        (fun s => (M.delta s false).1.val) (fun s => (M.delta s true).1.val))
+      + (((1 + (M.accept.val + 1)) + (M.start.val + 1)) + (M.q + 1))]
+        (some ⟨some (0 : BuilderPhase), none, bStk (tmEncoding M ++ rest) [] [] []⟩) =
+      some ⟨none, none,
+        bStk rest [] (List.replicate M.start.val false) (List.replicate M.accept.val false)⟩ := by
+  -- header consumption as a standalone trace (parseTM pattern, P3 → D0)
+  have hHeader : (flip bind deltaTM.step)^[((1 + (M.accept.val + 1)) + (M.start.val + 1)) + (M.q + 1)]
+      (some ⟨some (0 : BuilderPhase), none, bStk (tmEncoding M ++ rest) [] [] []⟩) =
+      some ⟨some (4 : BuilderPhase), some false,
+        bStk (encDeltaBlock M ++ rest) (List.replicate M.q false)
+          (List.replicate M.start.val false) (List.replicate M.accept.val false)⟩ := by
+    have htape : tmEncoding M ++ rest
+        = List.replicate M.q false ++ [true]
+          ++ (List.replicate M.start.val false ++ [true]
+            ++ (List.replicate M.accept.val false ++ [true]
+              ++ ([M.blank] ++ (encDeltaBlock M ++ rest)))) := by
+      simp [tmEncoding, encLenUnary, encFinPos, List.append_assoc]
+    rw [htape]
+    rw [Function.iterate_add_apply, delta_hp0_steps]
+    rw [Function.iterate_add_apply, delta_hp1_steps]
+    rw [Function.iterate_add_apply, delta_hp2_steps]
+    have hblank : [M.blank] ++ (encDeltaBlock M ++ rest)
+        = M.blank :: (encDeltaBlock M ++ rest) := by simp
+    rw [Function.iterate_one, hblank, delta_p3_goto]
+    simp [List.append_nil]
+  -- δ consumption + halting detection
+  have hDelta : (flip bind deltaTM.step)^[1 + deltaSteps M.q
+        (fun s => (M.delta s false).1.val) (fun s => (M.delta s true).1.val)]
+      (some ⟨some (4 : BuilderPhase), some false,
+        bStk (encDeltaBlock M ++ rest) (List.replicate M.q false)
+          (List.replicate M.start.val false) (List.replicate M.accept.val false)⟩) =
+      some ⟨none, none,
+        bStk rest [] (List.replicate M.start.val false) (List.replicate M.accept.val false)⟩ := by
+    rw [show encDeltaBlock M ++ rest
+        = List.flatMap (deltaPairEnc (fun s => (M.delta s false).1.val)
+            (fun s => (M.delta s true).1.val)
+            (fun s => (M.delta s false).2.1)
+            (fun s => dirBit (M.delta s false).2.2)
+            (fun s => (M.delta s true).2.1)
+            (fun s => dirBit (M.delta s true).2.2))
+          (List.finRange M.q) ++ rest by
+      rw [encDeltaBlock_eq_flatMap_deltaPairEnc]]
+    rw [show List.replicate M.q false = List.replicate M.q false ++ [] by simp]
+    rw [Function.iterate_add_apply, delta_block_consume]
+    rw [Function.iterate_one, delta_d0_halt]
+  -- compose: header block innermost (right-addend = front)
+  rw [Function.iterate_add_apply, hHeader, hDelta]
