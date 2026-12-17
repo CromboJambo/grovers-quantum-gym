@@ -92,6 +92,21 @@ computes formula bits from `(M, T, n, x₀)` (variable indices via cellIndex/hea
 symVar arithmetic — `cookLevinFormulaPartial` is a deterministic syntactic function), then
 assemble the `Polynomial ℕ` bound and discharge the G5b sorry.
 
+**UPDATE 9 (2026-12-17, leg 4a M0 skeleton landed):** the real builder module exists —
+`lean/CookLevinBuilder.lean`, green in 3 elaboration rounds (zero errors/warnings/sorries;
+check via `lake env lean CookLevinBuilder.lean`). `builderTM (M, cb, vt) : FinTM2` fixes the
+type-level architecture: K = `Fin 4` stacks (0 = input, destructively consumed; 1 = output
+accumulator; 2 = count markers/work; 3 = preserved w), Λ = `BuilderPhase = Fin 10` phase
+labels, σ = finite registers (`Option Bool` buffered bit at M0). The P0 count phase is
+implemented and proven: `count_steps` — in `|w| + 1` steps the machine consumes the input,
+leaves `|w|` false-markers on stack 2, preserves w reversed on stack 3, and exits to P1 with
+σ = none (one-step lemmas + empty-input trace example included; probe mechanics reused
+verbatim). Design doc §9.23 corrected in the same pass: K is the stack-index type (not
+control state), δ-unrolling rides σ registers + `goto : σ → Λ` dispatch with term-level
+`M.delta` computation inside the `Stmt` state functions, and the stack layout is four-wide
+(preserved-w stack added because P0 consumes stack 0 destructively). Next: M1 counter
+primitives (unary addition, Horner polynomial evaluation for B and T).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
