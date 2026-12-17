@@ -39,6 +39,11 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   (R1′: counter within one fixed step of the sentinel, carry depth encoded in
   states). Width-parameterized with overflow rejection; 10 controls green.
   See the G3.2b section below.
+- **G3.2c** (this file): first deployment-geometry controls — `countLenPrefTM`
+  on real `pairEncode w c` tapes *is* phase S2 (header count p); post-state
+  counter = p, head at w-start, header net-restored, tail untouched. 5
+  controls green (§9.7 compliance). Blind-skip problem and assembly knots
+  recorded in design doc §9.10. See the G3.2c section below.
 -/
 
 /-! ## Control harness -/
@@ -765,4 +770,100 @@ theorem ctrl_clp_W1 :
     (runSteps (countLenPrefTM 1) clp1 8).isAccepting = true ∧
     (runSteps (countLenPrefTM 1) clp2 13).isAccepting = false ∧
     (runSteps (countLenPrefTM 1) clp2 13).state.val = 10 := by
+  native_decide
+
+/-! ## G3.2c: first deployment-geometry controls — S2 on real `pairEncode` tapes
+
+Observation that scopes this milestone: **`countLenPrefTM` run on a
+`pairEncode w c` tape *is* phase S2** (header scan + count). The header is
+`0^p 1` with the separator as terminator, so pass 1 halts exactly at the
+separator and no burn-down cycle ever crosses it. Post-state: counter = `p`,
+head at `p+1` = w-start, header cells net-restored to `false` (mark → erase
+round-trips), separator and the whole `w ++ c` tail untouched.
+
+These are the first controls on deployment geometry (§9.7: raw tapes have no
+detectable end, so parser-relevant machines must be controlled on
+`pairEncode`). Trajectory identity with the standalone instances was verified
+in a Python prototype before transcription — the machine provably never reads
+past the separator, so step counts carry over exactly (p=2 → 19, p=3 → 30,
+p=5 → 62 steps).
+
+Width caveat for assembly: W = 3 rejects p ≥ 8 (overflow control below). The
+assembled machine needs counter width ~log₂(p)+2 (§5.1), but the simulating TM
+is fixed before the input is known — the fixed-width scaling question is
+recorded in design doc §9.10. -/
+
+/-- p = 0: empty w — immediate acceptance at the separator; c untouched. -/
+theorem ctrl_pe_p0 :
+    (runSteps (countLenPrefTM 3) (pairEncode [] [true]) 1).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) (pairEncode [] [true]) 1).head = 1 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) (pairEncode [] [true]) 1) 1 = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) (pairEncode [] [true]) 1) (-2) = false := by
+  native_decide
+
+/-- p = 2: counter = 2, head at w-start, separator + tail untouched, header
+    net-restored to false. -/
+theorem ctrl_pe_p2 :
+    let M := countLenPrefTM 3
+    let c0 := runSteps M (pairEncode [false, true] [true]) 19
+    c0.isAccepting = true ∧
+    c0.head = 3 ∧
+    Config.tapeAt M c0 (-2) = false ∧
+    Config.tapeAt M c0 (-3) = true ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 1 = false ∧
+    Config.tapeAt M c0 2 = true ∧
+    Config.tapeAt M c0 3 = false ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = true := by
+  native_decide
+
+/-- p = 3 with mixed w bits: counter = 3, tail `w ++ c` bit-for-bit intact. -/
+theorem ctrl_pe_p3mixed :
+    let M := countLenPrefTM 3
+    let c0 := runSteps M (pairEncode [false, true, false] [true, true]) 30
+    c0.isAccepting = true ∧
+    c0.head = 4 ∧
+    Config.tapeAt M c0 (-2) = true ∧
+    Config.tapeAt M c0 (-3) = true ∧
+    Config.tapeAt M c0 (-4) = false ∧
+    Config.tapeAt M c0 3 = true ∧
+    Config.tapeAt M c0 4 = false ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = false ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 8 = true := by
+  native_decide
+
+/-- p = 5: counter = 5 (101₂), head at w-start, all tail cells intact
+    (w = cells 6..10, c bit at 11). -/
+theorem ctrl_pe_p5 :
+    let M := countLenPrefTM 3
+    let c0 := runSteps M (pairEncode [false, true, false, true, false] [true]) 62
+    c0.isAccepting = true ∧
+    c0.head = 6 ∧
+    Config.tapeAt M c0 (-2) = true ∧
+    Config.tapeAt M c0 (-3) = false ∧
+    Config.tapeAt M c0 (-4) = true ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = false ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 8 = false ∧
+    Config.tapeAt M c0 9 = true ∧
+    Config.tapeAt M c0 10 = false ∧
+    Config.tapeAt M c0 11 = true := by
+  native_decide
+
+/-- Overflow on deployment geometry: p = 8 ≥ 2³ rejects; the tail is still
+    untouched (the machine never reads past the separator, even while
+    overflowing). Tape layout: header cells 0..7, separator at 8, w = cells
+    9..16 (all false), c bit at 17. -/
+theorem ctrl_pe_overflow :
+    let M := countLenPrefTM 3
+    let c0 := runSteps M (pairEncode (List.replicate 8 false) [true]) 120
+    c0.isAccepting = false ∧
+    c0.state.val = 14 ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 9 = false ∧
+    Config.tapeAt M c0 17 = true := by
   native_decide

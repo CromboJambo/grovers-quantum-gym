@@ -267,6 +267,14 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   hand-checked trace before transcription); 10 native_decide controls, zero
   errors/warnings. Next: numeral skip / decrement-walk on the counter, then
   window-bounded tag dispatch.
+- **2026-12-17 (G3.2c)**: first deployment-geometry controls (§9.7): `countLenPrefTM`
+  on real `pairEncode w c` tapes *is* S2 — counter = p, head at w-start, header
+  net-restored, tail intact; 5 controls green (one assertion bug caught by
+  native_decide: miscounted tail cells on the overflow tape — pairEncode =
+  header ++ separator ++ w ++ c). Blind-skip
+  problem, two-counter lockstep knot, negative-cell preload constraint, and
+  fixed-width scaling recorded in §9.10. Next: prototype the lockstep validator
+  or the skip restructuring pass.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -441,3 +449,55 @@ real `pairEncode` tapes that includes the S2-marked header and erased separator;
 parser assembly must maintain the invariant (§9.3). Next: numeral skip /
 decrement-walk using the counter, then window-bounded tag dispatch (§9.6 frame
 stack stays prototype-bounded for now).
+
+### 9.10 G3.2c investigation — blind-skip problem and assembly knots (2026-12-17)
+
+**(a) S2 = `countLenPrefTM` on `pairEncode`.** The header is `0^p 1` with the
+separator as terminator, so the landed counter machine *is* phase S2: pass 1
+halts exactly at the separator, no burn-down cycle crosses it, and the post-state
+is counter = p, head at `p+1` (w-start), header cells net-restored to `false`
+(mark → erase round-trips), separator and `w ++ c` tail bit-for-bit intact.
+Five controls on real `pairEncode` tapes landed (first §9.7-compliant ones);
+trajectory identity with the standalone instances was Python-verified first —
+the machine never reads past the separator, so step counts carry over exactly.
+
+**(b) The blind-skip problem.** A var node is `000 ++ lenPref(encNat n)` and
+the lenPref value *is* the numeral length, so after reading a var's lenPref the
+parser must consume exactly m cells; S5 likewise needs "decrement-walk j cells
+from c-start" (§5). With one head and a tape counter at fixed negative offsets,
+per-cell decrement requires visiting the LSB, and every return path from the
+numeral region crosses either unmarked arbitrary bits or a uniform `false` run
+(erased ruler) with no stopping point — the return-distance wall of §9.5 again,
+now in reverse. Escape hatches and their costs:
+
+- **State-encoded countdown** (value in finite control): works for controls,
+  but not viable for the fixed simulating TM over unbounded inputs — the state
+  space grows with ~log₂(p), and M is fixed before the input is known.
+- **Marking-based skip**: destroys the numeral bits S4/S5 must re-read; only
+  viable if Res/strip entries copy the bits first — couples to §5.2 layout.
+- **Algorithm restructuring** so no blind walk is ever needed (e.g., Res
+  entries carrying enough data that S5 never looks up c-bits by walking) —
+  open question, worth a design pass before any skip machine is built.
+
+**(c) Two-counter lockstep knot.** S3's real validation need (§5: "verify
+consumed == declared by decrementing both counters in lockstep") requires two
+sentinel-framed counters. Sequential R1′ counts collide: after counting field A
+(ruler erased), field B's leftward legs discover the erased-terminator boundary
+instead of sentinel −1, and a re-mark pass restores the boundary but leaves
+counter B's LSB no longer one step from any discoverable edge. Candidate fixes
+to Python-prototype next session: re-mark pass + fixed-distance transits,
+chained counters with gap sentinels, or field-order swap. Related constraint:
+**negative cells cannot be preloaded in controls** (the initial window starts at
+0, blank extends left) — machines must build counter state from unary tape
+fields themselves, and controls can only exercise positive-cell behavior plus
+machine-constructed counters.
+
+**(d) Fixed-width scaling.** W = 3 rejects p ≥ 8 (overflow control). §5.1 wants
+~log₂(p)+2 counter cells, but the simulating TM is fixed before the input is
+known. Candidates: multi-word counters, or a machine family indexed by size if
+the `simulates` quantification permits — check what `SAT_in_NP.simulates`
+actually ranges over before committing.
+
+**Next**: G3.2d = Python-prototype of the two-counter lockstep validator (§9.10c)
+or the skip restructuring pass (§9.10b), depending on which unblocks S3 assembly
+first; window-bounded tag dispatch after that.
