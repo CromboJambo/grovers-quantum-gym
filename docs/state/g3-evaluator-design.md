@@ -2427,16 +2427,36 @@ O(q²·T·(2T+n)) (§9.23 item 6) via composition over opaque pieces
   `ea = verifierEncoding v`); trans restatement; Cook_Levin part 2 :=
   NP_reduces_to_SAT.
 
-**F. Owner decision points.**
+**F. Owner decision points — RESOLVED (ruling 2026-12-17).**
 
-1. **V-A′ ruling**: adopt derived-counter blocks (B, T) in `verifierEncoding`;
-   drop coefficient blocks from `verifierPrefix` (recommended) or keep as dead
-   weight?
-2. **Honesty-line confirmation**: encoder precomputes derived scalars; machine
-   builds formula structure. The analysis above says condition 1/3 content
-   survives; Gate 3's theorem-semantics review is the venue for the final call.
-3. **(Optional)** confirmatory probe of the wall before ruling, Gate-1 style.
+1. **V-A′ ruling**: ADOPTED — derived-counter blocks (B, T) in
+   `verifierEncoding`; coefficient blocks DROPPED from `verifierPrefix`
+   (`polyCoeffBlock` + R1 head lemma retained as reversible documentation).
+2. **Honesty-line confirmation**: CONFIRMED — encoder precomputes derived
+   scalars; machine builds formula structure. Proceed with Lean work.
+3. **Confirmatory probe**: RUN — `lean/probe-multiplication.lean` (green,
+   198 lines). Verdict below.
 
-No machine code written against §9.27.D's Horner pipeline until the ruling
-lands.
+**Probe verdict (§9.28 confirmation, 2026-12-17).** The naive repeated-addition
+machine `naiveMulTM` (fuel markers from the a-block; per-marker addition round
+transferring the stored b-run to the result) traces green at two concrete
+instances via `native_decide`:
+
+- (a,b) = (2,3): halts after exactly 15 steps with result run [T,T,T] — length
+  3 = b ≠ 6 = a·b.
+- (a,b) = (3,2): halts after 16 steps with result [T,T] — length 2 = b ≠ 6.
+
+The machine computes `b`, not `a·b`: the first addition round exhausts the
+stored b-run; every later round transfers nothing (empty-pop → none → immediate
+exit). Unlike Gate 1's Part B (well-typed but frozen), the ∀-family product goal
+is outright FALSE — refuted at concrete instances, a stronger evidence class.
+Elaboration note recorded in the probe: structure-field projections
+(`naiveMulTM.K`, `naiveMulTM.Λ`) do not unfold during TC synthesis; stack-index
+literals and DecidableEq on projected fields must route through ascribed
+projection defs (`resAt`, `labelAt`).
+
+Wall CONFIRMED empirically for the strongest naive form; the §9.28.B fuel
+argument covers the variants. V-A′ implementation landed same day: `certBlock`/
+`timeBlock` + revised `verifierPrefix`/`verifierEncoding` + R1 lemmas
+(`readCertBlock_enc`, `readTimeBlock_enc`) in CookLevinBuilder.lean, green.
 

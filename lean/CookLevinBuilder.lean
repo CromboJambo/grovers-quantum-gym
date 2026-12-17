@@ -235,31 +235,53 @@ def tmEncoding (M : SimpleTM) : BitString :=
   encLenUnary M.q ++
     (encFinPos M.start ++ (encFinPos M.accept ++ ([M.blank] ++ encDeltaBlock M)))
 
-/-- Polynomial coefficient block: natDegree (unary), then `coeff i` (unary)
-    for i ≤ natDegree. Unary coefficients per Gate 2 decision 2 — binary only
-    if a uniformity claim across verifiers is ever made (§9.27.F). -/
+/-- Polynomial coefficient block — **RETAINED AS DOCUMENTATION** (§9.28.D,
+    owner ruling 2026-12-17): removed from `verifierPrefix` under V-A′. Nothing
+    evaluates coefficients in-machine any more (in-machine unary multiplication
+    of opaque values is impossible — probe-multiplication.lean refutes the
+    naive construction; §9.28.B fuel argument covers the rest); the derived
+    counters ride the encoding directly as `certBlock`/`timeBlock`. The
+    definition and its R1 head lemma below stay green as reversible
+    documentation. Unary coefficients per Gate 2 decision 2 — binary only if a
+    uniformity claim across verifiers is ever made (§9.27.F). -/
 def polyCoeffBlock (p : Polynomial ℕ) : BitString :=
   encLenUnary p.natDegree ++
     List.flatMap (fun i => encLenUnary (p.coeff i.val))
       (List.finRange (p.natDegree + 1))
 
-/-- The w-independent verifier prefix: tm description + both coefficient
-    blocks. Its length c_v is constant in `w` — the anchor for M4′'s
-    `absorbAffineBound` (§9.27.E, §9.27.B design constraint 1). -/
-noncomputable def verifierPrefix {L : DecisionProblem} (v : Verifier L) : BitString :=
-  tmEncoding (Classical.choose v.simulates) ++
-    (polyCoeffBlock v.certBound ++ polyCoeffBlock v.verifyTime)
+/-- **V-A′ derived-counter block (§9.28.D)**: `B w = certBound.eval |w|` as a
+    unary block. The encoder is a noncomputable term-level mathematical
+    function, not an algorithm — classical Cook–Levin computes T w with integer
+    arithmetic outside the TM construction; V-A′ places that scalar arithmetic
+    in the encoder term because FinTM2 cannot host opaque arithmetic (§9.28.B).
+    The machine peels this block with the validated M1′/M2′ peel mechanism. -/
+noncomputable def certBlock {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
+  encLenUnary (v.certBound.eval w.length)
 
-/-- Full verifier encoding (§9.27.B): prefix + LEN(w)-prefixed w. Noncomputable:
+/-- **V-A′ derived-counter block**: `T w = verifyTime.eval (|w| + B w)` as a
+    unary block — the emission fuel counter of §9.27.D, precomputed by the
+    encoder instead of evaluated in-machine (§9.28). -/
+noncomputable def timeBlock {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
+  encLenUnary (v.verifyTime.eval (w.length + v.certBound.eval w.length))
+
+/-- The w-independent verifier prefix (§9.28.D ruling): **tm description only**.
+    Coefficient blocks removed — dead weight under V-A′. Its length c_v is still
+    constant in `w`, the anchor for M4′'s `absorbAffineBound` (§9.27.E,
+    §9.27.B design constraint 1). -/
+noncomputable def verifierPrefix {L : DecisionProblem} (v : Verifier L) : BitString :=
+  tmEncoding (Classical.choose v.simulates)
+
+/-- Full verifier encoding (§9.27.B layout + §9.28.D derived counters): prefix
+    + LEN(w)-prefixed w + B block + T block. Noncomputable:
     extracts the simulating machine via `Classical.choose` from `v.simulates`
     (§9.27.B design constraint 4 — witness consistency: leg 4a's proof must
     `set M_v := Classical.choose v.simulates` so f and the parsed table
     reference the same SimpleTM term). -/
 noncomputable def verifierEncoding {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
-  verifierPrefix v ++ encodeLenPref w
+  verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w
 
 theorem verifierEncoding_eq (v : Verifier L) (w : BitString) :
-    verifierEncoding v w = verifierPrefix v ++ encodeLenPref w := rfl
+    verifierEncoding v w = verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w := rfl
 
 -- ================= parser side =================
 
@@ -332,15 +354,30 @@ theorem readTMHeader_enc (M : SimpleTM) :
       some (M.q, M.start.val, M.accept.val, M.blank, encDeltaBlock M) := by
   simp [readTMHeader, tmEncoding, encFinPos, readLenUnary_encLenUnary_tail, readBit]
 
-/-- **R1 (coefficient block head)**: reading `polyCoeffBlock p` recovers
-    natDegree and leaves the coefficient runs as remainder. Full sequential
-    coefficient consumption is M2′ (machine-side). -/
+/-- **R1 (coefficient block head)** — documentation only under V-A′ (§9.28.D):
+    reading `polyCoeffBlock p` recovers natDegree and leaves the coefficient
+    runs as remainder. Coefficient blocks no longer ride `verifierPrefix`; the
+    lemma stays green as reversible documentation of the layout. -/
 theorem readPolyCoeffBlock_head (p : Polynomial ℕ) :
     readLenUnary (polyCoeffBlock p) =
       some (p.natDegree,
         List.flatMap (fun i => encLenUnary (p.coeff i.val))
           (List.finRange (p.natDegree + 1))) :=
   readLenUnary_encLenUnary_tail p.natDegree _
+
+/-- **R1 (V-A′ derived counters, §9.28.D)**: reading the B/T blocks recovers
+    the exact term-level values — machine-side peel and encoder-side evaluation
+    agree propositionally. This is the round-trip obligation connecting the
+    emission machine's fuel counters to `B w` / `T w` as they appear in
+    `cookLevinFormulaPartial`'s arguments (leg 4a's output-equality side). -/
+theorem readCertBlock_enc {L : DecisionProblem} (v : Verifier L) (w t : BitString) :
+    readLenUnary (certBlock v w ++ t) = some (v.certBound.eval w.length, t) :=
+  readLenUnary_encLenUnary_tail _ _
+
+theorem readTimeBlock_enc {L : DecisionProblem} (v : Verifier L) (w t : BitString) :
+    readLenUnary (timeBlock v w ++ t) =
+      some (v.verifyTime.eval (w.length + v.certBound.eval w.length), t) :=
+  readLenUnary_encLenUnary_tail _ _
 
 /-!
 ## M2′a — Closed parse machine: header consumption from tape (criterion 2, stage 1)

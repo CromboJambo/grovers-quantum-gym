@@ -310,6 +310,30 @@ encoded input, not from verifier-specific finite-control construction."
 - **Pending owner ruling** on the encoding-layout change + honesty line before
   any M3′ machine code. Docs-only turn; no Lean changes.
 
+**UPDATE 17 (2026-12-17, owner ruling landed — probe green + V-A′ encoding implemented):**
+- Ruling on §9.28.F: (1) V-A′ adopted, coefficient blocks dropped from
+  `verifierPrefix`; (2) honesty line confirmed — proceed with Lean work;
+  (3) wall probe commissioned.
+- **Probe (`lean/probe-multiplication.lean`, green, 198 lines)**: the naive
+  repeated-addition machine `naiveMulTM` traces via `native_decide` at
+  (a,b) = (2,3) → output [T,T,T] in exactly 15 steps, and (3,2) → [T,T] in 16
+  steps: the machine computes **b, not a·b** — first addition round exhausts
+  the stored b-run, later rounds transfer nothing. Product claim REFUTED at
+  concrete instances (stronger evidence class than Gate 1's frozen-attempt
+  Part B). Sticking-point generalization + fuel argument documented in-file;
+  §9.28.F carries the verdict addendum. Elaboration note: structure-field
+  projections don't unfold during TC synthesis — stack indices/DecidableEq on
+  projected fields route through ascribed defs (`resAt`/`labelAt`).
+- **V-A′ encoding landed** in CookLevinBuilder.lean (green, 1267 lines):
+  `certBlock v w = encLenUnary (v.certBound.eval w.length)`,
+  `timeBlock v w = encLenUnary (v.verifyTime.eval (w.length + B w))`;
+  `verifierPrefix` = tmEncoding only; `verifierEncoding` = prefix ++
+  LEN-prefixed w ++ B block ++ T block; R1 lemmas `readCertBlock_enc` /
+  `readTimeBlock_enc` (direct applications of `readLenUnary_encLenUnary_tail`).
+  `polyCoeffBlock` + head lemma retained as reversible documentation.
+- M3′ unblocked: next is **M3′a** (δ preservation — revise deltaTM's DA/DB
+  phases to store entry bits on a storage stack) per §9.28.E.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
