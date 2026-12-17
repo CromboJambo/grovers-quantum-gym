@@ -151,6 +151,26 @@ process**; V-A preserves the specialized/uniform distinction at theorem level
 finite control to tape, forced by the machine model. The `NPComplete` shape
 change remains an owner decision; M1 stays blocked until then.
 
+**UPDATE 12 (2026-12-17, Gate 2 authorized — V-A obligation spec written):**
+Owner approved Gate 2 evaluation of V-A subject to three conditions: preserve
+the fixed-verifier theorem as a specialization; separate verifier-description
+size from input size (poly in |w| for fixed v; joint bound only if uniformity
+is claimed); preserve semantic equivalence. M1 remains on hold until the
+obligations are written down — §9.27 is that writing: exact new `PolyTimeReducible`
+shape (option R1: replace body, thread `v : Verifier L`, adapter `id →
+verifierEncoding v`, NPComplete text unchanged), the tape encoding layout
+(unary-prefixed q/start/accept/blank/δ-graph/coefficient blocks + LEN(w)-prefixed
+w; v-prefix w-independent by design constraint), the fixed-verifier
+specialization via `absorbAffineBound` (comp trick, opaque-constant-safe), the
+joint bound chain (`Tpoly = verifyTime.comp (X + certBound)` evaluates to T w
+exactly), an explicit **non-claim** of single-machine uniformity across
+verifiers, round-trip obligation R1 (parse∘tmEncoding = id propositionally),
+and the FinTM2 carry-vs-control design constraint documented as model-level
+(per owner request, not generalized to all TM models). Four open questions
+await owner sign-off (§9.27.J): R1 vs R2; unary coefficients now; Verifier
+restructure deferred; M1′ authorization. Sorry baseline unchanged (6);
+migration would remove :5300 (Cook_Levin inline → NP_reduces_to_SAT).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

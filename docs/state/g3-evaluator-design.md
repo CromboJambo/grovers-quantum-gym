@@ -2062,3 +2062,242 @@ semantics review): not reached; V-A's `NPComplete` shape change remains an
 owner decision (§9.25 "Decision required" stands).
 
 
+### 9.27 V-A obligation specification — Gate 2 deliverable (pending owner approval, 2026-12-17)
+
+**Authorization.** Owner approved Gate 2 evaluation of V-A subject to three
+conditions: (1) preserve the fixed-verifier theorem as a specialization;
+(2) separate verifier-description size from input size — poly in |w| for fixed
+v, explicit joint bound only if uniformity is claimed; (3) preserve semantic
+equivalence φ_{M_v,w} ∈ SAT ⟺ M_v accepts w. M1 is on hold until the
+obligations are written down and the definition says exactly what will be
+proved. This section is that writing. **No PvsNP.lean definition changes until
+owner approval.**
+
+**A. Current definitions (grounded inventory).**
+
+- `BitString = List Bool` (:32); `HeadDir = {L, R}` (:244);
+  `pairEncode w c = replicate |w| false ++ [true] ++ w ++ c` (:680, frozen).
+- `SimpleTM` (:251): `q : ℕ`, `start/accept : Fin q`, `blank : Bool`,
+  `delta : Fin q → Bool → (Fin q × Bool × HeadDir)`.
+- `Verifier L` (:691): `verify`, `certBound`, `verifyTime`,
+  `simulates : ∃ M : SimpleTM, ∀ w c, verify w c ↔ acceptsInSteps M
+  (verifyTime.eval (|w|+|c|)) (pairEncode w c)`, `sound`, `complete`,
+  `pad_invariant`. `InNP L := ∃ _v : Verifier L, True` (:722).
+- `PolyTimeReducible L L'` (:178): `∃ f, (∃ _h : TM2ComputableInPolyTime
+  id id f, True) ∧ ∀ w, L w = L' (f w)`. **The `∃ _h …, True` wrapper is
+  load-bearing**: `TM2ComputableInPolyTime` has data fields (`tm : FinTM2`)
+  so it is Type-valued; the wrapper makes the conjunct a Prop. Any V-A
+  rewrite must preserve the pattern.
+- `NPComplete L := InNP L ∧ ∀ M, InNP M → PolyTimeReducible M L` (:918).
+- `TM2ComputableInPolyTime ea eb f` (Computable.lean:171): fields `tm`,
+  alphabet equivs, `time : Polynomial ℕ`, and
+  `outputsFun : ∀ a, TM2OutputsInTime tm (…ea a…) (some (…eb (f a)))
+  (time.eval (ea a).length)`. **Key structural fact: the time bound is
+  evaluated at `(ea a).length` — the encoded input length.** Under V-A with
+  `ea = verifierEncoding v`, the joint |v|+|w| accounting falls out of the
+  existing structure; no new bound machinery is needed for condition 2's
+  shape.
+
+Consumer inventory (blast radius of a body rewrite):
+
+| Site | Status under V-A |
+|---|---|
+| `PolyTimeReducible.trans` (:219) | comp conjunct already sorry (:232, mathlib proof_wanted); pattern-matches old body → restate, keep sorry; V-A transitivity needs adapter-composition design — not required for the headline |
+| `NPComplete` (:918) | text unchanged under option R1 |
+| `Cook_Levin` part 2 (:5294) | inline sorry (:5300) → becomes `exact NP_reduces_to_SAT L hL` (removes one sorry) |
+| `NP_reduces_to_SAT` (:6221) | the hardness engine: extracts `M_v` from `v.simulates`; `f w = encodeFormula (cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w))` with `T w = verifyTime.eval(\|w\| + B w)`, `B w = certBound.eval \|w\|`, `x₀ w = replicate \|w\| false ++ [true] ++ w`. Legs 1–3 + formula-side leg 4 PROVEN (:6241+); only leg 4a computability sorry (:6239) |
+
+Sorry baseline (6): :232 trans-comp, :755/:805 P_subset_NP simulates gaps,
+:5197 SAT_in_NP simulates gap (G3), :5300 Cook_Levin inline, :6239 leg 4a.
+
+**B. Representation: `verifierEncoding`.**
+
+```lean
+noncomputable def tmEncoding (M : SimpleTM) : BitString
+noncomputable def polyCoeffBlock (p : Polynomial ℕ) : BitString
+noncomputable def verifierEncoding (v : Verifier L) (w : BitString) : BitString
+```
+
+Layout (length prefixes unary with `true` terminator; self-delimiting by
+structure):
+
+| Block | Content | Size |
+|---|---|---|
+| q | unary q | q+1 bits |
+| start, accept | unary positions in Fin q | 2(q+1) bits |
+| blank | 1 bit | 1 |
+| δ table | enumerate `(Finset.univ : Finset (Fin q)).toList`; per state s, per symbol b ∈ {false,true}: next-state unary position, written symbol 1 bit, direction 1 bit (L=0, R=1) | ~q(q+5) bits |
+| certBound coeffs | unary natDegree; then `coeff i` unary for i ≤ natDegree | degree/coeff-dependent |
+| verifyTime coeffs | same | same |
+| LEN(w) | unary \|w\| + terminator | \|w\|+1 |
+| w | raw bits | \|w\| |
+
+Design constraints (load-bearing):
+
+1. **v-prefix is w-independent.** All v blocks precede the w region; total
+   length c_v does not depend on w. Required for condition 1's bound
+   absorption (§E) and clean joint accounting.
+2. **δ is enumerated, not abstracted.** `delta` is a function; the tape
+   carries its graph over the full domain (q×2 entries). The machine reads
+   entries positionally — no functional dispatch at runtime.
+3. **Unary coefficients for now.** c_v is constant for fixed v and absorbed
+   into time' via comp; binary encoding is only needed if a uniformity claim
+   across verifiers is made later (§F) — deferred, not claimed.
+4. **Witness consistency.** `verifierEncoding` extracts M via
+   `Classical.choose` from `v.simulates`. The `NP_reduces_to_SAT` proof must
+   `set M_v := Classical.choose v.simulates` (instead of an opaque `obtain`
+   witness) so f's formula and the machine's parsed table reference the same
+   SimpleTM term. Round-trip obligation R1 (§G) connects the sides
+   propositionally.
+
+**C. New definition shape — option R1 (replace body; recommended).**
+
+```lean
+noncomputable def PolyTimeReducible (L L' : DecisionProblem) : Prop :=
+  ∃ (v : Verifier L),
+    ∃ (f : BitString → BitString),
+      (∃ _h : TM2ComputableInPolyTime (verifierEncoding v) (fun x => x) f, True) ∧
+      ∀ w, L w = L' (f w)
+```
+
+- `NPComplete` (:918) text unchanged.
+- The equivalence conjunct `∀ w, L w = L' (f w)` is syntactically identical
+  to current — condition 3 holds by construction.
+- f's type is unchanged (`BitString → BitString`): the reduction still maps
+  w ↦ φ bits; only the machine's input adapter changes from `id` to
+  `verifierEncoding v`.
+- Alternative R2 (parallel `PolyTimeReducibleEnc`/`NPCompleteEnc` alongside
+  the old): rejected — two NPCompletes is worse for the headline, and the old
+  body is unprovable anyway (§9.26); keeping it live misleads. The old
+  statement's mathematical content survives via §E.
+
+**D. What leg 4a becomes.** The :6239 sorry retargets from
+`TM2ComputableInPolyTime id id f` to
+`TM2ComputableInPolyTime (verifierEncoding v) id f`. Everything else in the
+proof is untouched. Machine obligation: parse c_v bits → reconstruct M_v's
+table as tape-resident working values → Horner-evaluate certBound/verifyTime
+coefficients at n = |w| → compute T w as a tape counter → emit formulaSize φ
+bits driven by that counter (Mechanism 1 — probe-validated tape-driven loops)
+→ output `encodeFormula φ`.
+
+**E. Condition 1 — fixed-verifier specialization.**
+
+Classical content: for each fixed verifier, a reduction f_v with semantic
+equivalence and running time polynomial in |w| alone (constant depending on
+v). Recovery:
+
+```lean
+theorem absorbAffineBound (time : Polynomial ℕ) (a b : ℕ) :
+    ∃ time', ∀ n, time.eval (a + b * n) ≤ time'.eval n :=
+  ⟨time.comp (Polynomial.C a + Polynomial.C b * Polynomial.X), fun n => by
+    rw [Polynomial.eval_comp]⟩  -- (C a + C b * X).eval n = a + b*n
+
+theorem cookLevin_fixed_verifier (v : Verifier L) :
+    ∃ (f : BitString → BitString) (time' : Polynomial ℕ),
+      (∃ _h : TM2ComputableInPolyTime (verifierEncoding v) (fun x => x) f, True) ∧
+      (machine time on w absorbed: ≤ time'.eval |w| via absorbAffineBound with
+        a = c_v, b = 2 — input length is c_v + 2|w| + 1) ∧
+      ∀ w, L w = SAT (f w)
+```
+
+- The comp trick works for opaque c_v: eval lemmas compute
+  `(C a + C b * X).eval n = a + b*n` definitionally; no case analysis on the
+  constant. Monotonicity reparametrization (|enc| = c_v + 2n+1 vs c_v + n):
+  eval is monotone in the argument for ℕ-coefficient polynomials — exact
+  mathlib name to confirm at M4'; fallback: prove by natDegree induction.
+- **Reading (i) vs (ii).** The specialization recovers bound absorption —
+  running time poly in |w| with the v-dependent constant folded into time' —
+  exactly the classical theorem's complexity content. It does NOT claim a
+  machine taking w alone with enc(v) hardcoded into finite control: that is
+  Gate 1's failed direction (§9.26), and the classical theorem never needed
+  it either — "hardcoded in finite control" ≡ "available to construction",
+  and FinTM2's only channel for control-relevant data of opaque size is tape.
+
+**F. Condition 2 — complexity accounting + uniformity non-claim.**
+
+Joint bound chain (all term-level over opaque fields):
+
+- `B := certBound`; `Tpoly := verifyTime.comp (X + B)` — then
+  `Tpoly.eval n = verifyTime.eval (n + certBound.eval n) = T w` exactly
+  (`eval_comp`). The nested opaque evaluation is a single polynomial term.
+- Machine steps(n) ≤ P(c_v, n, Tpoly.eval n) for an explicit arithmetic
+  expression P derived from the formulaSize structure (parse ~linear in c_v;
+  emission ~ formulaSize φ = O(T · width · q²)).
+- A dominating `r : Polynomial ℕ` exists term-level via comp/scale/add over
+  the opaque pieces — repo precedent: `polyTimeCompositionBound` (:192)
+  builds r = p + q.comp(p+1) for exactly this kind of domination.
+- `outputsFun`'s bound `time.eval ((ea a).length)` IS the joint bound by
+  definition; the work is constructing `time` to dominate P.
+
+**Explicit non-claim (owner's subtlety).** NPComplete's hardness conjunct
+quantifies machines per-language: `∀ M, InNP M → ∃ v, ∃ f, ∃ machine …`. The
+time polynomial may depend on v. We do NOT claim a single machine schema with
+a single time polynomial working across arbitrary verifier descriptions (the
+stronger uniformity result). Upgrading to that would require (a) binary
+coefficient encoding so |enc(v)| is polynomial in v's description size, and
+(b) a single r dominating all v jointly. Deferred; not needed for the
+headline; claimed nowhere in this spec.
+
+**G. Condition 3 — semantic equivalence + round-trip obligation R1.**
+
+- f's definition (:6229) unchanged; equivalence conjunct syntactically
+  identical; Steps A/B/C (:6241+) untouched; legs 1–3 library
+  (`tableAssignment_satisfies_*`, `cookLevinCorrect_partial`, …) never
+  mentions adapters — untouched.
+- New obligation **R1 (round-trip):** for all M : SimpleTM, parsing the δ
+  block of `tmEncoding M` reconstructs delta propositionally:
+  `reconstructed s b = M.delta s b` for all s, b (funext over the enumerated
+  domain; proved by list-structure induction over the enumeration —
+  probe-stuck-terms territory, green). This connects machine-parsed tape data
+  to proof-side M_v in outputsFun's output-equality obligation. R1 is a lemma
+  about arbitrary M (no opacity): encoding builds blocks from M's fields,
+  parsing reads them back; equality is structural.
+
+**H. FinTM2 design constraint (model-level, owner-requested documentation).**
+
+Recorded independently of the Cook–Levin work: **FinTM2's Stmt/stepAux
+semantics impose a carry-vs-control distinction.** Opaque data can be carried
+through execution (push/load/peek on stuck terms — probe-stuck-terms green)
+but cannot determine control flow: iteration driven by opaque parameters
+freezes stepAux (termination only at goto/halt; Nat.rec/match/decide on
+opaque terms never iota-reduces), and parameter-sized state spaces break
+induction chaining (§9.26 mechanisms 1–3). This is a **FinTM2-specific**
+design constraint — not generalized to all Turing machine models (a model
+with recursive step semantics or explicit program parameters could differ;
+mathlib's zero non-trivial `TM2ComputableInPolyTime` instances suggest none
+has been built). Practical rule for future FinTM2 work: parameter-dependent
+iteration must route through tape fuel (counters constructed from
+input-derivable data) or concrete literals — never through opaque Nat
+control.
+
+**I. Revised milestone plan (for approval — NOT started).**
+
+Maps to the owner's architecture diagram (parser → transition table +
+coefficients → tape-driven builder → φ(v,w) → equivalence + bound):
+
+- **M1′ parser primitives**: unary block reads, LEN scans, δ-table
+  reconstruction into tape-resident working values, coefficient-block reads;
+  plus R1 round-trip. All probe-validated mechanics (tape-structure
+  induction).
+- **M2′ Horner from tape**: evaluate certBound/verifyTime coefficients at
+  n = |w| → T w as a tape counter. Extends count_steps to opaque-coefficient
+  fuel read from tape — data availability solved by the encoding, routing
+  around the original §9.25 wall.
+- **M3′ formula emission**: emit formulaSize φ bits driven by the parsed T
+  counter (Mechanism 1); δ-dispatch constraints read positionally from the
+  reconstructed table (§9.24 caveat applies unchanged).
+- **M4′ bound bookkeeping**: construct time dominating P;
+  absorbAffineBound specialization theorem; migration steps (R1 body swap,
+  trans restatement, Cook_Levin part 2 := NP_reduces_to_SAT).
+- Expected sorry delta after migration: :5300 removed; baseline 6 → 5 until
+  leg 4a lands.
+
+**J. Open questions for owner.**
+
+1. R1 (replace body — recommended) vs R2 (parallel definitions)?
+2. Unary coefficients now, binary only if uniformity is claimed later — agree?
+3. Verifier restructure (explicit `tm : SimpleTM` field replacing the
+   ∃-witness `simulates`) — deferred (recommended: keeps Verifier frozen per
+   "legs untouched") or done now (eliminates Classical.choose from the
+   encoding, cleaner long-term)?
+4. Authorization to proceed with M1′ upon sign-off of this spec?
