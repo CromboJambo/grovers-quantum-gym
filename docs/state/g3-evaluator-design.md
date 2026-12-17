@@ -292,6 +292,14 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   caught a pass-through bug pre-transcription). New knot K5 recorded: marker
   survival under structural parse (exact resume points vs TRUE-sea chaining).
   Next: K5 design pass, then K1/K3 paired resolution for the fetch sweep.
+- **2026-12-17 (K5 resolved)**: §9.13 — post-parse laying composition. Parse
+  leaves FALSE markers at var-tag starts + sentinel breadcrumb at `[2p-1..2p]`;
+  the laying phase is `layRulerTM` on the post-parse tape, δ unchanged. Geometry
+  proofs: var nodes ≥ 6 cells → tag starts ≤ 2p-5, markers ≥ 6 apart, sentinel
+  separated by ≥ 3 TRUE cells. 5 composition controls green (incl. marker at the
+  last legal tag-start cell). New knot K6: dedup/Res integration (ruler counts
+  occurrences; semantics need distinct count + numeral→index mapping). Next:
+  K1/K3 paired resolution for the fetch sweep, then K6.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -671,3 +679,62 @@ followed by the sentinel pair. What this does NOT yet validate:
 **Next**: K5 design pass (how structural parse and excursion-laying compose),
 then K1/K3 paired resolution for the fetch sweep (§9.11). The lockstep
 validator (§9.10c) stays queued behind that decision.
+
+### 9.13 K5 RESOLVED — post-parse laying composition (G3.2e controls, 2026-12-17)
+
+K5 asked how structural parse and excursion-laying compose, given that
+TRUE-sea chaining returns to "first `false`" while structural parse must resume
+at exact cells. The resolution dissolves the question: **parse never lays marks
+via excursions at all.** Instead:
+
+1. **Parse-side discipline** (R-A single-pass): consumed cells are marked
+   destructively `true`, *except* each var-tag-start cell, which parse rewrites
+   to a FALSE **marker** after reading the tag bit (legal — the bit is already
+   consumed). After the strict check halts with head at c-start (2p+1), parse
+   writes the halting sentinel via a fixed-distance breadcrumb: step left
+   twice, write FALSE-FALSE at `[2p-1..2p]`, step right twice. No position
+   knowledge needed — the breadcrumb is 5 steps from where the strict check
+   already leaves the head.
+2. **The laying phase IS `layRulerTM`** run on the post-parse tape: TRUE sea
+   with isolated FALSE markers → its validated chaining consumes each marker,
+   lays one ruler mark at `p-m..p-1`, and halts at the sentinel pair. δ
+   unchanged — FALSE events now come from parse discipline instead of original
+   data.
+
+**Geometry proofs** (encoding-level, no machine assumptions): a var node is ≥ 6
+cells (tag 3 + lenPref ≥ 2 + numeral ≥ 1), so tag starts sit at cells ≤ 2p-5;
+markers are therefore ≥ 6 apart and the sentinel (at 2p-1..2p) is separated
+from the nearest possible marker by ≥ 3 TRUE cells. The p=1 separator-collision
+edge is moot: no well-formed formula is that short, and parse rejects malformed
+w before the breadcrumb ever runs. Post-lay invariants: ruler = m marks at
+`p-m..p-1`, w region all-TRUE except the untouched sentinel pair, c intact.
+
+**Region disjointness** (assembly sketch): counter bits live at negative cells
+(S2's sentinel framing), the ruler grows in the header `[p-m..p-1]`, markers and
+sea occupy w, c is untouched until the fetch phase — no phase interferes with
+another's storage. Pipeline order: S2 count → parse (+ strict check) →
+breadcrumb → laying → [K6/fetch].
+
+**Controls**: 5 native_decide controls on `postParseTape` geometry green on
+first elaboration — two markers at min-var-node spacing (p=12, 51 steps), single
+marker (p=8, 23), no markers (p=6, 13), marker at the LAST legal tag-start cell
+2p-5 (p=6, 19 — closest legal sentinel approach), interior marker (p=12, 39).
+An earlier invalid test case (marker at w-pos 3 for p=6) violated the ≤ 2p-5
+bound and misbehaved as predicted — the geometry proof is load-bearing, and the
+controls now pin it.
+
+**K6 (new knot): dedup/Res integration.** The ruler counts var *occurrences*
+(one marker per tag start), but SAT_verify's semantics need `c[first-occurrence
+index]`: distinct count D for the fetch range, and a numeral→index mapping (Res)
+for evaluation. Parse marks numeral cells destructively, so dedup cannot happen
+post-hoc from w; doing it during parse needs the §6 compare machinery navigated
+against a growing strip (its own storage/navigation problem). Candidates:
+(i) dedup during laying via strip compares on scratch (strip layout undecided —
+§5.2); (ii) occurrence-count ruler + per-occurrence fetch with first-occurrence
+indexing deferred to evaluation (requires random access back into fetched bits —
+K3 again); (iii) two-pass parse (first pass records numerals to a strip, second
+pass dedups). Open — this is the next design problem after K1/K3.
+
+**Next**: K1/K3 paired resolution for the fetch sweep (ruler consumption as
+countdown + bit storage), then K6. The lockstep validator (§9.10c) remains
+queued behind that decision.

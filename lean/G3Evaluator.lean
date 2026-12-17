@@ -48,7 +48,9 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   of the R-B line (§9.11/§9.12): one header mark per event via leftward
   excursions over the TRUE-sea invariant, peek-before-consume sentinel
   halting; ruler grows right-to-left with no countdown. 6 controls green on
-  deployment geometry. See the G3.2e section below.
+  deployment geometry, plus 5 post-parse composition controls (§9.13, K5
+  resolved: parse leaves FALSE markers + sentinel breadcrumb; laying phase =
+  `layRulerTM` on the post-parse tape). See the G3.2e section below.
 -/
 
 /-! ## Control harness -/
@@ -1034,4 +1036,106 @@ theorem ctrl_lr_p7 :
     Config.tapeAt M c0 7 = true ∧
     Config.tapeAt M c0 22 = false ∧
     Config.tapeAt M c0 23 = false := by
+  native_decide
+
+/-! #### Post-parse composition controls (§9.13, K5 resolution)
+
+The K5 design pass resolved how structural parse composes with excursion
+laying: parse marks consumed cells `true` but leaves a FALSE marker at each
+var-tag start (overwriting the already-read tag bit), then writes a
+FALSE-FALSE sentinel at `[2p-1..2p]` via a fixed-distance breadcrumb from
+c-start. The laying phase is then `layRulerTM` run on the post-parse tape —
+δ unchanged; FALSE events now come from parse discipline instead of original
+data. Geometry: var nodes are ≥ 6 cells (tag 3 + lenPref ≥ 2 + numeral ≥ 1),
+so tag starts sit at cells ≤ 2p-5, markers are ≥ 6 apart, and the sentinel is
+separated from the nearest marker by ≥ 3 TRUE cells. -/
+
+/-- Post-parse tape geometry: header `false^p`, separator, w = TRUE sea with
+FALSE markers at w-relative positions `markers` (cell `p+1+i`), parse-written
+sentinel pair at w-positions `p-2, p-1` (cells `2p-1, 2p`), then all-true c. -/
+private def postParseTape (p : ℕ) (markers : List ℕ) (cLen : ℕ) : BitString :=
+  let wCell (i : ℕ) : Bool :=
+    if markers.contains i then false
+    else if i ≥ p - 2 then false
+    else true
+  List.replicate p false ++ [true] ++ (List.range p).map wCell ++
+    List.replicate cLen true
+
+/-- Two markers at the minimum-var-node spacing (w-pos 0 and 6, p = 12):
+two marks at cells 10..11, both marker cells consumed. -/
+theorem ctrl_lrpp_two :
+    let M := layRulerTM
+    let c0 := runSteps M (postParseTape 12 [0, 6] 2) 51
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 25 ∧
+    Config.tapeAt M c0 9 = false ∧
+    Config.tapeAt M c0 10 = true ∧
+    Config.tapeAt M c0 11 = true ∧
+    Config.tapeAt M c0 12 = true ∧
+    Config.tapeAt M c0 13 = true ∧
+    Config.tapeAt M c0 19 = true ∧
+    Config.tapeAt M c0 23 = false ∧
+    Config.tapeAt M c0 24 = false := by
+  native_decide
+
+/-- Single marker at w-pos 0 (p = 8): one mark at cell 7, marker consumed. -/
+theorem ctrl_lrpp_one :
+    let M := layRulerTM
+    let c0 := runSteps M (postParseTape 8 [0] 2) 23
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 17 ∧
+    Config.tapeAt M c0 6 = false ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 8 = true ∧
+    Config.tapeAt M c0 9 = true ∧
+    Config.tapeAt M c0 15 = false ∧
+    Config.tapeAt M c0 16 = false := by
+  native_decide
+
+/-- No markers (p = 6): zero marks; machine walks the sea and halts at the
+sentinel, which stays untouched. -/
+theorem ctrl_lrpp_none :
+    let M := layRulerTM
+    let c0 := runSteps M (postParseTape 6 [] 2) 13
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 13 ∧
+    Config.tapeAt M c0 4 = false ∧
+    Config.tapeAt M c0 5 = false ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 11 = false ∧
+    Config.tapeAt M c0 12 = false := by
+  native_decide
+
+/-- Edge case: marker at cell 7 = 2p-5, the LAST position a var tag can start
+(p = 6) — closest legal approach to the sentinel; still one clean mark. -/
+theorem ctrl_lrpp_edge :
+    let M := layRulerTM
+    let c0 := runSteps M (postParseTape 6 [0] 2) 19
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 13 ∧
+    Config.tapeAt M c0 4 = false ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 11 = false ∧
+    Config.tapeAt M c0 12 = false := by
+  native_decide
+
+/-- Interior marker (w-pos 4, p = 12): mark at cell 11, marker cell 17
+consumed. -/
+theorem ctrl_lrpp_interior :
+    let M := layRulerTM
+    let c0 := runSteps M (postParseTape 12 [4] 2) 39
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 25 ∧
+    Config.tapeAt M c0 10 = false ∧
+    Config.tapeAt M c0 11 = true ∧
+    Config.tapeAt M c0 17 = true ∧
+    Config.tapeAt M c0 23 = false ∧
+    Config.tapeAt M c0 24 = false := by
   native_decide
