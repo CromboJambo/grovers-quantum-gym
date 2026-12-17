@@ -313,6 +313,15 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   distant-region dedup compare (K6) are all blocked for one-head fixed-TM —
   the information-flow wall. Next: architecture decision on §9.14c (diagonal
   scratch band / K7), layRulerTM gap variant (§9.14d).
+- **2026-12-17 (K7 pass)**: §9.15 — diagonal band validated on storage+reading
+  (bits persist at computable positions, chain-readable in index order); K7
+  reduces to structure-bit coupling, blocked as a trilemma {structure survival,
+  navigability, comparability} — pick two, the third dies. Obligation-level
+  review: no fallback exists — pre-repair trivialization was proved false and
+  fixed; `simulates` is ∃ over SimpleTM at a fixed bound; verifyTime = 2X
+  already flagged too tight (§4). The wall is semantic: dedup requires string
+  equality on tape-resident data with one head. Options: grind coupling (thin),
+  bank+harden (Rust simulator), or higher-level goal review.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -861,3 +870,103 @@ K6 folds into it (dedup state also needs band-resident storage).
    laying (gap variant) → consumption (`consumeRulerTM`) → [K7 architecture].
 3. **Budget re-check (§4)**: consumeRulerTM adds O(p + m) steps; the diagonal-
    band evaluator's cost model is not yet written — verifyTime must absorb it.
+
+### 9.15 K7 design pass — diagonal band half-solved; coupling is the wall (2026-12-17)
+
+User's mental model of the diagonal idea: *"escaping thru the corner then peek
+in every direction."* Mapped onto primitives: **corner** = a region boundary
+crossed with finite-state discipline (separator crossing, sentinel crossing,
+gap detection); **peek** = local pattern recognition at junction-adjacent
+cells (consumeRulerTM's T-F-T). Both are real and load-bearing. The pass below
+validates the diagonal band on both ends, reduces K7 to a single remaining
+blocker, and states that blocker as a trilemma.
+
+#### 9.15a Diagonal band: storage works, reading works
+
+- **Storage (band writer)**: a walk at cell x carries one bit in state (1 bit
+  — finite ✓), transits Δ left (Δ states, machine constant ✓), writes to
+  current−Δ, transits back. Targets are always *behind* the head, so they
+  never collide with unread data; deposition is navigable because the offset
+  is from the head's position, not an absolute anchor. (Machine not yet
+  landed — queued as the next concrete step if the diagonal line continues.)
+- **Reading**: band cells hold b_j at position (c-start + j) − Δ — computable
+  from c-start (discoverable) plus a constant. A chained walk starting at
+  c-start−Δ reads b_0..b_{L−1} in order, one cell per step. **Bits are
+  chain-readable in index order.** For j ≥ Δ the band overlaps already-read
+  then-dead c cells — safe (overwritten only after being read).
+
+So the diagonal idea is half-solved: persistent bit storage at computable
+positions plus sequential reading both work with proven primitives. What they
+do not do is couple bits to tree structure — that is K7 proper.
+
+#### 9.15b The trilemma
+
+The evaluator requires three properties simultaneously; SimpleTM geometry
+permits only two:
+
+1. **Structure survival** — tree context must exist when bits are needed.
+2. **Navigability** — walks must terminate on discoverable boundaries, which
+   requires uniform regions (TRUE sea), which requires destructive marking.
+3. **Comparability** — dedup requires comparing numerals against a strip of
+   earlier numerals.
+
+Pick any two and the third dies: {1,2} → marking destroys numerals, so dedup
+has nothing to compare (post-hoc) — K6 as originally posed. {1,3} → preserved
+numerals are arbitrary-bit holes; discovery walks stop at them randomly, and
+comparing hole-to-hole requires shuttling at input-dependent distance (NR3).
+{2,3} → normalized/marked w is navigable and comparable only if comparison
+shuttles — which NR1/NR3 forbid. The ordering conflict is the same trilemma
+in temporal form: dedup → D → fetch → bits; structure dies at the end of the
+dedup pass; no walk survives to use both.
+
+#### 9.15c Coupling variants tried and failed
+
+- **Compile-to-bytecode during parse**: writing resolved operands at fixed
+  offsets from *future* fetch positions requires being at those positions
+  while reading structure — distant fixed-offset writes from a moving source
+  are NR1 (only head-relative offsets work).
+- **Readiness-order evaluation** (evaluate as bits arrive in index order):
+  the bit walk has no tree context; structure is unbounded in state.
+- **Fetch walk reads record band while crossing w-zone**: parse could deposit
+  one record cell per consumed cell at x−Δ (same deposition primitive), but
+  carrying the tree in state to couple records with bits is unbounded.
+- **Preservation + reverse-parse compare**: leftward chained walking through
+  preserved structure is navigable (structural dispatch works in reverse),
+  but comparing each earlier numeral against the current one still requires
+  simultaneous access to both strings — shuttling (NR3).
+- **Negative-zone universal scratch**: reachable via normalized-header
+  leftward walks, but deposition there mid-parse needs exact resume — see
+  T1/T2 below.
+- **Moving value stack** (stack cells re-laid at fixed offset from head each
+  step): shifting the stack as the head advances is a per-cell shuttle of
+  depth-many cells; budget would allow it (O(p²)) but navigation does not —
+  the head cannot be at old and new stack positions simultaneously.
+
+#### 9.15d Newly flagged: fused-parse resume (T1/T2)
+
+- **T1**: mid-parse excursions require exact resume; TRUE-sea chaining gives
+  only marker-landing; markers-in-w and uniform sea are mutually exclusive
+  with full structural coverage (and/or/tt/ff tag starts carry no marker, so
+  "walk right until first false" stops at arbitrary unread cells). K5's
+  no-mid-parse-excursion discipline was therefore *forced*, not chosen.
+- **T2**: countLenPrefTM's return navigation was validated on header-edge
+  geometry (G3.2c), where walk-right-to-terminator lands exactly at w-start.
+  For mid-w lenPref reads inside a fused parse, the landing point is not the
+  resume point. Must be checked against §5/§9.6 before any parse-fusion
+  assembly — this is a navigation gap that exists independently of K7.
+
+#### 9.15e Options
+
+- **(A) Keep grinding coupling.** Remaining unexplored ideas are thin: every
+  construction reduces to cross-zone deposition (NR1) or the trilemma. The
+  band-writer machine could still land as a validated fragment.
+- **(B) Bank and harden.** Rust reference simulator + property tests over the
+  δ tables (controls pin specific instances only); prototype-caught bugs are
+  now 2-for-2, so infrastructure value is real. Does not advance the sorry.
+- **(C) Obligation-level review.** Check what Cook_Levin actually consumes
+  from `simulates` and whether the repair plan has a sanctioned fallback
+  (weaker bound, restructured theorem) if the constructive evaluator is
+  infeasible in this model. Cheap (doc/code reading); could reframe everything.
+
+Lean: (C) first — it is cheap and decides whether (A) is worth more swings;
+(B) is the right banking move either way.
