@@ -44,6 +44,11 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   counter = p, head at w-start, header net-restored, tail untouched. 5
   controls green (§9.7 compliance). Blind-skip problem and assembly knots
   recorded in design doc §9.10. See the G3.2c section below.
+- **G3.2e** (this file): N2 ruler-laying machine `layRulerTM` — first machine
+  of the R-B line (§9.11/§9.12): one header mark per event via leftward
+  excursions over the TRUE-sea invariant, peek-before-consume sentinel
+  halting; ruler grows right-to-left with no countdown. 6 controls green on
+  deployment geometry. See the G3.2e section below.
 -/
 
 /-! ## Control harness -/
@@ -866,4 +871,167 @@ theorem ctrl_pe_overflow :
     Config.tapeAt M c0 8 = true ∧
     Config.tapeAt M c0 9 = false ∧
     Config.tapeAt M c0 17 = true := by
+  native_decide
+
+/-! ## G3.2e: N2 ruler-laying machine `layRulerTM` (§9.12)
+
+First machine of the R-B line (header ruler + monotone fetch sweep, §9.11).
+Validates the two navigability claims that the fetch sweep will stand on:
+
+- **N1**: from any position in the visited w region, a leftward walk crosses a
+  uniform TRUE sea (visited cells are original `true`s or consumed events) and
+  finds the separator, then the header write frontier — no distance knowledge.
+- **N2**: one mark is laid per event at the TRUE-run frontier, growing the
+  ruler right-to-left from `p-1` with NO countdown: D-length structures grow
+  incrementally.
+
+Cycle structure (6 states): qEnter walks the header `false`s and steps into w
+at the separator; qScan walks right, and each `false` cell is an *event* —
+peek-before-consume: qPeek reads x+1 first (`false` there = adjacent-false
+sentinel → accept untouched; `true` = isolated event), qBackL consumes the
+event cell (write `true`), qLeftWalk crosses the TRUE sea leftward and lays a
+mark at the first header `false` (the write frontier), then turns right and
+resumes scanning. Post-state invariants: ruler = m marks at `p-m .. p-1`
+(m = number of `false` cells in w), entire w region normalized to `true`,
+separator/c/sentinel untouched.
+
+Contract restrictions (mechanism prototype, §9.12): events are original
+`false` cells of w with no two adjacent; c is an all-`true` prefix followed by
+the adjacent-false sentinel pair that provides the halting condition. General
+termination and integration with structural parse (event markers must survive
+destructive marking — knot K5) remain open; this machine validates the
+excursion mechanism in isolation on deployment geometry (§9.7). -/
+
+def layRulerTM : SimpleTM := {
+  q := 6,
+  start := ⟨0, by omega⟩,
+  accept := ⟨5, by omega⟩,
+  blank := false,
+  delta := fun q s =>
+    if h0 : q.val = 0 then                                 -- qEnter: walk header false's
+      if s then (⟨1, by omega⟩, s, HeadDir.R)              -- separator: step into w
+      else (⟨0, by omega⟩, s, HeadDir.R)                   -- pass through header false
+    else if h1 : q.val = 1 then                            -- qScan: rightward event walk
+      if s then (⟨1, by omega⟩, s, HeadDir.R)              -- true cell: keep scanning
+      else (⟨2, by omega⟩, s, HeadDir.R)                   -- false cell: peek right (no write)
+    else if h2 : q.val = 2 then                            -- qPeek: at x+1
+      if s then (⟨3, by omega⟩, s, HeadDir.L)              -- true: isolated event; step back
+      else (⟨5, by omega⟩, s, HeadDir.R)                   -- false: sentinel pair; accept untouched
+    else if h3 : q.val = 3 then                            -- qBackL: at event cell x (original false)
+      (⟨4, by omega⟩, true, HeadDir.L)                     -- consume (write true), turn left
+    else if h4 : q.val = 4 then                            -- qLeftWalk: over uniform TRUE sea
+      if s then (⟨4, by omega⟩, s, HeadDir.L)              -- pass through marked/true cells
+      else (⟨1, by omega⟩, true, HeadDir.R)                -- write frontier: lay mark, turn right
+    else (q, s, HeadDir.R)                                 -- accept self-loop
+}
+
+/-! #### Ruler-laying controls
+
+Exact step counts and full-tape invariants come from a Python prototype of the
+δ table (first transcription had a pass-through bug — qLeftWalk erased cells
+instead of preserving them; caught by the prototype before Lean). Control tapes:
+`pairEncode w (true^cLen)` + adjacent-false sentinel pair. -/
+
+/-- Control tape: all-true c prefix keeps the event walk inside w until the
+    sentinel (§9.12 contract). -/
+private def lrTape (w : BitString) (cLen : ℕ) : BitString :=
+  pairEncode w (List.replicate cLen true) ++ [false, false]
+
+/-- p = 3, events at w₀ and w₂: two marks at cells 1..2, w normalized, tail
+    untouched. -/
+theorem ctrl_lr_p3mixed :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [false, true, false] 3) 30
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 12 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 1 = true ∧
+    Config.tapeAt M c0 2 = true ∧
+    Config.tapeAt M c0 3 = true ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 10 = false ∧
+    Config.tapeAt M c0 11 = false := by
+  native_decide
+
+/-- p = 5, alternating events: three marks at cells 2..4. -/
+theorem ctrl_lr_p5alt :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [false, true, false, true, false] 5) 54
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 18 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 1 = false ∧
+    Config.tapeAt M c0 2 = true ∧
+    Config.tapeAt M c0 3 = true ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 16 = false ∧
+    Config.tapeAt M c0 17 = false := by
+  native_decide
+
+/-- p = 0: empty w — no events, no marks; machine walks c and halts at the
+    sentinel. -/
+theorem ctrl_lr_p0 :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [] 3) 6
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 6 ∧
+    Config.tapeAt M c0 0 = true ∧
+    Config.tapeAt M c0 4 = false ∧
+    Config.tapeAt M c0 5 = false := by
+  native_decide
+
+/-- No events (w all true): zero marks, header untouched. -/
+theorem ctrl_lr_noev :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [true, true, true, true] 4) 15
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 15 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 3 = false ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 13 = false ∧
+    Config.tapeAt M c0 14 = false := by
+  native_decide
+
+/-- Events at both w edges (first and last cell): marks still land contiguously
+    at p-m..p-1. -/
+theorem ctrl_lr_edges :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [false, true, true, true, true, false] 6) 45
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 21 ∧
+    Config.tapeAt M c0 3 = false ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 19 = false ∧
+    Config.tapeAt M c0 20 = false := by
+  native_decide
+
+/-- p = 7, three interior events: marks at cells 4..6, all seven header cells
+    pinned. -/
+theorem ctrl_lr_p7 :
+    let M := layRulerTM
+    let c0 := runSteps M (lrTape [true, false, true, false, true, true, false] 7) 68
+    c0.isAccepting = true ∧
+    c0.state.val = 5 ∧
+    c0.head = 24 ∧
+    Config.tapeAt M c0 0 = false ∧
+    Config.tapeAt M c0 1 = false ∧
+    Config.tapeAt M c0 2 = false ∧
+    Config.tapeAt M c0 3 = false ∧
+    Config.tapeAt M c0 4 = true ∧
+    Config.tapeAt M c0 5 = true ∧
+    Config.tapeAt M c0 6 = true ∧
+    Config.tapeAt M c0 7 = true ∧
+    Config.tapeAt M c0 22 = false ∧
+    Config.tapeAt M c0 23 = false := by
   native_decide

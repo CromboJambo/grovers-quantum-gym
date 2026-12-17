@@ -285,6 +285,13 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   (K1–K4) inventoried; three candidate architectures (R-A single-pass eval,
   R-B header-ruler sweep, R-C skip-in-compare) mapped with blocking relations.
   Next: N2 ruler-laying prototype machine, then K1/K3 paired resolution.
+- **2026-12-17 (G3.2e)**: N2 ruler-laying machine `layRulerTM` landed (§9.12):
+  6 states, one header mark per event via leftward excursions over the TRUE-sea
+  invariant, peek-before-consume sentinel halting; ruler grows right-to-left
+  with no countdown. 6 controls green on first elaboration (Python prototype
+  caught a pass-through bug pre-transcription). New knot K5 recorded: marker
+  survival under structural parse (exact resume points vs TRUE-sea chaining).
+  Next: K5 design pass, then K1/K3 paired resolution for the fetch sweep.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -615,3 +622,52 @@ navigability claims are control-testable today on deployment geometry (§9.7).
 If N2 machines cleanly, attack K1/K3 resolution as a paired design problem
 before building any sweep; the lockstep validator (§9.10c) remains queued
 behind that decision.
+
+### 9.12 N2 ruler-laying machine `layRulerTM` (G3.2e, 2026-12-17)
+
+The recommended prototype landed: 6 states, no width parameter, 6 native_decide
+controls green on first elaboration (Python-prototype-first method — the first
+δ draft had a pass-through bug in qLeftWalk that erased cells instead of
+preserving them; caught in the prototype before Lean).
+
+**Design insight that made it work**: the event walk visits every w cell and
+consumes each `false` event cell by writing `true`, so the *visited* region is
+a uniform TRUE sea by construction — both excursion legs (out to the header,
+back to the next event) are navigable by boundary discovery with no distance
+knowledge. Peek-before-consume (qPeek reads x+1 before touching x) gives a
+clean halting condition: an adjacent-false pair anywhere = sentinel → accept
+untouched.
+
+**Cycle structure**: qEnter walks header `false`s, steps into w at the
+separator; qScan walks right, `false` cell = event → peek; qPeek: `false` at
+x+1 → sentinel/accept, `true` → step back; qBackL consumes x (write `true`);
+qLeftWalk crosses the TRUE sea → separator → header write frontier (first
+`false`), lays a mark, turns right, resumes. Post-state: ruler = m marks at
+`p-m .. p-1` (m = # of `false` cells in w), w region normalized all-`true`,
+separator/c/sentinel untouched. Controls pin step counts (p=3→30, p=5→54,
+p=0→6, no-events→15, p=6 edges→45, p=7→68), ruler positions, and tail
+integrity.
+
+**Contract restrictions** (mechanism prototype — recorded honestly): events are
+original `false` cells of w with no two adjacent; c is an all-`true` prefix
+followed by the sentinel pair. What this does NOT yet validate:
+
+- **K5 (new knot): marker survival under structural parse.** Real parse marks
+  consumed cells destructively and detects events *structurally* (tag position),
+  not by scanning for `false` cells; an excursion per structural event must
+  return to the exact resume point, which the TRUE-sea chaining does not
+  provide (return-walk lands at the first `false`, skipping unmarked `true`
+  cells that structural parse cannot skip). Candidate directions: re-anchor via
+  separator + structural replay from w-start per excursion (O(p) per event —
+  within §4 budget but unproven), or a marking discipline that preserves
+  structural positions. Open.
+- **General termination**: the sentinel pair is a control-tape crutch; the
+  assembled machine needs an end-of-w signal that does not depend on tape
+  construction (related to K1 exhaustion).
+- **Dedup/strip integration**: one mark per *event* here; real S4 needs one
+  mark per *distinct numeral* (dedup via §6 compares before marking) — the
+  compare machinery's own navigation is untouched by this milestone.
+
+**Next**: K5 design pass (how structural parse and excursion-laying compose),
+then K1/K3 paired resolution for the fetch sweep (§9.11). The lockstep
+validator (§9.10c) stays queued behind that decision.
