@@ -57,6 +57,11 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   run with finite memory. The fetch sweep itself is proved blocked (per-index
   c access, bit storage, distant-region compare — the information-flow wall,
   §9.14b). 5 controls green. See the G3.2f section below.
+- **G3.3 prep** (this file): Tier-1 locality filter — `validTable_head_bound`
+  (reachability costs steps: `|head_t| ≤ t` in any valid table) and
+  `pairEncode_local_ctrl` (encoding-honesty instance control; universal version
+  queued, design doc §9.16). Guards `simulates` against answer-embedding
+  trivializations of the encoding.
 -/
 
 /-! ## Control harness -/
@@ -1304,4 +1309,83 @@ theorem ctrl_cr_p6m0c0 :
     Config.tapeAt M c0 6 = true ∧
     Config.tapeAt M c0 11 = false ∧
     Config.tapeAt M c0 12 = false := by
+  native_decide
+
+/-!
+## G3.3 prep — Tier-1 locality filter (design doc §9.15g/§9.16)
+
+The locality filter (§9.15g) demands that every primitive relationship name
+which operand is local at each write/compare step. Its step-level foundation
+is partially in `PvsNP.lean` already: `Config.tapeAt_step` (only the old head
+position changes per step — the single-position principle as a theorem),
+`Config.step_head` (head moves ±1), and the tableau-specific reach bound at
+the Cook-Levin gadget. Two generalizations are landed here.
+-/
+
+/-- **Reachability costs steps.** In any valid computation table, the head
+after `t` steps is within distance `t` of its start (the initial configuration
+places it at 0). Contrapositive: reaching a cell at distance `d` takes at
+least `d` steps — every leg between two tape positions is paid for out of the
+step budget. This is the formal core behind the NR1 argument (§9.14b): legs
+whose length scales with the input consume input-many steps, so a machine
+cannot pair distant operands without paying for the traversal — and cannot
+even *discover* where to walk without boundary structure in the cells it
+crosses. -/
+theorem validTable_head_bound (M : SimpleTM) (T : ℕ) (w : BitString)
+    (table : ComputationTable M T) (hv : validTable M T w table)
+    (t : ℕ) (ht : t ≤ T) :
+    Int.natAbs (table[t]!.head) ≤ t := by
+  revert ht
+  induction t with
+  | zero =>
+      intro _
+      have h0 : table[0]! = Config.initial M w := hv.2.1
+      rw [h0]
+      simp [Config.initial]
+  | succ t ih =>
+      intro ht1  -- ht1 : t + 1 ≤ T
+      have hlt : t < T := by omega
+      have hstep : table[t + 1]! = (table[t]!).step M := hv.2.2.1 t hlt
+      have ihT : t ≤ T := by omega
+      have hb := ih ihT
+      rw [hstep, Config.step_head]
+      split <;> omega
+
+/-- **Encoding honesty (local derivability).** Every cell of `pairEncode w c`
+is determined by position alone (header/separator framing) or equals exactly
+one input bit at an offset fixed by the position and `|w|`. No cell depends on
+any global computation over the inputs.
+
+This property is what makes the `simulates` field meaningful (§9.16). A
+redefinition of `pairEncode` that embeds `verify w c` itself — an
+*answer-embedding* encoding — would let a one-state machine read the answer
+and trivially discharge any `simulates` obligation whose `verify` is
+classically poly-time decidable, restoring the pre-repair trivialization
+("without it every problem was in NP") through the back door of the encoding
+definition. Such an encoding cannot satisfy an analogous locality theorem:
+fix `w`, vary `c` across inputs with different answers; any fixed offset reads
+a constant bit while the answer flips.
+
+The universal statement (queued, §9.16 Tier-1b) is:
+
+```lean
+theorem pairEncode_local (w c : BitString) (i : Nat) :
+    (pairEncode w c)[i]! =
+      if i < w.length then false
+      else if i = w.length then true
+      else if i ≤ 2 * w.length then w[i - w.length - 1]!
+      else c[i - 2 * w.length - 1]!
+```
+
+The proof stalls only on symbolic cons-indexing (`(true :: l)[i − |w|]?`
+needs an explicit `i − |w| = 0` vs `m+1` split against the live goal state);
+the instance controls below pin the same property where `native_decide` can
+reach it, catching accidental redefinitions of the encoding in the meantime. -/
+theorem pairEncode_local_ctrl :
+    let t := pairEncode [false, true, false] [true, false]
+    t.length = 9 ∧
+    t[0]! = false ∧ t[1]! = false ∧ t[2]! = false ∧  -- header (positional)
+    t[3]! = true ∧                                     -- separator (positional)
+    t[4]! = false ∧ t[5]! = true ∧ t[6]! = false ∧    -- w-region bits
+    t[7]! = true ∧ t[8]! = false := by                 -- c-region bits
   native_decide

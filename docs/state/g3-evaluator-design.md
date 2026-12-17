@@ -322,6 +322,17 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   already flagged too tight (§4). The wall is semantic: dedup requires string
   equality on tape-resident data with one head. Options: grind coupling (thin),
   bank+harden (Rust simulator), or higher-level goal review.
+- **2026-12-17 (relocation question)**: §9.15f/g + §9.16 — grid-tour image
+  analyzed as braid construction; single-position principle and locality filter
+  recorded as standing design rule; valuation analogy tested (wall is
+  representation-invariant). Relocation question answered: interleaving moves
+  the pairing cost, never removes it — and encoding-side relocation
+  (answer-embedding) would trivialize `simulates`; loophole verified LIVE
+  (pairEncode appears only in three sorry'd simulates obligations). Encoding
+  honesty = local derivability. Tier-1 landed green: `validTable_head_bound`
+  (reachability costs steps) + `pairEncode_local_ctrl` (honesty instance
+  control); universal `pairEncode_local` queued (Tier-1b, symbolic cons
+  indexing); uniform lower bound = Tier-2 research-grade.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -1061,3 +1072,81 @@ a required pairing is local, reject the mechanism before prototyping. This
 filter kills bytecode compilation, readiness-order evaluation, moving value
 stacks, and perfect-hash dedup in one line each — and it is cheap enough to
 apply to any future image before spending a session on it.
+
+### 9.16 The relocation question — answer-embedding loopholes and encoding honesty (G3.3 prep, 2026-12-17)
+
+User's challenge: *"Does interleaving eliminate the cost of comparing two
+tracks, or does it relocate that cost into the construction of the interleaved
+representation?"*
+
+**Answer: it relocates.** Two branches:
+
+- **Branch 1 (the TM builds the braid)**: §9.15f already showed braid
+  construction requires reading both operands at write time — the pairing cost
+  moves into construction, unsolved. Same non-local problem, new location.
+- **Branch 2 (the encoding builds the braid/answer)**: the Lean-side encoder
+  is free and unbounded — relocation formally succeeds, but it **trivializes
+  `simulates`**. Verified in code: `pairEncode` appears *only* in three
+  `simulates` obligations (SAT_in_NP :5133; the trivial-verifier G4-bridge
+  :743; InNP_union G1-composition :783) — all currently `sorry`, and no proved
+  statement pins its definition. An answer-embedding redefinition (placing
+  `SAT_verify w c` at a discoverable cell) plus a one-state reader discharges
+  SAT_in_NP's `simulates` for any classically poly-time-decidable `verify` —
+  and SAT_verify *is* classically poly-time computable, so this is not
+  hypothetical. It restores the pre-repair trivialization ("without it every
+  problem was in NP" — the `Verifier.simulates` docstring's own words) through
+  the back door of the encoding definition.
+
+**Honesty criterion: local derivability.** Every tape cell equals a positional
+constant or exactly one input bit at an offset fixed by position and lengths;
+no cell depends on global computation over the inputs. Cheater argument:
+answer-embedding cannot satisfy an analogous property — fix `w`, vary `c`
+across inputs with different answers; any fixed offset reads a constant bit
+while the answer flips.
+
+**Tier-1 landed (G3Evaluator.lean, elaboration green):**
+
+- `validTable_head_bound`: `|head_t| ≤ t` in any valid computation table —
+  *reachability costs steps*; the formal core of "legs consume budget"
+  (generalizes the tableau-specific bound at PvsNP.lean:2276).
+- `pairEncode_local_ctrl`: instance control pinning the cell decomposition
+  (header/separator/w/c regions + length) — catches accidental redefinitions.
+- Already in PvsNP.lean: `Config.tapeAt_step` (the single-position principle
+  as a theorem: only the old head position changes per step) and
+  `Config.step_head` (±1 movement).
+
+**Tier-1b queued**: universal `pairEncode_local` (statement preserved in the
+control's docstring). The proof stalls only on symbolic cons-indexing —
+`(true :: l)[i − |w|]?` needs an explicit `i − |w| = 0` vs `m+1` split against
+the live goal state; minutes of interactive work, not a design problem.
+
+**Tier-2 (research-grade, not this session)**: the uniform lower bound — no
+fixed SimpleTM decides string equality at unbounded distance within poly
+steps (adversary/diagonalization argument). This would upgrade the wall from
+"every construction we tried fails" to a theorem, and is the right place to
+cash out the user's `L_r(h_t)` neighborhood formalization at scale.
+
+**The streaming-equality caveat, accounted for explicitly.** The qualification
+that fixed-width fingerprints are ruled out but "multiple passes, external
+storage, and specially structured inputs change the computational model" is
+correct — and none of the three changes the step-level principle:
+
+- *Multiple passes*: each pass still reads one cell per step (`tapeAt_step`);
+  pairing requires co-visitation of both operands' cells. Passes amortize
+  work; they cannot manufacture simultaneous access.
+- *External storage*: in this model that is the tape itself — §9.15g already
+  accounted for tape-stored hashes (comparing stored invariants is itself a
+  cross-track operation).
+- *Specially structured inputs*: structure on *derived* data is ours to
+  control (bands, rulers) but must be built locally — the filter applies;
+  structure on *input* data is not promised (pairEncode blocks are sequential,
+  uninterleaved), and the blank-collision argument in SAT_verify's docstring
+  (:4433) shows the repo already reasons about what machines can distinguish
+  from tape functions. Local derivability is the systematic version of that
+  instinct.
+
+**Scope note**: all G3 wall analysis (§9.14b, §9.15) was done against honest
+block-concatenation encodings — those negative results stand as-is. The
+honesty formalization adds the guard that prevents "solving" G3 by cheating,
+and it is a precondition for any P-vs-NP claim resting on this formalization:
+the representation must not contain the computation it is supposed to verify.
