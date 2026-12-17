@@ -1493,6 +1493,101 @@ theorem simOneStep {M : SimpleTM} {c : Config M}
       simp [leftTapeStack, Function.update]
       exact leftStack_after_step_left h_head_in_window h_dir_L_tape
 
+theorem simOneStep_broken {M : SimpleTM} {c : Config M}
+    (h_not_accept : ¬ c.isAccepting M)
+    (h_broken : c.head = c.windowStart - 1) :
+    let cfg := encodeConfig M c
+    let cfg' := stepAux (program M) cfg.var cfg.stk
+    cfg'.l = some mainLabel ∧
+    cfg'.var.1 = (Config.step M c).state ∧
+    cfg'.stk 0 = rightTapeStack M (Config.step M c) ∧
+    cfg'.stk 2 = leftTapeStack M (Config.step M c) := by
+  -- Same trace as simOneStep; the head sits one cell before the window, so the
+  -- stack bridge and the four update equations come from the broken variants.
+  dsimp only [encodeConfig, program, moveRightStep, moveLeftStep] at *
+  have h_not_acc : ¬ decide (c.state = M.accept) := by
+    dsimp [Config.isAccepting] at h_not_accept
+    simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_accept ⊢
+    exact h_not_accept
+  simp only [stepAux.eq_1, stepAux.eq_2, stepAux.eq_3, stepAux.eq_4,
+             stepAux.eq_5, stepAux.eq_6, stepAux.eq_7] at *
+  simp [isAccepting, movingRight, getWriteSym, storeCarried, getCarriedOrBlank,
+        readAndCompute] at *
+  simp only [decide_eq_true_iff, Fin.ext_iff] at h_not_acc ⊢
+  simp [Nat.zero_eq, Nat.succ_ne_zero, ite_true, ite_false,
+        Bool.and_true, Bool.or_false] at *
+  simp [h_not_acc] at *
+  by_cases h_dir : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = true
+  · -- movingRight = true: dir = .R
+    have h_dir_R : (M.5 c.state ((rightTapeStack M c).head?.getD M.blank)).2.2 = HeadDir.R := by
+      simp [movingRight, readAndCompute] at h_dir
+      exact (decide_eq_true_iff).1 h_dir
+    have h_dir_step :
+        (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.R := by
+      rw [← bridge_broken h_broken]
+      exact h_dir_R
+    simp only [h_dir_R] at *
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · -- l = some mainLabel (both direction branches have this label)
+      split_ifs <;> rfl
+    · -- var.1 = (Config.step M c).state
+      dsimp [Config.step]
+      have h_sym_eq := bridge_broken h_broken
+      aesop
+    · -- stk 0 = rightTapeStack M (step M c)
+      simp [Function.update] at *
+      exact rightStack_after_step_right_broken h_broken h_dir_step
+    · -- stk 2 = leftTapeStack M (step M c)
+      simp [leftTapeStack]
+      have h_head_sym := bridge_broken h_broken
+      have hL := leftStack_after_step_right_broken h_broken h_dir_step
+      dsimp only [leftTapeStack] at hL
+      rw [h_head_sym]
+      exact hL.symm
+  · -- movingRight = false: dir = .L
+    have h_dir_false : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) = false := by
+      cases hm : movingRight M (readAndCompute M (c.state, M.blank, .R, none) (rightTapeStack M c).head?) with
+      | false => rfl
+      | true => exact False.elim (h_dir hm)
+    have h_dir_L : (M.5 c.state ((rightTapeStack M c).head?.getD M.blank)).2.2 = HeadDir.L := by
+      have hf := h_dir_false
+      simp [movingRight, readAndCompute] at hf
+      exact headDir_L_of_decide_false hf
+    have h_head_sym := bridge_broken h_broken
+    have h_dir_L_tape : (M.delta c.state (Config.tapeAt M c c.head)).2.2 = HeadDir.L := by
+      rw [← h_head_sym]
+      exact h_dir_L
+    simp [h_dir_L] at *
+    refine ⟨?_, ?_, ?_⟩
+    · -- var.1 = (Config.step M c).state  (direction-independent)
+      dsimp [Config.step]
+      have h_sym_eq := bridge_broken h_broken
+      aesop
+    · -- stk 0 = rightTapeStack M (step M c): carried symbol, then written symbol,
+      -- then the old right-stack tail.
+      have hR := rightStack_after_step_left_broken h_broken h_dir_L_tape
+      rw [h_head_sym]
+      exact hR.symm
+    · -- stk 2 = leftTapeStack M (step M c): pop-2 leaves lts.tail, which is
+      -- exactly the new left stack after a left move.
+      simp [leftTapeStack, Function.update]
+      exact leftStack_after_step_left_broken h_broken h_dir_L_tape
+
+/-- **One-step simulation, disjunctive form**: whichever disjunct of `HeadInv`
+holds, the TM2 program tracks one SimpleTM step. -/
+theorem simOneStep_or {M : SimpleTM} {c : Config M}
+    (h_not_accept : ¬ c.isAccepting M)
+    (h_inv : HeadInv c) :
+    let cfg := encodeConfig M c
+    let cfg' := stepAux (program M) cfg.var cfg.stk
+    cfg'.l = some mainLabel ∧
+    cfg'.var.1 = (Config.step M c).state ∧
+    cfg'.stk 0 = rightTapeStack M (Config.step M c) ∧
+    cfg'.stk 2 = leftTapeStack M (Config.step M c) := by
+  rcases h_inv with h_full | h_broken
+  · exact simOneStep h_not_accept ⟨h_full.1, h_full.2⟩
+  · exact simOneStep_broken h_not_accept h_broken
+
 
 /-- **Acceptance preservation**: If SimpleTM M accepts input w in n steps,
     then the FinTM2 simulation halts with `true` on the output stack. -/
