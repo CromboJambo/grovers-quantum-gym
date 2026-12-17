@@ -2303,3 +2303,140 @@ coefficients → tape-driven builder → φ(v,w) → equivalence + bound):
    "legs untouched") or done now (eliminates Classical.choose from the
    encoding, cleaner long-term)?
 4. Authorization to proceed with M1′ upon sign-off of this spec?
+
+
+### 9.28 The multiplication wall and the V-A′ derived-counter resolution (2026-12-17, diagnosis — pending owner ruling)
+
+**Trigger.** M3′ scoping pass against §9.27.D's pipeline ("Horner-evaluate
+certBound/verifyTime coefficients at n = |w| → compute T w as a tape counter").
+An obligation-level check of the Horner step against FinTM2's operational
+semantics (StackTuringMachine.lean:157-168) found a resource-level wall —
+sibling to §9.25 (control-flow freeze) and §9.26 (specialization failure), but
+distinct: those were about *branching* on opaque values; this is about
+*producing* runs of opaque length. Per UPDATE 10 governance, the finding is
+recorded before machine code.
+
+**A. Operational facts (all verified against mathlib source / green repo code).**
+
+1. `push k f q` passes the register through unchanged (`stepAux q v …`) —
+   pop→push→branch chains into ONE step (transfer + decision). Validated in
+   M2′b green code (DA/DB phases).
+2. `pop k f q` is destructive: stack := tail, register := f v head?. Empty
+   pop → none (`delta_d0_halt` pattern).
+3. `peek k f q` reads the head non-destructively but cannot advance: repeated
+   peek sees only the head bit. Traversing a run of length L requires L pops —
+   consuming it. **There is no duplication operation.**
+4. One step = one chain terminating at the first branch/goto/halt: at most one
+   decision per step; loop bodies between decisions have concrete push/pop
+   counts fixed at construction time.
+
+**B. The wall.** Unary multiplication of two opaque values a, b (producing a
+stack run of length a·b) is not constructible in FinTM2:
+
+- Every copy of a run consumes it (fact 3). Producing k copies requires k
+  disjoint sources; sources are input bits or previously produced runs.
+- Producing a run of length N requires N push events; variable-count production
+  requires loops; loop termination is detectable only via stack-empty or
+  branching on concrete popped bits. A loop fueled by an input run of length L
+  iterates at most L times (self-produced fuel requires pushes, which require
+  further loops — bottoming out in the same constraint).
+- Hence no closed FinTM2 uniformly produces a·b bits from input fuel of size
+  O(a + b) for opaque a, b. Each Horner step `acc := acc·x + cᵢ` requires
+  exactly such a product (a run of length acc·x from runs of length acc, x).
+- Binary does not escape: ripple-carry *addition* of tape-resident binary
+  numbers is legal (branch on concrete bits; fuel = operand runs), but
+  shift-and-add multiplication needs one fresh copy of the multiplicand per set
+  bit of the multiplier — copying consumes — same wall for multi-bit
+  multipliers.
+- Corroboration (consistent, not proof): mathlib has zero non-trivial
+  `TM2ComputableInPolyTime` instances (UPDATE 10); §9.23's "unary multiplication
+  = repeated addition" was never stack-level validated.
+
+**Status of the claim**: structural diagnosis at the level of §9.25 (mechanism
+analysis against operational semantics), not a formal impossibility theorem. An
+optional Gate-1-style confirmatory probe (naive repeated-addition Horner
+attempt; expected to stick for the documented reason) is available on owner
+request.
+
+**C. What survives (validated mechanics — nothing already built is affected).**
+
+- Peel-driven iteration over opaque-length INPUT blocks: M1′/M2′ green —
+  ∀-family induction treats opaque lengths as induction variables. This is
+  §9.25 mechanism 1's sanctioned solution: tape fuel.
+- Transfer with register read (pop→push chains): M2′b green.
+- Binary ripple-carry on concrete popped bits: legal by facts 1/4 (not yet
+  built; available for index arithmetic if emission needs it).
+- Term-level computation inside Stmt state functions for *data* values
+  (δ-dispatch from tape-resident table entries) — §9.23 item 3, unchanged.
+
+**D. Resolution V-A′ — derived-counter encoding.** The encoder
+`verifierEncoding` is a noncomputable term-level mathematical function
+(Classical.choose-based), not an algorithm. It may precompute derived scalars
+and carry them as self-delimiting unary blocks; the machine peels them
+(validated mechanism). Revised layout:
+
+```lean
+noncomputable def verifierEncoding (v : Verifier L) (w : BitString) : BitString :=
+  tmEncoding (Classical.choose v.simulates)          -- unchanged (δ table)
+    ++ encodeLenPref w                               -- unchanged (LEN(w) ++ w)
+    ++ encLenUnary (v.certBound.eval w.length)       -- B block   (new)
+    ++ encLenUnary (v.verifyTime.eval (w.length
+         + v.certBound.eval w.length))               -- T block   (new)
+```
+
+- `verifierPrefix` loses the two coefficient blocks under V-A′ (dead weight:
+  nothing evaluates them in-machine any more); removal is reversible if a later
+  stage wants them as documentation.
+- Further derived scalars (n = |x₀| + B w, width, cellSize, stride constants)
+  can be appended additively as the emission design (M3′c+) discovers needs —
+  blocks are self-delimiting; start minimal (B, T).
+- R1-style round-trip: `readLenUnary_encLenUnary_tail` (PvsNP :4749, green)
+  recovers each counter propositionally.
+
+**Legitimacy.** Classical Cook–Levin computes T w = poly(|w|) with integer
+arithmetic outside the TM construction; V-A′ places that scalar arithmetic in
+the noncomputable encoder term because FinTM2 cannot host opaque arithmetic.
+The machine still does the real work: parse the δ table, preserve entries and
+w, peel counters, drive emission loops with peeled fuel, emit gadget structure
+with δ-dispatched clauses. **Honesty line: scalars (B, T, n, strides)
+precomputed; formula bit-structure machine-built.**
+
+Condition 1 (fixed-verifier specialization) survives: for fixed v,
+|enc(v,w)| = c_v′ + 2|w| + B w + T w + O(1), with B/T polynomial in |w| at
+v-constants — time' absorbs constants via the §E comp trick; machine steps
+≤ time.eval(|enc|), dominated by emission ~ formulaSize φ =
+O(q²·T·(2T+n)) (§9.23 item 6) via composition over opaque pieces
+(`polyTimeCompositionBound` precedent, PvsNP :193).
+
+**E. Revised milestone plan (pending ruling).**
+
+- **M3′a — δ preservation**: revise deltaTM's DA/DB phases to STORE entry bits
+  (written symbol, direction, next-state position run) on a storage stack
+  instead of identity-discarding them; extend trace lemmas. (UPDATE 15 note;
+  prerequisite for emission's δ-dispatch.)
+- **M3′b — w region + derived counters**: consume/preserve w (builderTM P0
+  pattern, green at M0); peel B/T blocks with ∀-family peel traces. Small —
+  proven mechanics only.
+- **M3′c — emission stage 1**: initial gadget family (row-0 x₀ constraints) +
+  index patterns; validate against #eval pins (§9.23 M2 discipline).
+- **M3′d — emission stages 2–5**: transition gadgets (δ-dispatch from the
+  preserved table), consistency/accept/head-uniqueness families, output drain
+  to k₁.
+- **M4′ — bound bookkeeping + migration**: time polynomial via comp/scale over
+  opaque pieces evaluated at |enc|; R1 body swap (`PolyTimeReducible` with
+  `ea = verifierEncoding v`); trans restatement; Cook_Levin part 2 :=
+  NP_reduces_to_SAT.
+
+**F. Owner decision points.**
+
+1. **V-A′ ruling**: adopt derived-counter blocks (B, T) in `verifierEncoding`;
+   drop coefficient blocks from `verifierPrefix` (recommended) or keep as dead
+   weight?
+2. **Honesty-line confirmation**: encoder precomputes derived scalars; machine
+   builds formula structure. The analysis above says condition 1/3 content
+   survives; Gate 3's theorem-semantics review is the venue for the final call.
+3. **(Optional)** confirmatory probe of the wall before ruling, Gate-1 style.
+
+No machine code written against §9.27.D's Horner pipeline until the ruling
+lands.
+

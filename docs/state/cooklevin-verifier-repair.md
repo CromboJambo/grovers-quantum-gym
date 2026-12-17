@@ -283,6 +283,33 @@ encoded input, not from verifier-specific finite-control construction."
 - State: builder file 1230 lines, 0 sorries; PvsNP baseline unchanged (6
   tactic sorries; a 7th loose-grep match is a comment mention at :6237).
 
+**UPDATE 16 (2026-12-17, M3′ blocked at scoping — multiplication wall found; V-A′ proposed):**
+- Owner "ready" → M3′ start triggered an obligation-level check of §9.27.D's
+  Horner pipeline against FinTM2 operational semantics BEFORE machine code
+  (UPDATE 10 governance: obligation-level findings precede machine work).
+- **Finding (§9.28)**: in-machine unary multiplication of opaque values is not
+  constructible — destructive pop forbids run duplication (`peek` cannot
+  advance); producing an a·b-length run from O(a+b) input fuel exceeds any
+  concrete-coefficient loop bound; binary shift-and-add hits the same wall
+  (one fresh multiplicand copy per set bit). §9.27.D's "Horner-evaluate
+  coefficients → T w tape counter" step is impossible as written. Diagnosis
+  level: mechanism analysis against StackTuringMachine.lean:157-168 semantics,
+  sibling of §9.25/§9.26; optional Gate-1-style confirmatory probe offered.
+- **Proposed resolution — V-A′ derived-counter encoding**: the noncomputable
+  encoder carries B w = certBound.eval |w| and T w = verifyTime.eval(|w| + B w)
+  as `encLenUnary` blocks appended after the w region; the machine peels them
+  with the validated peel mechanism (∀-family discipline). Coefficient blocks
+  become dead weight (proposed removal, reversible). Honesty line: scalars
+  precomputed in the encoder term (classical Cook–Levin does integer arithmetic
+  outside TM construction); formula bit-structure remains machine-built.
+  Condition 1 specialization survives via the §E comp trick; condition 3
+  untouched.
+- Revised milestones M3′a (δ preservation) / M3′b (w region + B/T peels) /
+  M3′c-d (emission stages) / M4′ (bounds + migration) in §9.28.E. Nothing
+  already built is affected: M1′/M2′a/M2′b mechanics all survive (§9.28.C).
+- **Pending owner ruling** on the encoding-layout change + honesty line before
+  any M3′ machine code. Docs-only turn; no Lean changes.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
