@@ -33,6 +33,12 @@ Note: `stepN` is noncomputable, so trajectory controls iterate the computable
   recorded in §9: decoder leniency correction, exact-match divergence tapes,
   monotonicity → marking legality, shuttle-distance problem (open). See the
   G3.2a section below.
+- **G3.2b** (this file): burn-down shuttle counter `countLenPrefTM` — produces
+  the binary value of a lenPref field in a sentinel-framed scratch counter
+  using only boundary detection; resolves the §9.5 shuttle-distance problem
+  (R1′: counter within one fixed step of the sentinel, carry depth encoded in
+  states). Width-parameterized with overflow rejection; 10 controls green.
+  See the G3.2b section below.
 -/
 
 /-! ## Control harness -/
@@ -573,4 +579,190 @@ theorem ctrl_scanpref_noTerm_loops :
     (runSteps scanLenPrefTM spNoTerm 5).head = 5 ∧
     Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spNoTerm 5) 0 = true ∧
     Config.tapeAt scanLenPrefTM (runSteps scanLenPrefTM spNoTerm 5) 4 = true := by
+  native_decide
+
+/-! ## G3.2b: burn-down shuttle counter (`countLenPrefTM`)
+
+The keystone counting primitive of parser S3 (design doc §9.5 resolution R1′):
+produces the *binary* value `m` of a lenPref field `0^m 1` in a scratch counter,
+using only boundary detection — no position arithmetic, no end-markers.
+
+**Geometry** (standalone contract; head starts at cell 0):
+
+- lenPref zeros occupy `[0..m)`, the terminator (first original `true`) sits at
+  `m`; cells after it are untouched junk.
+- Cell `-1` is a pristine sentinel (`false`, never written). The counter lives
+  at cells `-2 .. -(W+1)`: cell `-(2+k)` holds bit `k` (LSB at `-2`, higher
+  bits further left), so the carry ripple runs *leftward* — the mirror of
+  `incTM`'s rightward convention. Width `W` is a parameter (`zeroTestTM`
+  pattern); values `m ≥ 2^W` divert to a reject state (overflow).
+
+**Algorithm** (burn-down shuttle; one cycle per counted zero):
+
+1. *Pass 1* (= `scanLenPrefTM`): walk right from 0 marking each zero `true`,
+   halt on the terminator at `m`. The marked run `[0..m)` is the unary ruler.
+2. Each cycle erases one ruler cell, right to left (cycle `j` erases `m-1-j`),
+   and increments the counter once:
+   - *Find target*: from the sentinel, walk right until the first `false` —
+     that is `target+1` (the leftmost erased cell); step left once onto the
+     target. Cycle 0 skips this search: its target is the cell just left of
+     the terminator, reached by the single step the terminator transition
+     already takes.
+   - *Erase*: write `false` at the target, walk left over the remaining marked
+     ruler until the first `false` (the sentinel), step left onto the LSB.
+   - *Increment*: mirror-ripple from the LSB (leftward carry; state encodes
+     the carry depth); resolve writes `1`, then transit right exactly
+     `depth+1` steps — a state-known distance — back to the sentinel.
+3. *Termination*: after the last erasure cell 0 reads `false`; the exhaustion
+   check (first cell right of the sentinel) diverts to a walk-right-until-
+   first-`true`, which halts on the still-present terminator → accept, head at
+   the terminator, counter = binary `m`.
+
+Every leg ends at a *detectable* boundary (marked-run → sentinel `false`,
+erased prefix → first `true`, …), which is exactly what §9.4's navigation
+pattern provides; the shuttle-distance problem of §9.5 is solved by keeping
+the counter within one fixed step of the sentinel and encoding carry depth in
+states. Cost: `O(m·W)` steps per lenPref — polynomial, prototype-grade.
+
+**Contract caveat**: this primitive assumes the consumed region left of the
+lenPref is fully marked (true) so the leftward legs see a contiguous marked run
+down to the sentinel. On a real `pairEncode` tape that region includes the
+header (marked by S2′) and the erased separator — the parser assembly must
+maintain that invariant (§9.3 marking discipline). -/
+
+/-- Burn-down shuttle counter, width parameter `W ≥ 1`. State layout:
+    `0` qStart (first lenPref cell), `1` qScan (pass-1 walk), `2` qC0 (cycle-0
+    target), `3` qLeftWalk (left to sentinel), `4+k` ripple depth `k`
+    (`k = 0..W-1`; LSB at `4`), `4+W+j` transit `qT{j}` (`j = 0..W-1`),
+    then `findR0`, `findR`, `erase`, `findT`, reject, accept. -/
+def countLenPrefTM (W : ℕ) : SimpleTM := {
+  q := 2 * W + 10,
+  start := ⟨0, by omega⟩,
+  accept := ⟨2 * W + 9, by omega⟩,
+  blank := false,
+  delta := fun q s =>
+    if h0 : q.val = 0 then                                 -- qStart: first lenPref cell
+      if s then (⟨2 * W + 9, by omega⟩, s, HeadDir.R)     -- m = 0: terminator at cell 0
+      else (⟨1, by omega⟩, true, HeadDir.R)               -- mark zero, advance
+    else if h1 : q.val = 1 then                            -- qScan: pass-1 walk right
+      if s then (⟨2, by omega⟩, s, HeadDir.L)             -- terminator: step onto cycle-0 target
+      else (⟨1, by omega⟩, true, HeadDir.R)               -- mark zero, advance
+    else if h2 : q.val = 2 then                            -- qC0: erase cycle-0 target
+      (⟨3, by omega⟩, false, HeadDir.L)
+    else if h3 : q.val = 3 then                            -- qLeftWalk: left to sentinel
+      if s then (⟨3, by omega⟩, s, HeadDir.L)             -- keep walking over marked ruler
+      else (⟨4, by omega⟩, s, HeadDir.L)                  -- sentinel: step onto LSB
+    else if hR : q.val ≤ 3 + W then                        -- ripple depth k = q.val - 4
+      if s then
+        if ho : q.val = 3 + W then (⟨2 * W + 8, by omega⟩, false, HeadDir.L)  -- carry past MSB: overflow
+        else (⟨q.val + 1, by omega⟩, false, HeadDir.L)                          -- carry left
+      else (⟨q.val + W, by omega⟩, true, HeadDir.R)                                -- resolve: transit k steps
+    else if hT : q.val ≤ 3 + 2 * W then                    -- transit qT{j}, j = q.val - (4+W)
+      if ht0 : q.val = 4 + W then (⟨4 + 2 * W, by omega⟩, s, HeadDir.R)         -- at sentinel: check cell 0
+      else (⟨q.val - 1, by omega⟩, s, HeadDir.R)                                   -- one more right step
+    else if hf0 : q.val = 4 + 2 * W then                    -- findR0: exhaustion check on cell 0
+      if s then (⟨5 + 2 * W, by omega⟩, s, HeadDir.R)      -- cell 0 true: normal cycle target search
+      else (⟨7 + 2 * W, by omega⟩, s, HeadDir.R)           -- exhausted: walk right until first true
+    else if hfr : q.val = 5 + 2 * W then                    -- findR: right until first false
+      if s then (⟨5 + 2 * W, by omega⟩, s, HeadDir.R)
+      else (⟨6 + 2 * W, by omega⟩, s, HeadDir.L)           -- first false: step left onto target
+    else if her : q.val = 6 + 2 * W then                    -- erase: at target cell
+      (⟨3, by omega⟩, false, HeadDir.L)
+    else if hft : q.val = 7 + 2 * W then                    -- findT: right until first true
+      if s then (⟨2 * W + 9, by omega⟩, s, HeadDir.R)      -- terminator: done
+      else (⟨7 + 2 * W, by omega⟩, s, HeadDir.R)
+    else (q, s, HeadDir.R)                                  -- reject/accept self-loops
+}
+
+/-! #### Burn-down shuttle controls
+
+Exact step counts come from a Python prototype of the δ table (the trace for
+`m = 3` was checked by hand cycle-by-cycle before transcription). Counter bit
+assertions read cells `-2, -3, -4` (LSB-first) via `Config.tapeAt`. -/
+
+private def clp0 : BitString := [true, false]                         -- m = 0
+private def clp1 : BitString := [false, true]                          -- m = 1
+private def clp2 : BitString := [false, false, true]                   -- m = 2
+private def clp3 : BitString := [false, false, false, true]            -- m = 3
+private def clp5 : BitString := [false, false, false, false, false, true]  -- m = 5
+private def clp7 : BitString := List.replicate 7 false ++ [true]       -- m = 7
+private def clp8 : BitString := List.replicate 8 false ++ [true]       -- m = 8 (overflow at W = 3)
+private def clpJunk : BitString := [false, false, false, true, true, false]  -- m = 3 + junk
+private def clpNoTerm : BitString := [false, false, false]             -- no terminator
+
+/-- m = 0: immediate acceptance; counter stays zero. -/
+theorem ctrl_clp_m0 :
+    (runSteps (countLenPrefTM 3) clp0 1).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp0 1).head = 1 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp0 1) (-2) = false ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp0 1) (-3) = false := by
+  native_decide
+
+/-- m = 1: accepts in 8 steps; counter bit 0 set. -/
+theorem ctrl_clp_m1 :
+    (runSteps (countLenPrefTM 3) clp1 8).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp1 8).head = 2 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp1 8) (-2) = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp1 8) (-3) = false := by
+  native_decide
+
+/-- m = 2: accepts in 19 steps; counter = 010₂ (bit 1 set). -/
+theorem ctrl_clp_m2 :
+    (runSteps (countLenPrefTM 3) clp2 19).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp2 19).head = 3 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp2 19) (-2) = false ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp2 19) (-3) = true := by
+  native_decide
+
+/-- m = 3: accepts in 30 steps; counter = 011₂. -/
+theorem ctrl_clp_m3 :
+    (runSteps (countLenPrefTM 3) clp3 30).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp3 30).head = 4 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp3 30) (-2) = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp3 30) (-3) = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp3 30) (-4) = false := by
+  native_decide
+
+/-- m = 5: accepts in 62 steps; counter = 101₂. -/
+theorem ctrl_clp_m5 :
+    (runSteps (countLenPrefTM 3) clp5 62).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp5 62).head = 6 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp5 62) (-2) = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp5 62) (-3) = false ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp5 62) (-4) = true := by
+  native_decide
+
+/-- m = 7 (max at W = 3): accepts in 100 steps; counter = 111₂. -/
+theorem ctrl_clp_m7 :
+    (runSteps (countLenPrefTM 3) clp7 100).isAccepting = true ∧
+    (runSteps (countLenPrefTM 3) clp7 100).head = 8 ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp7 100) (-2) = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clp7 100) (-4) = true := by
+  native_decide
+
+/-- Junk after the terminator is never touched. -/
+theorem ctrl_clp_junk :
+    (runSteps (countLenPrefTM 3) clpJunk 30).isAccepting = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clpJunk 30) 4 = true ∧
+    Config.tapeAt (countLenPrefTM 3) (runSteps (countLenPrefTM 3) clpJunk 30) 5 = false := by
+  native_decide
+
+/-- Overflow: m = 8 ≥ 2³ diverts to the reject state (self-looping, never
+    accepting). -/
+theorem ctrl_clp_overflow :
+    (runSteps (countLenPrefTM 3) clp8 120).isAccepting = false ∧
+    (runSteps (countLenPrefTM 3) clp8 120).state.val = 14 := by
+  native_decide
+
+/-- No terminator: pass 1 loops forever marking; never accepts. -/
+theorem ctrl_clp_noTerm :
+    (runSteps (countLenPrefTM 3) clpNoTerm 200).isAccepting = false := by
+  native_decide
+
+/-- Width sensitivity: at W = 1 the counter holds only m ≤ 1 — m = 1 accepts
+    (8 steps), m = 2 overflows to reject. -/
+theorem ctrl_clp_W1 :
+    (runSteps (countLenPrefTM 1) clp1 8).isAccepting = true ∧
+    (runSteps (countLenPrefTM 1) clp2 13).isAccepting = false ∧
+    (runSteps (countLenPrefTM 1) clp2 13).state.val = 10 := by
   native_decide

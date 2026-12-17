@@ -260,6 +260,13 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   `scanLenPrefTM` terminator walker with consumed-cell marking + 4 native_decide
   controls. Next: G3.2b counting machinery (resolve §9.5 first), then window-bounded
   tag dispatch.
+- **2026-12-17 (G3.2b)**: shuttle-distance problem RESOLVED (§9.5 R1′, milestone
+  §9.9): `countLenPrefTM` burn-down shuttle counter — binary lenPref value into a
+  sentinel-framed scratch counter via boundary detection only; width-parameterized
+  with overflow rejection; Python-prototype-first method (exact step counts +
+  hand-checked trace before transcription); 10 native_decide controls, zero
+  errors/warnings. Next: numeral skip / decrement-walk on the counter, then
+  window-bounded tag dispatch.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
@@ -347,7 +354,7 @@ bits written into scratch include `false`s that masquerade as boundaries. Before
 mixing marked navigation with scratch counters, either keep counters in a
 sentinel-framed region or commit to a §5.2 layout.
 
-### 9.5 The shuttle-distance problem (open — blocks counter-based counting)
+### 9.5 The shuttle-distance problem (RESOLVED by R1′ — see §9.9)
 
 Incrementing a scratch counter per consumed cell requires the head to physically
 visit the counter's LSB cell. `incTM` avoids the issue only because its head
@@ -368,6 +375,16 @@ increment, shuttle back" loop has no terminating condition. Candidate resolution
   by p (a known number). Likely the eventual answer — this couples G3.2 to G3.3.
 - **R4 — two-pass verification**: verify lenPref values by re-walking the same
   region with lockstep marking instead of storing counters during the first pass.
+
+**Resolution R1′ (landed in G3.2b)**: keep the *binary* counter but frame it with
+a pristine sentinel cell and place its LSB exactly one step from the sentinel.
+Every shuttle leg then ends at a *detectable* boundary instead of a computed
+distance: leftward legs stop at the sentinel (`false`), rightward target search
+stops at the first `false` (leftmost erased ruler cell = target+1), and the
+return-from-ripple distance is the carry depth, which finite control tracks in
+states. The count loop's termination is detected physically: when cell 0 reads
+`false` (all ruler erased), a walk-right-until-`true` halts on the still-present
+terminator. Cost O(m·W); overflow (m ≥ 2^W) diverts to reject. See §9.9.
 
 ### 9.6 Window-bound tracking and the frame stack
 
@@ -398,3 +415,29 @@ original `true`. Validates: (a) halt position = index of first `true`;
 terminator); (c) bounded-run behavior on terminator-less tapes. Four
 native_decide controls. Counting/verification machinery (resolve §9.5 first) is
 G3.2b; window-bounded tag dispatch after that.
+
+### 9.9 G3.2b milestone (landed) — burn-down shuttle counter
+
+`countLenPrefTM (W : ℕ)`: produces the binary value `m` of a lenPref field
+`0^m 1` in a scratch counter, using only boundary detection (§9.5 R1′).
+Geometry: lenPref zeros `[0..m)`, terminator at `m`; pristine sentinel at −1;
+counter bits at −2..−(W+1) (LSB at −2, carry ripple leftward — mirror of
+`incTM`). One cycle per zero: find target (walk right until first `false` =
+target+1, step left), erase it, walk left to sentinel, mirror-ripple increment
+(carry depth in states; overflow → reject), transit right the state-known
+distance back. Termination: cell 0 reads `false` ⇒ exhaustion ⇒ walk right
+until the still-present terminator ⇒ accept with counter = binary `m`.
+
+Method note: the δ table was prototyped and traced in Python first (exact step
+counts + a hand-checked m=3 cycle trace), then transcribed; all 10 controls
+(m=0,1,2,3,5,7 accepts with counter-bit assertions, junk-untouched, overflow
+reject at W=3 and W=1, no-terminator loop) passed on first Lean elaboration of
+the corrected proof structure (`if h :` bindings so omega sees branch
+conditions; `by omega` not `by decide` for open-term Fin bounds).
+
+Contract caveat carried into G3.2c: the primitive assumes the region left of
+the lenPref is fully marked (contiguous marked run down to the sentinel) — on
+real `pairEncode` tapes that includes the S2-marked header and erased separator;
+parser assembly must maintain the invariant (§9.3). Next: numeral skip /
+decrement-walk using the counter, then window-bounded tag dispatch (§9.6 frame
+stack stays prototype-bounded for now).
