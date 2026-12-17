@@ -351,6 +351,19 @@ def runSteps (M : SimpleTM) (tape : BitString) : ℕ → Config M
   Divergence note in `simple_tm.rs` clarified: two Lean `Config.step` variants
   exist (SimpleTMToFinTM2 lazy / PvsNP eager); Rust matches PvsNP exactly.
   Remaining 7 machines queued for porting.
+- **2026-12-17 (Rust cross-validation, phase 2 complete)**: all 9 G3 machines
+  now ported — `headerScanTM`, `incTM`, `zeroTestTM (W)`, `copyTM`,
+  `scanLenPrefTM`, `countLenPrefTM (W)`, `consumeRulerTM` joined the landed
+  pair, plus tape helpers `gapLayTape`/`postParseTape` and all remaining
+  control mirrors: **54/54 cargo tests green first run** (full lib suite
+  577/577). Notable transcriptions: countLenPrefTM's parameterized
+  ripple/transit/find chain (branch-for-branch from the Lean if-chain, incl.
+  the state-decrementing transit walk), zeroTestTM's W-parameterized scan,
+  and Nat-truncating tape geometry (`p - m - 1` via saturating_sub;
+  `i ≥ p - 2` as `i + 2 ≥ p`). Two independent implementations now agree on
+  every control: exact step counts, head positions, state values, and tape
+  cells across all 54 Lean control theorems (one-to-one with the cargo tests).
+  Phase 2 (harden) done; next per standing order: goal review.
 
 ## 9. G3.2 design investigation (2026-12-17)
 
