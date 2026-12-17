@@ -1868,6 +1868,86 @@ theorem simAccepts {M : SimpleTM} {w : BitString} {n : ℕ}
     obtain ⟨cfg', hmem, hnone, htrue⟩ := acceptStep h_acc hl hv1 hS1
     exact ⟨cfg', Relation.ReflTransGen.tail hchain hmem, hnone, htrue⟩
 
+/-- **Backward direction (run-level)**: every configuration reachable from
+`encodeConfig M c₀` either halts with `true` on the output stack and the
+SimpleTM run accepts at some step, or tracks the SimpleTM run at some step. -/
+theorem simRun_converse {M : SimpleTM} (c₀ : Config M) (h_inv0 : HeadInv c₀) :
+    ∀ {cfg : Cfg Γ Λ (SimState M)},
+      Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a) (encodeConfig M c₀) cfg →
+      ((cfg.l = none ∧ cfg.stk 1 = [true] ∧ ∃ n, ((Config.step M)^[n] c₀).isAccepting M) ∨
+       (∃ k : ℕ, cfg.l = some mainLabel ∧
+         cfg.var.1 = ((Config.step M)^[k] c₀).state ∧
+         cfg.stk 0 = rightTapeStack M ((Config.step M)^[k] c₀) ∧
+         cfg.stk 1 = [] ∧
+         cfg.stk 2 = leftTapeStack M ((Config.step M)^[k] c₀))) := by
+  intro cfg hchain
+  induction hchain with
+  | refl => exact Or.inr ⟨0, rfl, rfl, rfl, rfl, rfl⟩
+  | @tail b c hrest hstep ih =>
+    rcases ih with hhalt | htrack
+    · -- The predecessor configuration has already halted: no step exists from it.
+      exfalso
+      have hstepnone : TM2.step (toFinTM2 M).m b = none := by
+        cases b with
+        | mk l' v' S' =>
+          have hl' : l' = none := by simpa using hhalt.1
+          subst hl'
+          rfl
+      -- Membership in an option is definitionally equality with `some`.
+      have hcontra : TM2.step (toFinTM2 M).m b = some c := hstep
+      rw [hstepnone] at hcontra
+      cases hcontra
+    · obtain ⟨k, hl, hv1, hS0, hS1, hS2⟩ := htrack
+      -- The step from `b` is the unique `stepAux` result.
+      have hstep_eq : TM2.step (toFinTM2 M).m b = some (stepAux (program M) b.var b.stk) := by
+        cases b with
+        | mk l' v' S' =>
+          have hl' : l' = some mainLabel := by simpa using hl
+          subst hl'
+          rfl
+      rw [hstep_eq] at hstep
+      have heq : stepAux (program M) b.var b.stk = c := Option.mem_some.mp hstep
+      by_cases h_acc : ((Config.step M)^[k] c₀).isAccepting M
+      · -- Accepting: the step pushes `true` onto the output stack and halts.
+        have hbranch : isAccepting M b.var = true := by
+          have hstate : ((Config.step M)^[k] c₀).state = M.accept := by
+            have := h_acc
+            dsimp [Config.isAccepting] at this
+            simp only [decide_eq_true_iff, Fin.ext_iff] at this ⊢
+            exact this
+          simp [isAccepting, decide_eq_true_iff, hv1, hstate]
+        have hcomp : stepAux (program M) b.var b.stk =
+            ⟨none, b.var, Function.update b.stk 1 (true :: b.stk 1)⟩ := by
+          simp only [program, stepAux.eq_5]
+          rw [hbranch]
+          show stepAux (push 1 (fun _ => true) halt) b.var b.stk =
+              ⟨none, b.var, Function.update b.stk 1 (true :: b.stk 1)⟩
+          rw [stepAux.eq_1, stepAux.eq_7]
+        refine Or.inl ⟨?_, ?_, k, h_acc⟩
+        · rw [← heq, hcomp]
+        · rw [← heq, hcomp]
+          simp [Function.update, hS1]
+      · -- Non-accepting: track one more step.
+        have h_not_acc_dec : ¬ decide (((Config.step M)^[k] c₀).state = M.accept) := by
+          have := h_acc
+          dsimp [Config.isAccepting] at this
+          simp only [decide_eq_true_iff, Fin.ext_iff] at this ⊢
+          exact this
+        have h_not_acc' : ¬ decide (b.var.1 = M.accept) := by
+          rw [hv1]
+          exact h_not_acc_dec
+        have h_inv_k : HeadInv ((Config.step M)^[k] c₀) := HeadInv_iterate h_inv0 k
+        obtain ⟨hL, hV, hS0', hS2'⟩ :=
+          simOneStep_track ((Config.step M)^[k] c₀) h_acc h_inv_k b hv1 hS0 hS1 hS2
+        have heq' : (stepAux (program M) b.var b.stk).stk 1 = [] := by
+          rw [stepAux_stk1_eq h_not_acc', hS1]
+        refine Or.inr ⟨k + 1, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [← heq]
+        · exact hL
+        · rw [Function.iterate_succ_apply']; exact hV
+        · rw [Function.iterate_succ_apply']; exact hS0'
+        · exact heq'
+        · rw [Function.iterate_succ_apply']; exact hS2'
+
 /-- **Main theorem (soundness)**: The language recognized by SimpleTM M equals
     the language accepted by its FinTM2 simulation. -/
 theorem simSoundness {M : SimpleTM} {w : BitString} :
@@ -1877,8 +1957,20 @@ theorem simSoundness {M : SimpleTM} {w : BitString} :
       Relation.ReflTransGen (fun a b ↦ b ∈ TM2.step (toFinTM2 M).m a) (encodeConfig M (Config.initial M w)) cfg' ∧
       cfg'.l = none ∧
       cfg'.stk 1 = [true] := by
-  -- Forward direction: simAccepts
-  -- Backward direction: requires proving the simulation doesn't accept spuriously
-  sorry
+  constructor
+  · -- Forward direction: lift acceptance through the run-level simulation.
+    intro h
+    obtain ⟨n, hn⟩ := h
+    exact simAccepts hn
+  · -- Backward direction: no spurious halting — chain induction.
+    intro h
+    obtain ⟨cfg', hchain, hnone, htrue⟩ := h
+    have hdisj := simRun_converse (Config.initial M w) (initial_headInv M w) hchain
+    rcases hdisj with hhalt | htrack
+    · obtain ⟨n, hn⟩ := hhalt.2.2
+      exact ⟨n, by rw [foldr_step_replicate]; exact hn⟩
+    · obtain ⟨k, hl, -, -, -, -⟩ := htrack
+      rw [hnone] at hl
+      cases hl
 
 end SimpleTMSim
