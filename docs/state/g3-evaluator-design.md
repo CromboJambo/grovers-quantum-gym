@@ -2270,7 +2270,9 @@ iteration must route through tape fuel (counters constructed from
 input-derivable data) or concrete literals — never through opaque Nat
 control.
 
-**I. Revised milestone plan (for approval — NOT started).**
+**I. Revised milestone plan (approved 2026-12-17; M1′ stage 1 landed — see
+repair ledger UPDATE 13: probe-tape-peel green, encoding + parser round-trips
+green in CookLevinBuilder.lean).**
 
 Maps to the owner's architecture diagram (parser → transition table +
 coefficients → tape-driven builder → φ(v,w) → equivalence + bound):

@@ -171,6 +171,47 @@ await owner sign-off (§9.27.J): R1 vs R2; unary coefficients now; Verifier
 restructure deferred; M1′ authorization. Sorry baseline unchanged (6);
 migration would remove :5300 (Cook_Levin inline → NP_reduces_to_SAT).
 
+**UPDATE 13 (2026-12-17, M1′ stage 1 landed — criterion 1 delivered):**
+Owner sign-off received: R1 (replace body), unary coefficients, Verifier
+restructure deferred, M1′ authorized with the data-path acceptance criterion:
+"The parser-and-builder machine must obtain verifier transition data from the
+encoded input, not from verifier-specific finite-control construction."
+
+- **`probe-tape-peel.lean` green (round 2).** Closed machine `peelTM` (no
+  parameters) consumes an opaque-origin unary block `replicate q false ++
+  [true] ++ rest` in exactly q+1 steps; trace by induction on the generating
+  parameter. Validates the tape-peel mechanism V-A rests on: Gate 1's freeze
+  does NOT apply because the opacity lives in tape data, not the program —
+  iota exposure fires one layer per syntactic successor and the proof supplies
+  each layer's constructor shape; no type variance (machine fixed). Opaque
+  parameters enter as induction variables of general lemmas (§9.24
+  uniform-family discipline applied to tape peeling).
+- **`CookLevinBuilder.lean` M1′ section green (0 sorries).** Encoding per
+  §9.27.B reusing PvsNP's codec primitives (`encLenUnary`, `encodeLenPref`,
+  `readLenUnary`, and the fundamental peel spec `readLenUnary_encLenUnary_tail`
+  :4749 — already proven there; no duplication). New: `encFinPos`, `dirBit`,
+  `encDeltaEntry`, `encDeltaBlock` (finRange enumeration), `tmEncoding`,
+  `polyCoeffBlock`, `verifierPrefix` (w-independent, M4′ absorption anchor),
+  `verifierEncoding` (= prefix ++ encodeLenPref w; Classical.choose extraction
+  per design constraint 4). Parser: `readBit`, `readDeltaEntry`, `readTMHeader`.
+  Round-trips: **R1 entry level** (`readDeltaEntry_enc`: ∀ s sym, reading the
+  encoded entry recovers exactly `(M.delta s sym)` components + untouched
+  remainder — the owner's "reconstructed s b = M.delta s b over the enumerated
+  domain"), header round-trip, coefficient-head round-trip.
+- **Architecture notes.** (a) M0's `builderTM M cb vt` takes verifier data as
+  construction parameters — pre-V-A design (§9.23 era). Under the acceptance
+  criterion the production builder must be a CLOSED schema (peelTM pattern);
+  M0's P0 input-handling mechanics survive (they touch only w), its
+  parameterization is replaced by parsing in M2′/M3′. (b) Blocks written
+  right-associated: left-assoc chains break `readLenUnary_encLenUnary_tail`'s
+  syntactic match pattern during simp. (c) This mathlib's `List.flatMap` takes
+  the function first. (d) `idxOf_finRange : (finRange k).idxOf i = i` pins
+  enumeration positions for M2′ machine-side lookup.
+- **Next (criterion 2):** machine-level parse phase — closed builder consuming
+  `enc(v)` from tape, δ-table reconstruction into tape-resident working values,
+  then the witness-consistent leg 4a retarget (`set M_v := Classical.choose
+  v.simulates`). Sorry baseline unchanged (6, all in PvsNP).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
