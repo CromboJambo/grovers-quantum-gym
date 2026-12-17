@@ -1901,3 +1901,83 @@ rejected unless M3 hits an unanticipated wall at the owner level.
 over symbolic counts with generalized accumulators from day one; Horner evaluation
 structured as Finset-support induction over destructured `cb`; emission correctness
 lemmas ride on B3-style successor-shape unfolding of `encNat`/`encodeNatAux`.
+
+### 9.25 G5b leg 4a — the obligation-shape wall: M1's premise defect (2026-12-17)
+
+**The wall.** §9.24's uniform-family discipline resolves opacity on the *proof*
+side — under `∀ (M cb vt w)` the parameters are rigid variables and loop lemmas
+are proved by induction over symbolic iteration counts, then instantiated at
+opaque witnesses. It does **not** resolve *data availability*. M1's Horner
+milestone ("unary multiplication, one lemma parameterized by the polynomial")
+presupposes the machine can evaluate opaque polynomials during execution. It
+cannot:
+
+- Pushing a unary counter of length `c = cb.coeff k` requires iterating `c`.
+  The loop's termination branch is `cond (decide (...))` against an opaque Nat —
+  stuck at `branch` (StackTuringMachine :162); `goto` labels computed from it are
+  equally stuck (:163). Probe-confirmed fatal points, now with no way around.
+- σ registers cannot hold coefficients (σ is finite; coefficients are unbounded
+  and opaque), and `initList` fills only stack k₀ — under `ea = fun w => w`
+  (`PolyTimeReducible` :178) the *only* data that ever reaches the machine is
+  `w`'s bits. Coefficient values have no channel into execution.
+- Emission loop bounds derive from `formulaSize φ` with φ built over
+  `List.range T × tablePositions T n` (PvsNP :3952-3960) — the same opaque
+  quantities, stuck the same way.
+
+**Corroboration.** mathlib has zero non-trivial uses of `TM2ComputableInPolyTime`
+— only `idComputableInPolyTime` and `inhabitedTM2ComputableInPolyTime` exist in
+the entire library (verified by grep over `.lake/packages/mathlib`). The
+predicate is underdeveloped for any function class beyond identity, and the
+repo's own composition obligation (`comp`, :232) is an upstream `proof_wanted`.
+This is consistent with the wall being structural, not a proof-engineering gap.
+
+**Consequence.** Leg 4a as scoped — machine computes `f` from `w` alone while
+`f` depends on opaque verifier data — is **not provable**. Since
+`Cook_Levin : NPComplete SAT` (:5269) quantifies over every `InNP` verifier,
+the defect blocks the headline theorem under the current definitions. The M1
+milestone list in §9.23 must be replanned against a changed obligation shape;
+building counter primitives against the old shape would be work on a false
+premise.
+
+**Variant inventory:**
+
+- **V-A (recommended): extended-input uniform family.** Redefine the
+  computability conjunct so the machine receives `verifierEncoding v w` — a
+  term-level bitstring assembled from `v`'s fields (unary `M.q`, δ-table blocks,
+  `certBound`/`verifyTime` coefficient blocks, then `w`). The builder parses
+  verifier data into working counters at runtime; every loop becomes
+  tape-driven; Horner reads coefficients off the tape. **Legs 1–3 are untouched**
+  (`f` and the equivalence `∀ w, L w = SAT (f w)` never mention computability);
+  only `PolyTimeReducible` (:178) / `NPComplete` (:917) change shape — e.g.
+  `∃ (v : Verifier L) (f), TM2ComputableInPolyTime (verifierEncoding v) id f ∧ …`.
+  This is the pattern every Cook–Levin formalization in the literature uses:
+  the reduction reads the machine from its input tape. Cost: new parse phases in
+  the builder (M1 scope grows — header parse, w-region extraction, coefficient
+  block reads); `NPComplete` semantics shift from "computable from `w`" to
+  "uniformly computable given verifier data on tape" — still polynomial-time for
+  each fixed `v` (bounds are polynomial in `|w| + |enc(v)|`). All mechanics stay
+  within probe-validated territory (tape-driven loops, stuck pushes, term
+  matching); the §9.24 δ-dispatch caveat applies unchanged.
+- **V-B: drop the computability conjunct.** `∃ f, ∀ w, L w = SAT (f w)` — pure
+  logical reducibility. Rejected: the polynomial-time content *is* the theorem;
+  `NPComplete` becomes meaningless.
+- **V-C: specialize to concrete verifiers.** State Cook–Levin only where
+  verifier data is explicit and hardcodable in the program. Rejected: opaque
+  witnesses are exactly what `InNP` provides; cannot cover `∀ M, InNP M`.
+- **V-D: oracle-TM infrastructure** (relative computability with an oracle tape).
+  Rejected as overengineering: mathlib has nothing to build on, and V-A achieves
+  the same data availability with existing machinery.
+
+**What survives of M1 under V-A.** P0 count ✓ (landed, `count_steps`). Unary
+successor/addition/transfer primitives remain valid — tape-driven loops under
+the probe-validated mechanics. Horner evaluation is rebuilt to read coefficients
+from tape blocks instead of opaque parameters: same ∀-statement induction
+discipline, with data availability solved. The decision below gates which shape
+M1 is built against.
+
+**Decision required (owner-level).** V-A changes `NPComplete`'s definition —
+consumed at :918 and proved at :5269. Precedent in this repo: definition changes
+of this weight are owner decisions (G1 Option B repair; the `pad_invariant`
+field). **No M1 machine work proceeds against either obligation shape until
+this is resolved.**
+

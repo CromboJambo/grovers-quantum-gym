@@ -110,6 +110,22 @@ the uniform-family discipline**: §9.24 records the opacity wall (opaque `M_v/cb
 drive concrete runs; computability must be proved as a ∀-family over parameters, then
 specialized) and the binding design constraints for M1–M4.
 
+**UPDATE 10 (2026-12-17, leg 4a obligation-shape wall):** M1 is **blocked pending an
+owner decision** — §9.25 records a deeper wall than §9.24's opacity problem. The
+uniform-family discipline resolves proof-side opacity but not *data availability*:
+under `PolyTimeReducible`'s `ea = fun w => w` (:178), the machine's only input is
+`w`, so opaque polynomial coefficients (`cb.coeff k`) can never become tape data,
+and any loop driven by them sticks at `branch`/`goto` (StackTuringMachine :162-163).
+Leg 4a as scoped — machine computes `f` from `w` alone while `f` depends on opaque
+verifier data — is not provable, and `Cook_Levin : NPComplete SAT` (:5269) quantifies
+over every `InNP` verifier. Corroboration: mathlib contains zero non-trivial
+`TM2ComputableInPolyTime` instances (identity only). Recommended resolution **V-A**:
+extended-input uniform family — the machine receives `verifierEncoding v w` (δ-table
+and coefficient blocks on tape, as in every literature Cook–Levin formalization),
+legs 1–3 untouched, `PolyTimeReducible`/`NPComplete` change shape. Variants V-B
+(drop computability), V-C (specialize to concrete verifiers), V-D (oracle TMs)
+rejected with reasons in §9.25. No M1 machine work proceeds until the owner rules.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
