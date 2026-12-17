@@ -1981,3 +1981,84 @@ of this weight are owner decisions (G1 Option B repair; the `pad_invariant`
 field). **No M1 machine work proceeds against either obligation shape until
 this is resolved.**
 
+### 9.26 G5b leg 4a — Gate 1 specialization probe: verdict FAILS structurally (2026-12-17)
+
+**Owner pushback on §9.25 (accepted).** §9.25 conflated three distinct kinds of
+information unavailability: (a) unavailable at *runtime*, (b) unavailable to
+*machine construction*, (c) unavailable to the *proof elaborator*. These are not
+equivalent limitations. The ordinary Cook–Levin theorem allows the reduction to
+depend on a fixed verifier — verifier data may be hardcoded into machine
+construction rather than arriving on the input tape. Before changing `NPComplete`
+(V-A), Gate 1 must test whether construction-time parameter encoding works in
+FinTM2: "a finite-control counter whose number of states depends on an opaque
+natural parameter," traced by induction without `decide` or runtime branching on
+that parameter.
+
+**Probe.** `lean/probe-specialization.lean` (green, zero sorries; the failed
+attempt is preserved verbatim in-file as documentation). Design: `countTM c`
+with σ register = `Fin (c+1)` (state space sized by the parameter at
+construction — `Fin.fintype` resolves for opaque `c`), program = `Nat.rec`-
+unrolled layers of `load dec; push marker`, constant motive, base = `halt`, no
+`goto` (the whole program executes within one `stepAux` traversal).
+
+**Results.**
+
+- **Part A (green baseline):** at concrete `c = 3` the unrolled program traces
+  fully in one `step` — three decrements, three markers, syntactic termination.
+  Construction-time encoding works when the parameter is iota-reducible. This
+  is what "the machine's construction already knows the parameter" buys.
+- **Part B base (green):** `c = 0` traces to the halt configuration.
+- **Part B inductive step (FAILED — two independent structural mechanisms,
+  both visible in the recorded goal dump):**
+  1. **Freeze.** `simp only [countTM, cntProg]` unfolds exactly one iota layer;
+     the program becomes `load dec (push f (Nat.rec halt ... c'))` and the inner
+     `Nat.rec` at opaque `c'` never reduces. `stepAux` terminates only at
+     `goto`/`halt` (StackTuringMachine :157-164), so no configuration is ever
+     produced; the LHS cannot equal an explicit halt configuration.
+  2. **Type variance.** The ih concerns `countTM c'` with σ = `Fin (c'+1)`; the
+     goal machine `countTM (c'+1)` has σ = `Fin (c'+2)`. Configurations have
+     different types — `EvalsToInTime` instances cannot compose across the
+     induction. Any construction that sizes σ or Λ by the opaque parameter hits
+     this; any construction that keeps types fixed cannot reference the
+     parameter in control flow.
+
+**Third mechanism (source-level, not separately probed).** `goto f, v, S =>
+⟨some (f v), v, S⟩` (:163) computes the next label from σ only — the current
+phase is invisible to `goto`. The phase-mirror design (Λ = `Fin (c+1)`,
+decrement via goto) requires mirroring the phase into a register sized by c,
+reintroducing mechanisms 1 and 2; and `m`'s dispatch on opaque Λ values freezes
+at the match for the same reason as mechanism 1.
+
+**Positive boundary (what works — probe-stuck-terms, green).** Opaque parameters
+may flow as *data*: pushed values and stuck terms carried through load/push,
+with traces proved by induction on tape structure (`emit_steps`). The parameter
+never drives control flow; it rides along. Gate 1's answer to the owner's
+question is therefore nuanced: FinTM2 constructions **can** encode opaque
+coefficients into finite control as data, but **cannot** make them
+control-relevant — iteration counts driven by opaque parameters freeze, and
+parameter-sized state spaces break induction chaining.
+
+**§9.25 wall claim, revised.** The original formulation ("opaque coefficients
+cannot drive computation") was too broad — §9.25 proved only that *runtime
+branching* against opaque values sticks. The corrected statement: opaque
+coefficients can drive *data flow* but not *control flow* in FinTM2, for the
+three mechanisms above. This refinement does not rescue leg 4a: the emission
+bound `formulaSize φ(w)` varies with `w` through `T w = vt.eval(|w| + B w)` —
+an opaque polynomial evaluation. `tm` is fixed before `∀ w`, so construction-
+time unrolling cannot adapt per-`w`, and generating a tape counter of that
+length requires evaluating the opaque polynomial (frozen by mechanism 1).
+W-dependent bounds are tractable only when w-derivable (`|w|`-driven tape fuel,
+`count_steps` pattern); opaque-evaluation-derived bounds are not.
+
+**Gate status.** Gate 1: resolved — specialization FAILS for structural reasons
+(verified empirically, not merely argued). Gate 2 (V-A): now compelling per the
+owner's decision process — verifier data and coefficient counts must arrive on
+the input tape to be control-relevant. Note V-A does **not** collapse the
+specialized/uniform distinction at the theorem level: `f_{M_v}` still depends on
+the fixed `M_v` (`ea = verifierEncoding v w` mentions `v`); V-A only relocates
+where `M_v`'s data must be available to the machine — tape, not finite control.
+That relocation is forced by this machine model, not chosen. Gate 3 (theorem
+semantics review): not reached; V-A's `NPComplete` shape change remains an
+owner decision (§9.25 "Decision required" stands).
+
+

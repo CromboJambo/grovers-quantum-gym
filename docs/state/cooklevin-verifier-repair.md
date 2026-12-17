@@ -126,6 +126,31 @@ legs 1–3 untouched, `PolyTimeReducible`/`NPComplete` change shape. Variants V-
 (drop computability), V-C (specialize to concrete verifiers), V-D (oracle TMs)
 rejected with reasons in §9.25. No M1 machine work proceeds until the owner rules.
 
+**UPDATE 11 (2026-12-17, Gate 1 specialization probe — owner pushback tested):**
+The owner declined to approve V-A before testing construction-time parameter
+encoding: §9.25 conflated information unavailable *at runtime*, unavailable *to
+machine construction*, and unavailable *to the proof elaborator* — not equivalent
+limitations, and ordinary Cook–Levin allows the reduction to depend on a fixed
+verifier hardcoded into machine construction. `lean/probe-specialization.lean`
+(green) tests the strongest form: σ register sized by opaque `c` (`Fin (c+1)`),
+`Nat.rec`-unrolled program, trace by induction, no `decide` against `c`.
+**Verdict: specialization FAILS for structural reasons** (§9.26). Concrete `c`
+traces fine (Part A green); the inductive step fails two ways — (1) *freeze*:
+`stepAux` terminates only at goto/halt, and the inner `Nat.rec` at opaque `c'`
+never iota-reduces, so no configuration is ever produced; (2) *type variance*:
+machines at `c` and `c+1` have different σ types, so IH instances cannot compose.
+Third mechanism (source-level): `goto` reads only σ — phase-mirror designs
+reintroduce both failures. Positive boundary: opaque parameters flow as *data*
+(probe-stuck-terms green) but cannot drive control flow. §9.25's wall claim is
+revised accordingly ("cannot drive computation" → "can drive data flow, not
+control flow"); leg 4a remains blocked because the emission bound varies with
+`w` through opaque polynomial evaluation `T w = vt.eval(|w| + B w)` — no fixed
+tm adapts per-`w`. **Gate 2 (V-A) is now compelling per the owner's decision
+process**; V-A preserves the specialized/uniform distinction at theorem level
+(`f_{M_v}` still depends on fixed `M_v`) — it only relocates verifier data from
+finite control to tape, forced by the machine model. The `NPComplete` shape
+change remains an owner decision; M1 stays blocked until then.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
