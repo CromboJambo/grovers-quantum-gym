@@ -707,6 +707,15 @@ structure Verifier (L : DecisionProblem) where
   sound       : ∀ (w c : BitString), verify w c → L w
   /-- Completeness: if w ∈ L then some short certificate verifies. -/
   complete    : ∀ w, L w → ∃ c, c.length ≤ certBound.eval w.length ∧ verify w c
+  /-- **Padding invariance (canonical verifier form, G5a candidate 2):** the verdict
+      is independent of trailing blanks — appending any number of `false`s to the
+      certificate does not change it. This is what lets the Cook–Levin reduction pad
+      a short completeness certificate up to the bound length without changing
+      acceptance (§9.20d). Every verifier that reads its certificate through
+      positional defaults satisfies it (e.g. `SAT_verify`, which reads via
+      `getBitAt`). -/
+  pad_invariant : ∀ (w c : BitString) (k : ℕ),
+      verify w c ↔ verify w (c ++ List.replicate k false)
 
 /-- A decision problem L is in **NP** if it has a polynomial-time verifier
     with polynomially-bounded certificates. -/
@@ -752,17 +761,27 @@ theorem P_subset_NP (L : DecisionProblem) : InP L → InNP L := by
               refine ⟨[], ?_, ?_⟩
               · norm_num [List.length_nil, Polynomial.eval_C]
               · simp [hw]
+            pad_invariant := by
+              intro w c k
+              exact Iff.rfl  -- verify ignores the certificate: L w ↔ L w
           }, True.intro⟩
 
 /-! ## NP is Closed Under Union -/
 
 /-- Given verifiers for L and M, construct a verifier for L ∪ M.
     Certificate format: [tag] ++ c where tag=true means c is an L-certificate,
-    tag=false means c is an M-certificate. -/
+    tag=false means c is an M-certificate.
+
+    The empty certificate is padding-consistent (G5a candidate 2): appending
+    trailing blanks to `[]` fabricates a `false` tag that routes to `vM`, so the
+    empty verdict is defined as `vM.verify w []`. This keeps `unionVerify`
+    invariant under padding without changing soundness (`complete` only ever emits
+    tagged, non-empty certificates) or semantics (if `M` accepts the empty
+    certificate then `M w`, hence `L w || M w`). -/
 def unionVerify (L M : DecisionProblem) (vL : Verifier L) (vM : Verifier M)
     (w c : BitString) : Bool :=
   match c with
-  | []      => false
+  | []      => vM.verify w []
   | true::rest  => vL.verify w rest
   | false::rest => vM.verify w rest
 
@@ -787,7 +806,12 @@ theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w =
             sound       := by
               intro w c h
               cases c with
-              | nil => simp [unionVerify] at h
+              | nil =>
+                -- empty cert is padding-consistent: routes to vM, so M w via vM.sound
+                simp [unionVerify] at h
+                have hM : M w = true := vM.sound w [] h
+                rw [hM]
+                simp
               | cons tag rest =>
                 cases tag
                 · -- tag = false: unionVerify → vM.verify w rest
@@ -822,6 +846,24 @@ theorem InNP_union (L M : DecisionProblem) : InNP L → InNP M → InNP (fun w =
                         Polynomial.eval_add, Polynomial.eval_X]
                   omega
                 · simp [unionVerify, hver]
+            pad_invariant := by
+              intro w c k
+              cases c with
+              | nil =>
+                -- LHS = vM.verify w []; RHS = unionVerify w (replicate k false)
+                cases k with
+                | zero => simp [unionVerify]
+                | succ j =>
+                  simp only [unionVerify, List.replicate_succ]
+                  exact vM.pad_invariant w [] j
+              | cons tag rest =>
+                cases tag with
+                | true =>
+                  simp only [unionVerify]
+                  exact vL.pad_invariant w rest k
+                | false =>
+                  simp only [unionVerify]
+                  exact vM.pad_invariant w rest k
           }, True.intro⟩
 
 /-! ## The Open Question -/
@@ -4500,6 +4542,50 @@ lemma evalFormula_agree_on_vars (f : BoolFormula) (a b : Assignment)
   | tt => rfl
   | ff => rfl
 
+/-! ### Padding invariance (G5a candidate 2)
+
+`getBitAt` reads positionally and defaults out-of-range reads to `false`, so
+appending trailing blanks never changes a verdict that reads through it. This is
+the semantic content of the `Verifier.pad_invariant` field for `SAT_verify`. -/
+
+/-- An all-false list reads `false` at every index. -/
+lemma getBitAt_replicate_false (k i : ℕ) :
+    getBitAt (List.replicate k false) i = false := by
+  induction k generalizing i with
+  | zero => rw [List.replicate_zero]; rfl
+  | succ k ih =>
+    rw [List.replicate_succ]
+    cases i with
+    | zero => rfl
+    | succ i => exact ih i
+
+/-- **Padding invisibility.** `getBitAt (l ++ false^k) i = getBitAt l i`: in-range
+reads are untouched, and both out-of-range-before and in-padding reads are `false`. -/
+lemma getBitAt_append_replicate_false (l : List Bool) (k i : ℕ) :
+    getBitAt (l ++ List.replicate k false) i = getBitAt l i := by
+  induction l generalizing i k with
+  | nil => exact getBitAt_replicate_false k i
+  | cons b bs ih =>
+    cases i with
+    | zero => rfl
+    | succ i => exact ih k i
+
+/-- `SAT_verify` satisfies the padding-invariance field: the assignment reads the
+certificate only through `getBitAt`, which trailing falses cannot change. -/
+lemma SAT_verify_pad_invariant (w c : BitString) (k : ℕ) :
+    SAT_verify w c = SAT_verify w (c ++ List.replicate k false) := by
+  simp only [SAT_verify]
+  generalize hD : decodeFormula w = D
+  cases D with
+  | none => rfl
+  | some f =>
+    apply evalFormula_agree_on_vars
+    intro n _
+    generalize hO : findFirstIdx n (varsIn f) = O
+    cases O with
+    | none => rfl
+    | some i => simp [getBitAt_append_replicate_false]
+
 /-- Soundness: if SAT_verify accepts (w,c), then w encodes a satisfiable formula. -/
 lemma SAT_verify_sound (w c : BitString) : SAT_verify w c → SAT w := by
   intro hv
@@ -5130,7 +5216,7 @@ lemma decode_len_ge_encode {w : BitString} {f : BoolFormula}
 /-- **SAT is in NP.** Certificate: a satisfying assignment to the formula's variables. -/
 theorem SAT_in_NP : InNP (fun w => SAT w) := by
   classical
-  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sim, ?sound, ?complete⟩, trivial⟩
+  refine ⟨⟨SAT_verify, Polynomial.X, Polynomial.C 2 * Polynomial.X, ?sim, ?sound, ?complete, ?pad⟩, trivial⟩
   · -- GAP (G3): SimpleTM formula evaluator deciding SAT_verify on pairEncode
     -- within poly time; tree-walk construction tracked in the repair plan.
     sorry
@@ -5176,6 +5262,9 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
             simp [SAT_verify, hdec]
           rw [hred, h_eval]
           exact ha
+  · -- padding invariance: SAT_verify reads via getBitAt; trailing falses invisible
+    intro w c k
+    simp [SAT_verify_pad_invariant w c k]
 
 
 /-- **Cook-Levin Theorem:** SAT is NP-complete.
