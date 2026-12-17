@@ -59,6 +59,20 @@ numbers: `docs/state/g3-evaluator-design.md` §9.22. **Owner decision required:*
 unfreeze `encodeFormula`/`decodeFormulaCore` (§1) and re-prove the round-trip family;
 `pairEncode` stays frozen.
 
+**UPDATE 7 (2026-12-17, G5b fix pass executed):** Owner unfroze
+`encodeFormula`/`decodeFormulaCore`; `pairEncode` stays frozen. Landed in
+`lean/PvsNP.lean`: lenPref dropped from and/or children (grammar position delimits
+them; var keeps its lenpref'd `encNat` index — the sole unbounded field). Round-trip
+family re-established via three new prefix-stability lemmas (`readLenUnary_append_of_some`,
+`readLenPref_append_of_some`, `decodeFormulaCore_append_right` — structural analogues of
+`readLenPref_encodeLenPref_tail`). Elaboration green; sorry count unchanged (same legs:
+G3, Cook_Levin h_reduction, G5b leg 4a). Measured sizes match §9.22 predictions **exactly**:
+f1 = 11,783 bits, f2 = 41,325, f3 (T=4,n=8) = 212,918 — vs pre-fix 6.6×10⁹ / 3.8×10¹³ /
+3.4×10⁴⁶. Rust port mirrored (`src/cook_levin_formula.rs`): full bit-level diff of f1 = zero
+differing positions over 11,783 bits; crossval tests pin size + trues + head/tail-48 for all
+three instances (crate-wide 588/588 green). G5b leg 4a now has a polynomial-size contract
+to assemble against. Details: `docs/state/g3-evaluator-design.md` §9.22 Status.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

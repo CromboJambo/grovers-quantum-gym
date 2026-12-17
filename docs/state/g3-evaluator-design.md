@@ -38,6 +38,13 @@ via unary marks → evaluate). Post-analysis retraction reasons:
 
 ## 1. Decision: encodings are frozen
 
+> **Amendment (2026-12-17):** this freeze was lifted for `encodeFormula` /
+> `decodeFormulaCore` after the G5b boundary test (§9.22) showed the lenPref-at-and/or
+> scheme produces 2^Θ(depth) output — leg 4a unprovable under it. The fix pass
+> re-established the round-trip family with structural child delimiting (var keeps its
+> lenpref'd index). `pairEncode` **stays frozen** per this section; the generality and
+> blast-radius arguments below still govern it.
+
 Do **not** modify `pairEncode`, `encodeFormula`, `decodeFormulaCore`, or any
 encoding lemma. Reasons, in order of weight:
 
@@ -1686,8 +1693,26 @@ those proofs survives; length arithmetic simplifies (lenpref disappears from and
 cases). `pairEncode` stays frozen — tape encoding, separate concern. The Rust port
 mirrors the current scheme faithfully and gets the fixed scheme in the same pass.
 
-**Status.** Owner decision required: unfreeze `encodeFormula`/`decodeFormulaCore`
-and execute the fix pass (encoder + decoder + formulaSize + size bound + round-trip
-family + Rust port mirror), then G5b TM2 assembly proceeds against a polynomial-size
-contract. Cross-validation artifacts: `src/cook_levin_formula.rs` (committed), size
-model probes in scratch (`probe-size.lean`, `probe-size2.lean`).
+**Status — fix pass executed (2026-12-17).** Owner unfroze `encodeFormula`/`decodeFormulaCore`;
+`pairEncode` stays frozen (§1 amendment). Landed in `lean/PvsNP.lean`: lenPref dropped from
+and/or children — grammar position delimits them; var keeps its lenpref'd `encNat` index (the
+sole unbounded-length field, so every var node remains self-delimiting). Round-trip family
+re-established via three new prefix-stability lemmas (`readLenUnary_append_of_some`,
+`readLenPref_append_of_some`, `decodeFormulaCore_append_right` — structural analogues of
+`readLenPref_encodeLenPref_tail`); induction structure survived, length arithmetic simplified
+as predicted. Elaboration green; sorry count unchanged (same legs: G3 `SAT_in_NP`, Cook_Levin
+`h_reduction`, G5b leg 4a).
+
+**Measured post-fix (Lean `#eval`, exact):** f1 = 11,783 bits (3,681 trues), f2 = 41,325
+(12,156), f3 = 212,918 (61,605) — matches the size-model predictions to the bit. Pre-fix:
+6.6×10⁹ / 3.8×10¹³ / 3.4×10⁴⁶.
+
+**Rust port mirror + cross-validation:** `src/cook_levin_formula.rs` updated to the fixed
+scheme; full bit-level diff of f1 (Lean dump ↔ Rust `serialize`) = **zero differing positions
+over 11,783 bits**. Permanent pins: crossval tests assert size + trues + head48/tail48 for
+f1/f2/f3 against Lean output (module 11/11 green; crate-wide 588/588).
+
+**G5b verdict update.** Leg 4a (`TM2ComputableInPolyTime f`) is now statable as provable —
+output size is linear in node count × log(maxVar), polynomial in |w|. TM2 assembly proceeds
+against this contract. Cross-validation artifacts: `src/cook_levin_formula.rs` (committed),
+probes in scratch (`probe-postfix.lean`, `probe-size.lean`, `probe-size2.lean`).
