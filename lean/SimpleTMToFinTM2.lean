@@ -117,6 +117,20 @@ def Config.step (M : SimpleTM) (c : Config M) : Config M :=
   let c' := c.writeAt M c.head writeSym
   { c' with state := q', head := match dir with | .R => c.head + 1 | .L => c.head - 1 }
 
+/-- One step given the transition triple explicitly — definitionally `Config.step`,
+but with the direction exposed so proofs can case on it without fighting simp's
+projection normalization of the destructuring let. -/
+def Config.stepWith (M : SimpleTM) (c : Config M) (q' : Fin M.q) (x : Bool) (d : HeadDir) : Config M :=
+  let c' := c.writeAt M c.head x
+  { c' with state := q', head := match d with | .R => c.head + 1 | .L => c.head - 1 }
+
+theorem Config.step_eq_stepWith {M : SimpleTM} {c : Config M} :
+    Config.step M c =
+      Config.stepWith M c (M.delta c.state (Config.tapeAt M c c.head)).1
+        (M.delta c.state (Config.tapeAt M c c.head)).2.1
+        (M.delta c.state (Config.tapeAt M c c.head)).2.2 := by
+  simp only [Config.step, Config.stepWith]
+
 /-! ## The FinTM2 Bridge -/
 
 namespace SimpleTMSim
@@ -1145,6 +1159,63 @@ theorem leftStack_after_step_left {M : SimpleTM} {c : Config M}
         · rw [h_win_in h_at_end]
           exact congrArg List.reverse (take_setELEM_of_le c.tapeWindow (idx - 1) idx x (by omega))
     exact h_lhs.trans h_rhs.symm
+
+/-! ### Disjunctive Head Invariant -/
+
+/-- Head invariant for the simulation induction. A config satisfies `HeadInv` if either
+- the head lies within the represented window (one past the right edge allowed), or
+- the head sits exactly one cell before the window start — the only broken shape
+  reachable under `Config.step`, produced by a left move from `head = windowStart`.
+
+`HeadInv_step` shows the disjunction is preserved by every step, which is what
+makes the `simAccepts` induction go through. -/
+def HeadInv {M : SimpleTM} (c : Config M) : Prop :=
+  (c.windowStart ≤ c.head ∧ c.head ≤ c.windowStart + ↑c.tapeWindow.length) ∨
+  c.head = c.windowStart - 1
+
+theorem initial_headInv (M : SimpleTM) (w : BitString) :
+    HeadInv (Config.initial M w) := by
+  dsimp [HeadInv, Config.initial]
+  exact Or.inl ⟨by omega, by omega⟩
+
+/-- **Expansion contract**: `expandToInclude` always places `pos` inside the new window. -/
+theorem expandToInclude_includes {M : SimpleTM} {c : Config M} (pos : Int) :
+    (c.expandToInclude M pos).windowStart ≤ pos ∧
+    pos < (c.expandToInclude M pos).windowStart + ↑(c.expandToInclude M pos).tapeWindow.length := by
+  dsimp only [Config.expandToInclude]
+  split_ifs with h_in h_left
+  · -- in-window: the config is unchanged
+    exact ⟨by omega, by omega⟩
+  · -- left extension: windowStart' = ws + rel = pos; at least one blank prepended
+    dsimp only
+    simp only [List.length_append, List.length_replicate]
+    omega
+  · -- right extension: gap = rel - len + 1 ≥ 1 blanks appended
+    dsimp only
+    simp only [List.length_append, List.length_replicate]
+    omega
+
+/-- **Invariant preservation**: `Config.step` maps configs satisfying `HeadInv` to configs
+satisfying `HeadInv`. Right moves keep the head strictly inside; left moves either stay
+inside or land exactly one cell before the (possibly extended) window start. -/
+theorem HeadInv_step {M : SimpleTM} {c : Config M} (_h : HeadInv c) :
+    HeadInv (Config.step M c) := by
+  dsimp only [HeadInv] at *
+  obtain ⟨h_lo, h_hi⟩ := expandToInclude_includes (M := M) (c := c) (pos := c.head)
+  -- Route through `stepWith` so the transition triple is exposed in source syntax.
+  rw [Config.step_eq_stepWith]
+  generalize hm : M.delta c.state (Config.tapeAt M c c.head) = t
+  rcases t with ⟨q', x, d⟩
+  simp only [Config.stepWith, Config.writeAt, setELEM_preserves_length]
+  cases d with
+  | R =>
+    dsimp only
+    exact Or.inl ⟨by omega, by omega⟩
+  | L =>
+    dsimp only
+    by_cases h_eq : c.head = (Config.expandToInclude M c c.head).windowStart
+    · exact Or.inr (by omega)
+    · exact Or.inl ⟨by omega, by omega⟩
 
 /-- Helper: `decide (d = HeadDir.R) = false` forces `d = HeadDir.L`. Stated for an
     abstract `d` so unification is insensitive to whether simp normalized the
