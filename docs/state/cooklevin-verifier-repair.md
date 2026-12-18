@@ -723,6 +723,52 @@ encoded input, not from verifier-specific finite-control construction."
 - No ruling consumed; addition-only (G1=D2). Next increment: P5 region R + base tt
   + global reversal (criterion A's atomic lemma at instance level).
 
+**UPDATE 32 (2026-12-18, P5 region-R walk + base tt + global reversal GREEN):**
+- `probe-regionr.lean` lands `regionRTM` (Λ=Fin 22, K=Fin 13) — shared full-cycle
+  core 0–17 transcribed verbatim from cellCycleTM with exactly two rewirings:
+  NEWCTR exhaustion carry-reset (P3/P4 discipline inherited; region R's cell 1
+  fires FIN_C and must not poison cell 2) and E10 exhaustion → R_DRIVER (walk
+  continuation instead of halt). Four walk-layer labels: R_DRIVER (TMARK2 pop;
+  exhaustion → BASE_TT), BASE_TT (foldr base case [t,f,f] pushed in stream order —
+  the last bits of the walk, §9.33.A), SKEL_R (skeleton and-tag before each cell),
+  DRAIN (global drain-reversal per D2/UPDATE 25: pop O → push SCRATCH; exhaustion
+  → halt). main := R_DRIVER. 470 lines, 0 sorries, 5 native_decide pins, clean
+  elaboration (`lake env lean`, exit 0, no warnings).
+- **Criterion A's atomic lemma lands**: `rr_criterion_a` pins final SCRATCH ==
+  `encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` with the real
+  encoder as the native_decide-evaluated expected value — no intermediate literal
+  for the R segment, base tt, or full stream. The pin doubles as an integration
+  test: the O preload carries the P2⊕P3⊕P4 pinned streams (rlStreamFalse ++
+  raStreamA2 ++ rbStreamB2 = 66+209+56 = 331 bits), so it fails if any prior
+  segment literal disagrees with the encoder. Pre-machine scratch validation:
+  `decide (encodeFormula (…) == full467)` = true in a standalone file; post-halt
+  machine check `scratch-match=true` at haltStep 705.
+- Instance chain — the four probes compose into exactly one full walk: T=2,
+  w=[t,f], B=2, n=7, x₀=[f,f,t,t,f], W=12 cells. Handoffs exact: P2 ends bin(18),
+  P3's A2 ends bin(48), P4's RB2 ends bin(60) = region R's entry Ctr. R cells
+  i ∈ [n, n+T] → k = 9,10,11; heads 60/66/72, symIdx 64/70/76 (CONST=PF,
+  blank=false). Cell 1 exercises both carry paths (sym sum 60+4 crosses 2⁶ → FIN;
+  advance 60+6 crosses 2⁶ → FIN_C); cells 2–3 run width-7 with no carry-out.
+  haltStep = 705 (pre-pin ledger predicted 701 — exhaustion-pop miscount of +4;
+  scan authoritative, pins use 705). Other pins: counter handoff bin(78) LSB-first,
+  TMARK2 consumed, O drained, halted label.
+- Entry-state scope decisions (file header documents all three): CONST preloaded
+  with PF (§9.33.C materializes at region entry; the MAT mechanism is P2-proven —
+  this probe re-tests the maintenance half: RESTORE_C self-maintains across all
+  3 cells, NOT P3's drain-to-discard variant); TMARK2 fuel preloaded with T+1=3
+  markers (the B→R boundary push is WalkPhase assembly wiring, simulated here);
+  O preloaded with reverse(priorSegment). Naming note: §9.33.E stages the pin as
+  "final drained O" — under D2's raw-order convention O is the reverse accumulator
+  and DRAIN yields the forward stream in SCRATCH; same content, exact stack names.
+- Round-1 defects were both mechanical: a dropped paren in RETAIN (transcription
+  from sed output; caught by a programmatic per-label paren-balance scan after the
+  parser error position proved misleading) and pins written against the predicted
+  N=701 before the scan returned 705. No architectural surprise — the first probe
+  whose every cell mechanic was already pinned in P2/P3/P4.
+- No ruling consumed; addition-only (G1=D2). **Staging P1–P5 complete.** Next per
+  §9.33.D: WalkPhase assembly (single machine, region drivers chained over one Λ
+  budget with initList re-indexing), then M3′c-2's remaining families.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

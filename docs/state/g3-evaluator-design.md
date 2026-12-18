@@ -3574,6 +3574,35 @@ restored, BRUN consumed, halted. Round-1 caught the stale-carryC recurrence
 sum — content pins red, step counts exact); fixed by inheriting regionATM's
 discipline as UPDATE 29 prescribed. Next: P5 region R + base tt + global reversal.
 
+**P5 status (2026-12-18): GREEN — staging P1–P5 complete.** `probe-regionr.lean`
+(470 lines, 0 sorries) lands `regionRTM` (Λ=Fin 22, K=Fin 13): shared full-cycle
+core 0–17 verbatim from cellCycleTM with exactly two rewirings — NEWCTR exhaustion
+carry-reset (P3/P4 discipline) and E10 exhaustion → R_DRIVER (walk continuation) —
+plus four walk-layer labels: R_DRIVER (TMARK2 pop; exhaustion → BASE_TT), BASE_TT
+(foldr base case [t,f,f] pushed in stream order, §9.33.A), SKEL_R (skeleton
+and-tag), DRAIN (global drain-reversal per D2/UPDATE 25: pop O → push SCRATCH;
+exhaustion → halt). main := R_DRIVER. The four probes compose into exactly one
+full walk: T=2, w=[t,f], B=2, n=7, x₀=[f,f,t,t,f], W=12 cells; P2 ends bin(18),
+P3's A2 bin(48), P4's RB2 bin(60) = region R's entry Ctr. R cells k=9,10,11:
+heads 60/66/72 (symIdx 64/70/76 via CONST=PF, blank=false); cell 1 exercises both
+carry paths (sym 60+4 and advance 60+6 each cross 2⁶ → FIN + FIN_C), cells 2–3 run
+width-7. haltStep = 705 (ledger predicted 701; scan authoritative). Entry-state
+scope: CONST preloaded PF (MAT mechanism P2-proven; RESTORE_C self-maintenance
+re-tested across all 3 cells — NOT P3's drain-to-discard), TMARK2 preloaded T+1=3
+(boundary push is assembly wiring), O preloaded reverse(priorSegment) = the three
+pinned literals verbatim (66+209+56 = 331 bits). **Criterion A's atomic lemma
+lands**: `rr_criterion_a` pins final SCRATCH == `encodeFormula (gadget_initial_
+partial probeTM 2 7 x0Probe)` — native_decide evaluates the real encoder as the
+expected value; no intermediate literal for R/base-tt/full stream, and the pin is
+an integration test of the prior segments (pre-validated in scratch:
+`decide (encodeFormula (…) == full467)` = true before the machine existed). 5 pins:
+criterion A, counter bin(78) LSB-first, TMARK2 consumed, O drained, halted. Naming
+note: §9.33.E stages the pin as "final drained O" — under D2's raw-order convention
+O is the reverse accumulator and DRAIN yields SCRATCH = forward stream; same
+content, exact stack names. Next per §9.33.D: WalkPhase assembly (single machine,
+region drivers chained over one Λ budget with initList re-indexing), then M3′c-2's
+remaining families.
+
 ### F. Decisions recorded (no new ruling requested)
 
 1. **K extension (Fin ~26)**: forced — Fin 7 provably insufficient (§9.33.D).
