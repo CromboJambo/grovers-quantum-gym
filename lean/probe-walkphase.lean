@@ -28,6 +28,19 @@ steps): **PEEL_BLANK's exit chain seeds ACC@9 := [false]** before QLOOP;
 first increment consumes the seed digit (no residue — re-traced: q=1 → bin(1)
 exact width).
 
+## Pass 2 (+L): correction #7 — Ctr seeding gap
+
+P2's probe mirror preloaded ctr=bin(q+3)=STR; the walk spec never says where
+WalkPhase gets it (census 16–25 empty at entry; NEWCTR rebuilds only covers
+cells ≥1). Fix: **CTR_SEED** (labels 159–160, slack allocation — 36–60 fully
+committed), dupTM idiom verbatim: SEED_A drains STR@14→SCR@11 (reverse),
+SEED_B drains SCR@11→dual-push(Ctr@17, STR@14) (reverse-of-reverse = original
+order into both; STR preserved for region A). Placed between L-MAT cluster
+exit and L-DRIVER: PF_B/PT_B exhaustion → SEED_A(159); SEED_B exhaustion →
+**load carry-reset c4/c5 := false** + goto L-DRIVER(59) — reproduces P2's
+entry σ contract for cell 0 (PSV residue would otherwise poison the first
+COMPUTE; D-E pattern: rides the exhaustion chain, zero new labels).
+
 ## Correction #6 (§9.35, found by pass-1 boundary scan)
 
 PARK_STR_B's copy-park idiom **restores** ACC (validated P1 behavior), leaving
@@ -73,6 +86,27 @@ abbrev CCReg := Option Bool × Option Bool × Option Bool × Bool × Bool
 
 def faSum (a b c : Bool) : Bool := (a != b) != c
 def faCarry (a b c : Bool) : Bool := (a && b) || ((a != b) && c)
+/-- FUSED termination test (P2 verbatim): all three operand pops returned none. -/
+def allNone (s : CCReg) : Bool :=
+  match s.1, s.2.1, s.2.2.1 with
+  | none, none, none => true
+  | _, _, _ => false
+
+/-- Sum digit with Option defaulting to false (P2 verbatim; unified-loop pass-through). -/
+def faSumO (a o : Option Bool) (cin : Bool) : Bool :=
+  match a, o with
+  | some x, some y => faSum x y cin
+  | some x, none => faSum x false cin
+  | none, some y => faSum false y cin
+  | none, none => false
+
+/-- Carry-out with Option defaulting to false (P2 verbatim); both-none leaves carry unchanged. -/
+def faCarryO (a o : Option Bool) (cin : Bool) : Bool :=
+  match a, o with
+  | some x, some y => faCarry x y cin
+  | some x, none => faCarry x false cin
+  | none, some y => faCarry false y cin
+  | none, none => cin
 def walkPhaseTM : FinTM2 where
   K := Fin 27
   k₀ := 0
@@ -355,7 +389,7 @@ def walkPhaseTM : FinTM2 where
             (push (4 : Fin 27) (fun s => match s.1 with | some b => b | none => false)
               (push (5 : Fin 27) (fun s => match s.1 with | some b => b | none => false)
                 (goto (fun _ => (28 : Fin 168))))))
-    -- ===== PSV derivation (P3 derivePSVTM 0-6 -> 28-34; P_sv=bin(s+1)@15) =====
+    -- ===== PSV derivation (P3 derivePSVTM 0-6 -> 29-35; P_sv=bin(s+1)@15) =====
     | 29 =>
         -- CP_A: drain START → TMP (pass 1 of the preserving copy); exhaustion → CP_B
         pop (2 : Fin 27) (fun s h => (h, s.2))
@@ -383,7 +417,7 @@ def walkPhaseTM : FinTM2 where
         -- LOOP: consume one fuel marker per increment; exhaustion → halt
         pop (8 : Fin 27) (fun s h => (h, s.2.1, s.2.2))
           (branch (fun s => match s.1 with | none => true | _ => false)
-            halt
+            (goto (fun _ => (36 : Fin 168)))
             (push (9 : Fin 27) (fun _ => true)
               (load (fun s => (s.1, (s.2.1, (s.2.2.1, (false, s.2.2.2.2)))))
                 (goto (fun _ => (33 : Fin 168))))))
@@ -421,6 +455,236 @@ def walkPhaseTM : FinTM2 where
             (push (15 : Fin 27)
                 (fun s => match s.1 with | some b => b | none => false)
               (goto (fun _ => (35 : Fin 168)))))
+    -- ===== L selection MAT (P6 labels 3-7 -> 36-40; correction #7 retargets) =====
+    | 36 =>
+        -- MAT_L_BRANCH: read BLANK via pop/push-back (SKEL_G idiom — the bit
+        -- survives for R-MAT's re-read); dispatch on value.
+        pop (26 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            halt
+            (push (26 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (branch (fun s => match s.1 with | some b => b | none => false)
+                (goto (fun _ => (39 : Fin 168)))
+                (goto (fun _ => (37 : Fin 168))))))
+    | 37 =>
+        -- MAT_PF_A: drain PF@12 → SCR@11; exhaustion → MAT_PF_B.
+        pop (12 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (38 : Fin 168)))
+            (push (11 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (37 : Fin 168)))))
+    | 38 =>
+        -- MAT_PF_B: drain SCR@11 → CONST@16 + PF@12 (dual-push, PF preserved);
+        -- exhaustion → CONST_DRAIN.
+        pop (11 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (159 : Fin 168)))
+            (push (16 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (push (12 : Fin 27)
+                  (fun s => match s.1 with | some b => b | none => false)
+                (goto (fun _ => (38 : Fin 168))))))
+    | 39 =>
+        -- MAT_PT_A: drain PT@13 → SCR@11; exhaustion → MAT_PT_B.
+        pop (13 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (40 : Fin 168)))
+            (push (11 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (39 : Fin 168)))))
+    | 40 =>
+        -- MAT_PT_B: drain SCR@11 → CONST@16 + PT@13 (dual-push, PT preserved);
+        -- exhaustion → CONST_DRAIN.
+        pop (11 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (159 : Fin 168)))
+            (push (16 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (push (13 : Fin 27)
+                  (fun s => match s.1 with | some b => b | none => false)
+                (goto (fun _ => (40 : Fin 168))))))
+    -- ===== CTR_SEED (new, 159-160; correction #7: dupTM idiom STR->Ctr + carry reset) =====
+    | 159 =>
+            -- CTR_SEED pass 1 (correction #7): drain STR@14 -> SCR@11 (reverse).
+            -- dupTM pass-1 idiom verbatim. P2's probe mirror preloaded
+            -- ctr=bin(q+3)=STR; WalkPhase seeds it in-machine (census 16-25 empty
+            -- at entry; STR is the only bin(q+3) source post-conversion).
+            pop (14 : Fin 27) (fun s h => (h, s.2))
+              (branch (fun s => match s.1 with | none => true | _ => false)
+                (goto (fun _ => (160 : Fin 168)))
+                (push (11 : Fin 27)
+                    (fun s => match s.1 with | some b => b | none => false)
+                  (goto (fun _ => (159 : Fin 168)))))
+    | 160 =>
+            -- CTR_SEED pass 2: drain SCR@11 -> dual-push (Ctr@17, STR@14):
+            -- reverse-of-reverse = original order into BOTH; STR preserved for
+            -- region A. Exhaustion: reset carries c4/c5 := false (P2 entry sigma
+            -- contract - cell 0 inherits carry-in; NEWCTR's per-cell reset does
+            -- not cover cell 0) and goto L-DRIVER(59). D-E pattern: rides the
+            -- exhaustion chain, zero new labels.
+            pop (11 : Fin 27) (fun s h => (h, s.2))
+              (branch (fun s => match s.1 with | none => true | _ => false)
+                (load (fun s => (s.1, (s.2.1, (s.2.2.1, (false, false)))))
+                  (goto (fun _ => (59 : Fin 168))))
+                (push (17 : Fin 27)
+                    (fun s => match s.1 with | some b => b | none => false)
+                  (push (14 : Fin 27)
+                      (fun s => match s.1 with | some b => b | none => false)
+                    (goto (fun _ => (160 : Fin 168))))))
+    -- ===== L core+driver+skel (P2 regionLTM 0-17 -> 41-58, DRIVER 59, SKELETON 60) =====
+    | 41 =>
+        -- FUSED: pop Ctr→d?, const→y?, stride→s?; all none → FIN, else RETAIN
+        pop (17 : Fin 27) (fun s h => (h, s.2))
+          (pop (16 : Fin 27) (fun s h => (s.1, h, s.2.2))
+            (pop (14 : Fin 27) (fun s h => (s.1, s.2.1, h, s.2.2.2.1, s.2.2.2.2))
+              (branch allNone
+                (goto (fun _ => (44 : Fin 168)))
+                (goto (fun _ => (42 : Fin 168))))))
+    | 42 =>
+        -- RETAIN: H ← d, lenH marker (d? always some here); Rc/Rs only on some-pops
+        push (19 : Fin 27) (fun s => match s.1 with | some b => b | none => false)
+          (push (22 : Fin 27) (fun _ => false)
+            (branch (fun s => match s.2.1 with | some _ => true | none => false)
+              (push (24 : Fin 27) (fun s => match s.2.1 with | some b => b | none => false)
+                (branch (fun s => match s.2.2.1 with | some _ => true | none => false)
+                  (push (25 : Fin 27) (fun s => match s.2.2.1 with | some b => b | none => false)
+                    (goto (fun _ => (43 : Fin 168))))
+                  (goto (fun _ => (43 : Fin 168)))))
+              (branch (fun s => match s.2.2.1 with | some _ => true | none => false)
+                (push (25 : Fin 27) (fun s => match s.2.2.1 with | some b => b | none => false)
+                  (goto (fun _ => (43 : Fin 168))))
+                (goto (fun _ => (43 : Fin 168))))))
+    | 43 =>
+        -- COMPUTE: sym sum → SumS + lenS marker; advance sum → SumC; load carries
+        push (20 : Fin 27) (fun s => faSumO s.1 s.2.1 s.2.2.2.1)
+          (push (23 : Fin 27) (fun _ => false)
+            (push (21 : Fin 27) (fun s => faSumO s.1 s.2.2.1 s.2.2.2.2)
+              (load (fun s => (s.1, s.2.1, s.2.2.1,
+                          faCarryO s.1 s.2.1 s.2.2.2.1,
+                          faCarryO s.1 s.2.2.1 s.2.2.2.2))
+                (goto (fun _ => (41 : Fin 168))))))
+    | 44 =>
+        -- FIN: sym carry-out digit → SumS + lenS when set; goto FIN_C
+        branch (fun s => s.2.2.2.1)
+          (push (20 : Fin 27) (fun _ => true)
+            (push (23 : Fin 27) (fun _ => false)
+              (goto (fun _ => (45 : Fin 168)))))
+          (goto (fun _ => (45 : Fin 168)))
+    | 45 =>
+        -- FIN_C: advance carry-out digit → SumC when set; goto RESTORE_C
+        branch (fun s => s.2.2.2.2)
+          (push (21 : Fin 27) (fun _ => true)
+            (goto (fun _ => (46 : Fin 168))))
+          (goto (fun _ => (46 : Fin 168)))
+    | 46 =>
+        -- RESTORE_C: drain Rc → const; exhaustion → RESTORE_S
+        pop (24 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (47 : Fin 168)))
+            (push (16 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (46 : Fin 168)))))
+    | 47 =>
+        -- RESTORE_S: drain Rs → stride; exhaustion → NEWCTR
+        pop (25 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (48 : Fin 168)))
+            (push (14 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (47 : Fin 168)))))
+    | 48 =>
+        -- NEWCTR: drain SumC (MSB-head) → Ctr (LSB-first); exhaustion → reset
+        -- carries → E1. The carry reset is the cell-entry discipline: COMPUTE
+        -- loads, FIN/FIN_C consume, and between cells the register carries are
+        -- dead — without this reset the next cell's first COMPUTE iteration
+        -- starts from stale carries (P2 round-1 defect: cell 0 of CC1 shape
+        -- ends with carryS=carryC=true, poisoning cell 1's sums while leaving
+        -- step counts unchanged — termination is carry-independent). Mirrors
+        -- buildTM's LOOP per-increment reset; placed here so every cycle
+        -- variant (region-B reduced, special cell) inherits it.
+        pop (21 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (load (fun s => (s.1, s.2.1, s.2.2.1, false, false))
+              (goto (fun _ => (49 : Fin 168))))
+            (push (17 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (48 : Fin 168)))))
+    | 49 =>
+        -- E1: cell-and tag [f,t,f]
+        push (18 : Fin 27) (fun _ => false)
+          (push (18 : Fin 27) (fun _ => true)
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (50 : Fin 168)))))
+    | 50 =>
+        -- E2: sym var tag [f,f,f]
+        push (18 : Fin 27) (fun _ => false)
+          (push (18 : Fin 27) (fun _ => false)
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (51 : Fin 168)))))
+    | 51 =>
+        -- E3: lenS falses → O; exhaustion → E4
+        pop (23 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (52 : Fin 168)))
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (51 : Fin 168)))))
+    | 52 =>
+        -- E4: lenPref terminator t
+        push (18 : Fin 27) (fun _ => true)
+          (goto (fun _ => (53 : Fin 168)))
+    | 53 =>
+        -- E5: sym digits MSB-first → O; exhaustion → E6
+        pop (20 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (54 : Fin 168)))
+            (push (18 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (53 : Fin 168)))))
+    | 54 =>
+        -- E6: not tag [f,f,t]
+        push (18 : Fin 27) (fun _ => false)
+          (push (18 : Fin 27) (fun _ => false)
+            (push (18 : Fin 27) (fun _ => true)
+              (goto (fun _ => (55 : Fin 168)))))
+    | 55 =>
+        -- E7: head var tag [f,f,f]
+        push (18 : Fin 27) (fun _ => false)
+          (push (18 : Fin 27) (fun _ => false)
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (56 : Fin 168)))))
+    | 56 =>
+        -- E8: lenH falses → O; exhaustion → E9
+        pop (22 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (57 : Fin 168)))
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (56 : Fin 168)))))
+    | 57 =>
+        -- E9: lenPref terminator t
+        push (18 : Fin 27) (fun _ => true)
+          (goto (fun _ => (58 : Fin 168)))
+    | 58 =>
+        -- E10: head digits MSB-first → O; exhaustion → DRIVER (next cell / region end)
+        pop (19 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (59 : Fin 168)))
+            (push (18 : Fin 27)
+                (fun s => match s.1 with | some b => b | none => false)
+              (goto (fun _ => (58 : Fin 168)))))
+    | 59 =>
+        -- DRIVER: pop TMARK; some → SKELETON; none → A-ENTRY(79), pass-3 frontier
+        pop (5 : Fin 27) (fun s h => (h, s.2))
+          (branch (fun s => match s.1 with | none => true | _ => false)
+            (goto (fun _ => (79 : Fin 168)))
+            (goto (fun _ => (60 : Fin 168))))
+    | 60 =>
+        -- SKELETON: foldr skeleton and-tag [f,t,f] → O; goto FUSED
+        push (18 : Fin 27) (fun _ => false)
+          (push (18 : Fin 27) (fun _ => true)
+            (push (18 : Fin 27) (fun _ => false)
+              (goto (fun _ => (41 : Fin 168)))))
     | _ => halt
 
 -- ================= harness (P6 idioms verbatim) =================
@@ -450,6 +714,9 @@ def pfAtWP     (c : walkPhaseTM.Cfg) : List Bool := c.stk (12 : Fin 27)
 def ptAtWP     (c : walkPhaseTM.Cfg) : List Bool := c.stk (13 : Fin 27)
 def strAtWP    (c : walkPhaseTM.Cfg) : List Bool := c.stk (14 : Fin 27)
 def psvAtWP    (c : walkPhaseTM.Cfg) : List Bool := c.stk (15 : Fin 27)
+def constAtWP  (c : walkPhaseTM.Cfg) : List Bool := c.stk (16 : Fin 27)
+def ctrAtWP    (c : walkPhaseTM.Cfg) : List Bool := c.stk (17 : Fin 27)
+def oAtWP      (c : walkPhaseTM.Cfg) : List Bool := c.stk (18 : Fin 27)
 def blankAtWP  (c : walkPhaseTM.Cfg) : List Bool := c.stk (26 : Fin 27)
 def labelAtWP  (c : walkPhaseTM.Cfg) : Option (Fin 168) := c.l
 
@@ -492,6 +759,61 @@ def wpResidue : List Bool := [false, true, false]
 def wpTape (b : Bool) : List Bool :=
   [false, false, false, true] ++ [true, b] ++ wpResidue
 
+-- ================= expected O stream (P2 literals verbatim) =================
+
+/-- Foldr skeleton and-tag — one per cell, before the cell unit. -/
+def rlSkel : List Bool := [false, true, false]
+
+/-- Cell k=0 unit (C=6, c=4, symIdx=10) — probe-cellcycle's cc1Stream verbatim. -/
+def rlUnit10 : List Bool :=
+  [false, true, false]
+  ++ [false, false, false]
+  ++ [false, false, false, false, true]
+  ++ [true, false, true, false]
+  ++ [false, false, true]
+  ++ [false, false, false]
+  ++ [false, false, false, true]
+  ++ [true, true, false]
+
+/-- Cell k=1 unit (C=12, c=4, symIdx=16 width extension) — cc2Stream verbatim. -/
+def rlUnit16 : List Bool :=
+  [false, true, false]
+  ++ [false, false, false]
+  ++ [false, false, false, false, false, true]
+  ++ [true, false, false, false, false]
+  ++ [false, false, true]
+  ++ [false, false, false]
+  ++ [false, false, false, false, true]
+  ++ [true, true, false, false]
+
+/-- blank=false region-L stream: skel ++ unit₁₀ ++ skel ++ unit₁₆. -/
+def rlStreamFalse : List Bool := rlSkel ++ rlUnit10 ++ rlSkel ++ rlUnit16
+
+/-- Cell unit for symIdx=11 (C=6, c=5): lenPref(11) L=4, encNat(11) = 1011₂. -/
+def rlUnit11 : List Bool :=
+  [false, true, false]
+  ++ [false, false, false]
+  ++ [false, false, false, false, true]
+  ++ [true, false, true, true]
+  ++ [false, false, true]
+  ++ [false, false, false]
+  ++ [false, false, false, true]
+  ++ [true, true, false]
+
+/-- Cell unit for symIdx=17 (C=12, c=5): lenPref(17) L=5, encNat(17) = 10001₂. -/
+def rlUnit17 : List Bool :=
+  [false, true, false]
+  ++ [false, false, false]
+  ++ [false, false, false, false, false, true]
+  ++ [true, false, false, false, true]
+  ++ [false, false, true]
+  ++ [false, false, false]
+  ++ [false, false, false, false, true]
+  ++ [true, true, false, false]
+
+/-- blank=true region-L stream: skel ++ unit₁₁ ++ skel ++ unit₁₇. -/
+def rlStreamTrue : List Bool := rlSkel ++ rlUnit11 ++ rlSkel ++ rlUnit17
+
 -- ================= configs =================
 
 /-- WP(b): prelude entry mirroring setupTM-halt (§9.34.A), q=3 tape with blank
@@ -500,45 +822,49 @@ def cfgWP (b : Bool) : walkPhaseTM.Cfg :=
   ⟨some (0 : Fin 168), (none, none, none, false, false),
     wpStk (wpTape b) wpM wpM [] [false, true] wpM wpM⟩
 
--- ================= haltStep scan (gate-1: authoritative before pinning) =================
+-- ================= pass-2 ledger verification (scan was authoritative pre-pin) =================
 
-#eval haltStep walkPhaseTM 400 (cfgWP false)   -- ledger predicted ≈119
-#eval haltStep walkPhaseTM 400 (cfgWP true)    -- ledger predicted ≈119
-
--- ================= output dumps (pass-1 verification) =================
+#eval haltStep walkPhaseTM 400 (cfgWP false)   -- 252 = 123 + 9 cluster + 8 seed + 51 cell0 + 59 cell1 + 2 exit
+#eval haltStep walkPhaseTM 400 (cfgWP true)    -- 252 (widths match)
 
 #eval do
   for b in [false, true] do
     let cfg := cfgWP b
     IO.println s!"WP({b}): haltStep={haltStep walkPhaseTM 400 cfg}"
-    -- peel→conversion boundary brackets (ledger: peels ≈ 6)
-    for n in [5, 6, 7] do
-      match (flip bind walkPhaseTM.step)^[n] cfg with
-      | none => IO.println s!"WP({b}): ^[{n}] none"
-      | some mid =>
-          IO.println s!"WP({b}): ^[{n}] Q={qAtWP mid} ACC={accAtWP mid} BLANK={blankAtWP mid} TAPE={tapeAtWP mid} label={labelAtWP mid}"
+    -- L-entry boundary: PSV exhaustion -> L-BRANCH(36)
+    match (flip bind walkPhaseTM.step)^[123] cfg with
+    | none => IO.println s!"WP({b}): ^[123] none"
+    | some mid => IO.println s!"WP({b}): ^[123] lbl={labelAtWP mid} BLANK={blankAtWP mid}"
+    -- cluster exit -> SEED_A(159)
+    match (flip bind walkPhaseTM.step)^[132] cfg with
+    | none => IO.println s!"WP({b}): ^[132] none"
+    | some mid => IO.println s!"WP({b}): ^[132] lbl={labelAtWP mid} CONST={constAtWP mid}"
+    -- seed exit -> L-DRIVER(59)
+    match (flip bind walkPhaseTM.step)^[140] cfg with
+    | none => IO.println s!"WP({b}): ^[140] none"
+    | some mid => IO.println s!"WP({b}): ^[140] lbl={labelAtWP mid} Ctr={ctrAtWP mid} c4={mid.var.2.2.2.1} c5={mid.var.2.2.2.2}"
     match finalWP cfg with
     | none => IO.println s!"WP({b}): did not halt within budget"
-    | some cur =>
-        IO.println s!"WP({b}): FINAL PF={pfAtWP cur} PT={ptAtWP cur} STR={strAtWP cur} PSV={psvAtWP cur}"
-        IO.println s!"WP({b}):   RFWD={rfwdAtWP cur} TMARK2={tmark2AtWP cur} TMARK={tmarkAtWP cur} BLANK={blankAtWP cur}"
-        IO.println s!"WP({b}):   TAPE={tapeAtWP cur} Q={qAtWP cur} ACC={accAtWP cur} SCR={scrAtWP cur} S={sAtWP cur}"
-        IO.println s!"WP({b}):   START={startAtWP cur} ACCEPT={acceptAtWP cur} RUNW={runwAtWP cur} BRUN={brunAtWP cur} label={labelAtWP cur}"
+    | some fin =>
+        IO.println s!"WP({b}): FINAL Ctr={ctrAtWP fin} CONST={constAtWP fin} O.len={(oAtWP fin).length}"
+        IO.println s!"WP({b}):   STR={strAtWP fin} PF={pfAtWP fin} PT={ptAtWP fin} PSV={psvAtWP fin} TMARK={tmarkAtWP fin} TMARK2={tmark2AtWP fin}"
+        IO.println s!"WP({b}):   TAPE={tapeAtWP fin} SCR={scrAtWP fin} S={sAtWP fin} BLANK={blankAtWP fin} label={labelAtWP fin}"
 
 -- ================= pins (native_decide; N = scan-authoritative) =================
 
 /-- Q = 3 peeled qBlock markers (terminator dropped). -/
 def wpQ3 : List Bool := [false, false, false]
 
-/-- **WP halt, blank=false.** The full prelude halts at exactly 123 steps:
-peels 6 + conversion 75 + ACC_DRAIN 4 + repair 3 + dup 6 + PSV 29 — the
-conversion and PSV sections match their P1/P3 probe pins exactly. -/
-theorem wp_halt_false : haltStep walkPhaseTM 400 (cfgWP false) = some 123 := by
+/-- **WP+L halt, blank=false.** Exactly 252 steps — exact ledger:
+prelude 123 + L-MAT cluster 9 + CTR_SEED 8 + cell-0 cycle 51 + cell-1 cycle 59
++ final DRIVER→A-ENTRY(79)→catchall hop 2. Cluster/seed/cycle decomposition
+matches the P2 probe ledger (DRIVER 1 + SKELETON 1 + CC1 49 / CC2 57). -/
+theorem wp_halt_false : haltStep walkPhaseTM 400 (cfgWP false) = some 252 := by
   native_decide
 
-/-- **WP halt, blank=true.** Same count; the prelude is blank-independent
-except the BLANK@26 park. -/
-theorem wp_halt_true : haltStep walkPhaseTM 400 (cfgWP true) = some 123 := by
+/-- **WP+L halt, blank=true.** Same count — operand widths match (P2: the
+cluster selection changes CONST only; the cycle is width-identical). -/
+theorem wp_halt_true : haltStep walkPhaseTM 400 (cfgWP true) = some 252 := by
   native_decide
 
 /-- **WP peels + ACC seed, ^[6].** qBlock → Q markers, blankBlock → BLANK@26,
@@ -577,42 +903,97 @@ theorem wp_dup_false :
     Option.map psvAtWP ((flip bind walkPhaseTM.step)^[94] (cfgWP false)) = some [false] := by
   native_decide
 
-/-- **WP final, blank=false.** Patterns + P_sv parked, RFWD forward, markers
-copied/restored, BLANK parked, TAPE residue untouched, working slots drained,
-halted. -/
-theorem wp_final_false :
+/-- **WP prelude exit / L entry, ^[123].** PSV LOOP exhaustion now transitions
+to L-BRANCH(36) instead of halting: label=36 with the pass-1 final state
+(patterns + P_sv parked, markers intact, BLANK/TAPE as parked). -/
+theorem wp_l_entry_false :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some (some 36) ∧
     Option.map pfAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpPF ∧
     Option.map ptAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpPT ∧
     Option.map strAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpSTR ∧
     Option.map psvAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpPSV ∧
-    Option.map rfwdAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpRFWD ∧
-    Option.map tmark2AtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpM ∧
     Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpM ∧
     Option.map blankAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [false] ∧
-    Option.map tapeAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpResidue ∧
-    Option.map qAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [] ∧
-    Option.map accAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [] ∧
-    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some none := by
+    Option.map tapeAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpResidue := by
   native_decide
 
-/-- **WP frozen-intactness, blank=false.** START restored exactly by CP_B's
-preserving copy; ACCEPT/RUNW/BRUN untouched; SCR/S drained. -/
-theorem wp_frozen_false :
-    Option.map startAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpM ∧
-    Option.map acceptAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [] ∧
-    Option.map runwAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpM ∧
-    Option.map brunAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some wpM ∧
-    Option.map scrAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [] ∧
-    Option.map sAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP false)) = some [] := by
+/-- **WP prelude exit / L entry, blank=true.** Same transition; BLANK=[true]. -/
+theorem wp_l_entry_true :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some (some 36) ∧
+    Option.map blankAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some [true] := by
   native_decide
 
-/-- **WP final, blank=true.** BLANK=[true]; patterns identical (the prelude is
-blank-independent); halted. -/
+-- ================= pass-2 L-zone pins (all N scan-authoritative) =================
+
+/-- **Cluster exit, ^[132].** Selection materialized: CONST@16 = PF (blank=false);
+PF/PT both preserved by the dual-push; SCR drained; STR untouched. -/
+theorem wp_cluster_exit_false :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some (some 159) ∧
+    Option.map constAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some wpPF ∧
+    Option.map pfAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some wpPF ∧
+    Option.map ptAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some wpPT ∧
+    Option.map scrAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some [] ∧
+    Option.map strAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP false)) = some wpSTR := by
+  native_decide
+
+/-- **Cluster exit, blank=true.** CONST@16 = PT — the selection dispatch works. -/
+theorem wp_cluster_exit_true :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP true)) = some (some 159) ∧
+    Option.map constAtWP ((flip bind walkPhaseTM.step)^[132] (cfgWP true)) = some wpPT := by
+  native_decide
+
+/-- **CTR_SEED exit, ^[140].** Correction #7 end-to-end: Ctr@17 = bin(q+3) seeded
+from STR via the two-pass dupTM idiom; STR@14 preserved for region A; carries
+c4/c5 reset false (P2 entry σ contract — cell 0 inherits them); TMARK intact. -/
+theorem wp_seed_exit :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some (some 59) ∧
+    Option.map ctrAtWP ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some wpSTR ∧
+    Option.map strAtWP ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some wpSTR ∧
+    Option.map scrAtWP ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some [] ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some wpM ∧
+    Option.map (fun c => c.var.2.2.2.1) ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some false ∧
+    Option.map (fun c => c.var.2.2.2.2) ((flip bind walkPhaseTM.step)^[140] (cfgWP false)) = some false := by
+  native_decide
+
+/-- **Cell-0 done, ^[191].** Counter advanced bin(6) → bin(12) = 6+6 (stride add);
+O.len = 31 = skel(3) ++ unit₁₀(28); one TMARK consumed. -/
+theorem wp_cell0_done :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[191] (cfgWP false)) = some (some 59) ∧
+    Option.map ctrAtWP ((flip bind walkPhaseTM.step)^[191] (cfgWP false)) = some [false, false, true, true] ∧
+    Option.map (fun c => (oAtWP c).length) ((flip bind walkPhaseTM.step)^[191] (cfgWP false)) = some 31 ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[191] (cfgWP false)) = some [false] := by
+  native_decide
+
+/-- **WP+L final, blank=false.** O@18 = reverse(skel ++ unit₁₀ ++ skel ++ unit₁₆)
+(P2's pinned stream verbatim); Ctr hands off bin(18) LSB-first; CONST=selection
+restored; TMARK consumed; STR/PF/PT/PSV/TMARK2 parked; frozen slots intact. -/
+theorem wp_final_false :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some none ∧
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some (List.reverse rlStreamFalse) ∧
+    Option.map ctrAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [false, true, false, false, true] ∧
+    Option.map constAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpPF ∧
+    Option.map strAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpSTR ∧
+    Option.map pfAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpPF ∧
+    Option.map ptAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpPT ∧
+    Option.map psvAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpPSV ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [] ∧
+    Option.map tmark2AtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpM ∧
+    Option.map blankAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [false] ∧
+    Option.map tapeAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpResidue ∧
+    Option.map scrAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [] ∧
+    Option.map sAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [] ∧
+    Option.map startAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpM ∧
+    Option.map acceptAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some [] ∧
+    Option.map runwAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpM ∧
+    Option.map brunAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP false)) = some wpM := by
+  native_decide
+
+/-- **WP+L final, blank=true.** O@18 = reverse(skel ++ unit₁₁ ++ skel ++ unit₁₇);
+Ctr handoff identical; CONST=PT. -/
 theorem wp_final_true :
-    Option.map blankAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some [true] ∧
-    Option.map pfAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some wpPF ∧
-    Option.map ptAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some wpPT ∧
-    Option.map strAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some wpSTR ∧
-    Option.map psvAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some wpPSV ∧
-    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[123] (cfgWP true)) = some none := by
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP true)) = some none ∧
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP true)) = some (List.reverse rlStreamTrue) ∧
+    Option.map ctrAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP true)) = some [false, true, false, false, true] ∧
+    Option.map constAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP true)) = some wpPT ∧
+    Option.map blankAtWP ((flip bind walkPhaseTM.step)^[252] (cfgWP true)) = some [true] := by
   native_decide
