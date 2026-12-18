@@ -107,10 +107,15 @@ Instance values (prelude 123 / L 128(+4) / A 424 / B 105 / R-MAT 9 / R+DRAIN 705
 - O-4 is not closed (§3). W is not used as a fuel total anywhere above.
 - Step formulas are not asserted (§4 unresolved).
 - Landed work stands: `wl_headIdx_succ/lt`, `wl_entry_*`, `WalkRegion`, `wl_step3_cons`, `wlConvStk`.
-  **First cluster-lemma building block (2026-12-18):** `wl_ldriver_some` / `wl_ldriver_none` prove
-  the L-driver TMARK fuel-pop operation on `walkPhaseTM` for symbolic parameters (level 3) — the
-  "one marker per L cell" mechanism. cells(L)=T itself is still **not** composed: that needs the
-  cycle-return lemma (SKELETON → core → E10 → DRIVER), so §1 stays Derived overall.
+  **Driver-cluster building blocks (2026-12-18):** all six region-driver fuel-pop operations are now
+  PROVEN on `walkPhaseTM` for symbolic parameters (level 3) — `wl_ldriver_some/none` (TMARK@5),
+  `wl_bdriver_some/none` (BRUN@7), `wl_rdriver_some/none` (TMARK2@4). Shared mechanism: pop one fuel
+  marker per cell, σ.1 records it, everything else preserved; exhaustion branches to the next region.
+  Region-specific: B's none-case uniquely pushes a machine marker onto TMARK2@4 — the "+1" of
+  cells(R)=T+1 (T DUP-copied + 1 pushed). The fuel side of cells(L)=T / cells(B)=B / cells(R)=T+1 is
+  now machine-grounded; composing the counts still needs the cycle-return induction (§8), so §1 stays
+  Derived overall. TMARK2 loading provenance grounded (entry WREV@4 → repair drain → DUP copy → B
+  push); the DUP-copy lemma remains open.
 
 ## 8. Next evidence steps (only if promotion is desired)
 

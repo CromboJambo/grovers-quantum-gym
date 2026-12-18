@@ -585,3 +585,151 @@ theorem wl_ldriver_none (v : CCReg) (S : Fin 27 → List Bool) :
 
 #print axioms wl_ldriver_some
 #print axioms wl_ldriver_none
+
+-- ================= Region drivers — B/R analogues (independent proofs) =================
+
+/-!
+## B/R driver analogues — three proven resource-transfer mechanisms
+
+Completes the driver-cluster pattern across all three fuel-driven regions, each proved
+INDEPENDENTLY from its own source. Guardrail honored: identical-looking pop operations were NOT
+assumed to share semantics — they carry different provenance and destinations (below).
+
+| driver | label | fuel slot | some→ | none→ | none-case extra |
+|--------|-------|-----------|-------|-------|-----------------|
+| L (`wl_ldriver_*`)  | 59  | TMARK@5  | 60 SKELETON    | 161 CONST_DRAIN_A | — |
+| B (`wl_bdriver_*`)  | 130 | BRUN@7   | 131 SKELETON_B | 132 R-BRANCH      | **push true @4** |
+| R (`wl_rdriver_*`)  | 155 | TMARK2@4 | 157 SKEL_R     | 156 BASE_TT       | — |
+
+**Shared (mechanical).** Pop one fuel marker; some → σ.1 := `some marker`, advance to the region's
+skeleton label, fuel slot = tail, every other slot and σ component preserved; none → σ.1 := `none`,
+advance to the region's exit destination. Same `(fun s h => (h, s.2))` pop combinator throughout.
+
+**Region-specific (provenance/destinations differ).**
+- Fuel slot: L=5, B=7, R=4. TMARK2 is slot **4** in the machine (`tmark2AtWP = stk 4`) — NOT the
+  §9.33.D design numbering (which had RFWD@4/TMARK2@6); the code is authoritative.
+- some-targets 60 / 131 / 157; none-destinations 161→A / 132→R / 156→BASE_TT→DRAIN→halt.
+- **B's none-case uniquely pushes a machine marker onto TMARK2@4** — the B→R handoff, and the "+1"
+  that makes cells(R) = T+1 rather than T (derivation §1). L/R none-cases push nothing.
+
+**TMARK2 loading provenance (R).** Entry slot 4 = WREV = `reverse w` (`wl_entry_wrev`, proven) →
+prelude repair drains WREV@4 → RFWD@6, freeing slot 4 (WalkPhase.lean:314) → DUP copies TMARK@5's
+T markers into TMARK2@4, TMARK preserved (WalkPhase.lean:322–336, "correction #5"; **not yet a
+lemma here**) → B none-case pushes +1 (`wl_bdriver_none`, proven) → R consumes TMARK2@4 = T+1
+markers (`wl_rdriver_some/none`, proven). The DUP-loading step is the remaining provenance gap for
+cells(R)=T+1; slot 4's WREV→TMARK2 reuse is the O-1 multiplexing, now grounded.
+
+**Evidence level: Proven invariant (level 3)** for all six driver-step operations, on symbolic
+parameters. Not claimed: cell-count composition (cycle-return induction) — deferred per ruling.
+-/
+
+/-- B-driver stack shape: BRUN@7 + TMARK2@4 pinned (the none-case pushes @4), rest abstract. -/
+def wlBDrvStk (brun tmark2 : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (7 : Fin 27) then brun else if k = (4 : Fin 27) then tmark2 else S k
+
+/-- R-driver stack shape: TMARK2@4 pinned, rest abstract. -/
+def wlRDrvStk (tmark2 : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (4 : Fin 27) then tmark2 else S k
+
+/-- **B-driver fuel consumption (some case).** From label 130 with a BRUN@7 marker present, one step
+    pops exactly that marker into register.1, leaves TMARK2@4 and all other slots/σ components
+    untouched, and advances to SKELETON_B(131). Machine-level "consume one BRUN per B cell"
+    (WalkPhase.lean:1258). -/
+theorem wl_bdriver_some (v : CCReg) (bRest tmark2 : List Bool) (marker : Bool)
+    (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (130 : Fin 168), v, wlBDrvStk (marker :: bRest) tmark2 S⟩ =
+    some ⟨some (131 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlBDrvStk bRest tmark2 S⟩ := by
+  have hpt : ∀ k, Function.update (wlBDrvStk (marker :: bRest) tmark2 S) (7 : Fin 27) bRest k
+      = wlBDrvStk bRest tmark2 S k := by
+    intro k
+    by_cases hk : k = (7 : Fin 27)
+    · subst hk; simp [wlBDrvStk, Function.update]
+    · simp [wlBDrvStk, Function.update, hk]
+  have hfg : Function.update (wlBDrvStk (marker :: bRest) tmark2 S) (7 : Fin 27) bRest
+      = wlBDrvStk bRest tmark2 S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (130 : Fin 168), v, wlBDrvStk (marker :: bRest) tmark2 S⟩ =
+      some ⟨some (131 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlBDrvStk (marker :: bRest) tmark2 S) (7 : Fin 27) bRest⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (131 : Fin 168),
+          (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B-driver exhaustion (none case) — the B→R handoff.** From label 130 with BRUN@7 empty, one
+    step pushes a machine `true` marker onto TMARK2@4 and advances to R-BRANCH(132): register.1 :=
+    none, BRUN@7 unchanged, TMARK2@4 = `true :: tmark2`. This pushed marker is the "+1" of
+    cells(R) = T+1 — region-specific, absent from the L/R drivers. -/
+theorem wl_bdriver_none (v : CCReg) (tmark2 : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (130 : Fin 168), v, wlBDrvStk [] tmark2 S⟩ =
+    some ⟨some (132 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlBDrvStk [] (true :: tmark2) S⟩ := by
+  have hpt : ∀ k, Function.update (Function.update (wlBDrvStk [] tmark2 S) (7 : Fin 27) [])
+        (4 : Fin 27) (true :: tmark2) k = wlBDrvStk [] (true :: tmark2) S k := by
+    intro k
+    by_cases hk7 : k = (7 : Fin 27)
+    · subst hk7; simp [wlBDrvStk, Function.update]
+    · by_cases hk4 : k = (4 : Fin 27)
+      · subst hk4; simp [wlBDrvStk, Function.update]
+      · simp [wlBDrvStk, Function.update, hk7, hk4]
+  have hfg : Function.update (Function.update (wlBDrvStk [] tmark2 S) (7 : Fin 27) [])
+        (4 : Fin 27) (true :: tmark2) = wlBDrvStk [] (true :: tmark2) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (130 : Fin 168), v, wlBDrvStk [] tmark2 S⟩ =
+      some ⟨some (132 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update (wlBDrvStk [] tmark2 S) (7 : Fin 27) [])
+          (4 : Fin 27) (true :: tmark2)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (132 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R-driver fuel consumption (some case).** From label 155 with a TMARK2@4 marker present, one
+    step pops exactly that marker into register.1, leaves all other slots/σ components untouched,
+    and advances to SKEL_R(157). Machine-level "consume one TMARK2 per R cell" (WalkPhase.lean:1456). -/
+theorem wl_rdriver_some (v : CCReg) (tRest : List Bool) (marker : Bool)
+    (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (155 : Fin 168), v, wlRDrvStk (marker :: tRest) S⟩ =
+    some ⟨some (157 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRDrvStk tRest S⟩ := by
+  have hpt : ∀ k, Function.update (wlRDrvStk (marker :: tRest) S) (4 : Fin 27) tRest k
+      = wlRDrvStk tRest S k := by
+    intro k
+    by_cases hk : k = (4 : Fin 27)
+    · subst hk; simp [wlRDrvStk, Function.update]
+    · simp [wlRDrvStk, Function.update, hk]
+  have hfg : Function.update (wlRDrvStk (marker :: tRest) S) (4 : Fin 27) tRest
+      = wlRDrvStk tRest S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (155 : Fin 168), v, wlRDrvStk (marker :: tRest) S⟩ =
+      some ⟨some (157 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRDrvStk (marker :: tRest) S) (4 : Fin 27) tRest⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (157 : Fin 168),
+          (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R-driver exhaustion (none case).** From label 155 with TMARK2@4 empty, one step ends the R
+    region: register.1 := none, stack unchanged, advance to BASE_TT(156) → DRAIN → halt. With
+    `wl_entry_tmark` + DUP loading + `wl_bdriver_none`'s pushed marker, this is the exit half of
+    cells(R) = T+1. -/
+theorem wl_rdriver_none (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (155 : Fin 168), v, wlRDrvStk [] S⟩ =
+    some ⟨some (156 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRDrvStk [] S⟩ := by
+  have hpt : ∀ k, Function.update (wlRDrvStk [] S) (4 : Fin 27) [] k = wlRDrvStk [] S k := by
+    intro k
+    by_cases hk : k = (4 : Fin 27)
+    · subst hk; simp [wlRDrvStk, Function.update]
+    · simp [wlRDrvStk, Function.update, hk]
+  have hfg : Function.update (wlRDrvStk [] S) (4 : Fin 27) [] = wlRDrvStk [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (155 : Fin 168), v, wlRDrvStk [] S⟩ =
+      some ⟨some (156 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRDrvStk [] S) (4 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (156 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_bdriver_some
+#print axioms wl_bdriver_none
+#print axioms wl_rdriver_some
+#print axioms wl_rdriver_none
