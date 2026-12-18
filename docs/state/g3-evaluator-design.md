@@ -3087,3 +3087,82 @@ as a separate ledger term, per the n+2 probe finding — no silent absorption.
 M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1), Gate-1 probe ✓
 (2b3f8d7). M3′c-1 blocked at F1-F3 pending ruling. Formula untouched; M3′a
 stays retired; no representation optimization beyond what the ruling selects.
+
+#### H. Ruling implemented (2026-12-18) — encoding revision + Fin 7 setupTM + emission probe GREEN
+
+Owner approved F1=R1, F2=(i) Fin 7, F3=blank-bit block, F4=criteria mechanics
+("go"). Implementation landed in three parts:
+
+1. **Encoding revision** (`CookLevinBuilder.lean`): `qBlock v = encLenUnary q`
+   and `blankBlock v = [true] ++ [blank]` (delimiter-first; a bare bit would be
+   confusable with a unary terminator when blank = false) inserted between
+   timeBlock and emissionCopies in `verifierEncoding`. Size bound extended with
+   explicit terms `((simMachine v).q + 1) + 2` — the v-constant/input-growth
+   separation of §9.29.F invariant 2 is preserved term-by-term.
+
+2. **setupTM Fin 7 rewrite (F2-(i) literal)**: K := Fin 7; S0 peels LEN-w into
+   stack 6 (ctrl); S1′ consumes ctrl markers while retaining w reversed on
+   stack 4 AND pushing a fresh marker onto stack 1 — the |w|-run preservation
+   home (push-back retention; pop/pop/push/push/goto chain stays 1 step/bit);
+   S2 retains B markers on stack 6 (free again after S1′ drains it); S3
+   unchanged. Step counts unchanged: n+1, n+1, B+1, T+1. Pipeline postcondition
+   now holds BOTH runs at halt: |w|-run stack 1 (region-A fuel), B-run stack 6
+   (region-D fuel). New ledger shape: `rep_false_succ_append` applied to the
+   retained run; lesson recorded — this mathlib's default simp set does not
+   normalize `replicate (n+1)`, so `List.replicate_succ`/`List.cons_append`
+   must be passed explicitly.
+
+   **Governance note (proof history):** an intermediate implementation used Fin 6
+   with stack-1 reuse (B markers on the drained n-marker stack). It compiled
+   green but deviated from the F2 ruling — and §9.31.F2's own analysis shows
+   option (ii) is not viable without a scratch dance for |w| fuel (draining
+   stack 4 destroys w data; Fin 6 has no free restore stack). Replaced with the
+   literal Fin 7 layout before commit. The deviation was caught at doc-sync,
+   not by the compiler — recorded because "green" is not "ruled."
+
+3. **`probe-emission.lean` GREEN round 1** (438 lines, 0 sorries): validates
+   the two new M3′c-1 composites before assembly.
+   - `buildTM` (V3 core — unary→binary conversion): consume a marker run one at
+     a time; each marker = one validated +1 advancement of an accumulator
+     initialized to [false]. Pins: bin(1) @ 7 steps, bin(2) @ 14.
+   - `emitTM` (V1 core — emitting preservation pass): advance C by P while
+     pushing sums → O, ORIGINAL C digits → preservation stack (some-pops only),
+     digit count → lenFuel; termination = both pops none in the same iteration;
+     carry-out digit + reversed length prefix; restore C ← preservation.
+   - Pins: E1 C=bin(6)+offset bin(2)→8 @ 15 steps; E2 passthrough→6 @ 14;
+     E3 cell-0 edge (C=[f], S=bin(3)) @ 10 — the w_S > w_C direction.
+   - `haltStep` #eval harness confirmed ALL hand-traced counts on the first
+     run (7/14/15/14/10) — the probe-multiplication debug loop, formalized.
+   - **Encoder cross-checks (criterion A atomic shape):** pinned output lists
+     are definitionally `encodeLenPref ∘ encNat` of the emitted values using
+     PvsNP's own encoder definitions (`e1/e2/e3_target_is_encoder_output`,
+     plus `encNat 0 = [false]`). Machine-emitted segment = encoder-produced
+     segment per bit, not merely final-list size.
+
+   Design corrections the probe validated (carried into emitInitialTM):
+   - **Unified both-pop loop** replaces separate main/tail labels: a tail label
+     that re-pops loses the digit popped by the previous iteration when one
+     operand exhausts first. Validated in BOTH width directions (E1: w_C > w_S;
+     E3: w_S > w_C with no preservation push).
+   - **Branch-duplicated preservation:** the P-stack push happens only when C's
+     pop yielded `some` — unconditional pushes would append spurious falses and
+     corrupt exact-width restore.
+   - **Carry staleness discipline:** σ.carry must be false at pass entry;
+     callers reset it (in emitInitialTM: one combined `load` setting ret and
+     carry — zero extra steps via transparent chaining). buildTM resets in its
+     LOOP body before each advancement.
+   - **Exact-width invariant is load-bearing:** every operand stack holds
+     exact-width binary (MSB = 1); then lenFuel = bl(v) exactly (max-width side's
+     MSB guarantees v ≥ 2^(max-1); carry-out accounts for v ≥ 2^max). Cell 0's
+     C = [false] is the only non-exact-width state, and there the pattern side
+     is max-width.
+   - **Criterion B discipline:** every loop's termination is a visible
+     pop-returns-none iteration; pin counts carry those +1s explicitly (E1
+     decomposition in the probe verdict block). M4′ absorbs them as ledger
+     terms, not informal constants.
+
+Next: M3′c-1 assembly — emitInitialTM bodies (region loops, skeleton tag pushes,
+x₀ source construction from stack 1/stack 4 fuel, q-peel into cellSize = q+3 via
+buildTM, blankSlot consumption), then the trace-correspondence lemmas tying each
+emitted initial-family bit to its encodeFormula position. Formula untouched;
+M3′a stays retired.

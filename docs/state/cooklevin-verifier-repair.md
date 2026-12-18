@@ -506,6 +506,37 @@ encoded input, not from verifier-specific finite-control construction."
 - No machine code written; no encoding changes made pending ruling. Formula untouched;
   M3′a stays retired.
 
+**UPDATE 24 (2026-12-18, §9.31 ruling implemented — encoding revision + Fin 7 setupTM + emission probe GREEN):**
+- Owner approved F1=R1, F2=(i) Fin 7, F3=blank-bit block, F4=criteria mechanics ("go").
+  Three parts landed (design doc §9.31.H):
+- **Encoding revision**: `qBlock v = encLenUnary q` + `blankBlock v = [true] ++ [blank]`
+  (delimiter-first — a bare bit is confusable with a unary terminator when blank = false)
+  inserted between timeBlock and emissionCopies. Size bound extended with explicit terms
+  `((simMachine v).q + 1) + 2`; the v-constant/input-growth separation survives term-by-term.
+- **setupTM Fin 7 rewrite (F2-(i) literal)**: S0 → stack 6 ctrl markers; S1′ push-back
+  retention keeps w reversed on stack 4 AND a fresh |w|-run on stack 1; S2 retains B on
+  stack 6; step counts unchanged (n+1, n+1, B+1, T+1). Pipeline postcondition now holds
+  BOTH runs at halt. Governance note recorded: an intermediate Fin 6 stack-reuse variant
+  compiled green but deviated from the ruling — §9.31.F2's own analysis shows option (ii)
+  is not viable without a scratch dance for |w| fuel. Caught at doc-sync, replaced before
+  commit. "Green" is not "ruled."
+- **`probe-emission.lean` GREEN round 1** (438 lines, 0 sorries): buildTM (unary→binary
+  conversion — the V3 core that derives cellSize and offset patterns from preserved unary
+  fuel without encoder replication of derived forms) + emitTM (the V1 emitting preservation
+  pass). All 11 machine pins + 4 encoder cross-checks pass; the `haltStep` #eval harness
+  confirmed every hand-traced step count on the first run (7/14/15/14/10).
+- Probe-validated design corrections carried into assembly: unified both-pop loop (a tail
+  label that re-pops loses digits — validated in both width directions); branch-duplicated
+  preservation push (some-pops only — exact-width restore); carry-staleness discipline
+  (caller resets at pass entry, combined with ret-setting load = zero extra steps);
+  exact-width invariant load-bearing for lenFuel = bl(v); criterion B's exhaustion +1s
+  visible in every pin count.
+- **Criterion A atomic shape established**: pinned outputs are definitionally
+  `encodeLenPref ∘ encNat` of the emitted values via PvsNP's own encoder definitions —
+  machine-emitted segment = encoder-produced segment per bit, not merely final-list size.
+- Next: M3′c-1 assembly (emitInitialTM bodies + trace-correspondence lemmas). Formula
+  untouched; M3′a stays retired.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
