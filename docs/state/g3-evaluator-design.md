@@ -2643,3 +2643,14 @@ a refutation of a technique.
 - Toolchain note recorded in-file: Lean 4's `Nat.add`/`Nat.mul` recurse on their *second* argument — `0 + m`, `n + 1 + m`, `0 * l` are stuck for variables; arithmetic normalization goes through simp/omega, never rfl.
 
 **Next: M3′b** — machine stages consuming the setup region after parse (LEN-w peel → n; w-region retention for the initial gadget; T-block peel → transitions fuel; B-block handling), per §9.28.E as revised by this ruling.
+
+**M3′b addendum (landed same day, green round 1):** `setupTM` — closed
+parameterless machine, K := Fin 6 — consumes the setup region in
+`(((T+1)+(B+1))+(n+1))+(n+1)` steps: S0 LEN-w peel → n markers; S1
+marker-driven w retention (reversed, stack 4); S2 B-block discard peel; S3
+T-block peel → T markers (stack 5). Stacks 2/3 carry deltaTM's inherited
+start/accept markers **untouched** — Fin 6 chosen over Fin 4/bStk specifically
+so the M4′ composition handoff is design-correct from the start. Pipeline
+theorem `setupTM_steps`; new induction shape: S1 inducts on `w` itself (the
+marker run mirrors the bit list), ledger bridged via `List.reverse_cons`. See
+UPDATE 20.

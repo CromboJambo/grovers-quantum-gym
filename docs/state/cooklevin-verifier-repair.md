@@ -378,6 +378,34 @@ encoded input, not from verifier-specific finite-control construction."
   `0+m`, `n+1+m`, `0*l` are stuck for variables; normalize via simp/omega, not rfl.
 - Next: **M3′b** (setup-region consumption stages) per §9.29.F.
 
+**UPDATE 20 (2026-12-17, M3′b landed — green round 1):**
+- **`setupTM`** (CookLevinBuilder.lean :1479+, file now 1762 lines, 0 sorries):
+  closed parameterless FinTM2, K := Fin 6, consuming the setup region after
+  deltaTM's halt: `encodeLenPref w ++ encLenUnary B ++ encLenUnary T ++
+  emissionCopies`.
+- Phases: S0 LEN-w peel → n false markers (stack 1); S1 marker-driven w
+  retention — one marker per bit, w preserved reversed (stack 4), exhaustion
+  exits; S2 B-block discard peel (advance only); S3 T-block peel → T markers
+  (stack 5), terminator halts. Total steps `(((T+1)+(B+1))+(n+1))+(n+1)`.
+- **Stack design decision:** stacks 2/3 = deltaTM's inherited start/accept
+  markers, untouched — Fin 6 over Fin 4/bStk so the M4′ composition handoff is
+  correct by construction (Fin 4 would have clobbered the inherited markers).
+- Pipeline theorem `setupTM_steps`: ∀ w, opaque B/T, inherited stacks, emission
+  tail — halts with tape = emission copies (untouched for M3′c/d), w reversed
+  on stack 4, T markers on stack 5. Index right-addend = front block convention
+  maintained; three `iterate_add_apply` splits isolate S0/S1/S2 innermost.
+- New induction shape in-file: `setup_s1_steps` inducts on `w` itself (marker
+  run mirrors the bit list); retention ledger bridged via `List.reverse_cons` +
+  append assoc.
+- Honesty (§9.29.F invariant 1): every consumed datum encoder-provided; machine
+  only peels, pushes, branches on concrete bits — no computation outsourced.
+- No wall encountered: setup consumption is entirely validated mechanics
+  (tape-peel instances + marker-driven loop); the §9.28/§9.29 walls were
+  specific to in-machine arithmetic and repeated δ reads respectively.
+- Next: **M3′c** — emission stages: initial gadget from preserved w + header
+  counters, then transitions cells consuming δ copies via
+  `emissionCopies_drop_scan` + deltaTM consumption lemmas.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

@@ -1451,3 +1451,313 @@ theorem deltaTM_steps (M : SimpleTM) (rest : BitString) :
     rw [Function.iterate_one, delta_d0_halt]
   -- compose: header block innermost (right-addend = front)
   rw [Function.iterate_add_apply, hHeader, hDelta]
+
+-- ================= M3′b: setup-region consumption (§9.29.F) =================
+
+/-- **M3′b — the setup machine (closed, parameterless).** Consumes the setup
+region that follows deltaTM's halt state:
+
+    encodeLenPref w ++ encLenUnary B ++ encLenUnary T ++ emissionCopies
+
+Phases (BuilderPhase labels 0–3):
+
+- S0 (label 0): peel LEN-w unary run → n false markers on stack 1; terminator → S1.
+- S1 (label 1): marker-driven w retention — pop one marker per w bit, retain the
+  bit reversed on stack 4; marker exhaustion → S2.
+- S2 (label 2): B-block discard peel (advance only) → terminator → S3.
+- S3 (label 3): peel T block → T false markers on stack 5; terminator → halt.
+
+Stack roles (K := Fin 6): 0 = tape, 1 = n-fuel markers (transient),
+2/3 = inherited start/accept markers from deltaTM's header phase — untouched
+(M4′ composition handoff), 4 = preserved w (reversed), 5 = T markers.
+
+Step counts: S0 = n+1, S1 = n+1, S2 = B+1, S3 = T+1 with n = |w|.
+
+Honesty (§9.29.F invariant 1): every consumed datum is encoder-provided; the
+machine only peels, pushes, and branches on concrete bits — no computation is
+outsourced. The δ emission copies remain untouched on stack 0 for M3′c/d. -/
+def setupTM : FinTM2 where
+  K := Fin 6
+  k₀ := 0
+  k₁ := 1
+  Γ _ := Bool
+  Λ := BuilderPhase
+  main := 0
+  σ := Option Bool
+  initialState := none
+  m := fun ph =>
+    match ph.val with
+    | 0 =>
+        -- S0: peel LEN-w unary run → stack 1 markers; terminator → S1
+        pop (0 : Fin 6) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (1 : BuilderPhase)))
+            (push (1 : Fin 6) (fun _ => false)
+              (goto (fun _ => (0 : BuilderPhase)))))
+    | 1 =>
+        -- S1: marker-driven w retention → stack 4 (reversed); exhaustion → S2
+        pop (1 : Fin 6) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (2 : BuilderPhase)))
+            (pop (0 : Fin 6) (fun _ h => h)
+              (push (4 : Fin 6) (fun st => match st with | some b => b | none => false)
+                (goto (fun _ => (1 : BuilderPhase))))))
+    | 2 =>
+        -- S2: B-block discard peel; terminator → S3
+        pop (0 : Fin 6) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            (goto (fun _ => (3 : BuilderPhase)))
+            (goto (fun _ => (2 : BuilderPhase))))
+    | 3 =>
+        -- S3: peel T block → stack 5 markers; terminator → halt
+        pop (0 : Fin 6) (fun _ h => h)
+          (branch (fun st => match st with | none => true | some b => b)
+            halt
+            (push (5 : Fin 6) (fun _ => false)
+              (goto (fun _ => (3 : BuilderPhase)))))
+    | _ => halt
+
+/-- Concrete six-stack configuration helper for setupTM. -/
+def sStk (tape nmark startM acceptM presW Tmark : List Bool) : Fin 6 → List Bool :=
+  fun k => if k = 0 then tape else if k = 1 then nmark else if k = 2 then startM
+    else if k = 3 then acceptM else if k = 4 then presW else Tmark
+
+/-- Config equality glue for setupTM. -/
+theorem setup_cfg_eq {l₁ l₂ : Option BuilderPhase} {v₁ v₂ : Option Bool}
+    {S₁ S₂ : Fin 6 → List Bool}
+    (hl : l₁ = l₂) (hv : v₁ = v₂) (hs : ∀ k, S₁ k = S₂ k) :
+    (⟨l₁, v₁, S₁⟩ : setupTM.Cfg) = ⟨l₂, v₂, S₂⟩ := by
+  rw [hl, hv, funext hs]
+
+-- ---- one-step lemmas ----
+
+theorem setup_s0_marker (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (0 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (0 : BuilderPhase), some false, sStk t (false :: c1) c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (0 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s0_term (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (0 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (1 : BuilderPhase), some true, sStk t c1 c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (0 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s1_bit (b : Bool) (rest m c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (1 : BuilderPhase), v,
+          sStk (b :: rest) (false :: m) c2 c3 c4 c5⟩) =
+      some ⟨some (1 : BuilderPhase), some b, sStk rest m c2 c3 (b :: c4) c5⟩ := by
+  show setupTM.step ⟨some (1 : BuilderPhase), v, sStk (b :: rest) (false :: m) c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s1_exhaust (rest c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (1 : BuilderPhase), v, sStk rest [] c2 c3 c4 c5⟩) =
+      some ⟨some (2 : BuilderPhase), none, sStk rest [] c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (1 : BuilderPhase), v, sStk rest [] c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s2_marker (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (2 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (2 : BuilderPhase), some false, sStk t c1 c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (2 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s2_term (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (2 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (3 : BuilderPhase), some true, sStk t c1 c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (2 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s3_marker (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (3 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (3 : BuilderPhase), some false, sStk t c1 c2 c3 c4 (false :: c5)⟩ := by
+  show setupTM.step ⟨some (3 : BuilderPhase), v, sStk (false :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+theorem setup_s3_term (t c1 c2 c3 c4 c5 : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)
+        (some ⟨some (3 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩) =
+      some ⟨none, some true, sStk t c1 c2 c3 c4 c5⟩ := by
+  show setupTM.step ⟨some (3 : BuilderPhase), v, sStk (true :: t) c1 c2 c3 c4 c5⟩ = _
+  simp [setupTM, TM2.step, TM2.stepAux, sStk]
+  congr 1
+  refine setup_cfg_eq rfl rfl ?_
+  intro k
+  have hcase : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
+  rcases hcase with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.update, sStk]
+
+-- ---- phase loop lemmas (tape-peel instances, ∀ generating parameter) ----
+
+theorem setup_s0_steps : ∀ (n : ℕ) (X c1 c2 c3 c4 c5 : List Bool) (v : Option Bool),
+    (flip bind setupTM.step)^[n + 1]
+        (some ⟨some (0 : BuilderPhase), v,
+          sStk (List.replicate n false ++ [true] ++ X) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (1 : BuilderPhase), some true,
+        sStk X (List.replicate n false ++ c1) c2 c3 c4 c5⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, setup_s0_term]
+      simp
+  | succ m ih =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        setup_s0_marker, ih X (false :: c1) c2 c3 c4 c5 (some false),
+        rep_false_succ_append]
+
+/-- **S1: marker-driven w retention.** With exactly `|w|` markers on stack 1,
+`|w| + 1` steps consume the w region from tape and preserve it reversed on
+stack 4; marker exhaustion exits to S2 with register `none`. Induction on w
+itself (the marker run mirrors the bit list). -/
+theorem setup_s1_steps : ∀ (w : BitString) (rest c2 c3 c4 c5 : List Bool) (v : Option Bool),
+    (flip bind setupTM.step)^[w.length + 1]
+        (some ⟨some (1 : BuilderPhase), v,
+          sStk (w ++ rest) (List.replicate w.length false) c2 c3 c4 c5⟩) =
+      some ⟨some (2 : BuilderPhase), none,
+        sStk rest [] c2 c3 (List.reverse w ++ c4) c5⟩ := by
+  intro w
+  induction w with
+  | nil =>
+      intros rest c2 c3 c4 c5 v
+      have hidx : ([] : BitString).length + 1 = 1 := by simp
+      have ht : ([] : BitString) ++ rest = rest := by simp
+      have hm : List.replicate ([] : BitString).length false = ([] : List Bool) := by simp
+      rw [hidx, Function.iterate_one, ht, hm, setup_s1_exhaust]
+      simp
+  | cons b w' ih =>
+      intros rest c2 c3 c4 c5 v
+      have htape : (b :: w') ++ rest = b :: (w' ++ rest) := by simp
+      have hmark : List.replicate (b :: w').length false
+          = false :: List.replicate w'.length false := by
+        simp [List.replicate_succ]
+      rw [htape, hmark]
+      -- index: bit step first (innermost right-addend), then IH steps
+      rw [show (b :: w').length + 1 = (w'.length + 1) + 1 by simp]
+      rw [Function.iterate_add_apply, Function.iterate_one, setup_s1_bit]
+      rw [ih rest c2 c3 (b :: c4) c5 (some b)]
+      -- ledger: reverse w' ++ (b :: c4) = (b :: w').reverse ++ c4
+      simp [List.reverse_cons, List.append_assoc]
+
+theorem setup_s2_steps : ∀ (n : ℕ) (X c1 c2 c3 c4 c5 : List Bool) (v : Option Bool),
+    (flip bind setupTM.step)^[n + 1]
+        (some ⟨some (2 : BuilderPhase), v,
+          sStk (List.replicate n false ++ [true] ++ X) c1 c2 c3 c4 c5⟩) =
+      some ⟨some (3 : BuilderPhase), some true,
+        sStk X c1 c2 c3 c4 c5⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, setup_s2_term]
+  | succ m ih =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        setup_s2_marker, ih X c1 c2 c3 c4 c5 (some false)]
+
+theorem setup_s3_steps : ∀ (n : ℕ) (X c1 c2 c3 c4 c5 : List Bool) (v : Option Bool),
+    (flip bind setupTM.step)^[n + 1]
+        (some ⟨some (3 : BuilderPhase), v,
+          sStk (List.replicate n false ++ [true] ++ X) c1 c2 c3 c4 c5⟩) =
+      some ⟨none, some true,
+        sStk X c1 c2 c3 c4 (List.replicate n false ++ c5)⟩ := by
+  intro n
+  induction n with
+  | zero =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate 0 false ++ [true] ++ X = true :: X := by simp
+      rw [ht, Nat.zero_add, Function.iterate_one, setup_s3_term]
+      simp
+  | succ m ih =>
+      intros X c1 c2 c3 c4 c5 v
+      have ht : List.replicate (m + 1) false ++ [true] ++ X
+          = false :: (List.replicate m false ++ [true] ++ X) := by
+        simp [List.replicate_succ, List.cons_append]
+      rw [ht, Function.iterate_add_apply, Function.iterate_one,
+        setup_s3_marker, ih X c1 c2 c3 c4 (false :: c5) (some false),
+        rep_false_succ_append]
+
+-- ---- full pipeline trace ----
+
+/-- **M3′b pipeline theorem.** For every w, opaque bound values B/T, inherited
+start/accept marker stacks, and emission tail: the setup region is consumed in
+`(((T+1) + (B+1)) + (n+1)) + (n+1)` steps (n = |w|), halting with tape =
+emission copies, w preserved reversed on stack 4, T markers on stack 5, and the
+inherited stacks untouched. Index written right-addend = front block so each
+`Function.iterate_add_apply` split isolates one phase as the innermost
+application. -/
+theorem setupTM_steps (w : BitString) (B T : ℕ)
+    (startM acceptM copies : List Bool) (v : Option Bool) :
+    (flip bind setupTM.step)^[(((T + 1) + (B + 1)) + (w.length + 1)) + (w.length + 1)]
+        (some ⟨some (0 : BuilderPhase), v,
+          sStk (encodeLenPref w ++ encLenUnary B ++ encLenUnary T ++ copies)
+            [] startM acceptM [] []⟩) =
+      some ⟨none, some true,
+        sStk copies [] startM acceptM (List.reverse w) (List.replicate T false)⟩ := by
+  have htape : encodeLenPref w ++ encLenUnary B ++ encLenUnary T ++ copies
+      = List.replicate w.length false ++ [true]
+        ++ (w ++ (List.replicate B false ++ [true]
+          ++ (List.replicate T false ++ [true] ++ copies))) := by
+    simp [encodeLenPref, encLenUnary, List.append_assoc]
+  rw [htape]
+  -- S0: w.length + 1 steps → label 1, n markers on stack 1
+  rw [Function.iterate_add_apply, setup_s0_steps]
+  rw [show List.replicate w.length false ++ [] = List.replicate w.length false by simp]
+  -- S1: w.length + 1 steps → label 2, w preserved reversed on stack 4
+  rw [Function.iterate_add_apply, setup_s1_steps]
+  rw [show List.reverse w ++ [] = List.reverse w by simp]
+  -- S2: B + 1 steps → label 3 (B block discarded)
+  rw [Function.iterate_add_apply, setup_s2_steps]
+  -- S3: T + 1 steps → halt, T markers on stack 5
+  rw [setup_s3_steps]
+  simp
