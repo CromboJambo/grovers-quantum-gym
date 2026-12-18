@@ -537,6 +537,34 @@ encoded input, not from verifier-specific finite-control construction."
 - Next: M3′c-1 assembly (emitInitialTM bodies + trace-correspondence lemmas). Formula
   untouched; M3′a stays retired.
 
+**UPDATE 25 (2026-12-18, M3′c-1 assembly grounding caught the walk-direction fork — §9.32, ruling requested):**
+- Assembly grounding traced the emission target bit-exactly: `gadget_initial_partial` =
+  foldr-and over `tablePositions T n` (k ∈ [0, 2T+n], i = k−T); region counts T +
+  (2|w|+1) + B + **(T+1)** — right padding is T+1 cells, one more than the T-run fuel;
+  the extra marker is machine-pushed layout arithmetic at the region boundary.
+- **The fork**: the probe-established reversed-push convention (O head = first stream bit
+  ⟺ push order = reverse of stream) forces cell processing in *reverse* k order — or a
+  forward walk plus a final global drain-reversal. §9.30.D.3's "+(q+3) stride" assumed
+  increment; reverse walk needs decrement (borrow mechanics, E4-deferred), forward walk
+  needs the reversal pass + an x₀ orientation repair (stack 4 holds w reversed; forward
+  symbol order needs w_0 first).
+- **Route D1** (reverse walk, decrementing counter, O = S direct, natural x₀ alignment
+  with stack 4) vs **Route D2** (forward walk, increment per E1=B literal, +x₀ repair
+  pass, +global reversal pass). Recommendation: **D2** — keeps all arithmetic in the
+  probe-validated addition-only class; extra passes O(linear), absorbed by M4′; reverse
+  composition explicit in the trace lemma rather than hidden in decrement semantics.
+- **Common sub-problem (both routes)**: each generic cell emits TWO var nodes (symIdx =
+  headIdx + 1+q+b, b varying per cell in the x₀ region) from one counter value. Options:
+  two parallel counters / retention passes / per-cell recompute via addition into scratch.
+  Recommendation: **recompute** — route-neutral, simplest lemma surface.
+- **G3**: the LEN-prefix terminator `t` between |w|-falses and w-bits in the x₀ walk:
+  machine constant (layout knowledge, class 2 under the standing invariant) vs
+  encoder-provided bit. Recommendation: **machine constant**.
+- No machine code written this turn — docs-only per governance pattern (§9.28/§9.29/
+  §9.30/§9.31 precedent). Formula untouched; M3′a stays retired. Milestone state:
+  M0–M2′ ✓, V-A′ ✓, δ replication ✓, M3′b ✓ (fb64bc1), Gate-1 probes ✓ (2b3f8d7,
+  e64ba87); M3′c-1 blocked at G1–G3 pending ruling.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

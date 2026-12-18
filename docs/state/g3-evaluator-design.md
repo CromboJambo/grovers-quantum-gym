@@ -3166,3 +3166,123 @@ x₀ source construction from stack 1/stack 4 fuel, q-peel into cellSize = q+3 v
 buildTM, blankSlot consumption), then the trace-correspondence lemmas tying each
 emitted initial-family bit to its encodeFormula position. Formula untouched;
 M3′a stays retired.
+
+### 9.32 M3′c-1 assembly grounding: the walk-direction fork (2026-12-18)
+
+Status: **BLOCKED at design ruling.** Assembly grounding for the authorized
+M3′c-1 traced the emission target bit-exactly and surfaced a structural fact
+no existing ruling covers. Per governance pattern (§9.28.F, §9.29.F, §9.30.F,
+§9.31.F precedent), no machine code written against unresolved architecture.
+
+#### A. The target, traced exactly
+
+`gadget_initial_partial M T n x₀` (PvsNP.lean:3945) = `foldr and tt` over
+`(tablePositions T n).map cell`. With `tablePositions T n = range (2T+n+1)
+map (k ↦ k−T)` (PvsNP:132), the formula's encoding stream is:
+
+    S = A₀ C₀ A₁ C₁ … A_{W−1} C_{W−1} TAIL,  W = 2T+n+1
+    A_k = [f,t,f] (and-tag),  TAIL = [t,f,f],  C_k = enc(cell_k)
+
+Each cell (`gadget_initial_partial_cell`, PvsNP:3925) = `and symClause
+headClause`:
+
+| region (by i = k−T) | count | symClause | headClause |
+|---|---|---|---|
+| i < 0 (left pad) | T | var(symVar blank) | not(var headVar) |
+| 0 ≤ i < \|x₀\| | \|x₀\| = 2\|w\|+1 | var(symVar x₀[i]) | i=0: and(var headVar, var stateVar start); else not(...) |
+| \|x₀\| ≤ i < n | B | tt | not(var headVar) |
+| i ≥ n (right pad) | **T+1** | var(symVar blank) | not(var headVar) |
+
+Region counts: T + (2\|w\|+1) + B + (T+1) = 2T+n+1 ✓. Note the right-padding
+region is **T+1** cells, not T — the T-run (stack 5) covers left padding
+exactly; one extra marker must be machine-pushed at the region boundary
+(layout arithmetic, class-2 honest).
+
+Variable indices (PvsNP:931-958): `headVar = cellIndex·cellSize`,
+`symVar = headVar + 1 + q + b`, `stateVar s = headVar + 1 + s.val`, with
+`cellIndex(0, i) = posOffset T i = k+1` and `cellSize = q+3`. So per cell the
+machine needs **two digit sequences** from one counter value: headIdx and
+symIdx = headIdx + (1+q+b), where b varies per cell in the x₀ region.
+
+Fuel sources at setupTM halt: stack 5 = T-run, stack 6 = B-run, stack 1 =
+|w|-run, stack 4 = w **reversed** (head = w_last), stacks 2/3 = start/accept
+unary markers (deltaTM P1/P2 peeled `encFinPos M.start` / `encFinPos
+M.accept` — the stateVar-start index needs start.val, available as unary on
+stack 2 ✓). blankBlock sits at the tape head after setup (qBlock consumed by
+the cellSize derivation pass first).
+
+#### B. The fork: reversed-push convention forces a walk-direction choice
+
+The probe-established convention (probe-emission verdict 3): O list head =
+first stream bit ⟺ push order = **reverse of stream**. Cell processing order
+is therefore either reverse-k or forward-k-with-a-final-reversal:
+
+**Route D1 — reverse walk, decrementing counter.** Process k = W−1 … 0.
+Counter decrements by stride (q+3) per cell via borrow ripple-carry
+(probe-addition P4a/P4b validated borrow propagation as a primitive).
+- O = S directly; no reversal passes.
+- x₀ region consumes stack 4 in NATURAL orientation (pop order = w_last…w_0
+  = reverse stream order of x₀ symbols ✓✓) — the M3′b reversed preservation
+  aligns exactly with the reverse walk.
+- Costs: (a) borrow mechanics committed now — E4 deferred that commitment
+  ("don't commit to borrow mechanics before positive-offset construction is
+  established"), though E4's scope was stateUniqueness negative offsets, not
+  counter maintenance; (b) per-cell multi-node emission from a destructive
+  counter: each cell emits var(symIdx) then var(headIdx) segments (rev order);
+  the counter must survive across cells → push-while-consuming retention +
+  rebuild passes (3-4 width-w passes per cell, orientation flips managed by
+  convention); (c) decrement termination is fuel-driven ✓ (no borrow edge).
+
+**Route D2 — forward walk, incrementing counter.** Process k = 0 … W−1.
+Counter increments by stride (q+3) per cell via faSum/faCarry ripple-carry
+(E1=B literal; probe-addition validated; no borrow commitment).
+- Push order = stream order ⟹ O = reverse(S) at halt; a final global
+  drain-reversal pass (O(|S|) steps, once) yields S. Trace lemma carries the
+  reverse composition explicitly (criterion B visible).
+- x₀ region needs orientation repair: forward symbol order is [f×|w|, t,
+  w_0…w_{last}]; stack 4 gives w_last first ✗ → one drain-reverse of stack 4
+  at region start (O(|w|) steps, once; stack 4 consumed — c-2 impact: whether
+  transition gadgets need row-0 x₀ data is a c-2 grounding question).
+- The LEN-prefix terminator `t` between the |w|-falses and w-bits: machine
+  constant (layout knowledge of encodeLenPref's scheme — same class as the
+  cellSize +3), or encoder block (new interface element, needs ruling).
+- Costs: (a) two extra passes (x₀ repair + global reversal); (b) the
+  multi-node problem is identical to D1's (symIdx/headIdx from one counter —
+  same retention machinery); (c) initial counter value q+3 materialized by
+  buildTM conversion of (q markers + 3 machine-pushed layout markers) ✓.
+
+**Common sub-problem (both routes): multi-node emission.** A generic cell
+emits two var nodes whose indices differ by a per-cell constant c = 1+q+b.
+Options: (i) two parallel counters (symIdx tracks headIdx + c; in the x₀
+region c varies with b → ±1 adjustments at symbol flips — decrement-by-1 is
+borrow territory even in D2); (ii) single counter + per-cell retention passes
+(rebuild-after-drain, orientation managed by convention); (iii) recompute
+symIdx = headIdx + c per cell via a fresh ripple-carry addition into scratch
+(O(w) per cell, no second counter). All constructible; (iii) is simplest and
+route-neutral.
+
+#### C. Decision points
+
+- **(G1)** Route: **D1** (reverse walk, decrement, O = S direct, natural x₀
+  orientation, borrow committed for counter maintenance) vs **D2** (forward
+  walk, increment per E1=B literal, +x₀ repair pass, +global reversal pass,
+  O = reverse(S) then repaired). Recommendation: **D2** — it keeps every
+  arithmetic operation in the probe-validated addition-only class (E1=B
+  literal, no new borrow commitment), the two extra passes are O(linear) and
+  absorbed by M4′, and the trace lemma's reverse composition is explicit
+  rather than hidden in decrement semantics. D1's natural x₀ alignment is
+  real but does not outweigh committing E4-deferred mechanics before
+  positive-offset construction is established.
+- **(G2)** Multi-node emission strategy: (i) two parallel counters / (ii)
+  retention passes / (iii) per-cell recompute via addition into scratch.
+  Recommendation: **(iii)** — route-neutral, simplest lemma surface, O(w) per
+  cell absorbed by M4′.
+- **(G3)** LEN-prefix terminator `t` in the x₀ region walk (D2): machine
+  constant (layout knowledge — class 2 under the standing invariant, like
+  cellSize's +3 and the right-padding extra marker) vs encoder-provided bit
+  (new interface element). Recommendation: **machine constant** — encodeLenPref's
+  scheme is fixed structure the emission machine targets, not verifier data.
+
+No machine code written this turn. Formula untouched; M3′a stays retired.
+Milestone state: M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1),
+Gate-1 probes ✓ (2b3f8d7, e64ba87); M3′c-1 blocked at G1-G3 pending ruling.
