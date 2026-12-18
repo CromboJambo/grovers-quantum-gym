@@ -565,6 +565,37 @@ encoded input, not from verifier-specific finite-control construction."
   M0–M2′ ✓, V-A′ ✓, δ replication ✓, M3′b ✓ (fb64bc1), Gate-1 probes ✓ (2b3f8d7,
   e64ba87); M3′c-1 blocked at G1–G3 pending ruling.
 
+**UPDATE 26 (2026-12-18, §9.32 ruling implemented — cell-cycle probe GREEN):**
+- Ruling received: G1 = D2 (forward walk, addition-only), G2 = per-cell recompute
+  ("explicitly prove that recomputation starts from the original cell counter, not an
+  already advanced state"), G3 = machine constant. Two proof obligations carried into
+  assembly: dual-index correspondence and output-order correspondence (exact foldr
+  ordering, not merely correct clause collection).
+- `probe-cellcycle.lean` landed (new file): the per-cell fused emission cycle in D2's
+  raw-stream-order convention. ONE pass computes both sums (symIdx = C+c and advance =
+  C+stride) from a single pop of the original counter digits — obligation 1's structural
+  preview; the new counter drains from the advance-sum scratch, never an advanced state.
+  **GREEN round 2**: all 11 machine pins + 3 encoder cross-checks pass, 0 sorries;
+  haltStep confirms CC1 = 49, CC2 = 57, CC3 = 54 — exactly the hand-traced ledger terms
+  (every loop exhaustion a visible +1, criterion B carried into M4′).
+- Round 1 caught two defects before pins could mislead: (1) **orphaned restore phases** —
+  FIN_C jumped straight to NEWCTR, making RESTORE_C/RESTORE_S unreachable; emission stayed
+  correct but const/stride were never restored (the cycle couldn't run a second cell).
+  haltStep's 41-vs-49 count exposed it; the label trace localized labels 5/6 as never
+  visited. Lesson recorded in-file: suspect phase wiring before arithmetic when harness
+  and hand-trace disagree. (2) **encLenUnary L has L+1 elements** — cc2/cc3 hand literals
+  used encLenUnary 3 for L=4; the encoder cross-check pins caught it immediately
+  (criterion A's two-path shape working as designed).
+- Width invariant validated in all three directions: CC1 equal widths + double carry-out;
+  CC2 sym-sum width extension (lenS = 5); CC3 pass-through (const exhausts first). RETAIN's
+  unconditional H push is safe under c < stride ≤ headIdx; branch-duplicated Rc/Rs retention
+  keeps restores exact-width (cc1_restored_const/stride pinned).
+- Next increment: **the region walk** — fuel consumption (T markers, |w|-run, B-run),
+  per-region symIdx sources (x₀ bits vs. blank bit vs. tt shape for region B), the i=0
+  special cell (stateVar-start index from stack 2), x₀ orientation repair, T+1 right-padding
+  marker, and the global drain-reversal pass (obligation 2's proof home). Formula untouched;
+  M3′a stays retired.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

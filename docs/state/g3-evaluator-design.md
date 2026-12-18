@@ -3286,3 +3286,48 @@ route-neutral.
 No machine code written this turn. Formula untouched; M3′a stays retired.
 Milestone state: M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1),
 Gate-1 probes ✓ (2b3f8d7, e64ba87); M3′c-1 blocked at G1-G3 pending ruling.
+
+#### H. Ruling record + implementation status (2026-12-18)
+
+Owner ruling: **G1 = D2** (forward walk, increment-only arithmetic), **G2 =
+per-cell recomputation**, **G3 = machine constant**. Key phrases: "D2 preserves
+the arithmetic contract already established by Gate 1. I would not introduce a
+second arithmetic regime just to obtain a more natural traversal order." / "The
+two reversal passes are not architectural defects. They're representation
+costs." G2 requirement (verbatim): "explicitly prove that recomputation starts
+from the original cell counter, not an already advanced state. That distinction
+belongs in the local trace invariant."
+
+**Two proof obligations before declaring c-1 complete:**
+1. **Dual-index correspondence**: headIdx and symIdx both derive from the same
+   original counter value, including variable b in the x₀ region.
+2. **Output-order correspondence**: the final reversal produces exactly the
+   required foldr ordering — "A correct set of clauses in the wrong list order
+   is not necessarily the same encoding."
+
+Architectural observation (owner): the recurring pattern of paying for explicit
+transformations rather than hiding complexity inside machine semantics —
+addition instead of unvalidated subtraction, reversal instead of assumed
+traversal order, recomputation instead of synchronized state, machine-derived
+constants instead of encoder assistance. "More expensive in some local
+operations, but substantially easier to audit."
+
+Implementation status (**RESOLVED 2026-12-18 — `probe-cellcycle.lean` GREEN
+round 2**): the per-cell fused cycle is validated — both sums (symIdx = C+c
+and advance = C+stride) computed from ONE pop of the original counter digits
+(obligation 1's structural preview), with D2's raw-stream-order emission
+convention (digits reach O MSB-first via scratch stacks; final global
+reversal is the walk layer's business). Width invariant
+c = 1+q+b < q+3 = stride ≤ headIdx(k) makes the fused loop's all-none
+termination exact and RETAIN's unconditional H push safe; operand retentions
+stay branch-duplicated (emitTM lesson #2). Harness-confirmed counts: CC1 = 49,
+CC2 = 57, CC3 = 54 — exactly the hand-traced ledger terms. Round 1 caught two
+defects: (1) orphaned restore phases — FIN_C jumped straight to NEWCTR, making
+RESTORE_C/RESTORE_S unreachable (emission stayed correct but const/stride were
+never restored; haltStep's 41-vs-49 count exposed it, the label trace localized
+labels 5/6 as never visited — wiring-before-arithmetic lesson); (2) encLenUnary
+L has L+1 elements — cc2/cc3 hand literals used encLenUnary 3 for L=4, caught
+immediately by the encoder cross-check pins. Region walk (fuel consumption,
+i=0 special cell with stateVar-start index from stack 2, x₀ orientation repair,
+T+1 right-padding marker, global reversal = obligation 2's proof home) is the
+next increment.
