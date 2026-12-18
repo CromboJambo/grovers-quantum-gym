@@ -92,6 +92,11 @@ modified in the prelude, so "PSV reads START" cannot be inferred from preservati
 
 ## 4. Formula specification (priority 1) — quantities to establish
 
+> **Priority-1 output (2026-12-18):** `docs/state/walkledger-cell-count-derivation.md` derives the
+> minimal cell-count formulas (§4.1 below), confirms boundary Ctr predictions against pins, and
+> reconciles O-4 at the derivation level (cells=2T+n+1 vs fuel=2T+n; gap = fuel-less A_true) — while
+> leaving O-4 formally unresolved and step formulas (§4.2) unresolved pending the cost model.
+
 Each entry: the quantity, its instance anchor (regression only), the parameter-dependence
 *hypothesis* (never asserted), and the **required evidence** that must be proved before the formula
 may become an invariant (§1). Minimal set needed to make contracts legitimate.
