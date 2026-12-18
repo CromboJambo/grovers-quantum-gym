@@ -56,3 +56,6 @@ name = "DistanceSetCertificates"
 
 [[lean_lib]]
 name = "ThetaLiftMechanism"
+
+[[lean_lib]]
+name = "StreamModel"

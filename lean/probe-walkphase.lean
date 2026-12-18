@@ -1,6 +1,7 @@
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.Data.Fintype.Prod
 import PvsNP
+import StreamModel
 
 open Turing StateTransition TM2 Stmt
 
@@ -2046,4 +2047,85 @@ theorem wp5_final_true :
     Option.map ctrAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP true)) = some wpCtrR78 ∧
     Option.map constAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP true)) = some wpPT ∧
     Option.map blankAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP true)) = some [true] := by
+  native_decide
+
+
+-- ================= §Correspondence: machine ≡ StreamModel generators (§9.36.I step 4) =================
+-- Three-way tie at instance level. The existing wp_* pins tie the machine to hand
+-- literals (rlStreamFalse / raStreamA2 / rbStreamB2); StreamModel.lean's sm_* pins tie
+-- the generators to encodeFormula(gadget_initial_partial). These pins close the loop —
+-- machine O-stack / DRAIN residue ↔ generator outputs directly — so the chain
+--   machine ≡ literal ≡ generator ≡ encoder
+-- is fully pinned with no gaps, and the correspondence layer required by U-4's
+-- dependency direction (PvsNP → StreamModel → WalkPhase correspondence) exists.
+-- All regression data per §9.36.E — never theorem assumptions.
+
+/-- x₀ bridge: the harness literal equals StreamModel's encodeLenPref form. -/
+theorem corr_x0_tie : x0Probe = smX0 [true, false] := by native_decide
+
+/-- **L exit ^[251], machine O ≡ generator (blank=false).** Direct machine↔model tie
+    for region L; wp_l_exit_false ties the same residue to the hand literal. -/
+theorem corr_l_exit_o :
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[251] (cfgWP false)) =
+      some (List.reverse (smGenL probeTM 2 7 false)) := by native_decide
+
+/-- **L exit ^[251], machine O ≡ generator (blank=true).** CONST materialization on the
+    tape side: the true-run L stream uses blank=true sym indices via {probeTM with
+    blank := true} — the same structure-update convention as StreamModel's
+    sm_full_blank_true_encoder. -/
+theorem corr_l_exit_o_true :
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[251] (cfgWP true)) =
+      some (List.reverse (smGenL { probeTM with blank := true } 2 7 true)) := by
+  native_decide
+
+/-- **A exit ^[679], machine O ≡ generators.** Stack order: reverse(A) ++ reverse(L),
+    matching wp_a_exit_false's literal shape. -/
+theorem corr_a_exit_o :
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[679] (cfgWP false)) =
+      some (List.reverse (smGenA probeTM 2 7 [true, false]) ++
+            List.reverse (smGenL probeTM 2 7 false)) := by native_decide
+
+/-- **R-MAT entry ^[784], machine O ≡ generators.** reverse(B) ++ reverse(A) ++
+    reverse(L) = reverse(genL ++ genA ++ genB) — the full prior-residue stack that
+    wp_rmat_entry_false pins against the hand literals. -/
+theorem corr_rmat_entry_o :
+    Option.map oAtWP ((flip bind walkPhaseTM.step)^[784] (cfgWP false)) =
+      some (List.reverse (smGenB probeTM 2 7 [true, false]) ++
+            List.reverse (smGenA probeTM 2 7 [true, false]) ++
+            List.reverse (smGenL probeTM 2 7 false)) := by native_decide
+
+/-- **Prior-residue decomposition.** The harness literals concatenate to the model
+    generators in forward order: 331 bits = L 66 + A 209 + B 56. Pure StreamModel↔literal
+    tie (no machine run) — localizes any mismatch to literal-vs-generator arithmetic. -/
+theorem corr_prior_decomp :
+    rlStreamFalse ++ raStreamA2 ++ rbStreamB2 =
+      smGenL probeTM 2 7 false ++ smGenA probeTM 2 7 [true, false] ++
+        smGenB probeTM 2 7 [true, false] := by native_decide
+
+/-- **Model anchor at the real fixture.** StreamModel's anchor was pinned against the
+    in-file smTestTM; this re-pins it against probeTM + x0Probe so the probe-side chain
+    terminates at the model layer. -/
+theorem corr_full_anchor :
+    smFullStream probeTM 2 7 [true, false] false =
+      encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe) := by native_decide
+
+/-- **DRAIN inversion, blank=false.** The final MF@10 residue (§G item 1: GENFUEL@10 is
+    the DRAIN SCRATCH) equals the model's full stream — machine SCRATCH ≡ smFullStream
+    directly; transitively with wp5_oracle_false both equal
+    encodeFormula(gadget_initial_partial probeTM 2 7 x0Probe). -/
+theorem corr_drain_false :
+    Option.map mfAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP false)) =
+      some (smFullStream probeTM 2 7 [true, false] false) := by native_decide
+
+/-- **DRAIN inversion, blank=true — U-2 PF/PT duality probe.** wp5_final_true's docstring
+    documents the true-run SCRATCH as "PT-based formula — unpinned by design (§9.35.L)".
+    This pin tests the natural candidate: smFullStream with blank=true sym indices on
+    {probeTM with blank := true}, mirroring StreamModel's sm_full_blank_true_encoder
+    convention. If this fails, CONST materialization for blank=true diverges from the
+    naive encoder instantiation — a §9.36.B U-2 finding that must be resolved before the
+    general theorem quantifies over blank (ruling: "investigate PF/PT duality before
+    fixing the quantification"). -/
+theorem corr_drain_true :
+    Option.map mfAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP true)) =
+      some (smFullStream { probeTM with blank := true } 2 7 [true, false] true) := by
   native_decide
