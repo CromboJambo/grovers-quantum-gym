@@ -2460,3 +2460,121 @@ argument covers the variants. V-A′ implementation landed same day: `certBlock`
 `timeBlock` + revised `verifierPrefix`/`verifierEncoding` + R1 lemmas
 (`readCertBlock_enc`, `readTimeBlock_enc`) in CookLevinBuilder.lean, green.
 
+
+### 9.29 The δ access-pattern wall — emission references the table T·(2T+n+1) times; single preserved copy insufficient (2026-12-17, diagnosis — pending owner ruling)
+
+**Status:** M3′a blocked at design stage during grounding for the
+preservation-format revision (§9.28.E). No machine code written. The finding
+changes the encoding's shape — a theorem-level artifact that stretches the
+confirmed honesty line — so it goes to the owner before implementation, per
+the §9.25/§9.28 governance pattern.
+
+#### A. Finding: reference counts are cell-major and family-major
+
+The M3′a preservation design (§9.28.E: "store entry bits on a storage stack")
+assumed emission could consult the δ table repeatedly from one preserved copy.
+Grounding against PvsNP.lean shows the assumption is false under FinTM2's
+destructive semantics:
+
+- **Cells**: the transitions family is `(List.range T).flatMap (fun t =>
+  (tablePositions T n).map (fun i => gadget_transition M T n t i))` —
+  PvsNP.lean:3954 (`cookLevinFormulaPartial`), identically :1267
+  (`cookLevinFormula`). `tablePositions T n` has length 2T+n+1 (:132-133).
+  Cell count = **T·(2T+n+1)**.
+- **Entries per cell**: every `gadget_transition M T n t i` (:1158-1195)
+  enumerates all (q,s) ∈ states × symbols — **2q entries** — as a conjunction
+  over three clause families: `transHeadLeaves` (conclusion slot selected by
+  s′ = written symbol), `transArriveFromLeft` / `transArriveFromRight`
+  (:1039-1088; skeleton selected by d = direction; the non-fixed branch's
+  conclusion slot selected by q′ = next-state position).
+- **Family-major bit order**: each cell's gadget is `foldr and tt
+  (headLeaves ++ fromLeft ++ fromRight ++ [noHead])`; `encodeFormula`
+  traverses the right-nested and-tree in list order. Emission cannot fuse the
+  three families into one pass per entry without buffering.
+
+Total δ references: **3 · T·(2T+n+1) · 2q reads** (unbuffered), each needing
+(s′, d[, q′]) as runtime values to select skeleton branches and slot offsets
+in emitted variable indices. The other formula families are δ-free:
+`gadget_consistency` (:1253-1258) is per-cell uniqueness; `gadget_accept`
+uses the parsed accept position; initial/headUniqueness likewise. The
+transitions family is the sole δ consumer — and it consumes everything.
+
+#### B. Why one preserved copy cannot serve repeated reads
+
+The §9.28 operational facts apply with full force:
+
+- `pop` destroys; `peek` cannot advance (head-only); no duplication exists
+  (§9.28.A-B, empirically confirmed by probe-multiplication.lean).
+- σ registers are concrete-finite at construction (closed machine): they can
+  carry the current entry's bits within a pass, never all entries across cells.
+- Tape below the head is consumed; no rewind operation exists.
+
+Therefore each cell's scan consumes its copy: unbuffered emission needs
+**3·T·(2T+n+1) copies** of the δ table; intra-cell buffering (fragment
+staging) reduces this to **T·(2T+n+1)** but adds LIFO parity fiddling
+(fragments pop reversed; restoration moves or O(k²) rescans — still
+polynomial). A single preserved copy serves exactly one scan. M3′a as scoped
+in §9.28.E is therefore insufficient, not merely suboptimal.
+
+**Model-level framing:** classical Cook–Levin constructions assume a readable
+tape — heads move, cells are re-readable at will. FinTM2's stack discipline is
+the outlier; that is why mathlib carries zero non-trivial
+`TM2ComputableInPolyTime` instances. This is the same constraint class as
+§9.25 (opacity), §9.26 (specialization freeze), §9.28 (multiplication): a
+machine-model artifact, not a proof bug. The three walls are one wall seen
+from three angles: *FinTM2 has no random access and no duplication.*
+
+#### C. Options
+
+**(A) Encoder-provided δ replication — mechanically clean; recommended.**
+`verifierEncoding` carries one δ-block copy per cell scan (unbuffered: 3 per
+cell; buffered: 1 per cell). Size: each copy is O(q²) bits (per state, two
+entries with unary position runs < q), so |enc| ≈ 3·T·(2T+n+1)·O(q²) —
+polynomial in |w| at v-constants ✓ Condition 1 survives; the M4′ bound
+actually gets cleaner (emission steps ~ formulaSize φ become linear-ish in
+|enc| instead of dominating a tiny encoding). Emission consumes copies
+sequentially via validated peel mechanics; branching on popped concrete bits
+is legal control flow (§9.27.B constraint 2 preserved: positional reads, no
+runtime function dispatch). **M3′a's preservation drops out entirely** — tape
+copies serve emission directly; parse still consumes copy #0 to advance
+(M2′b machinery reused unchanged). Honesty question for the ruling: replicated
+δ data must count as "scalars" under the confirmed line. The machine still
+builds every variable index (from counters), every tag, every skeleton branch,
+the whole tree traversal; replication is data *availability*, not structure —
+the same principle as V-A itself ("verifier data arrives on tape to be
+control-relevant"), with the replication factor forced by the access pattern.
+
+**(B) Intra-cell buffering variant.** Fragment staging cuts 3× → 1× per cell
+but adds parity fiddling (see §B). Same ruling question as (A); a
+constant-factor optimization only, viable later if |enc| accounting demands it.
+
+**(C) Encoder-provided emitted fragments — rejected.** Pre-encoding clause
+skeletons/indices crosses the honesty line outright: the machine would build no
+formula structure. Not viable under the confirmed line.
+
+**(D) Formula change / legs 1–3 reopen — rejected by §9.27.G.** The proven
+legs never mention the adapter; changing φ or f invalidates that constraint
+and re-opens settled work.
+
+#### D. Revised milestones if (A) is ruled
+
+1. ~~M3′a (δ preservation)~~ — **dropped**; no preservation revision needed.
+2. Encoding revision: `verifierEncoding` layout with per-cell δ copies +
+   B/T blocks; R1 lemmas extended to the replicated region (positional reads,
+   same mechanics).
+3. M3′b/c/d proceed per §9.28.E with emission reading tape copies directly.
+4. **Open design item (no ruling needed yet):** index-arithmetic
+   representation for emission — unary counters + concatenation strides handle
+   opaque strides legally; conversion to `encNat` index form is M3′c design
+   work that interacts with the replication factor.
+
+#### E. Owner decision points
+
+1. **(A) ruling**: accept encoder-provided δ replication (~T²·q² bits,
+   polynomial at v-constants) under the honesty line? Recommended — the only
+   mechanically clean route within the confirmed constraints (§9.29.C).
+2. If (A): unbuffered first (3 copies/cell, simplest mechanics) or buffered
+   (1 copy/cell, parity fiddling)? Unbuffered recommended; buffering is a
+   later constant-factor optimization.
+3. Noted for M3′c planning: stride/index representation (unary counters vs
+   encoder stride blocks) — design work, not a ruling gate.

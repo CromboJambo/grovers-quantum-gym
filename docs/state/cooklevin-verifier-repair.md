@@ -334,6 +334,25 @@ encoded input, not from verifier-specific finite-control construction."
 - M3′ unblocked: next is **M3′a** (δ preservation — revise deltaTM's DA/DB
   phases to store entry bits on a storage stack) per §9.28.E.
 
+**UPDATE 18 (2026-12-17, M3′a blocked at design stage — δ access-pattern wall):**
+- Grounding for the preservation-format revision surfaced a structural finding
+  before any machine code: emission references the δ table
+  **3·T·(2T+n+1)·2q times** — cell-major (transitions = range T ×
+  tablePositions, PvsNP.lean:3954), family-major within each cell (foldr-and
+  over headLeaves ++ fromLeft ++ fromRight ++ [noHead], :1158-1195; every
+  gadget enumerates all 2q entries). FinTM2 reads are destructive (§9.28.A,
+  probe-confirmed): a single preserved copy serves exactly one scan.
+- **§9.28.E's M3′a ("store entry bits on a storage stack") is invalidated** —
+  preservation cannot serve repeated reads. Options in §9.29: (A) encoder-
+  provided δ replication [mechanically clean; |enc| ~ T²·q² polynomial at
+  v-constants; M3′a drops out entirely; honesty-line ruling required],
+  (B) intra-cell buffering variant [constant factor only], (C)/(D) rejected
+  boundary cases. Model-level framing: classical Cook–Levin assumes readable
+  tapes; FinTM2's stack discipline is the outlier — §9.25/§9.26/§9.28 are one
+  wall seen from three angles: no random access, no duplication.
+- No machine code written (correct per governance: the preservation design
+  depends on the ruling). Docs-only turn; commit follows.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
