@@ -41,11 +41,30 @@ proved as invariants, never assumed because the regression instance works. 1498 
 anchor, not the theorem. Instance pins are regression forever, never theorem assumptions,
 and no instance numerics belong in general statements (ruling qualification 6).
 
+## Cluster substrate (landed this increment)
+
+Per the 2026-12-18 ruling — build the structural contracts before expanding conversion
+proofs; all parameterized by (M,T,n,w), no instance numerics:
+
+- `WalkRegion` + `.phase` — the six regions in execution order plus halt; the region-phase
+  index is B.2 measure's first component.
+- `wlStride` / `wlHeadIdx` + `wl_headIdx_succ` / `wl_headIdx_lt` — the Ctr advance law
+  (stride q+3 per cell; headIdx(k) = (k+1)(q+3)), proved as a progress witness. Evidence of
+  progress, NOT the termination argument (U-7 standing constraint).
+- `wl_entry_*` — grounded entry-resource accessors (runw@1, start@2, accept@3, wrev@4 via
+  tmark2AtWP, tmark@5, brun@7) restating cfgWalkPhase's census slots.
+
 ## Remaining (future increments)
 
-- Cluster framework: entry/exit boundary contracts as functions of (T,n,w,blank); fuel-pop
-  law (TMARK@5 / RUNW@1 / RFWD@6 / BRUN@7 / TMARK2@4 decrease one marker per cell, total
-  W = 2T+n+1); Ctr advance law (stride q+3 per cell; headIdx(k) = (k+1)(q+3)).
+- Boundary-contract FUNCTIONS at the pin-fixed boundaries (^[123] L / ^[255] A / ^[679] B /
+  ^[784] R-MAT / ^[793] R / ^[1498] halt) as config functions of (T,n,w,blank) — needs a
+  probe-pin grounding pass before the instances can be written honestly.
+- Fuel-pop law + W = 2T+n+1 decomposition: slot-4 multiplexing (TMARK2 is loaded mid-walk;
+  entry holds WREV = reverse w) and the entry-slot-sum vs W provenance gap must be audited
+  before any formula is stated.
+- start@2 / accept@3 consumption audit — EXPLICIT obligation, points (2)–(4): PSV consumes
+  slot 2, consumption count agrees with the boundary contract, accept@3 has no consumer.
+  `wl_entry_start` settles only point (1) (entry content). Not to be buried in the substrate.
 - B.2 `walk_terminates` via the lexicographic measure (region phase, fuel remaining in the
   current region, cycle-label descent) — AC-5b.
 - B.4 `ledger T n w blank` upper bound with coefficients derived during proof — AC-5c.
@@ -61,6 +80,94 @@ and no instance numerics belong in general statements (ruling qualification 6).
     lives in theorem hypotheses, not in the entry config. -/
 def WalkInstanceValid (n : ℕ) (w : List Bool) : Prop :=
   2 * w.length + 1 ≤ n
+
+-- ================= Cluster substrate: region phase · Ctr stride · entry resources =================
+-- (§9.36.L.2/L.4 shared substrate; ruling 2026-12-18: build the structural contracts before
+-- expanding conversion proofs. All parameterized by (M,T,n,w) — no instance numerics.)
+
+/-- The six walk regions in execution order (§9.36.L.4), plus the terminal halt. The region
+    phase index is the first component of B.2's lexicographic termination measure (region
+    phase, fuel remaining in the current region, cycle-label descent). -/
+inductive WalkRegion where
+  | prelude : WalkRegion
+  | L : WalkRegion
+  | A : WalkRegion
+  | B : WalkRegion
+  | rMat : WalkRegion
+  | rDrain : WalkRegion
+  | halt : WalkRegion
+  deriving DecidableEq
+
+/-- Region phase index — execution order 0..6. -/
+def WalkRegion.phase : WalkRegion → ℕ
+  | .prelude => 0
+  | .L => 1
+  | .A => 2
+  | .B => 3
+  | .rMat => 4
+  | .rDrain => 5
+  | .halt => 6
+
+/-- Ctr advance stride: exactly `q + 3` per processed cell (§9.36.L.2; §I/U-3 audit). -/
+def wlStride (q : ℕ) : ℕ := q + 3
+
+/-- Ctr head index after `k` processed cells: `headIdx(k) = (k+1)(q+3)` (§I/U-3 audit — the
+    probe counter's C_{k+1} = C_k + stride progression exactly). -/
+def wlHeadIdx (q : ℕ) (k : ℕ) : ℕ := (k + 1) * wlStride q
+
+/-- **Ctr advance law (stride form).** Each processed cell advances Ctr by exactly the stride:
+    `headIdx(k+1) = headIdx(k) + stride`. Progress witness for B.2's measure and B.4's ledger —
+    evidence of progress, NOT the termination argument (U-7 standing constraint). -/
+theorem wl_headIdx_succ (q k : ℕ) :
+    wlHeadIdx q (k + 1) = wlHeadIdx q k + wlStride q := by
+  simp [wlHeadIdx, wlStride, Nat.add_mul]
+
+/-- headIdx is strictly increasing in the cell index (stride > 0). -/
+theorem wl_headIdx_lt (q a b : ℕ) (hab : a < b) : wlHeadIdx q a < wlHeadIdx q b := by
+  show (a + 1) * (q + 3) < (b + 1) * (q + 3)
+  exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+
+-- Entry resource contents: grounded restatements of cfgWalkPhase's census slots. These fix the
+-- fuel/resource accessors AT the entry boundary. The fuel-POP law (one marker per cell) and
+-- TMARK2@4's mid-walk loading are NOT here — slot 4 holds WREV = reverse w at entry and is
+-- repaired/repurposed in-machine (slot-4 multiplexing, §I.5), so its R-region fuel provenance
+-- rides the deferred audit. The W = 2T+n+1 total likewise needs that audit before any formula.
+
+theorem wl_entry_runw (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    runwAtWP (cfgWalkPhase M T n w residue) = List.replicate w.length false := by
+  simp [cfgWalkPhase, runwAtWP, wpStk]
+
+theorem wl_entry_start (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    startAtWP (cfgWalkPhase M T n w residue) = List.replicate M.start.val false := by
+  simp [cfgWalkPhase, startAtWP, wpStk]
+
+theorem wl_entry_accept (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    acceptAtWP (cfgWalkPhase M T n w residue) = [] := by
+  simp [cfgWalkPhase, acceptAtWP, wpStk]
+
+/-- Slot 4 at entry holds WREV = reverse w (its accessor is named `tmark2AtWP` because slot 4
+    is repurposed as TMARK2 in the R region — multiplexing, §I.5). -/
+theorem wl_entry_wrev (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    tmark2AtWP (cfgWalkPhase M T n w residue) = List.reverse w := by
+  simp [cfgWalkPhase, tmark2AtWP, wpStk]
+
+theorem wl_entry_tmark (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    tmarkAtWP (cfgWalkPhase M T n w residue) = List.replicate T false := by
+  simp [cfgWalkPhase, tmarkAtWP, wpStk]
+
+theorem wl_entry_brun (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    brunAtWP (cfgWalkPhase M T n w residue) =
+      List.replicate (n - (2 * w.length + 1)) false := by
+  simp [cfgWalkPhase, brunAtWP, wpStk]
+
+-- ================= start@2 / accept@3 consumption audit — EXPLICIT OBLIGATION =================
+-- Ruling 2026-12-18: this is NOT to be buried inside the general substrate. It requires an
+-- explicit theorem (or counterexample) establishing all four points:
+--   (1) slot 2 contains the expected resource at entry        → grounded by wl_entry_start.
+--   (2) PSV consumes that resource                            → needs PSV-region grounding.
+--   (3) consumption count agrees with the boundary contract   → needs the prelude cluster lemma.
+--   (4) accept@3 genuinely has no consumer                    → needs a no-consumer argument.
+-- Points (2)–(4) are deferred to a dedicated audit increment; wl_entry_start settles only (1).
 
 -- ================= Prelude run-stack shapes =================
 
