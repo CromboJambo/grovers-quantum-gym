@@ -165,6 +165,61 @@ theorem wlPhasesRemaining_lt_of_phase_lt (r s : WalkRegion) (h : r.phase < s.pha
 #print axioms wlPhasesRemaining_prelude
 #print axioms wlPhasesRemaining_lt_of_phase_lt
 
+-- B.2 termination measure — component 2: phase-indexed remaining marker-fuel (design §4, R2).
+-- R2 (temporal slots): fuel is read per-phase via `wlFuelSlot`, NEVER summed globally across slots,
+-- so multiplexed slots are not double-counted — slot 5 is TMARK only while in L (it becomes C0KEEP
+-- in the A special cell), slot 4 is TMARK2 only in R (WREV at entry). `none` = the phase has no
+-- single-slot marker-fuel: prelude/rMat are setup/handoff, halt is terminal. A's dual source
+-- (RUNW@1 + RFWD@6) rides the A sub-region workstream and is deliberately NOT a single slot here —
+-- keeping it out avoids contaminating the general map with A's complexity (zero-width guardrail).
+-- Region attachment for R: WalkRegion splits R into rMat (phase 4, the ^784–^793 boundary handoff,
+-- no cell cycles) and rDrain (phase 5, the ^793→halt R section = R cell cycles + DRAIN). By
+-- elimination the TMARK2-consuming R cells live in rDrain, so wlFuelSlot .rDrain = @4; TMARK2
+-- depletes during rDrain's R-cell phase and is 0 through its DRAIN tail (O consumption there is
+-- component-3 work, not marker fuel). regionOf confirmation rides a later increment.
+
+/-- R2 temporal fuel-slot map: which slot carries each region's marker-fuel. Phase-dependent by
+    construction — a slot is that region's fuel ONLY in that phase, never globally. -/
+def wlFuelSlot : WalkRegion → Option (Fin 27)
+  | .prelude => none
+  | .L => some (5 : Fin 27)   -- TMARK
+  | .A => none                -- dual source RUNW@1 + RFWD@6; A sub-region workstream (not "no fuel")
+  | .B => some (7 : Fin 27)   -- BRUN
+  | .rMat => none             -- boundary handoff (^784–^793), no cell cycles, no marker fuel
+  | .rDrain => some (4 : Fin 27)  -- TMARK2 — R-cell fuel within rDrain (= R+DRAIN); 0 in DRAIN tail
+  | .halt => none
+
+/-- Phase-indexed remaining marker-fuel (measure component 2). Reads ONLY the current phase's fuel
+    slot via `wlFuelSlot` — R2: never a global sum, so multiplexed slots are not conflated. Regions
+    with `none` contribute 0 here; A's dual source is accounted in its own workstream. -/
+def wlFuelRemaining (r : WalkRegion) (stk : Fin 27 → List Bool) : ℕ :=
+  match wlFuelSlot r with
+  | none => 0
+  | some s => (stk s).length
+
+theorem wlFuelRemaining_halt (stk : Fin 27 → List Bool) : wlFuelRemaining .halt stk = 0 := by
+  simp [wlFuelRemaining, wlFuelSlot]
+
+-- Per-phase reads (R2 made concrete): each region reads its OWN fuel slot — L→@5, B→@7, rDrain→@4.
+-- The three are distinct slots, so there is no cross-phase conflation; a multiplexed slot is read
+-- only in the phase where it is that phase's fuel. (rDrain = R+DRAIN; @4 is its R-cell TMARK2.)
+theorem wlFuelRemaining_L (stk : Fin 27 → List Bool) :
+    wlFuelRemaining .L stk = (stk (5 : Fin 27)).length := by
+  simp [wlFuelRemaining, wlFuelSlot]
+
+theorem wlFuelRemaining_B (stk : Fin 27 → List Bool) :
+    wlFuelRemaining .B stk = (stk (7 : Fin 27)).length := by
+  simp [wlFuelRemaining, wlFuelSlot]
+
+theorem wlFuelRemaining_rDrain (stk : Fin 27 → List Bool) :
+    wlFuelRemaining .rDrain stk = (stk (4 : Fin 27)).length := by
+  simp [wlFuelRemaining, wlFuelSlot]
+
+#print axioms wlFuelRemaining_halt
+#print axioms wlFuelRemaining_L
+#print axioms wlFuelRemaining_B
+#print axioms wlFuelRemaining_rDrain
+
 -- Entry resource contents: grounded restatements of cfgWalkPhase's census slots. These fix the
 -- fuel/resource accessors AT the entry boundary. The fuel-POP law (one marker per cell) and
 -- TMARK2@4's mid-walk loading are NOT here — slot 4 holds WREV = reverse w at entry and is
@@ -766,3 +821,32 @@ theorem wl_rdriver_none (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_bdriver_none
 #print axioms wl_rdriver_some
 #print axioms wl_rdriver_none
+
+-- B.2 termination measure — component 2, driver tie: fuel-decrease at driver some-steps. Each
+-- driver's input→output stack shape pops exactly one marker from that region's fuel slot, so
+-- fuelRemaining drops by 1 per some-visit. Stated on the driver stack shapes wlLDrvStk /
+-- wlBDrvStk / wlRDrvStk — the exact pre/post stacks of wl_ldriver_some / wl_bdriver_some /
+-- wl_rdriver_some. Form `post + 1 = pre` avoids nat-subtraction edge cases. (Placed after the
+-- driver stack-shape definitions, which these reference; rDrain = R+DRAIN, @4 is its R-cell TMARK2.)
+
+theorem wlFuelRemaining_L_some_decrease (tRest : List Bool) (marker : Bool)
+    (S : Fin 27 → List Bool) :
+    wlFuelRemaining .L (wlLDrvStk tRest S) + 1
+      = wlFuelRemaining .L (wlLDrvStk (marker :: tRest) S) := by
+  simp [wlFuelRemaining, wlFuelSlot, wlLDrvStk]
+
+theorem wlFuelRemaining_B_some_decrease (brunRest : List Bool) (marker : Bool)
+    (tmark2 : List Bool) (S : Fin 27 → List Bool) :
+    wlFuelRemaining .B (wlBDrvStk brunRest tmark2 S) + 1
+      = wlFuelRemaining .B (wlBDrvStk (marker :: brunRest) tmark2 S) := by
+  simp [wlFuelRemaining, wlFuelSlot, wlBDrvStk]
+
+theorem wlFuelRemaining_rDrain_some_decrease (tmark2Rest : List Bool) (marker : Bool)
+    (S : Fin 27 → List Bool) :
+    wlFuelRemaining .rDrain (wlRDrvStk tmark2Rest S) + 1
+      = wlFuelRemaining .rDrain (wlRDrvStk (marker :: tmark2Rest) S) := by
+  simp [wlFuelRemaining, wlFuelSlot, wlRDrvStk]
+
+#print axioms wlFuelRemaining_L_some_decrease
+#print axioms wlFuelRemaining_B_some_decrease
+#print axioms wlFuelRemaining_rDrain_some_decrease
