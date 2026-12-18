@@ -4706,3 +4706,58 @@ the implementation's current proof convenience. Its statement describes the
 mathematical contract that M3′c-2 and the B.3 theorem actually consume. The
 two-deliverable separation — a formula and a preserved tape residue — stays intact
 throughout.
+
+#### J. Implementation status — StreamModel.lean GREEN (2026-12-18)
+
+**Step 2 of the §9.36.I sequence landed**: `lean/StreamModel.lean` (commit `592e8ad`),
+scan `lake env lean` exit 0, zero errors/warnings; the #eval visibility line prints
+L=66 A=209 B=56 R=133 full=467 — exact match with the probe ledger and with per-cell
+hand arithmetic computed before writing (structure law: skeleton tag ++ internal and-tag
+++ sym node ++ head encoding per cell; base tt at tail).
+
+**Contents**: walk-layer primitives (smVarN/smNotH/smAndTag/smTTLit) + cell encodings
+(smPadCell/smFreeCell/smSpecialCell) + index helpers built on PvsNP's own functions
+(smHeadIdx/smSymIdx/smStateIdx via headVar/symVar/stateVar, t=0 row — the model is tied
+to the encoder by construction) + region generators smGenL/smGenA/smGenB/smGenR +
+composition smFullStream = genL ++ genA ++ genB ++ genR ++ baseTT.
+
+**Design decisions recorded**:
+- `smGenA` uses the unified formula (cell j carries sym bit x₀[j]; j=0 gets the extended
+  head clause). The D-w0 degenerate case falls out naturally: range(2·0+1) = special cell
+  alone with sym = x₀[0] = true. The machine's mode bit is the fuel-side shadow of this
+  formula — no separate model branch (U-4: StreamModel describes mathematical output, not
+  execution semantics).
+- The DRAIN reversal law is deferred to the correspondence layer: it is a statement about
+  machine O-stack content vs model stream and needs both sides; it cannot live in the
+  pure model file. The correspondence layer will state O@boundary = reverse(prefix) and
+  SCRATCH-after-DRAIN = full stream.
+- In-file test machine `smTestTM` (q=3, start=2, blank=false; delta/accept inert —
+  gadget_initial_partial inspects only q/start/blank): probeTM lives in probe files that
+  are not built lake modules, so importing it would violate the U-4 dependency direction.
+
+**Pin inventory (12 native_decide + 1 rfl; regression only per §9.36.C.4/§E)**: anchor
+sm_full_instance_encoder (full = encodeFormula(gadget_initial_partial) at the WalkPhase
+instance); length regressions ×5 (66/209/56/133/467); composition rfl; edge equalities
+sm_full_dw0_encoder (|w|=0, n=3) + sm_full_w1_encoder (|w|=1, n=5); blank=true equality
+via structure update (U-2 model-side coverage — catches accidental blank-independence
+smuggled into a generator); per-region encoder ties ×4 — sub-foldr over tablePositions
+slices encodes to exactly genRegion ++ baseTT (smSliceEnc on smSliceL/A/B/R), tying each
+generator to real gadget functions with no hand literals and giving region-localized
+failure detection.
+
+**Corrections**:
+- **#10 (flattening trap)**: generators first written with `.map` produce `List (List Bool)`
+  per cell against declared return type `List Bool`; elaboration backtracked into lambdas
+  expected to return Bool (4 type mismatches + downstream sorry contamination of every
+  native_decide). Fix: flattening combinator. Lesson: when a generator maps cells to
+  sub-streams, the return type demands flattening at the definition site — and the error
+  message points at lambda bodies, not the missing flatten.
+- **#11 (toolchain idiom)**: `List.bind` does not exist in this core-only toolchain;
+  PvsNP's own idiom is `List.flatMap` (PvsNP.lean:1255 uses exactly the
+  `(List.range _).flatMap` pattern). Fix: `.bind` → `.flatMap` ×4.
+
+**Sequence status**: step 2 ✓ DONE. Step 3 partially pre-landed — per-region encoder ties
+done at model level; the three-way machine tie (machine literal = generator output =
+encoder segment) belongs to the correspondence layer. Next: correspondence-layer file
+importing StreamModel + probes, stating machine O ≡ reverse(prefix) and per-region
+machine≡stream lemmas (step 4), then termination/ledger-bound parallelization (step 5).

@@ -974,6 +974,32 @@ instance level):**
   the PT-instance oracle and whatever the verifier-repair chain still owes
   between WalkPhase and full CookLevin assembly.
 
+**UPDATE 40 (2026-12-18, StreamModel.lean GREEN — obligation-2 model layer landed):**
+- `lean/StreamModel.lean` (commit `592e8ad`) establishes the region-structured stream
+  model per §9.36.I sequence step 2: generators smGenL/smGenA/smGenB/smGenR +
+  composition law on PvsNP's own index functions (headVar/symVar/stateVar, t=0 row);
+  walk-layer primitives with skeleton tags interleaved per §9.33.A (every cell carries
+  two consecutive [f,t,f]: foldr-level + cell-internal). Unified smGenA formula
+  subsumes the D-w0 degenerate case (mode bit = fuel-side shadow, no model branch —
+  U-4 keeps StreamModel machine-free).
+- **12 native_decide pins + 1 rfl**, scan `lake env lean` exit 0, zero errors/warnings;
+  #eval prints L=66 A=209 B=56 R=133 full=467 — exact probe-ledger match, verified by
+  per-cell hand arithmetic first. Anchor: full stream = encodeFormula(gadget_initial_partial)
+  at the WalkPhase instance. Length regressions ×5. Edge equalities: D-w0 (|w|=0, n=3),
+  |w|=1 (n=5). blank=true equality via structure update (U-2 model-side coverage —
+  catches accidental blank-independence smuggled into a generator). **4 per-region
+  encoder ties**: sub-foldr over tablePositions slices encodes to exactly genRegion ++
+  baseTT (smSliceEnc on smSliceL/A/B/R) — generators tied to real gadget functions, no
+  hand literals, region-localized failure detection.
+- Corrections **#10** (map→List (List Bool) flattening trap: generator return type List
+  Bool demands a flattening combinator at the definition site; error pointed at lambda
+  bodies, not the missing flatten) and **#11** (`List.bind` absent in this core-only
+  toolchain → PvsNP's own `List.flatMap` idiom, ×4 sites).
+- DRAIN reversal law deferred to the correspondence layer: it is a statement about
+  machine O-stack content vs model stream — needs both sides. Next: correspondence
+  layer (step 4: machine O ≡ reverse(prefix), per-region machine≡stream lemmas), then
+  termination/ledger-bound parallelization (step 5).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
