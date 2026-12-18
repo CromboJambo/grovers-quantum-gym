@@ -353,6 +353,31 @@ encoded input, not from verifier-specific finite-control construction."
 - No machine code written (correct per governance: the preservation design
   depends on the ruling). Docs-only turn; commit follows.
 
+**UPDATE 19 (2026-12-17, owner ruling landed — encoding revision implemented):**
+- Ruling on §9.29.F: **(A) IN — encoder-provided δ replication, unbuffered
+  first; (B) buffering deferred; (C)/(D) rejected.** Replicated δ data qualifies
+  as *scalars*: the distinction is providing data vs providing computation — the
+  machine still constructs indices, tags, skeletons, traversal, and clause
+  emission. Three invariants preserved: honesty (data never precomputed
+  computation), polynomial bound (explicit v-constant separation), operational
+  fidelity (every emitted clause constructed by FinTM2 operations).
+- **M3′a retired** (owner's explicit request, for proof history): its preservation
+  assumption was invalidated by the operational semantics — destructive reads
+  cannot serve repeated access — not because preservation itself was disproven.
+- **Encoding revision landed green** (CookLevinBuilder.lean, 1452 lines, 0
+  sorries): `simMachine`, `transitionCellCount = T·(2T+n+1)`,
+  `emissionScanCount = 3·cells`, recursive `emissionCopiesAux` + `emissionCopies`;
+  `verifierEncoding` = prefix ++ LEN-w ++ B ++ T ++ per-scan δ copies. R1
+  extension: `emissionCopies_drop_scan` positional invariant (tape head at scan
+  offset j·|δ| = one full δ block + remaining copies; deltaTM applies per copy).
+- Size accounting with explicit separation (ruling condition 3):
+  `verifierEncoding_length_bound ≤ c_v + (2n+1) + (B+1) + (T+1) + scan·q·(2q+4)`
+  — q and the replication factor never hidden inside O-notation; per-copy bound
+  `encDeltaBlock_length_bound` stated separately and multiplied through.
+- Toolchain note: Lean 4 `Nat.add`/`Nat.mul` recurse on their second argument —
+  `0+m`, `n+1+m`, `0*l` are stuck for variables; normalize via simp/omega, not rfl.
+- Next: **M3′b** (setup-region consumption stages) per §9.29.F.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

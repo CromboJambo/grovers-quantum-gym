@@ -2578,3 +2578,68 @@ and re-opens settled work.
    later constant-factor optimization.
 3. Noted for M3′c planning: stride/index representation (unary counters vs
    encoder stride blocks) — design work, not a ruling gate.
+
+**F. Owner ruling — RESOLVED (2026-12-17): (A) IN, unbuffered first; (B) deferred; (C)/(D) rejected.**
+
+Ruling rationale: replicated δ data qualifies as *scalars* under the established
+honesty line. The distinction is between **providing data** and **providing
+computation**. Option A provides: concrete δ values, one copy per required cell
+scan — no precomputed transition results, no precomputed clause outputs, no
+precomputed traversal or machine structure. The machine still performs the
+actual work: constructs indices and tags; builds the transition skeleton;
+traverses the encoded structure; consumes δ values sequentially; branches on
+the concrete bits; emits the resulting clauses. *"Replication changes data
+availability, not computational responsibility. The encoder supplies enough
+material to make the computation possible; it does not perform the computation
+on the machine's behalf."*
+
+**Buffering deferred** — start unbuffered: simplest operational semantics; no
+LIFO parity bookkeeping; the preservation argument becomes unnecessary; keeps
+the machine's actual work visible. *"Don't optimize the access pattern before
+establishing that the revised construction works."* Buffering remains a later
+optimization that does not change the underlying construction.
+
+**Preserved invariants (ruling condition 3):**
+
+| Invariant | Requirement |
+|---|---|
+| Honesty | Replication supplies data, never precomputed computation. |
+| Polynomial bound | Encoding size remains polynomial in (T,n), with verifier-dependent constants. |
+| Operational fidelity | Every emitted clause must still be constructed by FinTM2's machine operations. |
+
+**Size-accounting requirement (ruling condition 3, explicit):** distinguish the
+polynomial in (T,n) from constants depending on the fixed verifier v; `q`, or
+the replication factor hidden inside an O(q²), must not silently become an
+input-dependent constant. Implemented as `verifierEncoding_length_bound`
+(CookLevinBuilder.lean): the bound reads c_v + (2n+1) + (B+1) + (T+1) +
+emissionScanCount·q·(2q+4), where c_v = |tmEncoding M_v|, B = certBound.eval n,
+T = verifyTime.eval(n+B) are v-constants / v-polynomials at fixed v; the
+per-copy bound q·(2q+4) (`encDeltaBlock_length_bound`) is stated separately and
+multiplied through — q never hides inside the replication factor.
+
+**Architectural consequence (owner):** *random access is not the same thing as
+information availability.* FinTM2 doesn't need random access if its input
+encoding supplies the necessary information in the order the computation
+consumes it — a legitimate change in representation, not necessarily a change
+in computational power. The honesty boundary lives here: if the encoder starts
+arranging information according to the answers the machine is supposed to
+compute, that crosses from data replication into computation outsourcing.
+
+**M3′a retirement (owner's explicit request, for proof history):** M3′a ("store
+entry bits on a storage stack") is **retired because its preservation assumption
+was invalidated by the operational semantics — not because preservation itself
+was disproven.** Preservation remains valid machinery (the validated peel /
+transfer lemmas stand); it simply cannot serve emission's repeated-read access
+pattern (§9.29.A-B). The retirement is a scoping fact about one milestone, not
+a refutation of a technique.
+
+**Implementation landed same day (green, 0 sorries, CookLevinBuilder.lean 1452 lines):**
+- `simMachine v = Classical.choose v.simulates` (factored out; `SimpleTM.start : Fin q` forces 0 < q).
+- `transitionCellCount v w = T·(2T+n+1)`; `emissionScanCount v w = 3·transitionCellCount` (unbuffered: three family scans per cell).
+- `emissionCopiesAux δ k` — recursive concatenation so the positional drop structure unfolds definitionally; `emissionCopies v w = emissionCopiesAux (encDeltaBlock M_v) (emissionScanCount v w)`.
+- `verifierEncoding v w = verifierPrefix ++ encodeLenPref w ++ certBlock ++ timeBlock ++ emissionCopies` — setup region then emission region; consumption order matches formula family order (the initial gadget consumes the w region first).
+- R1 extension: `verifierEncoding_eq_setup_copies` (setup/emission split, rfl); `emissionCopies_drop_scan` — at scan offset j·|δ| the tape head is exactly one full δ block followed by the remaining copies; deltaTM's consumption lemmas apply to each copy in turn. Supporting first-principles lemmas: `drop_compose`, `drop_append_length`, `drop_emissionCopiesAux`.
+- Size accounting: `encDeltaEntry_length_bound` (entry ≤ q+2), `encDeltaBlock_length_bound` (block ≤ q·(2q+4)), `length_emissionCopiesAux`, `verifierEncoding_length_bound` (explicit separation per ruling condition 3).
+- Toolchain note recorded in-file: Lean 4's `Nat.add`/`Nat.mul` recurse on their *second* argument — `0 + m`, `n + 1 + m`, `0 * l` are stuck for variables; arithmetic normalization goes through simp/omega, never rfl.
+
+**Next: M3′b** — machine stages consuming the setup region after parse (LEN-w peel → n; w-region retention for the initial gadget; T-block peel → transitions fuel; B-block handling), per §9.28.E as revised by this ruling.

@@ -264,24 +264,209 @@ noncomputable def certBlock {L : DecisionProblem} (v : Verifier L) (w : BitStrin
 noncomputable def timeBlock {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
   encLenUnary (v.verifyTime.eval (w.length + v.certBound.eval w.length))
 
-/-- The w-independent verifier prefix (§9.28.D ruling): **tm description only**.
-    Coefficient blocks removed — dead weight under V-A′. Its length c_v is still
-    constant in `w`, the anchor for M4′'s `absorbAffineBound` (§9.27.E,
-    §9.27.B design constraint 1). -/
-noncomputable def verifierPrefix {L : DecisionProblem} (v : Verifier L) : BitString :=
-  tmEncoding (Classical.choose v.simulates)
+/-- The simulating machine extracted from the Verifier witness (§9.27.B constraint 4):
+`Classical.choose v.simulates`. `SimpleTM.start : Fin q` inhabits `Fin q`, so
+`0 < (simMachine v).q` always holds. Leg 4a's proof must `set M_v := simMachine v` so f and
+the parsed table reference the same SimpleTM term. -/
+noncomputable def simMachine {L : DecisionProblem} (v : Verifier L) : SimpleTM :=
+  Classical.choose v.simulates
 
-/-- Full verifier encoding (§9.27.B layout + §9.28.D derived counters): prefix
-    + LEN(w)-prefixed w + B block + T block. Noncomputable:
-    extracts the simulating machine via `Classical.choose` from `v.simulates`
-    (§9.27.B design constraint 4 — witness consistency: leg 4a's proof must
-    `set M_v := Classical.choose v.simulates` so f and the parsed table
-    reference the same SimpleTM term). -/
+/-- The w-independent verifier prefix (§9.28.D ruling): **tm description only** (header + δ₀).
+Coefficient blocks removed — dead weight under V-A′. Its length c_v is still constant in `w`,
+the anchor for M4′'s `absorbAffineBound` (§9.27.E, §9.27.B design constraint 1). -/
+noncomputable def verifierPrefix {L : DecisionProblem} (v : Verifier L) : BitString :=
+  tmEncoding (simMachine v)
+
+/-- Number of transitions cells: T rows × (2T+n+1) positions (§9.29.A; PvsNP.lean:3954 —
+`cookLevinFormulaPartial`'s transitions = `range T × tablePositions`, and
+`tablePositions` has length 2T+n+1 at :132-133). -/
+def transitionCellCount {L : DecisionProblem} (v : Verifier L) (w : BitString) : ℕ :=
+  let n := w.length
+  let T := v.verifyTime.eval (n + v.certBound.eval n)
+  T * (2 * T + n + 1)
+
+/-- Number of unbuffered emission scans: three full δ-table scans per cell — one per clause
+family (headLeaves, fromLeft, fromRight; §9.29.A). Owner ruling 2026-12-17: start unbuffered;
+buffering is a deferred constant-factor optimization (§9.29.F). -/
+def emissionScanCount {L : DecisionProblem} (v : Verifier L) (w : BitString) : ℕ :=
+  3 * transitionCellCount v w
+
+/-- k copies of δ concatenated as one bitstring — recursive so the positional drop structure
+(`emissionCopies_drop_scan`) unfolds definitionally. -/
+noncomputable def emissionCopiesAux (δ : BitString) : ℕ → BitString
+  | 0 => []
+  | k + 1 => δ ++ emissionCopiesAux δ k
+
+/-- **Emission region (§9.29 ruling A)**: one δ-block copy per scan, consumed sequentially by
+the emission machine. Replication supplies data availability — concrete δ values in consumption
+order — never precomputed computation: no transition results, clause outputs, traversal, or
+machine structure are encoded. Owner ruling: "The encoder supplies enough material to make the
+computation possible; it does not perform the computation on the machine's behalf." The honesty
+boundary (§9.29.F): if the encoder starts arranging information according to the answers the
+machine is supposed to compute, that crosses from data replication into computation outsourcing. -/
+noncomputable def emissionCopies {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
+  emissionCopiesAux (encDeltaBlock (simMachine v)) (emissionScanCount v w)
+
+/-- Full verifier encoding (§9.27.B layout + §9.28.D derived counters + §9.29.A emission region):
+prefix + LEN(w)-prefixed w + B block + T block + per-scan δ copies. Noncomputable: extracts the
+simulating machine via `simMachine` (= `Classical.choose v.simulates`) from `v.simulates`
+(§9.27.B design constraint 4 — witness consistency). -/
 noncomputable def verifierEncoding {L : DecisionProblem} (v : Verifier L) (w : BitString) : BitString :=
-  verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w
+  verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w ++ emissionCopies v w
 
 theorem verifierEncoding_eq (v : Verifier L) (w : BitString) :
-    verifierEncoding v w = verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w := rfl
+    verifierEncoding v w =
+      verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w ++ emissionCopies v w := rfl
+
+-- ================= §9.29 R1 extension: positional consumption of the replicated region =================
+
+/-- **R1 extension (§9.29)**: setup/emission split. After the machine consumes prefix + LEN-w +
+B + T, the tape head is exactly the first scan copy; `emissionCopies_drop_scan` gives the
+positional invariant for every subsequent scan. -/
+theorem verifierEncoding_eq_setup_copies (v : Verifier L) (w : BitString) :
+    verifierEncoding v w =
+      (verifierPrefix v ++ encodeLenPref w ++ certBlock v w ++ timeBlock v w) ++ emissionCopies v w := rfl
+
+/-- Drop composes over addition of counts — first principles from the `List.drop` equations.
+(Note: `Nat.add` recurses on its second argument, so `0 + m` and `n + 1 + m` are stuck for
+variable `m`; arithmetic normalization goes through `simp`/`omega`, not `rfl`.) -/
+theorem drop_compose : ∀ (n m : ℕ) (l : BitString),
+    List.drop (n + m) l = List.drop m (List.drop n l) := by
+  intro n
+  induction n with
+  | zero => intro m l; simp
+  | succ n ih =>
+    intro m l
+    cases l with
+    | nil => simp
+    | cons x t =>
+      have hnorm : n + 1 + m = n + m + 1 := by omega
+      rw [hnorm]
+      simp only [List.drop_succ_cons]
+      exact ih m t
+
+/-- Dropping exactly `a.length` elements from the front of an append consumes the head. -/
+theorem drop_append_length (a t : BitString) : (a ++ t).drop a.length = t := by
+  induction a generalizing t with
+  | nil => rfl
+  | cons b a' ih => exact ih t
+
+theorem drop_emissionCopiesAux (δ : BitString) : ∀ (k j : ℕ), j ≤ k →
+    (emissionCopiesAux δ k).drop (j * δ.length) = emissionCopiesAux δ (k - j) := by
+  intro k j
+  induction j with
+  | zero => intro _; simp
+  | succ j ih =>
+    intro hjk
+    have hjk' : j ≤ k := Nat.le_of_succ_le hjk
+    have h1 : (j + 1) * δ.length = j * δ.length + δ.length := by ring
+    rw [h1, drop_compose, ih hjk']
+    obtain ⟨m, hm⟩ : ∃ m, k - j = m + 1 := ⟨k - j - 1, by omega⟩
+    have hsub : k - (j + 1) = m := by omega
+    rw [hm, hsub]
+    exact drop_append_length δ (emissionCopiesAux δ m)
+
+/-- **R1 positional invariant (§9.29)**: at scan offset `j · |δ|` the tape head is exactly one
+full δ block followed by the remaining copies — deltaTM's consumption lemmas apply to each copy
+in turn. -/
+theorem emissionCopies_drop_scan {L : DecisionProblem} (v : Verifier L) (w : BitString)
+    (j : ℕ) (hj : j < emissionScanCount v w) :
+    (emissionCopies v w).drop (j * (encDeltaBlock (simMachine v)).length) =
+      encDeltaBlock (simMachine v) ++
+        emissionCopiesAux (encDeltaBlock (simMachine v)) (emissionScanCount v w - j - 1) := by
+  simp only [emissionCopies]
+  rw [drop_emissionCopiesAux _ _ _ (Nat.le_of_lt hj)]
+  obtain ⟨m, hm⟩ : ∃ m, emissionScanCount v w - j = m + 1 :=
+    ⟨emissionScanCount v w - j - 1, by omega⟩
+  rw [hm]
+  rfl
+
+-- ================= §9.29 encoding size accounting =================
+
+-- (`encLenUnary_length` and `encodeLenPref_length` are PvsNP's, :4896/:4900.)
+
+theorem length_emissionCopiesAux (δ : BitString) : ∀ k,
+    (emissionCopiesAux δ k).length = k * δ.length := by
+  intro k
+  induction k with
+  | zero => simp [emissionCopiesAux]
+  | succ k ih =>
+    show (δ ++ emissionCopiesAux δ k).length = (k + 1) * δ.length
+    rw [List.length_append, ih]
+    ring
+
+theorem encDeltaEntry_length_bound (M : SimpleTM) (s : Fin M.q) (sym : Bool) :
+    (encDeltaEntry M s sym).length ≤ M.q + 2 := by
+  have hlt : (M.delta s sym).1.val < M.q := (M.delta s sym).1.isLt
+  simp only [encDeltaEntry, List.length_append, encLenUnary_length, List.length_cons,
+    List.length_nil]
+  omega
+
+theorem length_flatMap_le (f : α → List β) : ∀ (l : List α) (b : ℕ),
+    (∀ x ∈ l, (f x).length ≤ b) → (l.flatMap f).length ≤ l.length * b := by
+  intro l
+  induction l with
+  | nil => intro b _; simp
+  | cons a t ih =>
+    intro b h
+    have ha : (f a).length ≤ b := h a (by simp)
+    have ht : ∀ x ∈ t, (f x).length ≤ b := fun x hx => h x (List.mem_cons_of_mem a hx)
+    have hrec := ih b ht
+    show (f a ++ t.flatMap f).length ≤ (t.length + 1) * b
+    rw [List.length_append]
+    have hr : (t.length + 1) * b = t.length * b + b := by ring
+    rw [hr]
+    omega
+
+theorem encDeltaBlock_length_bound (M : SimpleTM) :
+    (encDeltaBlock M).length ≤ M.q * (2 * M.q + 4) := by
+  have hmem : ∀ s ∈ List.finRange M.q,
+      (encDeltaEntry M s false ++ encDeltaEntry M s true).length ≤ 2 * M.q + 4 := by
+    intro s _
+    rw [List.length_append]
+    have hf := encDeltaEntry_length_bound M s false
+    have ht := encDeltaEntry_length_bound M s true
+    omega
+  have h := length_flatMap_le (fun s => encDeltaEntry M s false ++ encDeltaEntry M s true)
+    (List.finRange M.q) (2 * M.q + 4) hmem
+  rw [List.length_finRange] at h
+  exact h
+
+/-- **Encoding size accounting (§9.29 ruling condition 2 — explicit separation).**
+
+`q`, `c_v = (tmEncoding (simMachine v)).length`, and the coefficients of `certBound`/`verifyTime`
+are constants of the fixed verifier `v`. `n = w.length` is the only input-dependent quantity.
+The replication factor `emissionScanCount v w = 3·T·(2T+n+1)` is input-dependent but bounded by
+`v`'s polynomials evaluated at `n`; it never collapses into a constant, and `q` never hides
+inside the factor: the per-copy bound `q·(2q+4)` (`encDeltaBlock_length_bound`) is stated
+separately and multiplied through. The total is polynomial in `n` at v-constants — Condition 1
+survives (§9.27.E). -/
+theorem verifierEncoding_length_bound {L : DecisionProblem} (v : Verifier L) (w : BitString) :
+    (verifierEncoding v w).length ≤
+      (tmEncoding (simMachine v)).length
+        + (2 * w.length + 1)
+        + (v.certBound.eval w.length + 1)
+        + (v.verifyTime.eval (w.length + v.certBound.eval w.length) + 1)
+        + emissionScanCount v w * (simMachine v).q * (2 * (simMachine v).q + 4) := by
+  simp only [verifierEncoding]
+  repeat rw [List.length_append]
+  have hp : (verifierPrefix v).length = (tmEncoding (simMachine v)).length := rfl
+  have hlw : (encodeLenPref w).length = 2 * w.length + 1 := encodeLenPref_length w
+  have hcb : (certBlock v w).length = v.certBound.eval w.length + 1 := by
+    simp only [certBlock, encLenUnary_length]
+  have htb : (timeBlock v w).length =
+      v.verifyTime.eval (w.length + v.certBound.eval w.length) + 1 := by
+    simp only [timeBlock, encLenUnary_length]
+  have hec : (emissionCopies v w).length ≤
+      emissionScanCount v w * ((simMachine v).q * (2 * (simMachine v).q + 4)) := by
+    simp only [emissionCopies]
+    rw [length_emissionCopiesAux]
+    exact Nat.mul_le_mul_left _ (encDeltaBlock_length_bound (simMachine v))
+  rw [hp, hlw, hcb, htb]
+  have hassoc : emissionScanCount v w * ((simMachine v).q * (2 * (simMachine v).q + 4)) =
+      emissionScanCount v w * (simMachine v).q * (2 * (simMachine v).q + 4) := by ring
+  rw [hassoc] at hec
+  omega
 
 -- ================= parser side =================
 
