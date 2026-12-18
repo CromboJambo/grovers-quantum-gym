@@ -436,6 +436,42 @@ encoded input, not from verifier-specific finite-control construction."
 - No code written this turn (docs-only, governance rhythm per §9.28/§9.29).
 - Next: ruling → ripple-carry probe → M3′c-1.
 
+**UPDATE 22 (2026-12-18, §9.30 ruling implemented — Gate-1 arithmetic probe GREEN):**
+- Owner ruling recorded verbatim in §9.30.F: **E1 = B** (binary counter + stride
+  patterns + ripple-carry); **E2 = IN** with explicit operand/result boundary —
+  "The encoder may provide operands. It may not provide the results of the
+  machine's computation." (No precomputed position sequences, reference indices,
+  or completed offsets.); **E3 = q-only block** (`encLenUnary q`; machine derives
+  cellSize = q+3 via validated stack ops); **E4 = deferred** to M3′c-2 (provisional
+  preference: per-cell re-anchoring, no hidden encoder assistance; negative offsets
+  must remain machine-derived).
+- **New standing invariant (owner mandate):** "Representation assistance must not
+  become computational assistance" — every encoding component classifiable as
+  (1) input data, (2) fixed verifier-dependent scalar, or (3) replicated availability
+  of input data; completed machine-derived results need separate justification.
+- Authorized sequence: probe → M3′c-1 (initial gadget, row-zero-only) → M3′c-2
+  (remaining families) → M4′ (bound assembly). Constraints: don't touch the formula,
+  don't reopen M3′a, no representation optimization before c-1 is proven.
+- **probe-addition.lean GREEN round 2** (0 sorries): addTM + subTM with wide
+  register σ = Option Bool × Option Bool × Bool — full adder/subtractor as term-level
+  functions inside push/load state functions (§9.23 fact 3 mechanism), no scratch
+  stacks, no arithmetic case branching; Fintype synthesis resolves via
+  Data.Fintype.Prod. All owner-listed Gate-1 cases pass via native_decide (11 pins):
+  P1 single-bit carry (1+1=10), P2 multi-bit propagation (7+1=1000, carry chain
+  bits 0–2), P3 max-width carry (7+7=1110 + carry-out), P4a clean borrow (4−1=3),
+  P4b borrow chain (0−1, propagates all bits).
+- Findings: step cost = n+2 per n-bit addition (exhaustion-detection step —
+  round-1 hand-trace omitted it; native_decide caught it immediately via
+  sums-true/halted-false split); bit order confirmed (LSB-first pushes land
+  MSB-first at head = big-endian encNat List order — no reversal pass for
+  per-index digits); E4's both options primitive-validated; E2 boundary holds
+  structurally in the probe.
+- Lesson recorded: deeply nested Stmt chains need explicit paren-depth accounting
+  (round-1 extra `)` closed the match early → Missing-cases cascade).
+- Next: **M3′c-1** — initial-gadget emission: encoding revision adding the q block
+  per E3, q-fuel peel, T/n position enumeration, binary counter advance via the
+  validated ripple-carry primitive, uniform trace lemmas.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

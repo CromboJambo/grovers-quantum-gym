@@ -2814,3 +2814,73 @@ No machine code written this turn; no encoding changes made pending ruling.
 Milestone state: M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1);
 M3′c blocked at the architecture ruling per governance pattern (§9.28.F,
 §9.29.F precedent).
+
+#### F. Owner ruling (2026-12-18) — RESOLVED; Gate-1 probe GREEN
+
+**E1 = B (APPROVED).** Binary counter + stride patterns + ripple-carry.
+"Output is already binary. Introducing unary product runs would create an
+unnecessary representation conversion whose cost is paid repeatedly." The
+approved structure: encoder supplies stride patterns → machine initializes its
+counter → machine performs ripple-carry addition → machine derives positions →
+machine emits big-endian `encNat` digits. "This preserves the distinction
+between supplying constants and performing arithmetic."
+
+**E2 = IN, with an explicit boundary.** Encoder-provided stride patterns are
+admissible under the existing honesty standard:
+
+| Encoder provides | Machine performs |
+|---|---|
+| Binary representation of stride constants | Counter initialization |
+| Replicated scalar data | Ripple-carry addition |
+| Fixed parameters derived from the formula dimensions | Position enumeration |
+| Input encoding material | Slot construction and branching |
+
+"The machine must not receive precomputed position sequences, reference
+indices, or completed offsets. **The encoder may provide operands. It may not
+provide the results of the machine's computation.**" Rationale: multiplication
+is precisely where the temptation to move computational work into the encoding
+becomes strongest. "Don't prohibit useful representation choices. Prohibit
+outsourcing the operation being analyzed."
+
+**E3 = q-only block (APPROVED).** `encLenUnary q`; the machine derives
+cellSize = q+3 via already-validated stack operations. Avoids duplicating
+derivable information, keeps the encoding interface smaller, makes the machine
+responsible for the derived quantity, preserves one-shot verifier-constant
+separation.
+
+**E4 = DEFERRED to M3′c-2.** No commitment to borrow mechanics before the
+positive-offset construction is established. Provisional preference: per-cell
+re-anchoring, provided it introduces no hidden structural assistance from the
+encoder. Negative offsets must remain machine-derived, not supplied as
+completed references.
+
+**New standing invariant (owner mandate):** *"Representation assistance must
+not become computational assistance."* Every supplied encoding component must
+be classifiable as one of: (1) input data; (2) fixed verifier-dependent scalar;
+(3) replicated availability of input data. Anything representing a completed
+machine-derived result needs separate justification. This gives future design
+decisions a consistent test instead of reopening philosophical debate per
+representation choice.
+
+**Authorized sequence:** Gate-1 arithmetic probe (single-bit carry, multi-bit
+propagation, max-width carry, borrow preliminary) → M3′c-1 initial gadget
+(row-zero-only emission, q-fuel peel, T/n position enumeration, binary counter
++ reversal emission, uniform trace lemmas) → M3′c-2 remaining families
+(transitions, cross-row offsets, negative-offset resolution, uniqueness
+families) → M4′ bound assembly (polynomial bound without collapsing verifier
+constants and input-dependent growth). Constraints: don't touch the formula,
+don't reopen M3′a, don't optimize the representation before c-1 is proven.
+
+**Probe verdict: GREEN** (`lean/probe-addition.lean`, round 2, 0 sorries).
+addTM + subTM with wide register σ = Option Bool × Option Bool × Bool — full
+adder/subtractor as term-level functions inside push/load state functions
+(§9.23 fact 3's mechanism): no scratch stacks, no arithmetic case branching.
+All owner-listed cases pass via native_decide: P1 single-bit carry (1+1=10),
+P2 multi-bit propagation (7+1=1000, carry chain bits 0–2), P3 max-width carry
+(7+7=1110 + carry-out extends width), P4a clean borrow (4−1=3), P4b borrow
+chain (0−1, flag propagates all bits). Findings: step cost n+2 per n-bit
+addition (exhaustion-detection step — round-1 hand-trace omitted it;
+native_decide caught it immediately); bit order confirmed (LSB-first pushes
+land MSB-first at head = big-endian encNat List order, no reversal pass for
+per-index digits); E4's both options primitive-validated; E2 boundary holds
+structurally in the probe. See UPDATE 22.
