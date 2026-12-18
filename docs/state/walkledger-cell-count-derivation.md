@@ -107,6 +107,10 @@ Instance values (prelude 123 / L 128(+4) / A 424 / B 105 / R-MAT 9 / R+DRAIN 705
 - O-4 is not closed (§3). W is not used as a fuel total anywhere above.
 - Step formulas are not asserted (§4 unresolved).
 - Landed work stands: `wl_headIdx_succ/lt`, `wl_entry_*`, `WalkRegion`, `wl_step3_cons`, `wlConvStk`.
+  **First cluster-lemma building block (2026-12-18):** `wl_ldriver_some` / `wl_ldriver_none` prove
+  the L-driver TMARK fuel-pop operation on `walkPhaseTM` for symbolic parameters (level 3) — the
+  "one marker per L cell" mechanism. cells(L)=T itself is still **not** composed: that needs the
+  cycle-return lemma (SKELETON → core → E10 → DRIVER), so §1 stays Derived overall.
 
 ## 8. Next evidence steps (only if promotion is desired)
 

@@ -513,3 +513,75 @@ theorem wl_cfgWalkPhase_tape_qBlock (M : SimpleTM) (T n : ℕ) (w residue : List
   simp [tapeAtWP, cfgWalkPhase, wpStk, encLenUnary]
 
 #print axioms wl_peel_q_run
+
+-- ================= Region drivers — cluster-lemma building block: L TMARK fuel-pop =================
+
+/-!
+## Region-driver cluster lemma (first building block) — L-region TMARK consumption
+
+The first machine-level cluster-lemma component. The L-region driver (label 59, WalkPhase.lean:623
+"DRIVER: pop TMARK; some → SKELETON; none → A-ENTRY") consumes exactly one TMARK@5 marker per
+visit and branches on exhaustion — the "one fuel marker per L cell" mechanism underlying
+cells(L) = T (walkledger-cell-count-derivation.md §1).
+
+**Evidence level: Proven invariant (level 3)** for the driver-step operation, on fully symbolic
+parameters (v, tRest, marker, S) — not derived, not instance-regression. What is NOT yet proved:
+composing T `wl_ldriver_some` visits into cells(L) = T additionally requires the cycle-return
+lemma (SKELETON → core → E10 → DRIVER(59)); that composition rides the B.2 measure work. The exit
+half (`wl_ldriver_none`) plus `wl_entry_tmark` (TMARK@5 = replicate T false at entry) already fix
+the fuel side of the count: after T some-visits TMARK is empty and the driver exits to 161.
+-/
+
+/-- L-region driver stack shape: only TMARK@5 is pinned, all other slots abstract (the driver
+    touches no other slot — sentinel-probed). -/
+def wlLDrvStk (tmark : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (5 : Fin 27) then tmark else S k
+
+/-- **L-driver fuel consumption (some case).** From label 59 with a TMARK@5 marker present, one
+    step pops exactly that marker into register.1 (`σ.1 := some marker`), leaves every other slot
+    and σ component untouched, and advances to SKELETON(60) — the next L cell. Machine-level
+    "consume one TMARK per L cell" (WalkPhase.lean:623). -/
+theorem wl_ldriver_some (v : CCReg) (tRest : List Bool) (marker : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (59 : Fin 168), v, wlLDrvStk (marker :: tRest) S⟩ =
+    some ⟨some (60 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlLDrvStk tRest S⟩ := by
+  have hpt : ∀ k, Function.update (wlLDrvStk (marker :: tRest) S) (5 : Fin 27) tRest k
+      = wlLDrvStk tRest S k := by
+    intro k
+    by_cases hk : k = (5 : Fin 27)
+    · subst hk; simp [wlLDrvStk, Function.update]
+    · simp [wlLDrvStk, Function.update, hk]
+  have hfg : Function.update (wlLDrvStk (marker :: tRest) S) (5 : Fin 27) tRest
+      = wlLDrvStk tRest S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (59 : Fin 168), v, wlLDrvStk (marker :: tRest) S⟩ =
+      some ⟨some (60 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlLDrvStk (marker :: tRest) S) (5 : Fin 27) tRest⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (60 : Fin 168),
+          (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **L-driver exhaustion (none case).** From label 59 with TMARK@5 empty, one step exits the L
+    region: register.1 := none, stack unchanged, advance to CONST_DRAIN_A(161) → eventually
+    A-ENTRY(79). With `wl_entry_tmark` (TMARK@5 = replicate T false at entry) this is the exit
+    half of cells(L) = T. -/
+theorem wl_ldriver_none (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (59 : Fin 168), v, wlLDrvStk [] S⟩ =
+    some ⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlLDrvStk [] S⟩ := by
+  have hpt : ∀ k, Function.update (wlLDrvStk [] S) (5 : Fin 27) [] k = wlLDrvStk [] S k := by
+    intro k
+    by_cases hk : k = (5 : Fin 27)
+    · subst hk; simp [wlLDrvStk, Function.update]
+    · simp [wlLDrvStk, Function.update, hk]
+  have hfg : Function.update (wlLDrvStk [] S) (5 : Fin 27) [] = wlLDrvStk [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (59 : Fin 168), v, wlLDrvStk [] S⟩ =
+      some ⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlLDrvStk [] S) (5 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (161 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_ldriver_some
+#print axioms wl_ldriver_none
