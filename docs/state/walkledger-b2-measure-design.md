@@ -99,3 +99,20 @@ verdict).
 - No W = 2T+n+1 as fuel (O-4); fuel = 2T+n, A_true is progress-not-fuel.
 - Driver lemmas remain independent transition facts — not re-derived here.
 - Zero-width A degeneration stays separate; no contamination of general A reasoning.
+
+## 8. Status checkpoint (2026-12-18, post increment 2)
+
+**Landed:** inc 1 `wlPhasesRemaining` + region-transition drop (`f15e942`); inc 2 phase-indexed
+`fuelRemaining` (R2) + driver some-step decrease tie (`dc3961d`). All component lemmas `[propext]`.
+
+**Pending:** inc 3 `cellWork` — awaiting framing steer (§5: active-drain remainder vs cycle-label
+rank). Then μ assembly + lex-descent (inc 4), B.4 ledger (inc 5).
+
+**rDrain nuance (found in inc 2, recorded for durability):** WalkRegion splits R into rMat (phase 4,
+^784–^793 handoff) and rDrain (phase 5, ^793→halt = R cells + DRAIN). By elimination the TMARK2-
+consuming R cells live in rDrain, so `wlFuelSlot .rDrain = @4`; regionOf confirmation pending.
+Consequence for the measure: **fuel hitting 0 does not always transition regions** — within rDrain,
+TMARK2 depletes to 0 but DRAIN work (component 3) remains before halt. So the lex-descent's component
+roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt is driven by cellWork,
+not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
+regions only.
