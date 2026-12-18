@@ -84,6 +84,31 @@ carry-independent (NEWCTR resets carries between cells, WalkPhase.lean:543+); DR
 reasoning over the cycle, which is why composition cannot be a standalone lemma (derivation §9 poke
 verdict).
 
+### 5.1 Framing decision — SETTLED (2026-12-18, empirically grounded)
+
+**Decision: hybrid — cell-stage rank (primary) ⊕ active-drain remainder (secondary), lexicographic — with a nested depletion treatment for the compute loop.** Neither pure candidate gives strict descent at *every* within-cell step. Grounded by a stack-length dump of one full L cell (`walkPhaseTM` from `cfgWP false`, steps ^140–^192, Fin-27 slot lengths per step):
+
+- **Pure (b) cycle-label rank fails.** The compute phase is a *backward* loop — FUSED(41)→RETAIN(42)→COMPUTE(43)→FUSED(41) — and every drain stage self-loops (RESTORE_C 46→46, NEWCTR 48→48, E3 51→51, E5 53→53, E8 56→56, E10 58→58). A label rank rises on loop-back and is constant inside a drain loop; no sub-loop counter exists in machine state to break the tie. Rejected as primary.
+- **Pure (a) drain-remainder fails at push-only steps.** The E-chain interleaves drains with push-only tag emissions (E1/E2/E4/E6/E7/E9 push constants to O; SKELETON pushes [f,t,f]); RETAIN/COMPUTE push to H/lenH/Rc/Rs/SumS/SumC/lenS. On those steps no source stack shrinks, so a bare drain-remainder neither decreases nor is defined.
+
+**Observed cell structure (one L cell, ^140–^192):**
+1. **Compute loop** drains STR@14 ∧ CONST@16 ∧ Ctr@17 in lockstep — FUSED pops one from each per iteration (^142→^152: 3,3,3 → 0,0,0), exiting to FIN(44) on all-none. Iteration count = max of the three lengths (cell 2 enters Ctr=4 vs STR/CONST=3 and runs 4 iterations) — data-dependent, exactly the R3 width-dependence. **But** each iteration is three steps: FUSED (drain) then RETAIN + COMPUTE (build — push H/lenH/Rc/Rs, SumS/SumC/lenS; deplete nothing).
+2. **FIN / FIN_C** (44,45): carry-out handling, single pass at this instance.
+3. **RESTORE_C / RESTORE_S** (46,47): drain Rc@24→CONST@16, Rs@25→STR@14.
+4. **NEWCTR** (48): drain SumC@21→Ctr@17, reset carries.
+5. **E-chain** (49–58): push-only tags (E1,E2,E4,E6,E7,E9) interleaved with drains lenS@23(E3), SumS@20(E5), lenH@22(E8), H@19(E10) → O@18. E10 exhaustion → DRIVER(59).
+
+**The hybrid (E-chain + restore/newctr phases).** `cellWork(c) = lex(stagesRemaining(c), activeDrainRemainder(c))`:
+- **stagesRemaining** — reverse-rank of the current cell-stage in the order FIN < FIN_C < RESTORE_C < RESTORE_S < NEWCTR < E1 < … < E10. Decreases at every push-tag / phase-transition step (the primary carries those).
+- **activeDrainRemainder** — length of the stack being drained in the current drain stage (Rc/Rs in restore/newctr; lenS/SumS/lenH/H in E-chain). Decreases by exactly 1 per drain-loop iteration while stagesRemaining is constant (the secondary carries those).
+
+Lex-descent holds at every step of these phases: push-tag/transition steps drop the primary; drain iterations hold the primary and drop the secondary. **R3 satisfied** — width enters only as initial stack lengths, never a fixed cycle count. O@18 grows monotonically within a cell (0→31 in the dump) and is *not* a descent component here; its exhaustion is rDrain-phase work (component roles are region-dependent, §8).
+
+**Compute-loop caveat — the real crux.** The compute phase interleaves one drain step (FUSED pops STR/CONST/Ctr) with two *build* steps (RETAIN; COMPUTE) that deplete nothing. No drain-remainder measure decreases at a build step, so **a uniform per-step lex descent cannot cover the compute loop** — chasing such a lemma is a dead end. Resolution: cellWork's compute component is **remaining depletion** `|STR@14| + |CONST@16| + |Ctr@17|`, a ℕ that strictly decreases at each FUSED (which pops one from each non-empty stack) while the loop continues and is bounded below by 0; RETAIN/COMPUTE are μ-neutral but always route back to FUSED, so the compute loop is well-founded by this depletion even though μ is flat on those two labels. The compute loop thus gets a *nested* well-founded argument; the E-chain/restore phases keep the flat stage⊕drain hybrid. This is the one place cellWork is not a flat per-step descent, flagged so the Lean increment does not attempt a uniform-descent lemma for it.
+
+**Typing note for the Lean increment.** Components 1–2 are `(WalkRegion → …)` / `(WalkRegion → stack → ℕ)`; cellWork needs *label-level* resolution within a region, so it stages as `wlCellStage : Fin 168 → Option ℕ` (cell-cycle labels → stage rank; `none` off-cell) plus a per-stage drain-slot map. `regionOf` stays deferred; cellWork descent lemmas are per-label transition facts on `walkPhaseTM.step`, mirroring the six driver lemmas' style — with the compute-loop depletion component stated as its own well-founded fact rather than folded into the flat lex chain. B and R cell cycles are structurally analogous (reduced-B cluster; R-MAT + R cells) — the stage map covers their label sets too.
+
+**Not claimed:** no descent lemma lands in this increment — it settles §5's framing gate with empirical grounding so the Lean definition is not written against a wrong model. Per-label descent proofs are the next increment and must treat the compute loop via the nested depletion argument (a uniform per-step descent lemma for RETAIN/COMPUTE cannot exist). Judgment call: owner steer welcome to reverse the hybrid or redirect the compute-loop treatment before Lean commits.
 ## 6. Lean increment sequence
 
 1. Define `wlPhasesRemaining` from `WalkRegion.phase`; prove region-transition drop.
@@ -105,8 +130,12 @@ verdict).
 **Landed:** inc 1 `wlPhasesRemaining` + region-transition drop (`f15e942`); inc 2 phase-indexed
 `fuelRemaining` (R2) + driver some-step decrease tie (`dc3961d`). All component lemmas `[propext]`.
 
-**Pending:** inc 3 `cellWork` — awaiting framing steer (§5: active-drain remainder vs cycle-label
-rank). Then μ assembly + lex-descent (inc 4), B.4 ledger (inc 5).
+**Pending:** inc 3 `cellWork` — **framing settled (§5.1, 2026-12-18): hybrid cell-stage rank ⊕
+active-drain remainder, empirically grounded; pure label-rank and pure drain-remainder each
+rejected.** Next: Lean `wlCellStage` + per-label descent lemmas — compute loop via nested depletion
+(§5.1 caveat: RETAIN/COMPUTE deplete nothing, so no flat per-step descent exists there);
+E-chain/restore keep the flat stage⊕drain hybrid. Then μ assembly + lex-descent (inc 4),
+B.4 ledger (inc 5).
 
 **rDrain nuance (found in inc 2, recorded for durability):** WalkRegion splits R into rMat (phase 4,
 ^784–^793 handoff) and rDrain (phase 5, ^793→halt = R cells + DRAIN). By elimination the TMARK2-
