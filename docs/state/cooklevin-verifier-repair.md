@@ -689,6 +689,40 @@ encoded input, not from verifier-specific finite-control construction."
 - No ruling consumed; addition-only (G1=D2). Next increment: P4 region B (reduced
   cycle, tt-shape segment pin).
 
+**UPDATE 31 (2026-12-18, P4 region-B walk GREEN):**
+- `probe-regionb.lean` lands `regionBTM` (Λ=Fin 15, K=Fin 12) — §9.33.C's reduced
+  cycle transcribed from cellCycleTM with retargeting: FUSED_B pops Ctr+stride only
+  (no CONST), RETAIN_B has no Rc branch, COMPUTE_B pushes SumC only (carryS dead,
+  loaded false), FIN_C exit rewired RESTORE_C → RESTORE_S, B1++B2 (tt literal
+  [t,f,f]) replace E1..E5, E6..E10 shared verbatim, E10 exhaustion → DRIVER (walk
+  loop). main := DRIVER — no materialization pass (CONST is dead in region B), so
+  B=0 degrades gracefully by construction (pop none → halt, O empty, counter
+  untouched). 468 lines, 0 sorries, 11 native_decide pins, clean elaboration
+  (`lake env lean`, exit 0, no warnings).
+- haltStep: RB0→1 / RB2→105 / RB4→216. Per-cell ledger 6w+16+cd (w = counter width,
+  cd = FIN_C carry digit) cross-validated against two ground truths: cellCycleTM CC1
+  = 49 (cycle body only) and P2's pinned region-L block = 51 (= 49 + 2 wrapper).
+- Instances ride P3's handoff: entry Ctr bin(48) = headIdx(7), stride 6, heads
+  48/54 (RB2) and 48/54/60/66 (RB4 — cell 4 crosses the 2³ width boundary,
+  exercising FIN_C's carry-out digit and lenH/H extension mid-walk). Expected
+  streams machine-generated from the model that reproduces P3's pinned
+  raStreamA0/A1/A2 exactly (51/127/209 bits) — grounding cross-validated against
+  machine-checked output, not hand arithmetic. B2 = 56 bits, B4 = 114; final
+  counters bin(60)/bin(72) LSB-first. Pins: O = reverse(stream), counter handoff,
+  stride restored, BRUN consumed, halted label (RB0: empty-O + unchanged-counter).
+- **Round-1 defect (caught by content pins, invisible to step counts — the P2
+  stale-carry lesson recurring):** NEWCTR was transcribed from cellCycleTM, which
+  lacks P3's carry reset at exhaustion. RB4's cell 3 fires FIN_C → carryC=true
+  persists across the cell boundary → cell 4's bit-0 sum is poisoned (final counter
+  bin(73) instead of bin(72)) while O and every step count stayed exact. Fix:
+  NEWCTR exhaustion loads carries=false before goto B1 — regionATM's discipline,
+  which UPDATE 29 explicitly prescribed for "every cycle variant (region-B reduced,
+  special cell)". Scans unchanged (load+goto is one label visit). The recurrence
+  confirms the failure signature UPDATE 29 recorded: content pins red, haltStep
+  green — termination is carry-independent.
+- No ruling consumed; addition-only (G1=D2). Next increment: P5 region R + base tt
+  + global reversal (criterion A's atomic lemma at instance level).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

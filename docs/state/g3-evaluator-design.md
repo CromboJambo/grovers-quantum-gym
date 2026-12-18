@@ -3556,6 +3556,24 @@ eval harness before pinning; the pins formalize the agreement (machine == revers
 of hand-computed stream, exact counter, halted label). Walk-layer contract pinned
 here; criterion A's formula-level pin stays at P5 as staged. Next: P4 region B.
 
+**P4 status (2026-12-18): GREEN.** `probe-regionb.lean` (468 lines, 0 sorries)
+lands `regionBTM` (Λ=Fin 15, K=Fin 12): §9.33.C's reduced cycle — FUSED_B pops
+Ctr+stride only, RETAIN_B without the Rc branch, COMPUTE_B pushes SumC only
+(carryS dead), FIN_C rewired to RESTORE_S, B1++B2 (tt literal) replacing E1..E5,
+E6..E10 shared with NEWCTR's cell-entry carry reset, E10 exhaustion → DRIVER walk
+loop. main := DRIVER (no materialization — CONST is dead in region B), so B=0
+degrades gracefully by construction. haltStep: RB0→1 / RB2→105 / RB4→216; per-cell
+ledger 6w+16+cd cross-validated against CC1=49 (standalone) and P2's block=51
+(+wrapper). Instances ride P3's handoff (entry Ctr bin(48) = headIdx(7), stride
+6): heads 48/54, plus 60/66 for RB4 — cell 4 crosses the 2³ width boundary
+(FIN_C carry digit + lenH/H extension mid-walk). Expected streams machine-generated
+from the model that reproduces P3's pinned A0/A1/A2 exactly; 11 native_decide pins
+formalize machine == reverse(stream), counter handoff bin(60)/bin(72), stride
+restored, BRUN consumed, halted. Round-1 caught the stale-carryC recurrence
+(cellCycleTM's NEWCTR lacks P3's reset; RB4 cell 3's FIN_C poisoned cell 4's bit-0
+sum — content pins red, step counts exact); fixed by inheriting regionATM's
+discipline as UPDATE 29 prescribed. Next: P5 region R + base tt + global reversal.
+
 ### F. Decisions recorded (no new ruling requested)
 
 1. **K extension (Fin ~26)**: forced — Fin 7 provably insufficient (§9.33.D).
