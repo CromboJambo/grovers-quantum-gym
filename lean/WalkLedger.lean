@@ -259,6 +259,70 @@ theorem wl_peel_q_run : ∀ (j : ℕ) (rest : List Bool) (v : CCReg) (acc0 : Lis
       · simp [hj, wl_replicate_acc]
     exact Eq.trans hchain (congrArg some hrec)
 
+-- ================= entry peel composition (qBlock + terminator + delim + blank) =================
+
+/-- **Entry peel: `j` PEEL_Q steps + terminator + delimiter + blank = `j+3` steps to label 3.**
+    Composes `wl_peel_q_run` (the qBlock run) with the three residual step lemmas
+    (`wl_step0_true`, `wl_step1`, `wl_step2`). After `j+3` steps the machine reaches label 3
+    with TAPE@0 = `t` (the residue below the peeled prefix), the Q/PSV accumulator holding
+    `replicate j false`, and slot 26 seeded with the blank bit `b`. This is the entry-peel
+    portion of the prelude cluster — it reaches label 3 (mid-prelude), not a region boundary.
+    Induction on `j`: base case chains the three step lemmas through `wl_iterate_succ_of_step`;
+    successor case peels one PEEL_Q step and applies the IH at the shifted register/accumulator,
+    reconciling the accumulator via `wl_replicate_acc`. -/
+theorem wl_entry_peel : ∀ (j : ℕ) (b : Bool) (t acc0 : List Bool) (v : CCReg)
+    (S : Fin 27 → List Bool),
+    (flip bind walkPhaseTM.step)^[j + 3]
+      (some ⟨some (0 : Fin 168), v,
+        wlRunStk (List.replicate j false ++ [true, true, b] ++ t) acc0 S⟩) =
+    some ⟨some (3 : Fin 168), (some b, v.2),
+      wlBlankStk t (List.replicate j false ++ acc0) b S⟩ := by
+  intro j
+  induction j with
+  | zero =>
+    intros b t acc0 v S
+    have hA := wl_step0_true v ([true, b] ++ t) acc0 S
+    have hB := wl_step1 (some true, v.2) ([b] ++ t) acc0 S
+    have hC := wl_step2 (some true, v.2) b t acc0 S
+    calc (flip bind walkPhaseTM.step)^[3]
+          (some ⟨some (0 : Fin 168), v, wlRunStk ([true, true, b] ++ t) acc0 S⟩)
+      _ = (flip bind walkPhaseTM.step)^[2]
+          (some ⟨some (1 : Fin 168), (some true, v.2), wlRunStk ([true, b] ++ t) acc0 S⟩) := by
+          rw [show (⟨some (0 : Fin 168), v, wlRunStk ([true, true, b] ++ t) acc0 S⟩ : walkPhaseTM.Cfg)
+              = ⟨some (0 : Fin 168), v, wlRunStk (true :: ([true, b] ++ t)) acc0 S⟩ from rfl]
+          exact wl_iterate_succ_of_step hA 2
+      _ = (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (2 : Fin 168), (some true, v.2), wlRunStk ([b] ++ t) acc0 S⟩) := by
+          exact wl_iterate_succ_of_step hB 1
+      _ = (flip bind walkPhaseTM.step)^[0]
+          (some ⟨some (3 : Fin 168), (some b, v.2), wlBlankStk t acc0 b S⟩) := by
+          exact wl_iterate_succ_of_step hC 0
+      _ = some ⟨some (3 : Fin 168), (some b, v.2), wlBlankStk t acc0 b S⟩ := rfl
+  | succ j ih =>
+    intros b t acc0 v S
+    have hstep : walkPhaseTM.step ⟨some (0 : Fin 168), v,
+        wlRunStk (List.replicate j.succ false ++ [true, true, b] ++ t) acc0 S⟩ =
+        some ⟨some (0 : Fin 168), (some false, v.2),
+          wlRunStk (List.replicate j false ++ [true, true, b] ++ t) (false :: acc0) S⟩ :=
+      wl_step0_false v (List.replicate j false ++ [true, true, b] ++ t) acc0 S
+    have hpeel := wl_iterate_succ_of_step hstep (j + 3)
+    have hih := ih b t (false :: acc0) (some false, v.2) S
+    calc (flip bind walkPhaseTM.step)^[j.succ + 3]
+          (some ⟨some (0 : Fin 168), v,
+            wlRunStk (List.replicate j.succ false ++ [true, true, b] ++ t) acc0 S⟩)
+      _ = (flip bind walkPhaseTM.step)^[j + 3]
+          (some ⟨some (0 : Fin 168), (some false, v.2),
+            wlRunStk (List.replicate j false ++ [true, true, b] ++ t) (false :: acc0) S⟩) := by
+          exact hpeel
+      _ = some ⟨some (3 : Fin 168), (some b, (some false, v.2).2),
+            wlBlankStk t (List.replicate j false ++ (false :: acc0)) b S⟩ := by
+          exact hih
+      _ = some ⟨some (3 : Fin 168), (some b, v.2),
+            wlBlankStk t (List.replicate j.succ false ++ acc0) b S⟩ := by
+          simp [wl_replicate_acc]
+
+#print axioms wl_entry_peel
+
 -- ================= cfgWalkPhase bridge (entry tape ↔ peel law) =================
 
 /-- The TAPE@0 component of the generalized entry config is exactly the encoded stream:
