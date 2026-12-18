@@ -132,6 +132,39 @@ theorem wl_headIdx_lt (q a b : ℕ) (hab : a < b) : wlHeadIdx q a < wlHeadIdx q 
   show (a + 1) * (q + 3) < (b + 1) * (q + 3)
   exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
 
+-- B.2 termination measure — component 1: region phases remaining (design §4, R1). Reverse rank of
+-- `WalkRegion.phase` (halt = 0, prelude = 6), so advancing regions strictly decrease it. This is the
+-- execution-progress spine of μ; it counts region phases left, NOT fuel consumed (R1 separation —
+-- fuel is component 2). "Region-transition drop": any forward move r → s with s.phase > r.phase
+-- strictly decreases wlPhasesRemaining (wlPhasesRemaining_lt_of_phase_lt). The machine-level
+-- connection (regionOf : Fin 168 → WalkRegion + step transitions) rides a later increment.
+
+/-- B.2 measure component 1: regions remaining until halt — reverse rank of `WalkRegion.phase`. -/
+def wlPhasesRemaining : WalkRegion → ℕ := fun r => 6 - r.phase
+
+theorem wl_phase_le (r : WalkRegion) : r.phase ≤ 6 := by
+  cases r <;> simp [WalkRegion.phase]
+
+theorem wlPhasesRemaining_halt : wlPhasesRemaining .halt = 0 := by
+  simp [wlPhasesRemaining, WalkRegion.phase]
+
+theorem wlPhasesRemaining_prelude : wlPhasesRemaining .prelude = 6 := by
+  simp [wlPhasesRemaining, WalkRegion.phase]
+
+/-- **Region-transition drop.** A region later in execution order has strictly fewer phases
+    remaining — the mathematical content of "advancing regions decrease measure component 1." -/
+theorem wlPhasesRemaining_lt_of_phase_lt (r s : WalkRegion) (h : r.phase < s.phase) :
+    wlPhasesRemaining s < wlPhasesRemaining r := by
+  have hr : r.phase ≤ 6 := wl_phase_le r
+  have hs : s.phase ≤ 6 := wl_phase_le s
+  simp [wlPhasesRemaining]
+  omega
+
+#print axioms wl_phase_le
+#print axioms wlPhasesRemaining_halt
+#print axioms wlPhasesRemaining_prelude
+#print axioms wlPhasesRemaining_lt_of_phase_lt
+
 -- Entry resource contents: grounded restatements of cfgWalkPhase's census slots. These fix the
 -- fuel/resource accessors AT the entry boundary. The fuel-POP law (one marker per cell) and
 -- TMARK2@4's mid-walk loading are NOT here — slot 4 holds WREV = reverse w at entry and is
