@@ -125,3 +125,35 @@ Instance values (prelude 123 / L 128(+4) / A 424 / B 105 / R-MAT 9 / R+DRAIN 705
 3. Multi-instance test is **not** cheap: boundary step numbers differ per instance and are unknown
    without the step formula (§4), so generalization must come from source-level driver proofs, not
    re-running the pinned instance.
+
+## 9. Poke — cell-count composition feasibility (2026-12-18)
+
+Investigated whether the six driver fuel-pop lemmas compose into cells(region)=count. Structural read
+of walkPhaseTM source; no new Lean landed (feasibility assessment, evidence-gated).
+
+**Cycle-return path exists.** The L cell cycle returns to its driver: SKELETON(60) → FUSED(41) →
+RETAIN/COMPUTE/FIN/FIN_C/RESTORE_C/RESTORE_S/NEWCTR (42–48) → E1..E10 (49–58), and E10's exhaustion
+gotos DRIVER(59) (WalkPhase.lean:618). Same shape for B (E10 129 → DRIVER 130) and R (E10 154 →
+R_DRIVER 155). The "one cell = one driver visit" control-flow edge is present in all three regions.
+
+**TMARK@5 is driver-exclusive within L.** Across labels 41–60 only the driver (:624) pops/pushes
+slot 5; the other slot-5 touches are prelude DUP (:324/:336) and the A region (next item). During L,
+TMARK therefore decrements only at the driver — the fuel side of cells(L)=T is clean.
+
+**NEW finding — slot 5 is multiplexed TMARK → C0KEEP (O-1 family).** After L exhausts TMARK@5, the A
+region's special cell reuses the freed slot 5 as C0KEEP: CC_B(91) dual-pushes SCR→C0KEEP@5 + Ctr
+(:892); FUSED_SV(99) pops C0KEEP@5 + PSV@15 (:969). This is a second multiplexed slot alongside O-1's
+slot 4 (WREV→TMARK2). It does not affect cells(L)=T (L runs before the reuse) but must be tracked in
+fuel provenance — "slot 5 = TMARK" holds only through the L region.
+
+**Per-cell state varies — the composition obstacle.** NEWCTR(48) advances Ctr each cell (drains
+SumC→Ctr, LSB-first) and resets carries; its comment notes "termination is carry-independent." The
+cycle is structurally re-entrant, but Ctr/headIdx advances and emission widths grow per cell, so loop
+counts are data-dependent. A naive "run the same cycle T times" induction does not typecheck.
+
+**Verdict.** Composing cells(L)=T (and B/R) requires a cycle-return induction over the width-varying
+cycle with per-cell Ctr progression — this is the B.2 lexicographic-measure work, not a standalone
+lemma. The driver lemmas remain the honest milestone (three proven transfer mechanisms). Recommended
+paths: (a) build the termination measure first and let cycle-return live there; or (b) a scoped
+instance-level composition probe (native_decide regression, level 1) as an intermediate bridge.
+General composition stays Derived until one lands.
