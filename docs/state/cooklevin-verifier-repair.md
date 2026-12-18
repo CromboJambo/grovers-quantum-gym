@@ -1021,6 +1021,36 @@ instance level):**
   (sm_*), no gaps. Next: step 5 — termination + ledger upper bound (first proof-heavy
   layer: region induction over Λ=Fin168, K=Fin27 with the §9.33 fuel map).
 
+**UPDATE 42 (2026-12-18, U-7 extraction session — AC-5a GREEN):**
+- `lean/WalkPhase.lean` is now the canonical machine lib (commit `a5d876e`): verbatim move
+  of probe lines 86–1583 (CCReg + full-adder helpers, walkPhaseTM : FinTM2 Λ=Fin168
+  K=Fin27, wpStk census-slot map, ascribed *AtWP projections). Diff is exactly +1 import
+  line −1498 block — zero semantic change (ruling qualification 3). haltStep/finalWP scan
+  idioms and all instance literals/pins stay in the probe. Verification: lake build OK;
+  standalone scan exit 0 zero output; probe re-scan exit 0, dump output byte-identical
+  (haltStep 1498 both blanks); theorem count 33 before = after (pins preserved).
+- `cfgWalkPhase` lands in the lib (commit `e13df8b`, ruling qualification 2) per the §I
+  signature with one honest deviation: **residue is an explicit parameter** — its general
+  form is deferred by §I's own B.3′ note (emissionCopiesAux at M3′c-2 signature
+  finalization), and it is irrelevant to B.2/B.4 (never consumed below the peel point).
+  Per-slot grounding: tape = encLenUnary M.q ++ [true, M.blank] ++ residue; runw =
+  replicate |w| false; start = replicate M.start.val false (**count-driven consumption
+  assumed — flagged for prelude cluster lemma confirmation**, U-3 discipline); accept = []
+  (mirrors cfgWP, no consumer identified); wrev = reverse w; tmark = replicate T false;
+  brun = replicate (n−(2|w|+1)) false (validity side condition lives in theorem hypotheses).
+- Tie pins corr_cfg_tie_false/true GREEN as accessor conjunctions — structural Cfg
+  equality is not decidable (function slot field; correction #13). Scope honesty: at this
+  instance T = B = |w| = s = 2, so the pins catch construction drift but cannot distinguish
+  the generalization rules; rule distinctness rests on the fuel-provenance audit (§I.2/§I.3)
+  and machine-side consumption. Probe now at 36 native_decide.
+- Correction #12: Lean 4 file grammar requires imports before the /-! module docstring
+  (first WalkPhase build failed on placement; one cycle).
+- **Standing constraint from the U-7 ruling** for step-5 proof work: the Ctr ledger is
+  evidence of progress, not the termination argument — the lexicographic measure must
+  independently establish well-founded descent, and the stride law + region-fuel consumption
+  are proved as invariants, never assumed from the regression instance. 1498 is an anchor,
+  not the theorem.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

@@ -4910,3 +4910,61 @@ region level — regression data, never assumptions (§E discipline).
   (line 4640 discipline).
 - **AC-5e**: no instance numerics in general statements; structural constants vs instance
   parameters vs regression data classified per the ruling's separation requirement.
+
+#### M. U-7 extraction session record — AC-5a GREEN (2026-12-18)
+
+**Ruling executed**: U-7 approved with six qualifications; the guardrail ("don't let the
+Ctr ledger arithmetic silently become the termination argument") is recorded below as a
+standing constraint on step-5 proof work.
+
+**Extraction (commit `a5d876e`)**: `lean/WalkPhase.lean` = canonical machine lib —
+verbatim move of probe lines 86–1583 (CCReg + full-adder helpers faSum/faCarry/faSumO/
+faCarryO/allNone, walkPhaseTM : FinTM2 with Λ=Fin168 K=Fin27, wpStk census-slot map,
+ascribed *AtWP projections). The probe diff is exactly **+1 import line −1498 block**:
+zero semantic change (qualification 3). haltStep/finalWP (`partial def` scan idioms) and
+all instance literals + pins stay in the probe. Verification chain: `lake build WalkPhase`
+OK → standalone scan exit 0, zero output → probe re-scan exit 0 in 2.7s with every pin
+passing against the imported definition and dump output byte-identical (haltStep 1498 both
+blanks) → theorem count 33 before = after (qualification 1: pins preserved).
+
+**cfgWalkPhase (commit `e13df8b`)**: generalized entry config per the §I signature, with
+one honest deviation — **residue is an explicit parameter**. Its general form is deferred
+by §I's own B.3′ note (definition against CookLevinBuilder's emissionCopiesAux at M3′c-2
+signature finalization), and it is irrelevant to B.2/B.4: the walk never consumes below
+the peel point, and preservation is a step-6 lemma (instance-pinned wp5_final_false/true).
+
+Per-slot grounding status:
+
+| Slot | Rule | Grounding |
+|---|---|---|
+| tape@0 | encLenUnary M.q ++ [true, M.blank] ++ residue | encLenUnary confirmed = replicate q false ++ [true] (PvsNP:4289); blankBlock per §9.33.B step 2; blank := M.blank single-source (§I) |
+| runw@1 | replicate \|w\| false | U-3 audit §I.3 |
+| start@2 | replicate M.start.val false | instance value + CP_A/CP_B preserving copy (labels 29–31) + startAtWP=wpM pinned at halt; **count-driven consumption assumed — confirm in prelude cluster lemma** (U-3 discipline) |
+| accept@3 | [] | mirrors cfgWP; no consumer identified (flagged) |
+| wrev@4 | reverse w | U-3 audit §I.5 slot-4 multiplexing timeline |
+| tmark@5 | replicate T false | §9.33.A fuel map |
+| brun@7 | replicate (n − (2\|w\|+1)) false | U-3 audit §I.2 (entry-config constant, independent of T); truncated subtraction — validity n ≥ 2\|w\|+1 lives in theorem hypotheses |
+
+**Tie pins**: corr_cfg_tie_false/true GREEN as accessor conjunctions (label + the seven
+wpStk-set slots; remaining slots [] on both sides by wpStk's else branch). Structural Cfg
+equality is not decidable — function slot field (correction #13) — so the house form is
+per-accessor ties, matching every existing pin. **Scope honesty**: at this instance
+T = B = |w| = s = 2, so slot values alone cannot distinguish the generalization rules;
+the pins catch construction drift (wrong slot order, wrong tape blocks, wrong literal),
+while rule distinctness rests on the fuel-provenance audit and machine-side consumption.
+Probe now at 36 native_decide; both files scan green.
+
+**Corrections**: #12 — Lean 4 file grammar requires imports before the /-! module docstring
+(first WalkPhase build failed on placement; one cycle). #13 — FinTM2 Cfg structural
+equality is not decidable (function slot field); accessor-conjunction ties are the house
+form for config comparisons.
+
+**Standing constraint (U-7 ruling) for step-5 proof work**: the Ctr ledger is evidence of
+progress, **not** the termination argument. The lexicographic measure must independently
+establish well-founded descent; the stride law and region-fuel consumption are proved as
+invariants, never assumed because the regression instance works. 1498 is an anchor, not
+the theorem.
+
+**Sequence status**: AC-5a ✓ DONE (extraction clean + cfgWalkPhase landed with tie pins).
+Next: `lean/WalkLedger.lean` — B.2 bounded termination + B.4 ledger bound under the
+invariant-first discipline above (§9.36.L structure, ruling qualifications 4–6).
