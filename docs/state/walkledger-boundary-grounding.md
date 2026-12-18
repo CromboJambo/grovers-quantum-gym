@@ -116,6 +116,12 @@ coincidences. Two honest options:
 Either way, the start@2/accept@3 audit (§5) is a standalone obligation and must not be folded
 into the substrate. This record is the grounding input for whichever path is chosen.
 
+**UPDATE (ruling 2026-12-18):** path 1 was chosen, narrowed — derive formulas only where necessary
+to make the contracts legitimate. The governing plan is now
+`docs/state/walkledger-provenance-spec.md` (revised execution order, resource taxonomy, four
+provenance obligations O-1..O-4, and the promotion principle). START@2 is reclassified as a
+**preserved resource (provisional)**, not fuel; no PSV consumption theorem until demonstrated.
+
 ---
 *Grounding reads: probe-walkphase.lean pins at ^88/^94/^123/^132/^140/^191/^251/^255/^679/^784/
 ^793/^1498; literals wpPF/wpPT/wpSTR/wpPSV/wpRFWD/wpM/wpResidue/wpTape (probe:109–125),
