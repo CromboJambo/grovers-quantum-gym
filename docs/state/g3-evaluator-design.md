@@ -3504,7 +3504,8 @@ keeps P1 to its stated pin scope. No ruling consumed; addition-only (G1=D2)
 throughout. Next: P2 region L.
 
 **P2 status (2026-12-18): GREEN.** `probe-regionl.lean` lands `regionLTM`
-(Λ=Fin 22, K=Fin 14) with 12 native_decide pins. Composition was programmatic:
+(Λ=Fin 22, K=Fin 14) with 11 native_decide pins (count corrected 2026-12-18 —
+UPDATE 29 said 12; tooling re-derivation on the committed file shows 11). Composition was programmatic:
 cellCycleTM's 18-label body extracted verbatim and retargeted (Fin 11→14 stacks,
 Fin 18→22 labels) with one routing change (E10 exhaustion → DRIVER), plus four
 walk-layer labels — MAT_A/MAT_B (two-pass CONST materialization from PAT, PAT
@@ -3532,6 +3533,28 @@ carries=false before goto E1 — cell-entry discipline placed inside the cycle s
 every variant (region-B reduced, special cell) inherits it. Generalized lesson:
 when composing a validated single-shot machine into a loop, audit register state
 that persists across iterations; content pins, not step counts, are the detector.
+
+**P3 status (2026-12-18): GREEN.** `probe-regiona.lean` lands two machines with 19
+native_decide pins, 0 sorries, clean elaboration (`lake env lean`, exit 0):
+`derivePSVTM` (Λ=Fin 7, K=Fin 6 — P_sv = bin(1+s): preserving copy of START →
+PUSH_ONE → buildTM's LOOP/ADV/FIN/FLIP; haltStep s=0→10 / s=2→29 / s=7→89, with
+the 2^3 width-extension boundary (bin(8)) and the frozen-stack invariant (START
+preserved, never consumed) pinned) and `regionATM` (Λ=Fin 56, K=Fin 22 — special
+cell with extended cluster: C₀ two-pass copy, SV pass whose FIN_SV resets carries
+before exiting (P2's stale-carry lesson generalized to the SV path), three-node
+emission tail; then generic A_f/A_true/A_w cells driven by a unified GENFUEL stack
+with MAT_SEL as CONST's sole writer — RESTORE_C drains Rc to discard, since P2's
+self-maintaining CONST does not survive PF/PT alternation). haltStep: |w|=2 → 424,
+|w|=1 → 261, |w|=0 → 107. The D-w0 mode-bit edge (§9.33.F.5) is exercised, not
+assumed: the |w|=0 entry pop returns none → MODE=true → special-only stream with
+symIdx 23 (x₀ = [t] so b=true) vs 22 for |w|≥1 — the split grounded in §9.33.A's
+symVar formula and pinned at both values. Counter handoffs bin(48)/bin(36)/bin(24)
+= headIdx(7)/(5)/(3) at stride q+3=6 over 2|w|+1 cells; RUNW and GENFUEL fully
+consumed (MAT_SEL's exhaustion IS the halt). Expected streams hand-computed from
+§9.33.A index arithmetic and cross-validated against machine output by the pass-1
+eval harness before pinning; the pins formalize the agreement (machine == reverse
+of hand-computed stream, exact counter, halted label). Walk-layer contract pinned
+here; criterion A's formula-level pin stays at P5 as staged. Next: P4 region B.
 
 ### F. Decisions recorded (no new ruling requested)
 

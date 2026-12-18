@@ -639,7 +639,7 @@ encoded input, not from verifier-specific finite-control construction."
 
 **UPDATE 29 (2026-12-18, P2 region-L walk GREEN — and the stale-carry lesson):**
 - "walk the region" authorized P2; `probe-regionl.lean` lands `regionLTM` (Λ=Fin 22, K=Fin 14)
-  with 12 native_decide pins, 0 sorries. Composition was programmatic (extract cellCycleTM's
+  with 11 native_decide pins (count corrected in UPDATE 30 — this line said 12), 0 sorries. Composition was programmatic (extract cellCycleTM's
   body, retarget Fin 11→14 / Fin 18→22, rewire E10 exhaustion → DRIVER) + four walk-layer
   labels: MAT_A/MAT_B (two-pass CONST materialization from PAT, PAT preserved), DRIVER (TMARK
   pop; none → halt), SKELETON (foldr and-tag [f,t,f] → O before each cell unit).
@@ -660,6 +660,34 @@ encoded input, not from verifier-specific finite-control construction."
   audit cross-iteration register state; content pins are the detector, step counts are not.
 - No ruling consumed; addition-only (G1=D2) throughout. Next increment: P3 region A (special cell
   + A_f + A_true + A_w incl. mode-bit entry pop, PSV derivation lands with its consumer).
+
+**UPDATE 30 (2026-12-18, P3 region-A walk GREEN):**
+- "testing PvsNP" resumed the M3′c-1 staging at P3; `probe-regiona.lean` lands
+  `derivePSVTM` (Λ=Fin 7, K=Fin 6) + `regionATM` (Λ=Fin 56, K=Fin 22) with 19
+  native_decide pins, 0 sorries, clean elaboration (`lake env lean`, exit 0, no
+  warnings). The machines existed from the prior session's pass-1 work (eval harness
+  green: A2/A1/A0 O-match + Ctr-match, PSV s=2); this increment adds the formal pin
+  layer the Gate-1 rhythm requires.
+- `derivePSVTM`: P_sv = bin(1+s) — preserving copy of START → PUSH_ONE → buildTM's
+  validated chain. haltStep s=0→10 / s=2→29 / s=7→89; pins cover the 2^3
+  width-extension boundary (bin(8) = [f,f,f,t]) and the frozen-stack invariant
+  (START preserved at s=2/s=7).
+- `regionATM`: special cell (C₀ two-pass copy, SV pass with FIN_SV carry reset —
+  P2's stale-carry lesson generalized — three-node emission tail) + generic
+  A_f/A_true/A_w via unified GENFUEL; MAT_SEL is CONST's sole writer (RESTORE_C
+  drains to discard). haltStep |w|=2→424 / |w|=1→261 / |w|=0→107. The D-w0 mode-bit
+  edge (§9.33.F.5) exercised at |w|=0: entry pop none → MODE=true → special-only
+  stream, symIdx 23 vs 22 split grounded in x₀[0] and pinned at both values.
+  Counter handoffs bin(48)/bin(36)/bin(24) = headIdx(7)/(5)/(3); RUNW + GENFUEL
+  fully consumed (MAT_SEL exhaustion is the halt).
+- Expected streams hand-computed from §9.33.A index arithmetic (symIdx = head+1+q+b,
+  stride q+3=6, 2|w|+1 cells), cross-validated against machine output by the eval
+  harness before pinning; pins formalize the agreement. A garbled config comment
+  ("Ctr₀ = headIdx(0)…") corrected to bin(18) = headIdx(T), the region-L handoff.
+- **Count correction:** P2 landed 11 pins, not 12 as UPDATE 29 + §9.33.E stated
+  (re-derived by grep on the committed file); both docs corrected in place.
+- No ruling consumed; addition-only (G1=D2). Next increment: P4 region B (reduced
+  cycle, tt-shape segment pin).
 
 ## TL;DR
 
