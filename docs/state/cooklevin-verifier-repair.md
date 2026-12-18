@@ -946,6 +946,34 @@ encoded input, not from verifier-specific finite-control construction."
   full467). Completion criterion unchanged: pass-5 execution ≠ uniform trace
   correspondence.
 
+**UPDATE 39 (2026-12-18, P7 pass-5 (+R+reversal) GREEN — WalkPhase complete at
+instance level):**
+- `lean/probe-walkphase.lean` final assembly (commit `bcc0dda`): R-MAT (P6
+  peelMatTM 9–13 → 132–136, census-native slots, σ Option Bool→CCReg lift via
+  the pass-2 `sigma_optionbool` idiom — correction #9, caught by first scan's
+  45 type mismatches) + R section (P5 regionRTM 0–21 → 137–158; DRAIN SCRATCH =
+  GENFUEL@10 per §G item 1). haltStep = **1498 both blanks** = exact ledger
+  (784 + R-MAT 9 + region R 705 — P5's scan-authoritative count; PT instance did
+  not diverge). 2049 lines, 0 sorries, 25 native_decide pins. **Machine complete:
+  167 arms, labels 0–166 fully defined, zero undefined goto targets.**
+- **Criterion-A atomic lemma pinned** (`wp5_oracle_false`): final SCRATCH@10 ==
+  `encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` (467 bits),
+  native_decide on the assembled walk — obligation 2's proof home at instance
+  level + integration test of the P2⊕P3⊕P4 pinned segments via the O preload
+  (≡ rrPrior.reverse, 331 bits). Entry contract ^[793] ≡ cfgRR slot-by-slot;
+  CONST materialized in-machine by the cluster for the first time.
+- §G items resolved: **item 1** DRAIN SCRATCH = GENFUEL@10 (provably [] at
+  ^[784], untouched by B and the cluster); **item 2** R_DRIVER branches
+  presence-only → pass-4's boundary marker value stands, no revision.
+- Ctr bin(78) completes the §9.34.E chain; CONST self-maintained (RESTORE_C);
+  O drained; fuel consumed; TAPE residue + frozen slots intact. blank=true:
+  structural pins only (PT-instance formula deliberately unpinned — P5 verified
+  the PF instance).
+- **Standing caveat unchanged**: pass-5 execution ≠ uniform trace correspondence
+  — obligation 2's general lemma work remains the M3′c-1 finish line, along with
+  the PT-instance oracle and whatever the verifier-repair chain still owes
+  between WalkPhase and full CookLevin assembly.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

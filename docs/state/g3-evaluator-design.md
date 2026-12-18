@@ -3796,8 +3796,9 @@ latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
 
 ## §9.35 P7 assembly plan (grounding, 2026-12-18)
 
-Status: **passes 1–4 GREEN (`8fed2fe`, `01d5672`, `78e8a74`, `3b0c257`) —
-corrections #5–#8 validated end-to-end; pass 4 landed with zero corrections;
+Status: **passes 1–5 GREEN (`8fed2fe`, `01d5672`, `78e8a74`, `3b0c257`,
+`bcc0dda`) — WalkPhase COMPLETE at instance level; criterion-A atomic
+lemma pinned (wp5_oracle_false); corrections #5–#9 validated end-to-end;
 no ruling requested** (layout
 latitude delegated by §9.33.D "exact layout settled in code"; D-A/D-C untouched
 — K stays Fin 27, per-region copies stay). Grounded against the probe bodies
@@ -3964,10 +3965,10 @@ scan + content pins against the probe-validated outputs before the next lands:
 4. **+B**: ✅ **GREEN `3b0c257`** — 21 pins, haltStep=785 ledger-exact, O@18 =
    reverse(rbStreamB2) ++ A ++ L residue (331 bits), Ctr handoff bin(60) =
    rbCtrB2, D-E boundary marker pinned (§K). Zero corrections.
-5. **+R+reversal**: pins = R segment, DRAIN, **criterion-A encoder oracle**
-   (`encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` == full467
-   stream — P5's oracle pin form), counter bin(78), TMARK/TMARK2/BRUN/RUNW
-   consumed, frozen 2/3 intact, TAPE residue untouched, halted.
+5. **+R+reversal**: ✅ **GREEN `bcc0dda`** — 25 pins, haltStep=1498 ledger-exact
+   both blanks; **criterion-A atomic lemma pinned** (`wp5_oracle_false`: final
+   SCRATCH@10 == encodeFormula oracle); §G items 1–2 resolved (§L). One
+   correction (#9): σ lift on R-MAT — caught by scan, fixed same pass.
 
 Per-pass discipline: per-label paren-balance scan before elaboration (P5);
 scan-authoritative step counts; content pins two-way (machine output vs
@@ -4228,3 +4229,79 @@ pin = **criterion-A encoder oracle** (`encodeFormula (gadget_initial_partial
 probeTM 2 7 x0Probe)` == full467 stream), counter bin(78), TMARK/TMARK2/BRUN/
 RUNW consumed, frozen 2/3 intact, TAPE residue untouched, halted. A successful
 pass-5 execution is still **not** uniform trace correspondence (obligation 2).
+
+### L. Pass-5 results (2026-12-18, commit `bcc0dda`) — WalkPhase complete at instance level
+
+**Pass 5 (+R+reversal) GREEN**: 2049 lines, 0 sorries, 25 `native_decide`
+pins, `lake env lean` exit 0 with zero errors. haltStep = **1498 both blanks**
+= exact ledger: prelude+L+A+B 784 (incl. D-E boundary hop) + R-MAT cluster 9
+(P6 ledger verbatim: branch 1 + PF drain 4 + dual-push 4) + region R **705**
+(P5's scan-authoritative count — entry contract ^[793] ≡ cfgRR slot-by-slot).
+The PT instance did **not** diverge (provisional pin correct — a scan fact, not
+a derivation: FIN's carry branches happened to take identical paths for PF/PT
+on this instance).
+
+**Criterion A — the atomic lemma (`wp5_oracle_false`)**: after region R +
+BASE_TT + global drain-reversal, the final SCRATCH (GENFUEL slot @10) equals
+the real encoder's output on the concrete instance:
+`encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` (467 bits),
+native_decide on the assembled walk. This is obligation 2's proof home at
+instance level and the integration test of the P2⊕P3⊕P4 pinned segments
+carried in the O preload (≡ P5's rrPrior.reverse, 331 bits). **Standing
+caveat unchanged**: pass-5 execution ≠ uniform trace correspondence — the
+general lemma work remains the M3′c-1 finish line.
+
+**§G item 1 resolved — DRAIN SCRATCH = GENFUEL@10.** Provably [] at ^[784]
+(pinned by wp_a_exit and wp_rmat_entry), untouched by B (remap audit: no B
+slot maps to census 10) and untouched by the R-MAT cluster (uses @11/@12/@13/
+@16 only); R core touches @10 solely via DRAIN's push (R_SMAP[12]=10).
+SumSV@8 rejected: state never verified until now (SV-pass residue — dumped in
+the pass-5 scan for the record).
+
+**§G item 2 resolved — boundary marker value-insensitive.** R_DRIVER(155)
+branches on presence only (`match s.1 with | none => true`); popped values go
+to σ.1 and are overwritten by the cycle's FUSED. Pass 4's boundary push
+(marker=true per §9.34.D-D) stands as-is; no revision needed.
+
+**Entry contract ^[793] ≡ cfgRR**: label 155≡18; σ = initialState exactly —
+the cluster's exhaustion pop (`(fun s h => (h, s.2))` idiom) resets σ.1 to
+none on the exit step; ctr=bin(60); **CONST materialized in-machine by the
+cluster** (first time the walk produces CONST itself rather than inheriting a
+preload — PF drain → SCR → dual-push restores CONST=[f,f,t] while preserving
+PF, scan ^[786]–^[792]); o=reverse(rrPrior) 331 bits; stride=[f,t,t]; fuel
+presence-identical ([t,f,f] vs rrFuel [f,f,f] — value-insensitive per item 2);
+scratch=[] (§G item 1). → region R transfers at exactly P5's 705 steps.
+
+**One correction (#9): σ lift on R-MAT.** P6 peelMatTM declares σ := Option
+Bool (the blank bit *is* the register); its continuations (`(fun _ h => h)`,
+`(fun st => match st with …)`) are Option-Bool-shaped. First scan: 45 type
+mismatches ("h has type Option Bool but is expected to have type CCReg").
+Fix: apply `sigma_optionbool` (the pass-2 L-MAT idiom, convert.py) to arms
+9–13 — lifts continuations into CCReg (.1 slot). Second scan clean. **Lesson:
+check every source machine's σ declaration before renumbering** — census-native
+K does not imply σ-compatible; the L-MAT precedent existed in convert.py and
+was still forgotten once.
+
+**Verified content (all native_decide)**: Ctr = bin(78) completes the §9.34.E
+chain bin(18)→bin(48)→bin(60)→bin(78); CONST self-maintained through cells
+(RESTORE_C drains Rc→CONST per cell; =wpPF at halt); O drained ([] — DRAIN
+reverses all 467 bits into SCRATCH; scan shows O.len 7→0 with MF growing in
+lockstep at ^[1490]–^[1494]); TMARK2 fuel consumed; STR restored; TMARK/BRUN/
+RUNW consumed; TAPE residue [f,t,f] + frozen START/ACCEPT intact; BLANK
+survives both pop/push-back reads; halted at ^[1498].
+
+**blank=true scope**: structural completion only — halt/fuel/O-drain/ctr
+bin(78) (y-independent: the SumC/carryC chain never reads CONST)/CONST=wpPT
+pinned. SCRATCH content (the PT-based formula) deliberately unpinned: P5
+verified the PF/criterion-A instance only; a PT-instance oracle would need its
+own encoder pin (out of M3′c-1 scope).
+
+**Machine complete**: 167 arms, labels 0–166 fully defined, **zero undefined
+goto targets** — first time the census is closed. Λ=Fin 168 slack: {167} still
+unused. DRAIN(158)'s exhaustion halt stays as the machine's terminal (criterion
+A end state).
+
+**What pass 5 does NOT settle** (M3′c-1 remainder): uniform trace correspondence
+(obligation 2's general lemma — the oracle pin is instance-level), the PT-instance
+formula pin, and whatever the verifier-repair chain still owes between WalkPhase
+and the full CookLevin assembly.
