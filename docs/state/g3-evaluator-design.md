@@ -4809,3 +4809,104 @@ same expression.
 upper-bound proofs (the first genuinely proof-heavy layer: region induction over
 Λ=Fin168, K=Fin27 with §9.33's fuel map, not native_decide pins), then step 6 assembly
 once interfaces are stable.
+
+#### L. Step 5 design — termination measure + ledger induction structure (2026-12-18)
+
+**Scope**: Claim 1/B.2 (termination) + Claim 3/B.4 (ledger bound) — the parallelizable
+pair of §9.36.F. The AC-5 gate is satisfied (§I signatures fixed: validity
+`n ≥ 2|w|+1`, entry `cfgWalkPhase M T n w`, ledger `ledger T n w blank → ℕ` upper-bound
+first), so general theorem statements may land. B.3/B.3′ generalization is out of step-5
+scope (rides the region-correspondence workstream / step 6 assembly).
+
+**L.1 Prerequisite — machine extraction (U-7, the one decision needing a ruling).**
+General theorems quantify over `walkPhaseTM` as a definition, so it must be importable;
+today it lives in probe-walkphase.lean (not a built module). Extraction is verified
+mechanical: the machine body (lines 112–~1500) contains **zero harness-literal
+references** — the only `wp*` mentions in range are docstring prose above `wpStk`.
+Plan: new `lean/WalkPhase.lean` lean_lib = walkPhaseTM + Cfg + slot accessors;
+`cfgWalkPhase` constructed per §I (x₀ := encodeLenPref w definitional; blank := M.blank
+single-source); probe-walkphase.lean imports it and keeps wp* literals, cfgWP, and all
+34 pins untouched. Both files re-scan green with byte-identical pin behavior. This is an
+additive structural change to a landed artifact — flagged for veto (U-7). Recommendation:
+proceed; the alternative (proving inside the probe file) cannot host quantified theorems.
+
+**L.2 Termination measure (B.2).** Two monotone quantities, both instance-parameterized:
+
+1. **Region fuel stacks decrease per cell visit.** TMARK@5 (T markers → L), RUNW@1
+   (|w| markers → A_f + entry pop for A_special), RFWD@6 (|w| bits → A_w), BRUN@7
+   (B markers → B), TMARK2@4 (T+1 markers incl. the boundary marker → R). Each region's
+   driver wrapper pops exactly one fuel marker per cell; exhaustion branches to the next
+   region (§9.33.C). Total fuel = W = 2T+n+1 markers, each consumed exactly once.
+2. **Ctr advances by exactly stride = q+3 per processed cell** (headIdx law, §I/U-3
+   audit: headIdx(k) = (k+1)(q+3)). Instance chain bin(18)→bin(48)→bin(60)→bin(78) at
+   boundaries = (cells+1)·6 for cells 2/7/9/12, final W=12 ✓ — the Ctr sequence is a
+   step ledger in disguise and doubles as the progress witness.
+
+Measure: lexicographic (region phase index, fuel remaining in current region, cycle-label
+descent). Within-cell: the E-chain descends monotonically E1..E10 → next-region driver;
+the only loops are FIN carry (bounded by Ctr digit count, O(log q)) and DRAIN (bounded by
+|O| ≤ total emitted width — per-cell widths vary with head-digit growth, structural via
+headVar arithmetic, no circularity with the ledger). **B.2 statement shape** (final at
+landing): `walk_terminates (inst : WalkInstanceValid) : ∃ N ≤ ledger inst, halted
+(iterateWalk inst N)` — bounded halt, so B.2 and B.4 share the ledger without conflating
+(termination = existence; bound = correctness of the expression).
+
+**L.3 Ledger structure (B.4).** `ledger T n w blank` = sum of per-region bounds + fixed
+overhead, coefficients derived during proof (U-5: bound first, closed form is polish):
+
+| Cluster | Instance steps | Cost model (§9.33.B/C) |
+|---|---|---|
+| prelude | 123 | peel + conversion O(q·log q) + 3 increment/park passes + repair \|w\| + dup (2T+1) + PSV (s+1 increments) |
+| L | 128 (+4 transition) | CONST materialization + T × cell cycle + exit transition |
+| A | 424 (\|w\|=2) | special extended cluster (SV pass) + (\|w\|−1)·A_f + A_true transition + \|w\|·A_w |
+| B | 105 (B=2) | overhead + B × reduced cycle |
+| R-MAT | 9 | boundary handoff cluster |
+| R+DRAIN | 705 | (T+1) × cell cycle + DRAIN (\|O\| bits ≈ 1 step/bit) |
+| **total** | **1498** | both blanks halt at 1498 (scan dump ✓) |
+
+Per-cell emission widths (regression anchors, §E classification): L 33×2; A 51/37/39/41/41;
+B 28×2; R 43/45/45; baseTT 3 → 467 total ✓ (StreamModel length pins). Blank-invariance of
+the ledger *value* holds at the instance (both blanks 1498) but stays a per-blank signature
+per U-2 — invariance would be an independent theorem, and §B.5's "q=3 coincidence is not a
+theorem" discipline applies.
+
+**L.4 Induction granularity — region clusters with boundary contracts.** Not per-label
+(168 labels is unmanageable); per-cluster: PRELUDE / L / A (four sub-regions) / B / R-MAT /
+R+DRAIN. Each cluster lemma: from a generalized entry-contract config, exactly k steps to
+the exit contract, k = the region formula. Boundary contracts generalize the probe pins
+(^[123] L entry, ^[255] A entry, ^[679] B entry ≡ cfgRB2 shape, ^[784] R-MAT, ^[793] R
+entry ≡ cfgRR shape, ^[1498] halt) into config *functions* of (T,n,w,blank). Decision
+(low-stakes, made here unless vetoed): explicit contract functions at pin-fixed boundaries;
+interior fuel/Ctr laws stated as invariants rather than full configs. Cluster lemmas
+compose: termination = chain of six; ledger = sum of k's.
+
+**L.5 Parallelization + file layout.** Shared substrate (cluster framework: entry/exit
+contracts, fuel-pop law, Ctr advance law) then two independent theorem sections — B.2 and
+B.4 prove in either order or by separate workers off the same substrate (§F: "parallelizable
+off the critical path"). Decision (low-stakes, made here unless vetoed): single file
+`lean/WalkLedger.lean` importing WalkPhase + StreamModel; split later if it bloats.
+
+**L.6 Instance regression net.** Per-cluster step-count pins (123/128/4/424/105/9/705,
+total 1498 — boundary pins already exist; add cluster-internal ones); P3 width coverage
+(A-zone haltStep |w|=0/1/2 = 107/261/424) must be reproduced by the general formulas at
+region level — regression data, never assumptions (§E discipline).
+
+**L.7 Unresolved decisions.**
+
+- **U-7 — WalkPhase lib extraction (L.1).** Forced-by-quantification but touches a landed
+  artifact; additive only (machine definition moves verbatim, probe imports). Recommendation:
+  proceed. Veto-able only in favor of "prove inside the probe file", which cannot host
+  quantified theorems — i.e., effectively not veto-able without redefining step 5.
+- File layout (L.5) and contract level (L.4): decided in-note, veto-able at low stakes.
+
+**L.8 Acceptance criteria — step 5.**
+
+- **AC-5a**: WalkPhase.lean extracted; probe re-scan green, pins byte-identical in behavior.
+- **AC-5b**: B.2 stated per §I signatures and proved sorry-free; instance regression ties
+  haltStep = 1498 (both blanks).
+- **AC-5c**: B.4 stated (`ledger T n w blank`, upper bound) and proved; instance regression:
+  ledger(2,7,[t,f],blank) ≥ 1498 with the exact value pinned where the formula is exact.
+- **AC-5d**: four-claims separation maintained — B.2/B.4 independent statements, no conflation
+  (line 4640 discipline).
+- **AC-5e**: no instance numerics in general statements; structural constants vs instance
+  parameters vs regression data classified per the ruling's separation requirement.
