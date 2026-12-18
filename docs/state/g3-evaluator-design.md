@@ -3793,3 +3793,162 @@ per-region copies; RESTORE_C prose → region-variant discipline); §9.33.D (K
 Fin 26 → Fin 27; Λ Fin 90/≈85 → Fin 168/≈159 census). No ruling consumed —
 all decisions forced by probe-validated discipline or delegated layout
 latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
+
+## §9.35 P7 assembly plan (grounding, 2026-12-18)
+
+Status: **plan — correction #5 caught on paper; no ruling requested** (layout
+latitude delegated by §9.33.D "exact layout settled in code"; D-A/D-C untouched
+— K stays Fin 27, per-region copies stay). Grounded against the probe bodies
+themselves: P1 repairTM/dupTM/derivePatternsTM (σ-shape census), P2 regionLTM
+(MAT_A/B entry-once flow, SKELETON_L→FUSED loop, core never touches PAT@12),
+P3 layout header + derivePSVTM shape, P4/P5 layout headers, §9.33.B–D.
+
+### A. Correction #5 — repairTM cannot convert "in place" at @4; slot swap resolves it at zero K cost
+
+§9.34.A's entry contract says stack 4 = "RFWD (post-repair WREV); prelude
+repairTM converts in place". **Impossible as written**: P1's repairTM is a
+drain-reverse — `pop @0 → push @1` per bit — which requires source ≠ target
+(pop-then-push on one stack is the identity; reversal needs a second buffer,
+and σ holds one bit). Verified against the pinned body (rp_forward:
+WREV=[t,t,f] → RFWD=[f,t,t], 4 steps).
+
+**Resolution — slot swap using entry-empty @6**: the entry contract re-indexes
+setupTM's B-run 6→7 (BRUN), so **@6 is empty at WalkPhase entry**. Repair
+targets WREV@4 → RFWD@6 (@4 empties); dupTM then retargets TMARK2 to the freed
+**@4** (source TMARK@5 preserved, scratch = a freed prelude working slot).
+
+Liveness proof sketch (no collision anywhere):
+- @6 (RFWD) lives repair → POST_S/AW. The SV-pass peak claims {C0KEEP@5,
+  SumSV@8, lenSV@9, MODE@10, SCR@11} + PSV@15 draining + BLANK@26 — @6
+  untouched ✓. Region L/B/R never read w ✓. After AW consumes RFWD, @6 is
+  dead; nothing needs it at R entry ✓ (so BLANK's §9.34.B.2 argument stands —
+  D-C unaffected).
+- @4 (TMARK2) lives dup → R entry (boundary marker push appends there per
+  D-E). Nothing else claims @4 in between: region L core never touches w
+  slots; A/B don't read TMARK2 ✓. T=0 edge: dup of empty TMARK@5 → TMARK2@4
+  = [] + boundary marker = 1 R cell ✓ (P1 du0_empty validated).
+
+Consequences for §9.34 tables: entry contract row "4 WREV | 4 RFWD" becomes
+"4 WREV → drained by repair → TMARK2@4 after dup; 6 empty-at-entry → RFWD";
+§9.34.C's "AW reads RFWD@4" becomes @6; D-E's boundary push targets @4.
+
+### B. Per-section stack remaps (probe index → WalkPhase census)
+
+- **Prelude conversion (P1 derivePatternsTM, K Fin 8)**: Q@0→8, ACC@1→9,
+  S@2→11 (SLOT), R@3→10 (FLIPR), PF@4→12, PT@5→13, STR@6→14, SCR@7→**10
+  shared with R** — liveness: ADV and PARK never overlap (P1 label order
+  QLOOP/ADV/FIN/FLIP per increment, then PARK_A/PARK_B), so peak stays 4 ✓
+  (§9.34.C's census).
+- **Repair (P1 repairTM, K Fin 2)**: WREV@0→4, RFWD@1→**6** (correction #5).
+- **Dup (P1 dupTM, K Fin 3)**: TMARK@0→5, TMARK2@1→**4**, SCR@2→9.
+- **PSV derivation (P3 derivePSVTM, K Fin 6)**: FUEL→8, S→9, R→10, TMP→11,
+  P_sv output→15; input START@2 read-only (CP_A/CP_B preserving copy). Exact
+  probe-index map settled from the body at transcription.
+- **Region L (P2 regionLTM, K Fin 14)**: Ctr@0→17, CONST@1→16, O@2→18, H@3→19,
+  SumS@4→20, SumC@5→21, lenH@6→22, lenS@7→23, Rc@8→24, Rs@9→25, STR@10→14,
+  TMARK@11→5. PAT@12 and SCR@13 **drop** — PAT is replaced by the blank-
+  selection cluster (PF/PT@12/13 are the sources; P6's dual-push preserves
+  them for region A's MAT_SEL), and the cluster's scratch is @11. P2's core
+  labels 0–17 never touch PAT@12 (grep-verified: only MAT_A/MAT_B bodies do) ✓.
+- **Region A (P3 regionATM, K Fin 22)**: 0→17, 1→16, 2→18, 3→19, 4→20, 5→21,
+  6→22, 7→23, 8→24, 9→25, 10→14 (STR), 11→1 (RUNW), 12→12 (PF ✓), 13→13 (PT
+  ✓), 14→**6** (RFWD — correction #5), 15→15 (PSV ✓), 16→5 (C0KEEP = TMARK
+  slot, free after L exhaustion), 17→8 (SumSV), 18→9 (lenSV), 19→11 (SCR),
+  20→10 (MODE), 21→10 (GENFUEL — time-multiplexed with MODE: POST_S kills
+  MODE, births GENFUEL; no label touches both).
+- **Region B (P4 regionBTM, K Fin 12)**: 0–9 as region L's cycle map, 10→14
+  (stride), BRUN@11→7.
+- **Region R (P5 regionRTM, K Fin 13)**: 0–9 as above, STR@10→14, TMARK2@11→
+  **4** (correction #5), SCRATCH@12→freed slot (SumSV@8 or GENFUEL@10 —
+  settled in code per §9.34.C).
+
+### C. σ unification (AddReg / Option Bool bodies under CCReg)
+
+WalkPhase σ := CCReg = (c1, c2, c3, c4, c5), initialState (none, none, none,
+false, false) — §9.34.A's entry σ. **Embedding: AddReg (x?, y?, carry) ↦
+(c1, c2, c4)**; c3/c5 stay untouched during the prelude (the cycle's FUSED
+overwrites c1–c3 every cell; cell-entry discipline starts carries false).
+
+P1's σ-op shapes are already nearly CCReg-compatible (right-nested tuples
+align): set-x? `(fun s h => (h, s.2.1, s.2.2)` type-checks as-is under CCReg
+(= set c1 := h, keep tail) ✓; set-y? `(fun s h => (s.1, h, s.2.2)` likewise ✓.
+Only two shapes need translation:
+- carry-as-Bool reads `s.2.2` → `s.2.2.2.1` (4 instances of `(fun s => s.2.2)`
+  + any inline uses; elaboration is the backstop).
+- carry-reset builds `(fun s => (s.1, s.2.1, false)` →
+  `(fun s => (s.1, (s.2.1, (s.2.2.1, (false, s.2.2.2.2)))))` (set c4 := false,
+  preserve c3/c5).
+Option Bool bodies (repair/dup): pop cont `(fun _ h => h)` → `(fun s h =>
+(h, s.2))`; branch/push matches on σ → match on `s.1` (P2's MAT idiom verbatim).
+PSV derivation (AddReg, 25 σ-refs): same rules as P1.
+
+### D. Λ allocation (Fin 168; section bases keep probe-relative numbering)
+
+| Section | Base | Range | Labels | Source |
+|---|---|---|---|---|
+| peels | 0 | 0–2 | 3 | P6 labels 0–2 (stacks already census-indexed) |
+| conversion/parking | 3 | 3–24 | 22 | P1 derivePatternsTM 0–21 + 3 |
+| repair | 25 | 25 | 1 | P1 repairTM |
+| dup | 26–27 | 26–27 | 2 | P1 dupTM 0–1 + 26 |
+| PSV derivation | 28 | 28–34 | 7 | P3 derivePSVTM 0–6 + 28 |
+| L selection MAT | 35–39 | 35–39 | 5 | P6 labels 3,4,5,6,7 (branch+PF/PT clusters) |
+| L core+driver+skel | 40 | 40–59 | 20 | P2 0–17→40+, 20→58, 21→59 |
+| A section | 60 | 60–115 | 56 | P3 regionATM 0–55 + 60 (verbatim) |
+| B section | 116 | 116–130 | 15 | P4 regionBTM 0–14 + 116 (verbatim) |
+| R selection MAT | 131–135 | 131–135 | 5 | P6 labels 9,10,11,12,13 |
+| R section | 136 | 136–157 | 22 | P5 regionRTM 0–21 + 136 |
+
+Used: 158 (0–157); slack 158–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census.
+
+### E. Exit retarget map (the only semantic surgery; all pattern-validated ×4)
+
+- PARK_STR_B exhaustion: halt → repair (25).
+- repair exhaustion: halt → dup DUP_A (26). DUP_B exhaustion: halt → PSV (28).
+- PSV exhaustion: halt → L-BRANCH (35).
+- L-PF_B / L-PT_B exhaustion: P6's CONST_DRAIN → **L-DRIVER (58)** (the drain
+  was a probe fixture; the real handoff guarantee is region A's own
+  discard-RESTORE_C + MAT_SEL discipline, P3 verbatim).
+- L core E10 exhaustion → L-DRIVER (58): **unchanged from P2** ✓.
+- L-DRIVER exhaustion: halt → **A-ENTRY (78 = 60+18)**.
+- A section: P3 verbatim; POST_S and MAT_SEL exhaustions → **B-DRIVER**
+  (§9.34.D-D; exact P3 label numbers at transcription).
+- B-DRIVER exhaustion: halt → **boundary push @TMARK2(4) + goto R-BRANCH
+  (131)** — rides the exhaustion chain, no new label (D-E). Marker value per
+  D-E text (= true); cross-check P5 driver's value-sensitivity at transcription
+  (P4 header says fuel values are irrelevant — P2 TMARK discipline).
+- R-MAT exits → P5's harness-entry label; R section final exhaustion → halt.
+
+### F. Build order and gating (§9.34.F's staged passes, one file)
+
+`lean/probe-walkphase.lean`, sections landed in order, each gated by haltStep
+scan + content pins against the probe-validated outputs before the next lands:
+1. **Prelude** (peels + conversion + repair + dup + PSV): pins = P1's PF/PT/STR
+   parking values, rp_forward reversal on @4→@6, du_copy/du_preserved with
+   TMARK2@4, PSV derivation output; haltStep scan authoritative.
+2. **+L**: entry tape = prelude-exit state extended; pins = L stream prefix
+   (P2's pinned 66-bit segment), CONST=selection at both blank values,
+   TMARK consumed, haltStep delta.
+3. **+A**: pins = A2 stream segment (P3's 209 bits), special-cell emission,
+   GENFUEL/MAT_SEL behavior, counter bin(48) handoff.
+4. **+B**: pins = B2 segment (56 bits), boundary marker push, counter bin(60).
+5. **+R+reversal**: pins = R segment, DRAIN, **criterion-A encoder oracle**
+   (`encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` == full467
+   stream — P5's oracle pin form), counter bin(78), TMARK/TMARK2/BRUN/RUNW
+   consumed, frozen 2/3 intact, TAPE residue untouched, halted.
+
+Per-pass discipline: per-label paren-balance scan before elaboration (P5);
+scan-authoritative step counts; content pins two-way (machine output vs
+probe-pinned literals). A successful pass-5 execution is **not yet** uniform
+trace correspondence — that remains obligation 2's lemma work (§9.30.D item 3,
+owner distinction preserved in UPDATE 34).
+
+### G. Settled-in-code items (flagged, not blocking)
+
+1. DRAIN SCRATCH slot: SumSV@8 vs GENFUEL@10 (both freed by R time) — pick at
+   transcription, pin the choice.
+2. Boundary marker value (true per D-E text vs false per TMARK discipline) —
+   settle against P5's driver body; both count identically under exhaustion
+   branching unless P5 branches on value (grep at transcription).
+3. P5 harness-entry label = R-section entry after R-MAT (confirm from body).
+4. derivePSVTM's exact probe-index → census map (K Fin 6 layout header read at
+   pass-1 transcription).
