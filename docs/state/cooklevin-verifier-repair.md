@@ -861,6 +861,32 @@ encoded input, not from verifier-specific finite-control construction."
 - Pass 2 (+L) retargets PSV LOOP exhaustion to L-BRANCH(36). Completion
   criterion unchanged: pass-5 execution ≠ uniform trace correspondence.
 
+**UPDATE 36 (2026-12-18, P7 pass-2 (+L) GREEN):**
+- `lean/probe-walkphase.lean` extends (commit `01d5672`): region-L walk —
+  selection cluster (P6 labels 3–7 → 36–40), CTR_SEED (new 159–160), L
+  core/driver/skel (P2 labels 0–17/20/21 → 41–60). haltStep = **252 both
+  blanks = exact ledger** (prelude 123 + cluster 9 + seed 8 + cell-0 51 +
+  cell-1 59 + exit hop 2); cell counts match P2's probe ledger at step
+  granularity. 999 lines, 0 sorries, 14 native_decide pins.
+- **Correction #7** (caught on paper during grounding): the Ctr seeding gap —
+  P2's probe mirror preloaded ctr=bin(q+3)=STR; no walk-spec section said where
+  WalkPhase gets it (census 16–25 empty at entry; NEWCTR covers cells ≥1 only).
+  Cycle arithmetic confirms bin(6) is the forced entry (stride add → bin(18)
+  handoff = P2's pin). Fix: CTR_SEED, dupTM idiom verbatim — SEED_A drains
+  STR@14→SCR@11, SEED_B dual-pushes SCR→(Ctr@17, STR@14) preserving STR for
+  region A; placed between cluster exit and first FUSED.
+- **Cell-0 carry discipline**: cell 0 inherits σ carries (NEWCTR's reset does
+  not cover it); SEED_B's exhaustion arm resets c4/c5 := false via `load` —
+  uniformity by construction (PSV's final carry varies with s), D-E pattern,
+  zero new labels.
+- **Verified**: Ctr chain bin(6)→bin(12)→bin(18); O@18 = reverse(P2 stream)
+  both blanks (66 bits); CONST=selection restored per cell; TMARK consumed,
+  TMARK2 intact; STR/PF/PT/PSV parked; frozen slots intact.
+- Pass 3 (+A): DRIVER exhaustion already points at A-ENTRY(79) — P3's
+  transcription of regionATM into labels 61–116 makes the frontier live with
+  no new retargets. Completion criterion unchanged: pass-5 execution ≠ uniform
+  trace correspondence.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

@@ -3899,10 +3899,12 @@ PSV derivation (AddReg, 25 σ-refs): same rules as P1.
 | B section | 117 | 117–131 | 15 | P4 regionBTM 0–14 + 117 (verbatim) |
 | R selection MAT | 132–136 | 132–136 | 5 | P6 labels 9,10,11,12,13 |
 | R section | 137 | 137–158 | 22 | P5 regionRTM 0–21 + 137 |
+| CTR_SEED | 159–160 | 159–160 | 2 | new — correction #7 (§I): dupTM idiom STR@14→Ctr@17 + cell-0 carry reset |
 
-Used: 159 (0–158); slack 159–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census.
-(Pass-1 revision: ACC_DRAIN inserted at 25, prelude sections after conversion
-shift +1 — correction #6, §H.)
+Used: 161 (0–160); slack 161–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census
++2 for CTR_SEED. (Pass-1 revision: ACC_DRAIN inserted at 25, prelude sections
+after conversion shift +1 — correction #6, §H. Pass-2 revision: CTR_SEED takes
+slack 159–160 — 36–60 fully committed by the L sections; correction #7, §I.)
 
 ### E. Exit retarget map (the only semantic surgery; all pattern-validated ×4)
 
@@ -3911,9 +3913,13 @@ shift +1 — correction #6, §H.)
 - repair exhaustion: halt → dup DUP_A (27). DUP_B exhaustion: halt →
   **seed P_acc@15 := [false]** + PSV CP_A (29).
 - PSV exhaustion: halt → L-BRANCH (36) — pass-2 retarget; pass-1 frontier = halt.
-- L-PF_B / L-PT_B exhaustion: P6's CONST_DRAIN → **L-DRIVER (59)** (the drain
-  was a probe fixture; the real handoff guarantee is region A's own
-  discard-RESTORE_C + MAT_SEL discipline, P3 verbatim).
+- L-PF_B / L-PT_B exhaustion: P6's CONST_DRAIN → **CTR_SEED_A (159)**
+  (correction #7, §I — supersedes the original CONST_DRAIN→L-DRIVER plan:
+  Ctr@17 needs in-machine seeding before the first FUSED). SEED_B exhaustion
+  → **carry reset c4/c5 := false + L-DRIVER (59)** (rides the exhaustion
+  chain, D-E pattern; P2's entry σ contract for cell 0). The CONST_DRAIN was
+  a probe fixture; the real handoff guarantee is region A's own
+  discard-RESTORE_C + MAT_SEL discipline, P3 verbatim.
 - L core E10 exhaustion → L-DRIVER (59): **unchanged from P2** ✓.
 - L-DRIVER exhaustion: halt → **A-ENTRY (79 = 61+18)**.
 - A section: P3 verbatim; POST_S and MAT_SEL exhaustions → **B-DRIVER**
@@ -4000,3 +4006,62 @@ set-y? passthrough constructions (conversion ×19 = 15+4 per §C census; PSV
 ×4); arm headers unique, range 0–35; halt retargets: PARK_STR_B→ACC_DRAIN(25),
 ACC_DRAIN→repair(26), repair→DUP_A(27), DUP_B→seed+CP_A(29); PSV LOOP
 exhaustion kept as the pass-1 frontier (pass 2 retargets it to L-BRANCH(36)).
+
+### I. Pass-2 results and correction #7 (2026-12-18, commit `01d5672`)
+
+**Pass 2 (+L) GREEN**: 999 lines, 0 sorries, 14 `native_decide` pins,
+`lake env lean` exit 0 with zero warnings. haltStep = **252 both blanks** =
+exact ledger: prelude 123 + L-MAT cluster 9 + CTR_SEED 8 + cell-0 cycle 51 +
+cell-1 cycle 59 + final DRIVER→A-ENTRY(79)→catchall hop 2. Cell/cycle counts
+match the P2 probe ledger **exactly at step granularity** (DRIVER 1 + SKELETON
+1 + CC1 49 / CC2 57).
+
+**Correction #7 (caught on paper during grounding — a fifth unverified
+mechanic §9.34.E's inventory missed)**: the Ctr seeding gap. P2's probe mirror
+preloaded `ctr = bin(q+3) = STR`, and the cycle arithmetic confirms it is the
+forced entry value (SumC := faSum(Ctr, STRIDE, c5); NEWCTR rebuilds Ctr from
+SumC — so entry bin(6) + stride bin(6)/cell × 2 → exit bin(18), matching P2's
+handoff pin). But no walk-spec section says where WalkPhase gets it: census
+16–25 are empty at entry and NEWCTR's rebuild only covers cells ≥ 1. STR@14 is
+the only bin(q+3) source in-machine. **Fix**: `CTR_SEED` (labels 159–160,
+slack allocation — 36–60 fully committed), dupTM idiom verbatim: SEED_A drains
+STR@14→SCR@11 (reverse); SEED_B drains SCR@11→dual-push(Ctr@17, STR@14)
+(reverse-of-reverse = original order into both; STR preserved for region A).
+Placement between cluster exit and first FUSED: PF_B/PT_B exhaustion →
+SEED_A(159); SEED_B exhaustion → carry reset + L-DRIVER(59).
+
+**Cell-0 carry discipline**: cell 0 inherits σ carries from PSV residue —
+NEWCTR's per-cell reset does not cover it, and a poisoned c4/c5 would corrupt
+the first COMPUTE (the P2 round-1 defect class). This instance's PSV happened
+to leave c4=c5=false (scan-confirmed), but the final carry varies with s, so
+SEED_B's exhaustion arm carries an explicit `load` reset — uniformity by
+construction, not instance luck. D-E pattern: rides the exhaustion chain, zero
+new labels.
+
+**Verified content (all native_decide)**: Ctr chain bin(6)→bin(12)→bin(18)
+(stride add per cell; handoff [f,t,f,f,t] = P2's pin); O@18 =
+reverse(P2 stream) both blanks (66 bits, widths match — skel++unit₁₀++skel++
+unit₁₆ / unit₁₁/unit₁₇); CONST = selection materialized by the cluster and
+RESTORE_C-restored per cell; TMARK consumed (TMARK2 intact for region R);
+STR/PF/PT/PSV parked; TAPE residue + frozen slots intact.
+
+**MAT_A/MAT_B exclusion validated**: P2's labels 18/19 were hardcoded
+PAT→CONST materialization; the P6 cluster is the selection-driven version of
+the identical two-pass-copy idiom (+ branch label). Converter confirmed the L
+core never touches PAT@12/SCR@13 (zero unmapped-index warnings).
+
+**Converter audit**: 63 arm headers unique, range 0–160; σ rules — lmat ×5
+OptionBool (pop-cont ×1, match-on-sigma ×2–3 each), lcore CCReg-native verbatim
+(no translation); retargets — PSV LOOP→L-BRANCH(36), PF_B/PT_B exhaustion→
+SEED_A(159), DRIVER exhaustion→A-ENTRY(79) (pass-3 frontier: label 79 is
+undefined until P3 transcribes the A section, so the catchall halts there).
+
+**Ledger note**: hand-computed prediction was ≈251; the scan says 252 and the
+committed decomposition above sums exactly — scan authoritative, all content
+pins match P2 literals.
+
+**Assembly pitfall (recurring)**: `cat` of the three parts without `printf
+'\n'` separators concatenates the last line of one part with the first of the
+next (`cindef walkPhaseTM`) — pass-1's assembly had the separators; pass-2's
+first reassembly dropped them. One-line fix, zero semantic impact, but it cost
+a full elaboration cycle to find.
