@@ -3491,6 +3491,18 @@ native_decide pins (Gate-1 rhythm):
   initial-family segment of encodeFormula(cookLevinFormulaPartial ...) —
   criterion A's atomic lemma at instance level; obligation 2's proof home.
 
+**P1 status (2026-12-18): GREEN.** `probe-prelude.lean` (550 lines, 0 sorries)
+lands all three P1 passes as standalone machines with 16 native_decide pins:
+`derivePatternsTM` (Λ=Fin 22, K=Fin 8 — Q → bin(q) via buildTM's chain inlined,
+then three increment + two-pass-copy-park passes → PF/PT/STR), `repairTM`
+(WREV→RFWD drain-reverse), `dupTM` (TMARK→TMARK2 two-pass copy, TMARK
+preserved). haltStep counts: q=5 → 98, q=3 → 75, q=1 → 51; repair 4 (+1 empty);
+dup 8 (+2 empty). Pins cover exact-width LSB-first values across width-extension
+boundaries (7→8 at q=5, 3→4 at q=1/q=3) and the |w|=0 / T=0 edges. PSV
+derivation (§9.33.B step 7) deferred to P3, where the special cell consumes it —
+keeps P1 to its stated pin scope. No ruling consumed; addition-only (G1=D2)
+throughout. Next: P2 region L.
+
 ### F. Decisions recorded (no new ruling requested)
 
 1. **K extension (Fin ~26)**: forced — Fin 7 provably insufficient (§9.33.D).

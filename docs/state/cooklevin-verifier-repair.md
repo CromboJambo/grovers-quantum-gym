@@ -620,6 +620,23 @@ encoded input, not from verifier-specific finite-control construction."
 - No machine code this turn — spec-first for an ~80-label machine, per the governance rhythm
   that produced §9.30/§9.31 before M3′b/M3′c-1 probes. Formula untouched; M3′a stays retired.
 
+**UPDATE 28 (2026-12-18, P1 prelude probe GREEN):**
+- "go" authorized P1; `probe-prelude.lean` lands (550 lines, 0 sorries, 16 native_decide
+  pins, 3 machines). §9.33.E's P1 scope fully covered: pattern derivation + orientation
+  repair + TMARK duplication.
+- `derivePatternsTM` (Λ=Fin 22, K=Fin 8): Q markers → bin(q) via buildTM's LOOP/ADV/FIN/FLIP
+  inlined, then three increment passes each parked by a two-pass copy (drain ACC→SCR, SCR
+  dual-pushes pattern+ACC) → PF=bin(q+1), PT=bin(q+2), STR=bin(q+3). Addition-only (G1=D2);
+  the §9.31 unified both-pop loop is load-bearing in every increment. haltStep: q=5→98,
+  q=3→75, q=1→51. Pins verify exact-width LSB-first values across width-extension boundaries
+  (7→8 at q=5; 3→4 at q=1/q=3) — the carry-out digit path is exercised, not assumed.
+- `repairTM` (WREV→RFWD single drain-reverse = D2's first reversal pass) and `dupTM`
+  (TMARK→TMARK2 two-pass copy preserving TMARK for region L) recombine validated idioms
+  (buildTM FLIP; derivePatternsTM park). Edge pins: |w|=0 and T=0 drain to empty and halt.
+- PSV derivation (§9.33.B step 7) deferred to P3 (special cell's consumer) — keeps P1 to its
+  stated pin scope. No ruling consumed. Next increment: P2 region L (T cells, full cycle +
+  CONST materialization). Formula untouched; M3′a stays retired.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
