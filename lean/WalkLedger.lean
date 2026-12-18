@@ -323,6 +323,61 @@ theorem wl_entry_peel : ∀ (j : ℕ) (b : Bool) (t acc0 : List Bool) (v : CCReg
 
 #print axioms wl_entry_peel
 
+-- ================= conversion region (label 3 QLOOP, first step) =================
+
+/-- Conversion-region stack shape for label 3 (QLOOP): overrides TAPE@0 (untouched here),
+    the Q-accumulator@8 (the false markers deposited by PEEL_Q), and the S-marker@11 that
+    QLOOP pushes. All other slots stay abstract (`S`). Each conversion label has its own slot
+    profile, so conversion step lemmas carry per-label stack shapes rather than reusing
+    `wlRunStk`/`wlBlankStk`. -/
+def wlConvStk (tape qAcc sStack : List Bool) (S : Fin 27 → List Bool) :
+    Fin 27 → List Bool :=
+  fun k => if k = (0 : Fin 27) then tape
+           else if k = (8 : Fin 27) then qAcc
+           else if k = (11 : Fin 27) then sStack
+           else S k
+
+/-- **QLOOP non-exhaustion (label 3, slot 8 has a head).** Pop one Q marker into register.1,
+    push `true` onto the S-marker stack@11, reset the carry field (`.2.2.2.1`) to false, goto 4
+    (ADV_c). The first step of the conversion cycle QLOOP → ADV_c → FIN_c → FLIP_c that consumes
+    one q marker per cycle. Proved by the peel-lemma pattern: defeq `rfl` for the step's action,
+    then a `Function.update` chain reconciled pointwise over Fin 27 (slots 0/8/11 special, rest
+    abstract). -/
+theorem wl_step3_cons (v : CCReg) (tape qRest sStack : List Bool) (marker : Bool)
+    (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (3 : Fin 168), v,
+        wlConvStk tape (marker :: qRest) sStack S⟩ =
+    some ⟨some (4 : Fin 168),
+      (some marker, v.2.1, v.2.2.1, false, v.2.2.2.2),
+      wlConvStk tape qRest (true :: sStack) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlConvStk tape (marker :: qRest) sStack S) (8 : Fin 27) qRest)
+      (11 : Fin 27) (true :: sStack) k = wlConvStk tape qRest (true :: sStack) S k := by
+    intro k
+    have hcase : k = (0 : Fin 27) ∨ k = (8 : Fin 27) ∨ k = (11 : Fin 27) ∨
+        (k ≠ (0 : Fin 27) ∧ k ≠ (8 : Fin 27) ∧ k ≠ (11 : Fin 27)) := by omega
+    rcases hcase with rfl | rfl | rfl | ⟨h0, h8, h11⟩
+    · simp [wlConvStk, Function.update]
+    · simp [wlConvStk, Function.update]
+    · simp [wlConvStk, Function.update]
+    · simp [wlConvStk, Function.update, h0, h8, h11]
+  have hfg : Function.update
+      (Function.update (wlConvStk tape (marker :: qRest) sStack S) (8 : Fin 27) qRest)
+      (11 : Fin 27) (true :: sStack) = wlConvStk tape qRest (true :: sStack) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (3 : Fin 168), v,
+        wlConvStk tape (marker :: qRest) sStack S⟩ =
+      some ⟨some (4 : Fin 168),
+        (some marker, v.2.1, v.2.2.1, false, v.2.2.2.2),
+        Function.update
+          (Function.update (wlConvStk tape (marker :: qRest) sStack S) (8 : Fin 27) qRest)
+          (11 : Fin 27) (true :: sStack)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (4 : Fin 168),
+          (some marker, v.2.1, v.2.2.1, false, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_step3_cons
+
 -- ================= cfgWalkPhase bridge (entry tape ↔ peel law) =================
 
 /-- The TAPE@0 component of the generalized entry config is exactly the encoded stream:
