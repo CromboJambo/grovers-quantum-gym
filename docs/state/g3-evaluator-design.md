@@ -2884,3 +2884,206 @@ native_decide caught it immediately); bit order confirmed (LSB-first pushes
 land MSB-first at head = big-endian encNat List order, no reversal pass for
 per-index digits); E4's both options primitive-validated; E2 boundary holds
 structurally in the probe. See UPDATE 22.
+
+### 9.31 M3′c-1 grounding: fuel gap, preservation theorem, stride-fuel fork (2026-12-18)
+
+Status: **BLOCKED at design ruling.** Grounding for the authorized M3′c-1
+(initial-gadget emission) surfaced one factual gap and two structural facts.
+No machine code written; no encoding changes made pending ruling. Governance
+pattern per §9.28.F / §9.29.F / §9.30.M3′c precedent.
+
+#### A. The fuel gap (factual, fix identified)
+
+The reduction target (this doc :1727-1729, :2108):
+
+    f w = encodeFormula(cookLevinFormulaPartial M_v (T w) ((x₀ w).length + B w) (x₀ w))
+    x₀ w = false^{|w|} ++ [true] ++ w        n = |x₀ w| + B w = 2|w| + 1 + B w
+
+The initial family's position range is tablePositions T n with
+W = 2T+n+1 = 2T+2|w|+B+2 positions, and per-position branches read:
+i < 0 → symVar(blank); 0 ≤ i < |x₀| → symVar(x₀[i]); |x₀| ≤ i < n → tt;
+i ≥ n → symVar(blank). Region decomposition (all marker-fueled sequential
+loops — no numeric comparisons needed):
+
+| Region | Positions | Count | Fuel |
+|---|---|---|---|
+| A: i < 0 | k ∈ [0,T) | T | stack-5 T-run |
+| B0: i = 0 | k = T | 1 | first x₀ bit + start markers (stack 2) |
+| B′: 0 < i < \|x₀\| | k ∈ (T, T+\|x₀\|) | 2\|w\| | x₀ source stack (fuel + bits) |
+| D: \|x₀\| ≤ i < n | — | **B** | **B markers — NOT PRESERVED** |
+| E: i ≥ n | k ≥ T+n | T+1 | T-run copy + 1 |
+
+Total: T + 1 + 2|w| + B + (T+1) = W ✓.
+
+**The gap:** setupTM S2 is a pure discard peel (CookLevinBuilder.lean:1506,
+"B-block discard peel (advance only)"). After setupTM halts, B exists nowhere.
+Region D fuel and the W total both need it. §9.30's fuel inventory row
+"n ✓ re-countable from stack-4 w bits" conflated n with |w| — wrong:
+n = 2|w|+1+B.
+
+**Fix identified (surgical, step-count preserving):** S2 retention variant —
+push a false marker per peeled B bit instead of discarding. The pop/branch/push/goto
+chain stays ONE step per bit (transparent chaining, §9.23 fact 2), so
+setupTM_steps' S2 = B+1 count is unchanged; only the postcondition changes
+(stack holds B markers at halt). Stack-1 home is free at S2 time (S0 peeled
+LEN-w into it; S1 consumed those markers as fuel). If the |w|-run must also be
+preserved (for x₀ falses — see C below), Fin 6 forces a choice: either K grows
+to Fin 7 for setupTM (mechanical lemma churn across setup_s*_lemmas + sStk) or
+S1 switches to push-back retention (pop marker → use → push back, still 1
+step/bit) freeing stack 5's schedule — both viable; ruling F2 below.
+
+#### B. The preservation theorem (structural)
+
+Grounding the emission loop exposed a hard constraint on persistent counters:
+
+1. **Consuming advancement destroys both operands.** Ripple-carry addition
+   (probe-validated) pops digits from counter C and stride S, pushes sums to R.
+   After one pass, C and S are empty.
+2. **Flip-restore recovers C but not S.** Draining R back into C restores the
+   counter (LSB-first ✓) — validated pattern — but S stays consumed.
+3. **Stack copies reverse orientation; restoration consumes the copy.** A
+   drain-copy of S produces an MSB-first copy (wrong for consumption); restoring
+   the original from the copy empties the copy. Two stacks cannot both survive a
+   consuming operation plus restoration.
+4. **Emission consumes its source.** Full-digit emission drains the counter;
+   after emission the value exists only in the output accumulator (buried,
+   inaccessible). Nonzero-offset emission permanently advances C unless a
+   preserved copy exists — and subtraction mechanics do not exist (negative
+   offsets are E4-deferred precisely because they're hard).
+
+Consequence: **per-cell stride fuel must come from one of exactly three
+sources** — encoder replication, machine-side regeneration from a preserved
+non-consumable source, or per-cell re-derivation at O(q·log) cost. There is no
+fourth option within FinTM2 stack discipline. (The wide-register finding does
+not help: σ is finite by constraint; multi-bit stride cannot live in registers.)
+
+One escape hatch exists and is probe-relevant: **push-while-consuming
+retention** — when consuming a unary run as fuel, simultaneously push each
+consumed marker onto a restore stack; after the loop, drain restore-stack back.
+The run survives at O(length) extra steps per use. All markers in a run are
+identical (false), so orientation is irrelevant for unary runs ✓. This makes
+machine-side regeneration viable where naive consumption would not be.
+
+#### C. What emission needs from data (complete inventory)
+
+| Need | Value | Source | Status |
+|---|---|---|---|
+| q | state count | E3 block (encLenUnary q) | encoding revision pending |
+| M.blank bit | symVar slot for i<0 / i≥n | **nowhere after setupTM** — header consumed it | NEW scalar block needed (invariant class 2: fixed verifier-dependent scalar ✓ admissible under the standing invariant test, but a new interface element) |
+| x₀ bits | region B′ | stack-4 w (reversed) + constants | buildable: drain stack 4 → source (w bits), push true, push \|w\| falses — **but \|w\|-run was consumed by S1**; falses need fuel → re-count or S1 retention variant |
+| start.val | B0 stateVar offset | stack-2 markers ✓ | inherited; unary→binary via increment loop (one-shot, O(start·log)) |
+| T | region A/E fuel | stack-5 ✓ | inherited; region E needs a second T-run → push-while-consuming retention or encoder replication |
+| B | region D fuel + W | **discarded by S2** | fix A above |
+| n = 2\|w\|+\|x₀... | region boundary bookkeeping | derived additively from preserved runs | no numeric comparison needed if regions are sequential loops ✓ |
+
+Note the x₀ construction subtlety: source stack must pop as
+x₀[0], x₀[1], … — built by pushing in reverse (w bits first from draining
+stack 4, then true, then |w| falses on top). The falses' fuel is the only
+missing piece.
+
+#### D. The stride-fuel fork (ruling required)
+
+Per-cell base advancement B(k+1) = B(k) + (q+3) consumes its operands (B.1).
+Three routes, exactly matching the preservation theorem's escape hatches:
+
+**Route R1 — machine-side regeneration (E3-strict).** Encoder supplies only
+the q block. Machine builds bin(q+3) once at phase start via increment loop
+(consume unary run one marker at a time, each = one validated +1 advancement
+with flip-restore; new composite but assembled entirely from probe-validated
+primitives). Per cell: rebuild the stride pattern from the preserved q-run via
+push-while-consuming retention (O(q·log(Tq)) steps/cell), then one emitting
+advancement. Total O(W·q·log(Tq)) steps — polynomial, M4′-absorbable. No new
+encoding components beyond q + blank. Heaviest new mechanics: increment-loop
+conversion, tail-phase advancement (operand width mismatch — stride shorter
+than counter for late cells; term-level full-adder extension with b := false),
+flip-restore cycles.
+
+**Route R2 — encoder-replicated stride patterns (E1-literal).** E1=B's approved
+text says "Encoder supplies stride patterns"; E2's table row 1 admits "binary
+representation of stride constants." Encoder supplies a replicated region: W
+copies of bin(q+3) (~log₂(q+3)+1 bits each; total W·(log q+2) bits — negligible
+against emissionCopies' ~T·W·q² scale). Machine advances with the probe-validated
+primitive directly: lightest machine (no conversion, no retention tricks),
+O(W·log(Tq)) steps. **Tension with E3's letter:** "No reason to encode both q
+and q+3" — R2 encodes the derived quantity's binary form W times. The q block
+would still be needed for… nothing under R2 (symVar offsets could also be
+replicated patterns or machine-derived from replicated stride − 3 ✗ no
+subtraction). R2 makes E3's q-block vestigial or redundant — that is the
+architectural smell to rule on.
+
+**Route R3 — hybrid: machine derives once, encoder replicates the derived
+pattern.** Machine builds bin(q+3) once (increment loop, one-shot O(q·log q));
+encoder supplies W copies of… no — encoder cannot supply what it does not
+know without computing cellSize itself ✗. R3 collapses into R2 with extra
+steps. **Rejected on inspection** — recorded for completeness.
+
+#### E. Cost comparison (for the ruling)
+
+| | R1 (machine regen) | R2 (encoder stride region) |
+|---|---|---|
+| New encoding components | q block + blank bit | q block?? + blank bit + W×bin(q+3) region |
+| E3 compliance | strict | letter violation (encodes derived cellSize form) |
+| §9.29 precedent | n/a | replicated scalar data — admissible class |
+| New machine mechanics | increment-loop conversion, tail phase, retention cycles | tail phase only |
+| Steps | O(W·q·log(Tq)) | O(W·log(Tq)) |
+| M4′ bound impact | polynomial ✓ (q is verifier constant) | polynomial ✓ (tighter) |
+| Honesty optics | machine does all derivation | encoder supplies operands per cell — E2 boundary holds (operands, not results) but the "machine derives positions" clause of E1=B weakens |
+
+Both routes preserve the standing invariant ("representation assistance must
+not become computational assistance"): under R2 the encoder supplies operand
+patterns, the machine still performs every addition and emits every digit.
+The difference is where bin(q+3) comes from and how much new mechanics the
+machine carries.
+
+#### F. Decision points (owner ruling requested)
+
+**F1 — Stride-fuel route: R1 or R2?** R1 keeps E3 strict and puts all
+derivation in-machine at O(W·q·log) cost; R2 is mechanically lightest and
+follows E1's literal "encoder supplies stride patterns," but encodes the
+derived cellSize form W times against E3's letter. Recommendation: **R1** —
+the standing invariant's spirit and E3's explicit "machine derives cellSize"
+both point machine-side, and O(W·q·log(Tq)) is polynomial with q a fixed
+verifier constant (M4′ absorbs it; the bound need not be tight). But R2 is
+defensible on E1's literal text — owner's call.
+
+**F2 — setupTM retention revision.** Region D needs B preserved; x₀ falses need
+|w| (or a re-count); region E needs a second T-run. Options:
+(i) Fin 7 for setupTM: S2 retains B on stack 6, S1' push-back retains |w|-run
+on stack 1, S3 keeps T on stack 5 — mechanical lemma churn (~50-80 lines),
+step counts unchanged (push-back/push-marker chains stay 1 step/bit).
+(ii) Stay Fin 6: S2 retains B on stack 1 (free at S2 time); |w|-run re-counted
+at emission start by draining stack 4 into markers… ✗ destroys w data — NOT
+viable without a scratch dance; region E's second T-run via push-while-consuming
+retention during region A ✓ viable. Net: (ii) works only if x₀ falses get fuel
+another way — e.g., blank-bit block carries |x₀|… no, that's input-derived ✗.
+Actually (ii) variant: S1' push-back on stack 1 (|w|-run retained), S2 retains B
+on stack 5 (free until S3), S3 retains T on… stack 1 is taken by |w| ✗ — Fin 6
+cannot hold {|w|-run, B-run, T-run, start, accept, w-reversed} plus tape and
+working stacks simultaneously. **Recommendation: (i) Fin 7** — the churn is
+mechanical and the stack budget is honestly sized. (Emission stage itself needs
+more stacks than setupTM regardless — Fin ~12-14 for C/D-counters, offset slot,
+restore scratch, output accumulator, lenFuel, x₀ source, fuel runs — noted for
+M4′ composition contract.)
+
+**F3 — blank-bit scalar block.** Initial family emits symVar(blank) for i < 0
+and i ≥ n positions. M.blank is consumed with the header; emission needs it as
+data. Proposal: single-bit block (or encLenPref'd 1-bit list) adjacent to the q
+block, classified under the standing invariant as class 2 (fixed
+verifier-dependent scalar). Admissible by the owner's own test, but it is a new
+interface element — confirming here so the encoding revision is ruled complete
+in one pass.
+
+**F4 — acceptance-criteria mechanics (no ruling needed, recording for trace).**
+Criterion A (trace correspondence) will be stated as list equality
+emitted-bits = encodeFormula(gadget_initial_partial M T n x₀) under the
+reversed-push extraction convention, plus per-region prefix decomposition
+lemmas (region j's bits occupy computed stream offsets — uniform in region
+index). Criterion B (fuel accounting) will carry exhaustion steps explicitly:
+every advancement/peel loop contributes (iterations + 1) with the +1 visible
+as a separate ledger term, per the n+2 probe finding — no silent absorption.
+
+#### G. Milestone state
+
+M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1), Gate-1 probe ✓
+(2b3f8d7). M3′c-1 blocked at F1-F3 pending ruling. Formula untouched; M3′a
+stays retired; no representation optimization beyond what the ruling selects.

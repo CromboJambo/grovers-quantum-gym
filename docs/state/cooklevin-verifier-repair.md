@@ -472,6 +472,40 @@ encoded input, not from verifier-specific finite-control construction."
   per E3, q-fuel peel, T/n position enumeration, binary counter advance via the
   validated ripple-carry primitive, uniform trace lemmas.
 
+**UPDATE 23 (2026-12-18, M3′c-1 authorization received + grounding caught a fuel gap — §9.31, ruling requested):**
+- Owner authorized M3′c-1 as specified (no additional architectural changes) with two
+  acceptance criteria: **A** trace correspondence — every emitted initial-family bit tied
+  to its encodeFormula position, not merely correct final size; **B** fuel accounting —
+  exhaustion-detection steps explicit in cost accounting, n+2 carried into M4′ visibly.
+  Four findings recorded for carry-forward: wide register = responsibility separation
+  (stacks manage operand availability, finite state performs local computation — do NOT
+  generalize to unbounded state); output-correctness vs confirmed-termination is a
+  standing testing convention; bit-order result removes reversal machinery (keep
+  carry-out width extension explicit in trace lemmas); E2 now has constructive evidence.
+- Grounding surfaced **the fuel gap**: the formula's n = |x₀| + B w = 2|w|+1+B (design
+  doc :1727-1729), but setupTM S2 is a pure discard peel — B exists nowhere after
+  setupTM. Initial-family region D is exactly B cells; W = 2T+n+1 needs it. §9.30's
+  fuel table conflated n with |w| — corrected in §9.31.A. Fix identified: S2 retention
+  variant (push marker per peeled bit; step count unchanged — transparent chaining).
+- Grounding surfaced **the preservation theorem** (§9.31.B): consuming advancement
+  destroys both operands; flip-restore recovers the counter but not the stride; copies
+  reverse orientation and restoration consumes the copy; emission consumes its source.
+  Per-cell stride fuel must come from encoder replication, machine-side regeneration
+  (push-while-consuming retention makes unary runs survivable), or per-cell
+  re-derivation — no fourth option within FinTM2 stack discipline.
+- **Stride-fuel fork recorded (§9.31.D-E): R1** machine-side regeneration via
+  increment-loop conversion + per-cell stride rebuild (E3-strict, O(W·q·log(Tq)) steps,
+  heaviest new mechanics) **vs R2** encoder-replicated binary stride region (E1-literal
+  "encoder supplies stride patterns", lightest machine, but encodes derived cellSize form
+  W times against E3's letter). R3 hybrid rejected on inspection. Recommendation: R1.
+- Decision points F1-F4 in §9.31.F: F1 route; F2 setupTM retention revision (Fin 7
+  recommended — Fin 6 cannot hold {|w|-run, B-run, T-run} plus inherited markers);
+  F3 blank-bit scalar block (class 2 under the standing invariant — new interface
+  element, confirming for one-pass completeness); F4 acceptance-criteria mechanics
+  (list equality + per-region prefix lemmas; exhaustion +1 as visible ledger terms).
+- No machine code written; no encoding changes made pending ruling. Formula untouched;
+  M3′a stays retired.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
