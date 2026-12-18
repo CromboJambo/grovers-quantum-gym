@@ -157,3 +157,41 @@ lemma. The driver lemmas remain the honest milestone (three proven transfer mech
 paths: (a) build the termination measure first and let cycle-return live there; or (b) a scoped
 instance-level composition probe (native_decide regression, level 1) as an intermediate bridge.
 General composition stays Derived until one lands.
+## 10. Instance-level composition probe — LANDED (2026-12-18, path b)
+
+§9's recommended path (b) landed as `native_decide` pins in `lean/probe-walkphase.lean`
+(`wp_composition_L/B/R`; scan exit 0, zero errors/warnings/sorries). Machine-confirms the §1
+cell-count formulas at the pinned instance (q=3, |w|=2, s=2, T=2, B=2, n=7) by counting the
+"one cell = one driver visit / one skeleton entry" control-flow edge — the exact edge §9 found
+present in all three regions but could not yet compose.
+
+**Method.** Run `walkPhaseTM` from `cfgWP b` to halt (1498 steps), collect the label trace, count
+occurrences of each region's skeleton-entry label (entered exactly once per cell via the driver's
+some-branch) and its driver label (once per cell + 1 exhaustion visit).
+
+| region | skeleton label | count | = formula | instance value | driver | count | = cells+1 |
+|--------|---------------|-------|-----------|----------------|--------|-------|-----------|
+| L | 60 (SKELETON) | 2 | cells(L)=T | T=2 ✓ | 59 | 3 | ✓ |
+| B | 131 (SKELETON_B) | 2 | cells(B)=n−(2\|w\|+1) | B=2 ✓ | 130 | 3 | ✓ |
+| R | 157 (SKEL_R) | 3 | cells(R)=T+1 | T+1=3 ✓ | 155 | 4 | ✓ |
+
+Identical for blank=false and blank=true (cell structure is blank-independent). The driver counts
+(cells+1) independently confirm the exhaustion-visit region-transition mechanism §9's poke described:
+L's last driver visit routes to A-entry, B's pushes the TMARK2 machine marker then exits to R, R's
+routes to BASE_TT.
+
+**What this does NOT change.** Level discipline holds: these are **level-1 instance regressions**,
+not general proofs. The §1 formulas stay **[DERIVED]** for general (T,n,w,q) — promotion still
+requires the cycle-return induction over the width-varying cycle (B.2 measure, path a). The probe
+strengthens the evidence gate (machine-confirmed composition at the instance, on top of the §2 Ctr
+boundary fit and the six driver fuel-pop lemmas) but does not promote.
+
+**A-region scoped out.** cells(A)=2|w|+1=5 has no single per-cell driver signal: A's fuel splits
+across RUNW@1 (A_special + A_f), RFWD@6 (A_w), and A_true is fuel-less (§1, §5 degeneration). A's
+count rides the §2 Ctr boundary law instead (A exit at k=T+(2|w|+1)=7, Ctr=bin(48), pinned
+`raCtrA2`). A dedicated A-zone composition probe would need to handle the sub-region structure and
+the |w|=0 degeneration separately — deferred.
+
+**Multi-instance still not cheap** (§8 item 3 stands): boundary step numbers differ per instance and
+are unknown without the step formula (§4), so generalization must come from source-level driver
+proofs (path a), not re-running this probe at other parameters.

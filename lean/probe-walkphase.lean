@@ -684,3 +684,55 @@ theorem corr_cfg_tie_true :
     brunAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
       brunAtWP (cfgWP true) := by
   native_decide
+
+-- ================= instance-level cell-count composition probe (derivation §9 path b) =================
+-- Intermediate bridge between the six driver fuel-pop lemmas (level 3) and general cycle-return
+-- composition (B.2 measure). Confirms cells(L)=T, cells(B)=B, cells(R)=T+1 at the pinned instance
+-- (q=3, |w|=2, s=2, T=2, B=2, n=7) by counting the "one cell = one driver visit / one skeleton
+-- entry" control-flow edge. LEVEL 1 (instance regression) — NOT a general proof; the §1 formulas
+-- stay [DERIVED] for general (T,n,w,q). A-region is scoped out here: its fuel splits across
+-- RUNW/RFWD with a fuel-less A_true cell, so there is no single per-cell driver signal;
+-- cells(A)=2|w|+1 rides the §2 Ctr boundary law (A exit at k=T+(2|w|+1)) instead.
+
+/-- Label trace of the WP(b) walk: labels of configs visited from cfgWP b, stepping until halt
+    or maxN. Mirrors haltStep's iteration discipline; partial-def + native_decide is the
+    established pattern in this file (wp_halt_false). -/
+partial def wpLabelTrace (maxN : Nat) (cfg : walkPhaseTM.Cfg) : List (Option (Fin 168)) :=
+  labelAtWP cfg ::
+  if maxN = 0 then []
+  else match walkPhaseTM.step cfg with
+    | none => []
+    | some c' => wpLabelTrace (maxN - 1) c'
+
+def wpIsLbl (l : Option (Fin 168)) (n : Nat) : Bool :=
+  match l with
+  | some f => f.val == n
+  | none => false
+
+/-- Number of configs in the WP(b) walk whose current label is n. -/
+def wpCountLbl (b : Bool) (n : Nat) : Nat :=
+  ((wpLabelTrace 1600 (cfgWP b)).filter (fun l => wpIsLbl l n)).length
+
+/-- **Composition probe — region L.** cells(L)=T=2 via the L-SKELETON(60) entry count (one per
+    cell); L-DRIVER(59)=cells+1=3 (T some-visits + 1 exhaustion visit routing to A-entry).
+    Blank-independent. Instance-level confirmation of derivation §1 cells(L)=T. -/
+theorem wp_composition_L :
+    wpCountLbl false 60 = 2 ∧ wpCountLbl false 59 = 3 ∧
+    wpCountLbl true 60 = 2 ∧ wpCountLbl true 59 = 3 := by
+  native_decide
+
+/-- **Composition probe — region B.** cells(B)=B=2 via the B-SKELETON_B(131) entry count;
+    B-DRIVER(130)=cells+1=3 (B some-visits + 1 exhaustion visit that pushes the TMARK2 machine
+    marker and exits to R). Blank-independent. Confirms §1 cells(B)=n−(2|w|+1)=2. -/
+theorem wp_composition_B :
+    wpCountLbl false 131 = 2 ∧ wpCountLbl false 130 = 3 ∧
+    wpCountLbl true 131 = 2 ∧ wpCountLbl true 130 = 3 := by
+  native_decide
+
+/-- **Composition probe — region R.** cells(R)=T+1=3 via the R_SKEL_R(157) entry count;
+    R_DRIVER(155)=cells+1=4 (T+1 some-visits + 1 exhaustion visit to BASE_TT). The "+1" over T is
+    the machine marker B's none-case pushes onto TMARK2. Blank-independent. Confirms §1 cells(R)=T+1. -/
+theorem wp_composition_R :
+    wpCountLbl false 157 = 3 ∧ wpCountLbl false 155 = 4 ∧
+    wpCountLbl true 157 = 3 ∧ wpCountLbl true 155 = 4 := by
+  native_decide
