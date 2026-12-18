@@ -3503,6 +3503,36 @@ derivation (§9.33.B step 7) deferred to P3, where the special cell consumes it 
 keeps P1 to its stated pin scope. No ruling consumed; addition-only (G1=D2)
 throughout. Next: P2 region L.
 
+**P2 status (2026-12-18): GREEN.** `probe-regionl.lean` lands `regionLTM`
+(Λ=Fin 22, K=Fin 14) with 12 native_decide pins. Composition was programmatic:
+cellCycleTM's 18-label body extracted verbatim and retargeted (Fin 11→14 stacks,
+Fin 18→22 labels) with one routing change (E10 exhaustion → DRIVER), plus four
+walk-layer labels — MAT_A/MAT_B (two-pass CONST materialization from PAT, PAT
+preserved), DRIVER (TMARK pop; none → halt), SKELETON (foldr and-tag [f,t,f] →
+O before each cell unit). haltStep: T=2 blank=false → 119 (= MAT 8 + cell0 block
+51 + cell1 block 59 + final DRIVER 1); blank=true → 119; T=0 edge → 9. Pins:
+O = reverse(skel ++ unit₁₀ ++ skel ++ unit₁₆) for blank=false — the two cell
+units are probe-cellcycle's CC1/CC2 streams verbatim (q=3 makes region L cells
+exactly those cycles); symIdx 11/17 units hand-computed for blank=true; final
+counter = bin(18) = headIdx(T), the region-A handoff value; CONST/PAT restored,
+TMARK consumed. Walk-layer contract pinned here; criterion A's formula-level pin
+against encodeFormula stays at P5 as staged.
+
+**P2 round-1 defect — stale carries (the lesson).** First pin run: O and counter
+handoff failed while const-restored / TMARK-consumed / halted passed and step
+counts were exact. Cause: the fused cycle's register carries are loaded by
+COMPUTE and consumed by FIN/FIN_C but were never reset between cells — cell 0
+(CC1 shape) ends with carryS=carryC=true, poisoning cell 1's first COMPUTE
+iteration and every subsequent sum digit. cellCycleTM never exposed this (single
+cell per invocation); buildTM's LOOP carried a per-increment reset that the cycle
+inherited as an absence. Two properties made it invisible to step-count checks:
+termination is carry-independent (allNone pops, not carries), so haltStep counts
+were unchanged; only content pins caught it. Fix: NEWCTR exhaustion now loads
+carries=false before goto E1 — cell-entry discipline placed inside the cycle so
+every variant (region-B reduced, special cell) inherits it. Generalized lesson:
+when composing a validated single-shot machine into a loop, audit register state
+that persists across iterations; content pins, not step counts, are the detector.
+
 ### F. Decisions recorded (no new ruling requested)
 
 1. **K extension (Fin ~26)**: forced — Fin 7 provably insufficient (§9.33.D).

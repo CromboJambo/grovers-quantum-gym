@@ -637,6 +637,30 @@ encoded input, not from verifier-specific finite-control construction."
   stated pin scope. No ruling consumed. Next increment: P2 region L (T cells, full cycle +
   CONST materialization). Formula untouched; M3′a stays retired.
 
+**UPDATE 29 (2026-12-18, P2 region-L walk GREEN — and the stale-carry lesson):**
+- "walk the region" authorized P2; `probe-regionl.lean` lands `regionLTM` (Λ=Fin 22, K=Fin 14)
+  with 12 native_decide pins, 0 sorries. Composition was programmatic (extract cellCycleTM's
+  body, retarget Fin 11→14 / Fin 18→22, rewire E10 exhaustion → DRIVER) + four walk-layer
+  labels: MAT_A/MAT_B (two-pass CONST materialization from PAT, PAT preserved), DRIVER (TMARK
+  pop; none → halt), SKELETON (foldr and-tag [f,t,f] → O before each cell unit).
+- haltStep: T=2 blank=false → 119 (= MAT 8 + cell0 block 51 + cell1 block 59 + final DRIVER 1);
+  blank=true → 119; T=0 edge → 9. At q=3 the region-L cells are exactly probe-cellcycle's CC1/CC2,
+  so the blank=false pin reuses those streams verbatim: O = reverse(skel ++ unit₁₀ ++ skel ++
+  unit₁₆). Final counter = bin(18) = headIdx(T) — the region-A handoff value. Criterion A's
+  formula-level pin stays at P5 as staged; walk-layer contract is what P2 pins.
+- **Round-1 defect (caught by content pins, invisible to step counts):** stale register carries.
+  The fused cycle's carryS/carryC are loaded by COMPUTE and consumed by FIN/FIN_C but were never
+  reset between cells — cell 0 ends with both true, poisoning cell 1's sums. cellCycleTM never
+  exposed it (single cell per invocation); buildTM's LOOP had the reset and the cycle inherited
+  its absence. Termination is carry-independent, so haltStep counts were exact while O and the
+  counter handoff failed — the failure pattern (content pins red, const/TMARK/halted green)
+  localized it in one inspection pass. Fix: NEWCTR exhaustion loads carries=false before goto E1 —
+  cell-entry discipline inside the cycle, inherited by every variant (region-B reduced, special
+  cell). Lesson recorded in §9.33.E: when composing a validated single-shot machine into a loop,
+  audit cross-iteration register state; content pins are the detector, step counts are not.
+- No ruling consumed; addition-only (G1=D2) throughout. Next increment: P3 region A (special cell
+  + A_f + A_true + A_w incl. mode-bit entry pop, PSV derivation lands with its consumer).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
