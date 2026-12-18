@@ -3331,3 +3331,184 @@ immediately by the encoder cross-check pins. Region walk (fuel consumption,
 i=0 special cell with stateVar-start index from stack 2, x₀ orientation repair,
 T+1 right-padding marker, global reversal = obligation 2's proof home) is the
 next increment.
+
+---
+
+## §9.33 — Region-walk architecture (M3′c-1 assembly spec)
+
+Grounded 2026-12-18 against PvsNP.lean:132-157, :931-960, :3925-3960,
+:4277-4300 and CookLevinBuilder.lean:276-350, :1483-1553. Status: **spec — no
+ruling requested**. Every structural decision is forced by existing rulings
+(G1=D2, G2=recompute, G3=machine constant; E1–E4; F1=R1); the one behavioral
+edge case (|w|=0) resolves under E2's concrete-bit branching discipline and is
+flagged veto-able in §9.33.F.5.
+
+### A. Target — exact stream structure
+
+`gadget_initial_partial M T n x₀ = List.foldr BoolFormula.and BoolFormula.tt
+(cells)` over W = 2T+n+1 cells (k-th cell: i = k−T). Expanding foldr with base
+tt, the raw stream is: for each k ∈ [0, W): **skeleton tag [f,t,f] ++
+enc(cell_k)**, then the **base tt literal [t,f,f]**. Each cell_k =
+and(symClause_k, headClause_k) carries its own internal tag [f,t,f]:
+
+- Generic cell (i ≠ 0): `[f,t,f] ++ varNode(symIdx) ++ [f,f,t] ++
+  varNode(headIdx)` — the unit probe-cellcycle validated.
+- Region-B cell (x₀.length ≤ i < n): symClause = tt → `[f,t,f] ++ [t,f,f] ++
+  [f,f,t] ++ varNode(headIdx)`.
+- Special cell (i = 0): headClause = and(headVar, stateVar) → `[f,t,f] ++
+  varNode(symIdx₀) ++ [f,t,f] ++ varNode(headIdx₀) ++ varNode(stateVar_start)`.
+
+Indices (row 0): headIdx(k) = (k+1)(q+3) — the probe counter's C_{k+1} =
+C_k + stride progression exactly; symIdx = headIdx + 1 + q + b; stateVar_start
+= headIdx(0) + 1 + s with s = start.val. Tag bits confirmed against
+encodeFormula (PvsNP :4298-4305): var=[f,f,f], not=[f,f,t], and=[f,t,f],
+tt=[t,f,f].
+
+Instantiation (NP_reduces_to_SAT, PvsNP :6231): T = verifyTime.eval(|w|+B w),
+n = |x₀ w| + B w, **x₀ w = replicate |w| false ++ [true] ++ w = encodeLenPref
+w**, so |x₀| = 2|w|+1. Region decomposition with fuel map:
+
+| Region | i range | Count | symClause | Driver fuel |
+|--------|---------|-------|-----------|-------------|
+| L (left pad) | [−T, −1] | T | var(symVar(blank)) | TMARK (T markers) |
+| A_special | {0} | 1 | var(x₀[0]) | RUNW entry pop + mode bit |
+| A_f | [1, \|w\|−1] | \|w\|−1 | var(false) | RUNW (remaining) |
+| A_true | {\|w\|} | 1 | var(true) | machine-constant transition |
+| A_w | [\|w\|+1, 2\|w\|] | \|w\| | var(w[i−\|w\|−1]) | RFWD bits (driver + source) |
+| B (tt) | [2\|w\|+1, n−1] | B | tt | BRUN (B markers) |
+| R (right pad) | [n, n+T] | T+1 | var(symVar(blank)) | TMARK2 + 1 machine marker |
+
+Total: T + (2|w|+1) + B + (T+1) = 2T+n+1 = W ✓. The x₀ prefix bits [f×|w|, t]
+were consumed by setupTM S0/S1′; their count survives as RUNW and the w bits
+as WREV→RFWD. The special cell's symbol b = x₀[0] is false when |w| ≥ 1, true
+when |w| = 0 (x₀ = [t]) — detected by the region-A entry pop (§9.33.F.5).
+
+### B. Pattern derivation (prelude)
+
+Frozen binary patterns derived in-machine from qBlock fuel (R1/E3-strict):
+
+1. Peel qBlock (encLenUnary q) → Q stack (q markers); terminator dropped.
+2. blankBlock peel: pop [true] delimiter, pop [blank] bit → register (class-2
+   fixed verifier-dependent scalar).
+3. Conversion (buildTM inlined): consume Q one marker per +1 advancement of ACC
+   (init [false]) → bin(q) LSB-first exact-width after q advancements.
+   O(q·log q).
+4. Three increment passes with two-pass-copy parking: bin(q) →+1→ park
+   **PF = bin(q+1)**; →+1→ park **PT = bin(q+2)**; →+1→ park **STR =
+   bin(q+3)**. Each increment = ADV loop (S slot [true]) + FIN carry-out +
+   FLIP drain-back; each park = two-pass copy (ACC→scratch, scratch→park+ACC
+   dual-push) O(log q).
+5. Orientation repair: drain WREV → RFWD (single pass, |w| steps); RFWD head =
+   w₀ (forward) — D2's "stack 4 reversal at x₀ start".
+6. TMARK duplication: two-pass copy TMARK → TMARK2 (2T+1 steps). Region L
+   consumes TMARK; region R consumes TMARK2 + one machine-pushed marker at the
+   B→R boundary (= T+1 cells; G3 layout arithmetic, UPDATE 25).
+7. PSV derivation for the special cell: copy stack-2 run (s markers) →
+   scratch; push 1 machine marker; convert (s+1 increments) → **P_sv =
+   bin(1+s)**. stateVar_start = C₀ + P_sv via the special cell's SV pass.
+
+PF/PT are the b=false/b=true const patterns; STR is the stride for every cell.
+Region L/R blank-selected const = PF or PT by the blank bit — materialized into
+the CONST slot at region entry (two-pass copy from the selected pattern).
+
+### C. Per-cell mechanics and cycle variants
+
+The cellCycleTM fused cycle (18 labels) inlines as the shared core for
+symVar-shaped cells (L, A_f, A_true, A_w, R): FUSED/RETAIN/COMPUTE/FIN/FIN_C/
+RESTORE_C/RESTORE_S/NEWCTR/E1..E10. Per-cell driver wrapper: pop region fuel →
+branch exhaustion (→ next region) / some → [materialize or select CONST] →
+goto FUSED; after NEWCTR the E-chain emits and E10's exhaustion gotos the next
+region's driver instead of halt.
+
+CONST discipline: every region materializes CONST at entry (per-cell for A_w)
+from frozen patterns via two-pass copy; the cycle's Rc retention maintains
+CONST across cells within a region. STR is parked once, maintained by Rs
+retention across all cells.
+
+Region-B reduced cycle (tt shape — no sym sum): FUSED_B pops Ctr + stride only;
+RETAIN_B pushes H/lenH (+Rs); COMPUTE_B pushes SumC only + carryC; shares
+FIN_C/RESTORE_S/NEWCTR/E6..E10 with the full cycle; emission tail B1 (and tag)
+++ B2 (tt literal) replaces E1..E5.
+
+Special cell (i=0) extended cluster: FUSED_S = full FUSED + C0KEEP retention
+(second copy of C₀ digits); after FIN/FIN_C an SV pass drains C0KEEP + P_sv →
+SumSV (+ lenSV markers, carry-out via FIN_SV); extended emission: E1..E5 (sym
+node) ++ and tag ++ head node (var tag, lenH drain, t, H digits) ++ stateVar
+node (var tag, lenSV drain, t, SumSV digits). C0KEEP/P_sv/SumSV/lenSV reuse
+freed prelude indices; live only during the special cell.
+
+A_w per-cell CONST selection: pop one RFWD digit → register holds b (driver +
+source in one pop); branch on b → two-pass copy PF or PT into CONST slot
+(O(log q) per cell — pattern width, not w); goto FUSED. E2-compliant: the
+machine branches on concrete bits; symbol values are class-1 data.
+
+### D. Stack budget and invariants
+
+**K := Fin 26** (working title; exact layout settled in code). Classes:
+
+- Fuel/input (re-indexed from setupTM halt via initList): 0=TAPE, 1=RUNW,
+  2/3=frozen start/accept markers, 4=RFWD (post-repair WREV), 5=TMARK,
+  6=TMARK2, 7=BRUN.
+- Prelude working (freed after prelude, reused): Q, ACC, FLIPR, SLOT = 8–11.
+- Parked patterns: 12=PF, 13=PT, 14=STR; PSV on a freed index.
+- Cycle working (live throughout the walk): CONST, Ctr, O, H, SumS, SumC,
+  lenH, lenS, Rc, Rs = 16–25.
+- Special-cell working + copy scratch: reuse freed prelude indices.
+
+Invariants (M4′ handoff): stacks 2/3 never popped — frozen across the walk;
+TAPE's emissionCopies residue never consumed by the initial family (later
+families' fuel); O + parked patterns survive to halt for the final drain.
+
+**Fin 7 is provably insufficient**: the cycle working set alone (11 stacks)
+exceeds it, plus 7 fuel/input stacks. K extension is forced, not chosen; the
+handoff convention (per-machine K with initList re-indexing, as deltaTM Fin 4 →
+setupTM Fin 7 already does) accommodates it. **Λ := WalkPhase := Fin 90**
+(working title): prelude ≈ 30, shared cycle 18, special cluster ≈ 16, region
+drivers/materialization ≈ 12, reduced-B ≈ 5, reversal/halt ≈ 4.
+
+### E. Step-cost classes (criterion B) and staging
+
+Prelude: O(q·log q) conversion + O(log q) increments/parks + O(|w|) repair +
+O(T) duplication + O(s·log s) PSV. Per-cell: probe-validated cycle cost (CC1
+shape = 49 at width 3; generally O(width) per phase, every exhaustion a visible
++1). Region overhead: O(log q) materialization per entry, O(log q) per A_w
+cell. Global: base-tt push (3 steps) + final drain O→scratch (L_total+1 steps).
+
+Total class **O(W · (q + log q + log T))** — inside R1's authorized
+"O(W·q·log(Tq))".
+
+Staging — each stage a standalone probe file with haltStep harness +
+native_decide pins (Gate-1 rhythm):
+
+- **P1 prelude**: pattern derivation + orientation repair + TMARK duplication.
+  Pins: PF/PT/STR = bin values for concrete q; RFWD forward order; TMARK2.
+- **P2 region L**: T cells, full cycle + CONST materialization. Pin: O segment
+  = encodeFormula left-padding segment (skeleton tags + cells), reverse conv.
+- **P3 region A**: special cell + A_f + A_true + A_w incl. mode-bit entry pop.
+  Pins against x₀-derived segments for concrete w.
+- **P4 region B**: reduced cycle. Pin against tt-shape segment.
+- **P5 region R + base tt + global reversal**. Pin: final drained O = full
+  initial-family segment of encodeFormula(cookLevinFormulaPartial ...) —
+  criterion A's atomic lemma at instance level; obligation 2's proof home.
+
+### F. Decisions recorded (no new ruling requested)
+
+1. **K extension (Fin ~26)**: forced — Fin 7 provably insufficient (§9.33.D).
+   Handoff invariants preserved (frozen stacks, tape residue).
+2. **Region-B reduced cycle** over full+discard: fewer wasted steps, exact tt
+   semantics. Engineering judgment under G2.
+3. **A_w per-cell CONST copy O(log q)**: inside G2's "O(w) per-cell cost is
+   acceptable" — actually cheaper (pattern width, not w).
+4. **TMARK duplication O(T)** rides the prelude: linear, ⊆ W budget; region R's
+   T+1 uses the machine-pushed boundary marker (G3 / UPDATE 25 authorized).
+5. **D-w0 (|w|=0 edge case)** — flagged, veto-able: x₀ = [t] → special cell
+   b=true, RUNW/RFWD empty, region A = special cell only. Resolution: the
+   region-A entry pops RUNW once — some → mode bit false (special b=false,
+   |w|≥1 path); none → mode bit true (special b=true, skip to region B). σ
+   gains a Bool mode register; the special cluster reads it for CONST selection
+   (E2 concrete-bit branching). The machine stays total over all inputs.
+   Alternative: an explicit |w| ≥ 1 precondition with lemma-side case split —
+   rejected because it leaves emitInitialTM partial; the mode bit costs ~4
+   labels and keeps the machine total.
+6. **emissionCopies untouched**: the initial family consumes nothing from it;
+   M4′ hands the tape residue to the transition/consistency families.

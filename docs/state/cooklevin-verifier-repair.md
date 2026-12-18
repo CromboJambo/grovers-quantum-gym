@@ -596,6 +596,30 @@ encoded input, not from verifier-specific finite-control construction."
   marker, and the global drain-reversal pass (obligation 2's proof home). Formula untouched;
   M3′a stays retired.
 
+**UPDATE 27 (2026-12-18, §9.33 — region-walk architecture spec, docs-only):**
+- "Walk the region" authorized; grounding pass against PvsNP.lean:132-157/:931-960/:3925-3960/
+  :4277-4300 and CookLevinBuilder.lean:276-350/:1483-1553 produced §9.33 (assembly spec).
+  **No ruling requested** — every structural decision is forced by existing rulings (G1=D2,
+  G2=recompute, G3=machine constant; E1–E4; F1=R1); the one behavioral edge case (|w|=0)
+  resolves under E2's concrete-bit discipline and is flagged veto-able (§9.33.F.5).
+- Target grounded exactly: `gadget_initial_partial = foldr and tt` over W = 2T+n+1 cells →
+  raw stream = (skeleton tag [f,t,f] ++ cell unit) per cell, then base tt [t,f,f]; x₀ w =
+  encodeLenPref w = [f×|w|, t] ++ w (so |x₀| = 2|w|+1, n = 2|w|+1+B); headIdx(k) = (k+1)(q+3)
+  matches the probe counter progression exactly. Region decomposition with exact fuel map:
+  L(T←TMARK) / A_special(1←RUNW entry pop + mode bit) / A_f(|w|−1←RUNW) / A_true(1←machine
+  constant) / A_w(|w|←RFWD bits) / B(B←BRUN, tt shape) / R(T+1←TMARK2 + 1 machine marker).
+- Key architecture decisions recorded: K := Fin ~26 (Fin 7 provably insufficient — the cycle
+  working set alone is 11 stacks; handoff invariants preserved: frozen start/accept markers,
+  emissionCopies tape residue untouched for M4′); Λ := WalkPhase := Fin ~90; region-B reduced
+  cycle (no sym sum); prelude derives PF=bin(q+1)/PT=bin(q+2)/STR=bin(q+3) from qBlock via
+  one conversion + three increment passes, P_sv=bin(1+s) from a copy of the frozen start-marker
+  run; orientation repair = single WREV→RFWD drain; TMARK duplication rides the prelude.
+- Staging (Gate-1 rhythm, each a standalone probe with haltStep + native_decide pins):
+  P1 prelude → P2 region L → P3 region A (incl. special cell) → P4 region B → P5 region R +
+  base tt + global reversal (criterion A atomic lemma at instance level; obligation 2's home).
+- No machine code this turn — spec-first for an ~80-label machine, per the governance rhythm
+  that produced §9.30/§9.31 before M3′b/M3′c-1 probes. Formula untouched; M3′a stays retired.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
