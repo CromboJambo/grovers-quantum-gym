@@ -4761,3 +4761,51 @@ done at model level; the three-way machine tie (machine literal = generator outp
 encoder segment) belongs to the correspondence layer. Next: correspondence-layer file
 importing StreamModel + probes, stating machine O ≡ reverse(prefix) and per-region
 machine≡stream lemmas (step 4), then termination/ledger-bound parallelization (step 5).
+
+#### K. Correspondence layer GREEN — machine ≡ generators at instance level (2026-12-18)
+
+**Step 4 of the §9.36.I sequence DONE**: `probe-walkphase.lean` imports `StreamModel`
+(commit `bb5390f`; StreamModel is a built lean_lib in lakefile.toml — U-4's dependency
+direction PvsNP → StreamModel → WalkPhase correspondence is now a real import graph, not
+just prose). 9 corr pins bring the file to 34 native_decide; scan exit 0, zero
+errors/warnings.
+
+**Pin inventory (corr_*)**:
+- `corr_x0_tie`: x0Probe ≡ smX0 [t,f] — bridges the harness literal and the model's x₀
+  form so cross-file chains terminate.
+- `corr_l_exit_o` / `corr_l_exit_o_true` (^[251]): O residue ≡ reverse(smGenL ...) for
+  both blanks; the true side uses the `{probeTM with blank := true}` structure-update
+  convention (same as StreamModel's sm_full_blank_true_encoder).
+- `corr_a_exit_o` (^[679]): O ≡ reverse(genA) ++ reverse(genL) — stack order matches
+  wp_a_exit_false's literal shape.
+- `corr_rmat_entry_o` (^[784]): O ≡ reverse(genB) ++ reverse(genA) ++ reverse(genL) =
+  reverse(genL ++ genA ++ genB) — the full prior-residue stack.
+- `corr_prior_decomp`: rlStreamFalse ++ raStreamA2 ++ rbStreamB2 ≡ genL ++ genA ++ genB
+  (331 = 66 + 209 + 56). Pure literal↔model tie, no machine run — localizes any mismatch
+  to literal-vs-generator arithmetic.
+- `corr_full_anchor`: smFullStream probeTM ... = encodeFormula(gadget_initial_partial
+  probeTM ... x0Probe) — re-pins StreamModel's anchor (pinned against in-file smTestTM)
+  at the real fixture so the probe-side chain terminates at the model layer.
+- `corr_drain_false` / `corr_drain_true` (^[1498]): final MF@10 residue (§G item 1:
+  GENFUEL@10 is the DRAIN SCRATCH) ≡ smFullStream for both blanks — the DRAIN reversal
+  law as a direct machine↔model statement at instance level.
+
+**U-2 finding — PF/PT duality resolved at instance level**: `corr_drain_true` GREEN
+closes the gap wp5_final_true's docstring left open ("SCRATCH content differs (PT-based
+formula) — unpinned by design, §9.35.L"). The machine's blank=true final residue equals
+smFullStream {probeTM with blank := true} 2 7 [t,f] true: CONST materialization (PF for
+blank=false, PT for blank=true) agrees with the naive encoder instantiation via structure
+update. Consequence: the general theorem may quantify over blank with explicit CONST
+materialization; U-2's per-blank ledger obligation remains for the general proof, but the
+duality question the ruling ordered investigated ("investigate PF/PT duality before
+fixing the quantification") has an affirmative instance-level answer.
+
+**Three-way chain complete**: machine ≡ hand literal (wp_* pins, passes 1–5) ≡ generator
+(corr_* pins, this pass) ≡ encoder (sm_* anchor + per-region ties, §9.36.J). No gaps:
+every boundary residue carries both a machine-side and a model-side pin meeting at the
+same expression.
+
+**Sequence status**: step 4 ✓ DONE. Next is step 5 — parallelize termination and ledger
+upper-bound proofs (the first genuinely proof-heavy layer: region induction over
+Λ=Fin168, K=Fin27 with §9.33's fuel map, not native_decide pins), then step 6 assembly
+once interfaces are stable.

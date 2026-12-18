@@ -1000,6 +1000,27 @@ instance level):**
   layer (step 4: machine O ≡ reverse(prefix), per-region machine≡stream lemmas), then
   termination/ledger-bound parallelization (step 5).
 
+**UPDATE 41 (2026-12-18, correspondence layer GREEN — machine ≡ generators at instance level):**
+- `probe-walkphase.lean` imports `StreamModel` (commit `bb5390f`; StreamModel is now a
+  built lean_lib in lakefile.toml) — U-4's dependency direction PvsNP → StreamModel →
+  WalkPhase correspondence is a real import graph. 9 corr pins; file at 34 native_decide;
+  scan exit 0, zero errors/warnings, 3.9s.
+- Pins: x0Probe ≡ smX0 bridge; L-exit O ties ^[251] both blanks (true via
+  `{probeTM with blank := true}` structure update); A-exit ^[679]; R-MAT-entry ^[784]
+  full prior-residue stack reverse(genB)++reverse(genA)++reverse(genL); prior
+  decomposition rl++ra++rb ≡ genL++genA++genB (331 = 66+209+56, no machine run —
+  localizes literal-vs-generator arithmetic); model anchor re-pinned at the real fixture
+  (probeTM + x0Probe); DRAIN inversion both blanks: final MF@10 ≡ smFullStream.
+- **U-2 finding**: `corr_drain_true` GREEN closes wp5_final_true's "unpinned by design"
+  gap — CONST materialization (PF false / PT true) matches naive encoder instantiation
+  via structure update. The ruling's "investigate PF/PT duality before fixing the
+  quantification" now has an affirmative instance-level answer; the general theorem may
+  quantify over blank with explicit CONST materialization (per-blank ledger obligation
+  remains for the general proof).
+- Three-way chain complete: machine ≡ literal (wp_*) ≡ generator (corr_*) ≡ encoder
+  (sm_*), no gaps. Next: step 5 — termination + ledger upper bound (first proof-heavy
+  layer: region induction over Λ=Fin168, K=Fin27 with the §9.33 fuel map).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
