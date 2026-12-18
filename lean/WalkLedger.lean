@@ -850,3 +850,69 @@ theorem wlFuelRemaining_rDrain_some_decrease (tmark2Rest : List Bool) (marker : 
 #print axioms wlFuelRemaining_L_some_decrease
 #print axioms wlFuelRemaining_B_some_decrease
 #print axioms wlFuelRemaining_rDrain_some_decrease
+-- ================= B.2 termination measure — component 3 (cellWork), first increment (§5.1) =====
+-- Foundational components for cellWork, grounded by the stack-length dump of one full L cell
+-- (walkPhaseTM from cfgWP false, ^140–^192). This increment lands the L-region stage map and the
+-- compute-loop depletion component; per-label descent lemmas (step facts on walkPhaseTM.step, in
+-- the wl_ldriver_some style) and the B/R stage maps ride the next increment. Mirrors inc 1/inc 2:
+-- mathematical-core definitions first, machine-level step ties deferred to the descent increment.
+
+/-- L-region cell-cycle stage rank as an auxiliary on the raw label value (§5.1). The compute loop
+    (FUSED 41 / RETAIN 42 / COMPUTE 43) is a SINGLE stage (0): its descent rides nested depletion
+    (`wlDepletionL`), not the flat stage⊕drain chain — RETAIN/COMPUTE deplete nothing (§5.1 caveat).
+    FIN(44)..E10(58) are the flat-descent stages in emission order. Anything else → `none`. -/
+def wlCellStageLAux : ℕ → Option ℕ
+  | 41 => some 0   -- FUSED    (compute loop — drain)
+  | 42 => some 0   -- RETAIN   (compute loop — build-only)
+  | 43 => some 0   -- COMPUTE  (compute loop — build-only)
+  | 44 => some 1   -- FIN
+  | 45 => some 2   -- FIN_C
+  | 46 => some 3   -- RESTORE_C
+  | 47 => some 4   -- RESTORE_S
+  | 48 => some 5   -- NEWCTR
+  | 49 => some 6   -- E1
+  | 50 => some 7   -- E2
+  | 51 => some 8   -- E3
+  | 52 => some 9   -- E4
+  | 53 => some 10  -- E5
+  | 54 => some 11  -- E6
+  | 55 => some 12  -- E7
+  | 56 => some 13  -- E8
+  | 57 => some 14  -- E9
+  | 58 => some 15  -- E10
+  | _  => none
+
+/-- **L-region cell-cycle stage map** (§5.1). `wlCellStageL l` = forward stage index of label `l`
+    within the L cell cycle (compute loop = 0 … E10 = 15); `none` off-cycle. Grounded by dump
+    ^140–^192. DRIVER(59)/SKELETON(60) are boundary steps (fuel-pop / skeleton push) and stay
+    `none` here; their measure role is settled at μ assembly (inc 4). -/
+def wlCellStageL (l : Fin 168) : Option ℕ := wlCellStageLAux l.val
+
+/-- **Compute-loop depletion component** (§5.1 caveat). Remaining full-adder work in the L compute
+    phase = |STR@14| + |CONST@16| + |Ctr@17|. FUSED pops one from each non-empty stack per iteration,
+    so this strictly decreases at each FUSED while the loop continues and is bounded below by 0 — the
+    nested well-founded witness for the compute loop (RETAIN/COMPUTE are μ-neutral but always route
+    back to FUSED). Width enters only as initial stack lengths (R3), never a fixed cycle count. -/
+def wlDepletionL (S : Fin 27 → List Bool) : ℕ :=
+  (S (14 : Fin 27)).length + (S (16 : Fin 27)).length + (S (17 : Fin 27)).length
+
+/-- Grounded stage facts (rfl; encode the dump-observed assignment). -/
+theorem wlCellStageLAux_compute_loop : wlCellStageLAux 41 = some 0 := rfl
+theorem wlCellStageLAux_retain_build : wlCellStageLAux 42 = some 0 := rfl
+theorem wlCellStageLAux_compute_build : wlCellStageLAux 43 = some 0 := rfl
+theorem wlCellStageLAux_fin : wlCellStageLAux 44 = some 1 := rfl
+theorem wlCellStageLAux_e10 : wlCellStageLAux 58 = some 15 := rfl
+theorem wlCellStageLAux_offcycle : wlCellStageLAux 100 = none := rfl
+
+/-- Fin-wrapper reduction on a compute-loop label (rfl through `.val`). -/
+theorem wlCellStageL_fused : wlCellStageL ⟨41, by decide⟩ = some 0 := rfl
+
+/-- Depletion is 0 on empty working stacks (base of the nested well-founded argument). -/
+theorem wlDepletionL_empty : wlDepletionL (fun _ => []) = 0 := rfl
+
+#print axioms wlCellStageLAux_compute_loop
+#print axioms wlCellStageLAux_fin
+#print axioms wlCellStageLAux_e10
+#print axioms wlCellStageLAux_offcycle
+#print axioms wlCellStageL_fused
+#print axioms wlDepletionL_empty
