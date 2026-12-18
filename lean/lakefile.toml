@@ -62,3 +62,6 @@ name = "StreamModel"
 
 [[lean_lib]]
 name = "WalkPhase"
+
+[[lean_lib]]
+name = "WalkLedger"
