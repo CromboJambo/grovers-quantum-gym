@@ -887,6 +887,39 @@ encoded input, not from verifier-specific finite-control construction."
   no new retargets. Completion criterion unchanged: pass-5 execution ≠ uniform
   trace correspondence.
 
+**UPDATE 37 (2026-12-18, P7 pass-3 (+A) GREEN):**
+- `lean/probe-walkphase.lean` extends (commit `78e8a74`): region-A walk — P3's
+  regionATM labels 0–55 → 61–116 (CCReg-native verbatim, Fin 22→Fin 27 remap
+  §9.35.B) + CONST_DRAIN_A(161) + GEN chain (162–166). haltStep = **680 both
+  blanks = exact ledger** (prelude+L 250 + DRIVER hop 1 + drain 4 + region A
+  424 + catchall 1); region A matches P3's ra2 pin at step granularity. 1569
+  lines, 0 sorries, 18 native_decide pins.
+- **Correction #8** (caught by scan): the census multiplexed MODE@20 and
+  GENFUEL@21 onto @10 ("no label touches both") — but P3's generic cells
+  REVISIT SKEL_G#2 after POST_S kills MODE; its presence-based dispatch reads
+  GENFUEL bits as MODE presence → misroutes through the special path → early
+  halt at 479 with fuel unconsumed. Census audit: no safe private slot exists
+  (every candidate's lifetime overlaps ENTRY..POST_S). Fix: generic-context
+  MF/MT copies + GEN_SKEL bypassing the dispatch — 5 slack labels,
+  step-identical to P3. Audit rule generalized: multiplexed slots require
+  reader/window enumeration, not label-disjointness (§9.35.J).
+- **CONST_DRAIN_A** (correction #7-class): L's selection residue CONST=[f,f,t]
+  must drain before A's materialization stacks on it — a non-empty tail makes
+  the cycle iterate past Ctr exhaustion. ACC_DRAIN idiom, +4 steps; boundary
+  pins ^[251]/^[255].
+- **Verified**: Ctr handoff bin(48) = raCtrA2 (§9.34.E chain continues into
+  pass-4 territory); O@18 = reverse(raStreamA2) ++ L residue (275 = 66+209 —
+  §F's "P3's 209 bits" prediction confirmed); RUNW/GENFUEL/RFWD consumed; PSV
+  consumed by the SV pass (final [] — entry-contract fact for passes 4–5);
+  STR/PF/PT parked; TMARK2=[f,f] intact for R; TAPE residue + frozen slots
+  untouched.
+- UPDATE 36's "no new retargets" note is superseded: L-DRIVER exhaustion →
+  CONST_DRAIN_A(161) → A-ENTRY(79); MAT_SEL materialization branches → GEN
+  chain (true→164, false→162); POST_S/MAT_SEL exhaustions → B-DRIVER(130) =
+  pass-4 frontier. Slack budget is now {167} only.
+- Completion criterion unchanged: pass-5 execution ≠ uniform trace
+  correspondence (obligation 2's lemma work remains the M3′c-1 finish line).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

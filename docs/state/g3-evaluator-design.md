@@ -3796,8 +3796,8 @@ latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
 
 ## §9.35 P7 assembly plan (grounding, 2026-12-18)
 
-Status: **pass 1 GREEN (commit `8fed2fe`) — correction #5 validated end-to-end;
-correction #6 found and fixed by boundary scan (§H); no ruling requested** (layout
+Status: **passes 1–3 GREEN (`8fed2fe`, `01d5672`, `78e8a74`) — corrections #5–#8
+validated end-to-end; no ruling requested** (layout
 latitude delegated by §9.33.D "exact layout settled in code"; D-A/D-C untouched
 — K stays Fin 27, per-region copies stay). Grounded against the probe bodies
 themselves: P1 repairTM/dupTM/derivePatternsTM (σ-shape census), P2 regionLTM
@@ -3856,7 +3856,13 @@ Consequences for §9.34 tables: entry contract row "4 WREV | 4 RFWD" becomes
   ✓), 14→**6** (RFWD — correction #5), 15→15 (PSV ✓), 16→5 (C0KEEP = TMARK
   slot, free after L exhaustion), 17→8 (SumSV), 18→9 (lenSV), 19→11 (SCR),
   20→10 (MODE), 21→10 (GENFUEL — time-multiplexed with MODE: POST_S kills
-  MODE, births GENFUEL; no label touches both).
+  MODE, births GENFUEL; no label touches both. **Correction #8 (§J): the
+  multiplexing is UNSAFE as stated** — P3's generic cells REVISIT SKEL_G#2
+  after POST_S, and its dispatch reads @10 expecting "MODE absent"; it meets
+  GENFUEL bits instead and misroutes the cell through the special path. Fix:
+  generic-context materialization chain (GEN_MF_A/GEN_MF_B/GEN_MT_A/GEN_MT_B/
+  GEN_SKEL, labels 162–166) bypasses SKEL_G's dispatch entirely; MODE keeps
+  @10 for the special-cell path only).
 - **Region B (P4 regionBTM, K Fin 12)**: 0–9 as region L's cycle map, 10→14
   (stride), BRUN@11→7.
 - **Region R (P5 regionRTM, K Fin 13)**: 0–9 as above, STR@10→14, TMARK2@11→
@@ -3900,11 +3906,16 @@ PSV derivation (AddReg, 25 σ-refs): same rules as P1.
 | R selection MAT | 132–136 | 132–136 | 5 | P6 labels 9,10,11,12,13 |
 | R section | 137 | 137–158 | 22 | P5 regionRTM 0–21 + 137 |
 | CTR_SEED | 159–160 | 159–160 | 2 | new — correction #7 (§I): dupTM idiom STR@14→Ctr@17 + cell-0 carry reset |
+| CONST_DRAIN_A | 161 | 161 | 1 | new — correction #7-class (§J): discard L selection residue CONST@16 before A's materialization stacks on it |
+| GEN chain | 162–166 | 162–166 | 5 | new — correction #8 (§J): generic-context MF/MT copies + GEN_SKEL bypassing SKEL_G dispatch |
 
-Used: 161 (0–160); slack 161–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census
-+2 for CTR_SEED. (Pass-1 revision: ACC_DRAIN inserted at 25, prelude sections
-after conversion shift +1 — correction #6, §H. Pass-2 revision: CTR_SEED takes
-slack 159–160 — 36–60 fully committed by the L sections; correction #7, §I.)
+Used: 167 (0–166); slack {167} — single label ✓ Fin 168. Matches §9.34.D-D's
+≈159 census +2 CTR_SEED +1 CONST_DRAIN_A +5 GEN chain. (Pass-1 revision:
+ACC_DRAIN inserted at 25, prelude sections after conversion shift +1 —
+correction #6, §H. Pass-2 revision: CTR_SEED takes slack 159–160 — 36–60 fully
+committed by the L sections; correction #7, §I. Pass-3 revision: CONST_DRAIN_A
+161 + GEN chain 162–166 — corrections #7-class and #8, §J; slack is now {167}
+only, the budget for passes 4–5's own corrections.)
 
 ### E. Exit retarget map (the only semantic surgery; all pattern-validated ×4)
 
@@ -3921,9 +3932,16 @@ slack 159–160 — 36–60 fully committed by the L sections; correction #7, §
   a probe fixture; the real handoff guarantee is region A's own
   discard-RESTORE_C + MAT_SEL discipline, P3 verbatim.
 - L core E10 exhaustion → L-DRIVER (59): **unchanged from P2** ✓.
-- L-DRIVER exhaustion: halt → **A-ENTRY (79 = 61+18)**.
-- A section: P3 verbatim; POST_S and MAT_SEL exhaustions → **B-DRIVER**
-  (§9.34.D-D; exact P3 label numbers at transcription).
+- L-DRIVER exhaustion: halt → **CONST_DRAIN_A (161)** → A-ENTRY (79) — the L
+  selection residue CONST@16=[f,f,t] must drain first (correction #7-class,
+  §J): region A's MF/MT materialization PUSHES onto CONST, and a non-empty
+  tail makes the cycle iterate past Ctr exhaustion (allNone requires all three
+  empty) → garbage cells. ACC_DRAIN idiom verbatim, +4 steps |residue|=3.
+- A section: P3 verbatim except correction #8 (§J): MAT_SEL's materialization
+  branches enter the GEN chain (bit true → GEN_MT_A(164), false → GEN_MF_A(162))
+  instead of the shared MF_A/MT_A; POST_S (89) and MAT_SEL (116) exhaustions →
+  **B-DRIVER (130 = 117+13)** — pass-4 frontier (label 130 undefined until B
+  lands, so the catchall halts there).
 - B-DRIVER exhaustion: halt → **boundary push @TMARK2(4) + goto R-BRANCH
   (132)** — rides the exhaustion chain, no new label (D-E). Marker value per
   D-E text (= true); cross-check P5 driver's value-sensitivity at transcription
@@ -3937,11 +3955,11 @@ scan + content pins against the probe-validated outputs before the next lands:
 1. **Prelude** (peels + conversion + ACC_DRAIN + repair + dup + PSV): ✅ **GREEN
    `8fed2fe`** — 10 pins, haltStep=123 ledger-exact, conversion/PSV step counts
    match P1/P3 probe pins exactly (§H).
-2. **+L**: entry tape = prelude-exit state extended; pins = L stream prefix
-   (P2's pinned 66-bit segment), CONST=selection at both blank values,
-   TMARK consumed, haltStep delta.
-3. **+A**: pins = A2 stream segment (P3's 209 bits), special-cell emission,
-   GENFUEL/MAT_SEL behavior, counter bin(48) handoff.
+2. **+L**: ✅ **GREEN `01d5672`** — 14 pins, haltStep=252 ledger-exact, O@18 =
+   reverse(P2 stream) both blanks, Ctr chain bin(6)→bin(12)→bin(18) (§I).
+3. **+A**: ✅ **GREEN `78e8a74`** — 18 pins, haltStep=680 ledger-exact, O@18 =
+   reverse(raStreamA2) ++ L residue (275 = 66+209 bits), Ctr handoff bin(48) =
+   P3's raCtrA2 (§J).
 4. **+B**: pins = B2 segment (56 bits), boundary marker push, counter bin(60).
 5. **+R+reversal**: pins = R segment, DRAIN, **criterion-A encoder oracle**
    (`encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` == full467
@@ -4065,3 +4083,87 @@ pins match P2 literals.
 next (`cindef walkPhaseTM`) — pass-1's assembly had the separators; pass-2's
 first reassembly dropped them. One-line fix, zero semantic impact, but it cost
 a full elaboration cycle to find.
+
+### J. Pass-3 results and correction #8 (2026-12-18, commit `78e8a74`)
+
+**Pass 3 (+A) GREEN**: 1569 lines, 0 sorries, 18 `native_decide` pins,
+`lake env lean` exit 0 with zero warnings. haltStep = **680 both blanks** =
+exact ledger: prelude+L 250 + DRIVER-exit hop 1 + CONST_DRAIN_A 4 + region A
+**424** (P3's ra2 pin verbatim — the transcription is faithful at step
+granularity) + catchall hop at B-DRIVER(130) 1. The prediction was right on
+the first post-fix run: **arm=step semantics confirmed** (each step executes
+one arm invocation; self-loop gotos re-enter the same label), and the GEN
+chain is step-identical to P3's SKEL_G#2 path.
+
+**Correction #8 (caught by scan — a multiplexing lifetime defect)**: §B had
+mapped MODE@20 and GENFUEL@21 both onto census @10 ("time-multiplexed; no
+label touches both" — true per probe label). But P3's generic cells **revisit
+SKEL_G#2** (MF_B/MT_B exhaustion → SKEL_G), whose dispatch reads @10 expecting
+"MODE absent" (POST_S killed it) to fall through to the generic core. After
+POST_S births GENFUEL into @10, the revisit meets GENFUEL bits: `some(b)` →
+misroute through CC_A's special path. The first scan showed the consequence —
+generic cell #1 ran the special spine a second time (Ctr drained twice, SV
+pass re-entered), then POST_S#2 consumed a GENFUEL bit as MODE=true and took
+the |w|=0 exit → early frontier halt at 479 with 2 GENFUEL bits unconsumed.
+
+**Census audit — no safe private slot exists**: every candidate was checked
+against lifetimes overlapping ENTRY..POST_S: @0 TAPE frozen; @1 RUNW overlaps
+(the BF_A drain happens during the GENFUEL build); @2/@3/@7 frozen; @4 TMARK2
+must survive A intact for region R's D-E boundary push; @5 C0KEEP and @8/@9
+SumSV/lenSV are written by the SV pass inside the special spine (MODE would be
+clobbered); @6 RFWD is drained by AW right after POST_S; @11 SCR is transient
+per materialization; @12–17 parked/live; @19–25 cycle working, live per cell;
+@26 BLANK frozen. The census is genuinely packed — §C's {8,9,10,11}
+multiplexing was forced, and the SKEL_G revisit is what breaks the @10 choice.
+
+**Fix**: generic-context materialization chain at slack labels 162–166 —
+GEN_MF_A(162)/GEN_MF_B(163)/GEN_MT_A(164)/GEN_MT_B(165) are verbatim copies of
+MF_A/MF_B/MT_A/MT_B with exhaustion targets retargeted, and GEN_SKEL(166) =
+SKEL_G minus the dispatch (and-tag [f,t,f] → O@18, then goto FUSED(61)
+directly). MAT_SEL's materialization branches now enter the GEN chain (true →
+164, false → 162); the shared MF_A/MF_B/MT_A/MT_B + SKEL_G#1 serve the special
+cell only. 5 labels, zero new mechanics, step-identical to P3.
+
+**Audit rule generalization**: "no label touches both" is insufficient for
+shared slots. The correct criterion: **for every multiplexed slot, enumerate
+all readers and their execution windows; a reader that revisits during the
+other lifetime's window meets its content.** Presence-based dispatches are the
+dangerous case — they cannot distinguish "my bit" from "the other tenant's
+bit". (§I's entry-contract audit rule catches preloads with no in-machine
+source; this is its mirror: sources whose slot gets reused under a revisiting
+reader.)
+
+**CONST_DRAIN_A (161, correction #7-class)**: the L selection residue
+CONST@16=[f,f,t] (blank-dependent) must drain before A-ENTRY — region A's
+MF/MT materialization pushes onto CONST, and a non-empty tail makes the cycle
+iterate past Ctr exhaustion (allNone requires Ctr+CONST+STRIDE all empty) →
+garbage cells. ACC_DRAIN idiom verbatim (+4 steps |residue|=3); boundary pins
+^[251] residue intact / ^[255] A-ENTRY with CONST=[] pinned both ways.
+
+**Verified content (all native_decide)**: Ctr handoff **bin(48) = raCtrA2** —
+the §9.34.E chain bin(18)→bin(48) lands exactly on P3's pin, continuing into
+pass-4 territory; O@18 = reverse(raStreamA2) ++ L residue at both blanks
+(275 = 66 + 209 bits — §F's "P3's 209 bits" prediction confirmed); RUNW,
+GENFUEL/MODE slot @10, and RFWD@6 fully consumed; PSV@15 consumed by the SV
+pass (final []) — an entry-contract fact for passes 4–5; STR/PF/PT parked
+intact; TMARK2=[f,f] intact for region R; TAPE residue untouched; frozen
+slots 2/3/7 intact; CONST=[] and label=none at halt.
+
+**O accumulation semantics (flagged, not blocking)**: region A is write-only
+on O (census: pop ×0, push ×45), so the final O@18 = X_A ++ L-residue
+concatenation — regions stack in emission order with the earliest region at
+the tail. Whether the halt-state artifact needs a reorder/copy-out for the
+Cook-Levin formula layout is a P8/G3 question; behaviorally irrelevant to A's
+execution (nothing reads O mid-walk).
+
+**Entry-contract facts for pass 4 (B), from the final dump**: Ctr=bin(48)
+LSB-first [f,f,f,f,t,t]; CONST=[]; TMARK2=[f,f]; RUNW=[]; @10=[]; RFWD@6=[];
+PSV@15=[]; STR=[f,t,t], PF=[f,f,t], PT=[t,f,t] parked; BLANK frozen per
+instance; TAPE residue [f,t,f]; TMARK@5=[] (C0KEEP drained by RESTORE_S).
+
+**Harness notes**: the pass-2 ^[252] final pins were retargeted to ^[251] as
+L-exit boundary pins (the machine no longer halts at 252); wpDumpLine was
+dropped accidentally when replacing the scan block (one wasted cycle — check
+that helper definitions live inside replaced regions); a stale pin survived
+the first restructure because the replacement slice ended at the next
+docstring — verify by error-count, not by edit success.
