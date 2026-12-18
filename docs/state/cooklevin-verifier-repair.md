@@ -769,6 +769,39 @@ encoded input, not from verifier-specific finite-control construction."
   §9.33.D: WalkPhase assembly (single machine, region drivers chained over one Λ
   budget with initList re-indexing), then M3′c-2's remaining families.
 
+**UPDATE 33 (2026-12-18, WalkPhase assembly grounding — §9.34 spec, docs-only):**
+- Grounding caught four spec-vs-probe divergences before any machine code:
+  (1) §9.33.D's Λ ≈85/Fin 90 estimate assumed one shared cycle copy; the probe
+  census shows three full-core copies + region A's 38-label non-core body →
+  honest ≈159, re-budgeted **Λ := Fin 168**. (2) §9.33.B step 2's blank
+  "→ register" is impossible in the assembly — FUSED overwrites all three CCReg
+  Option slots every cell, and no Fin 26 stack slot survives prelude → R-entry
+  without multiplexing acrobatics → **K := Fin 27**, BLANK@26 dedicated.
+  (3) §9.33.C's "shared core" single-copy reading would require unvalidated
+  peek-dispatch mechanics at E10 → per-region retargeted copies instead (the
+  P2→P3→P5 pattern). (4) RESTORE_C is region-variant: L/R restore (P2/P5),
+  A discard (P3) — probes are ground truth over prose. D-A and D-C flagged
+  veto-able; no ruling requested (§9.33.D delegates "exact layout settled in
+  code").
+- Entry-state contract verified end-to-end against production code: setupTM
+  halt census → WalkPhase Fin 27 re-index map (sole move: B-run 6→7 BRUN);
+  stack 2 = exactly s start markers (deltaTM peels terminators, :843) so the
+  PSV derivation contract bin(s+1) holds; **stack 1 is empty underneath the
+  |w|-run** because deltaTM's D0 exhausts its q markers one per state (:875) —
+  the |w|=0 D-w0 edge preserves (ENTRY pop → none → MODE=true).
+- Stack census peak-liveness verified on paper (§9.34.C): conversion and PSV
+  phases peak at 4 working stacks; the SV-pass special-cell set
+  {C0KEEP@5(TMARK reuse), SumSV, lenSV, MODE, SCR} + BLANK@26 fits Fin 27.
+- Gap inventory: qBlock tape peel, blankBlock peel, and the blank-selection
+  L/R entry materialization are the only unvalidated walk-layer mechanics
+  (P2 parked PAT externally; P5 preloaded CONST). Staging: **P6 probe** (peels +
+  blank selection, both blank values, ~Λ Fin 12) → **P7 WalkPhase assembly**
+  (K=Fin 27 × Λ=Fin 168, staged section passes, scan-authoritative haltSteps,
+  final pin = criterion-A encoder oracle on the pre-validated T=2/n=7/|w|=2/
+  B=2 instance + counter bin(78) + fuel-consumption/frozen-intactness pins) →
+  uniform trace lemmas (obligation 2, §9.30.D item 3 — the M3′c-1 completion
+  criterion). No ruling consumed; addition-only (G1=D2).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

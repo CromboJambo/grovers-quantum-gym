@@ -3624,3 +3624,167 @@ remaining families.
    labels and keeps the machine total.
 6. **emissionCopies untouched**: the initial family consumes nothing from it;
    M4′ hands the tape residue to the transition/consistency families.
+
+## §9.34 WalkPhase assembly spec (grounding, 2026-12-18)
+
+Status: **spec — no ruling requested.** §9.33.D delegates "exact layout settled
+in code" for both K and Λ; every decision below is forced by probe-validated
+discipline (P1–P5, 62 pins) or flagged veto-able. Grounded against
+CookLevinBuilder.lean:234-236 (tmEncoding), :280-296 (qBlock/blankBlock/
+verifierPrefix), :334-350 (verifierInput layout), :838-843 + :875 (parseTM/
+deltaTM halt census), :1485-1558 (setupTM doc + body), and the probe label
+census (P1: Λ Fin 22+1+2; P2: Fin 22; P3: Fin 7+56; P4: Fin 15; P5: Fin 22).
+
+### A. Entry-state contract (setupTM halt → WalkPhase), verified end-to-end
+
+Re-index map Fin 7 → Fin 27 (initList convention per §9.33.D, as deltaTM →
+setupTM already does):
+
+| setupTM halt | WalkPhase | Content (verified source) |
+|---|---|---|
+| 0 TAPE | 0 TAPE | head = qBlock ++ blankBlock ++ emissionCopies (:1514 "remain untouched for M3′c-1"; residue never consumed by the initial family) |
+| 1 RUNW | 1 RUNW | \|w\| false markers — **empty underneath**: deltaTM's D0 exhausts stack 1's q markers one per state (:875), so S1′'s push-back run is the only content. The \|w\|=0 edge preserves: ENTRY's pop returns none → MODE=true (D-w0, §9.33.F.5) |
+| 2 START | 2 START | s = M.start.val falses — terminator peeled by deltaTM P1/P2 (:843 `List.replicate M.start.val false`); PSV source, frozen |
+| 3 ACCEPT | 3 ACCEPT | accept markers, frozen (M4′ handoff) |
+| 4 WREV | 4 RFWD | retained w reversed; prelude repairTM converts in place (§9.33.B step 5) |
+| 5 TMARK | 5 TMARK | T markers (region-L fuel); slot frees at L exhaustion → C0KEEP reuse (§C) |
+| 6 B-run | **7 BRUN** | B markers — the sole index move (setupTM S2's ctrl home) |
+
+TMARK2@6 does not exist at setupTM halt — prelude dupTM creates it (§9.33.B
+step 6). The PSV source contract verifies end-to-end: stack 2 holds exactly s
+markers → derivePSVTM (|START| = s, +1 machine marker) → P_sv = bin(s+1) ✓
+§9.33.B step 7 as written; the preserving copy (CP_A/CP_B) respects the frozen
+stacks invariant. σ at entry: CCReg = (none, none, none, false, false) — every
+probe's initialState; carries start false (P2 cell-entry discipline).
+
+Probe entry configs = synthetic census mirrors (P1–P5 pattern); the
+theorem-level composition chain deltaTM → setupTM → WalkPhase over
+haltList/initList is M4′ plumbing.
+
+### B. Four spec-vs-probe corrections caught on paper (before machine code)
+
+1. **Λ undercount.** §9.33.D's ≈85 estimate assumed one shared cycle copy
+   ("shared cycle 18"). The probe census shows the assembled walk needs three
+   full-core copies (D-A) and region A's non-core body is 38 labels (P3 Λ=56
+   total), not "special cluster ≈16 + drivers ≈12". Honest total ≈159 →
+   **Λ := Fin 168** (census + slack; working-title latitude per §9.33.D).
+2. **BLANK cannot ride σ.** §9.33.B step 2's "→ register" is impossible in the
+   assembly: FUSED overwrites all three CCReg Option slots every cell, so no
+   σ slot survives L→A→B→R. And no Fin 26 stack slot survives prelude → R-entry
+   without multiplexing acrobatics: RUNW@1 live until A_f exhaustion; RFWD@4
+   live until POST_S; TMARK@5 live until L exhaustion, then C0KEEP reuses it;
+   PSV@15 live until the SV pass; prelude working 8–11 are all claimed by the
+   special-cell peak (the SV loop needs {C0KEEP, SumSV, lenSV} simultaneously
+   with MODE and SCR). Fix: **K := Fin 27**, BLANK@26 dedicated — zero
+   interference with §9.33.D's census for 0–25. Veto-able fallback: piggyback
+   BLANK on the TAPE@0 head above the emission residue using SKEL_G's proven
+   pop/push-back idiom (no K extension; new coupling to the residue stack).
+3. **"Shared core" → per-region copies.** §9.33.C's single-copy reading
+   ("inlines as the shared core … E10's exhaustion gotos the next region's
+   driver") is only compatible with one copy via peek-dispatch at E10 — new
+   unvalidated mechanics (dispatch cascade, σ-slot management mid-dispatch,
+   ~4–8 steps/cell tax). The probe-validated pattern is retargeted exits: P2,
+   P3, and P5 each rewired E10's exhaustion to their own driver. **D-A: three
+   full-core copies** (L/A/R) — zero new mechanics, zero per-cell step tax;
+   the Λ cost is absorbed by Fin 168.
+4. **RESTORE_C is region-variant.** §9.33.C's "the cycle's Rc retention
+   maintains CONST across cells within a region" holds for L/R (restore
+   variant — P2/P5 validated) but not for region A: MAT_SEL requires CONST
+   empty before each per-cell re-materialization, so RESTORE_C drains Rc to
+   discard (P3 validated; the pass-1 round-3 defect). **D-B: L/R cores =
+   restore variant; A core = discard variant** (P3 verbatim). Probes are
+   ground truth over prose.
+
+### C. Stack census (K := Fin 27) — peak liveness verified on paper
+
+- 0–7 fuel/input per §9.33.D (+ BRUN re-index); BLANK@26 dedicated (D-C).
+- Parked patterns: PF@12, PT@13, STR@14; PSV@15 (derived prelude step 7,
+  consumed by the SV pass).
+- Cycle working @16–25 verbatim §9.33.D: CONST, Ctr, O, H, SumS, SumC, lenH,
+  lenS, Rc, Rs.
+- Prelude working / special-cell working + copy scratch — time-multiplexed over
+  {8,9,10,11} plus TMARK@5 reuse:
+  - Conversion/parking phase: Q@8, ACC@9, FLIPR@10, SLOT@11 (§9.33.D's list);
+    PARK passes write @12–14. Peak = 4 ✓.
+  - PSV derivation phase: FUEL@8, S@9, R@10, TMP@11; P_acc output parks at
+    @15. Peak = 4 ✓ (START@2 preserved by CP_A/CP_B).
+  - Special-cell peak (SV pass): C0KEEP@5 (TMARK slot — free after L
+    exhaustion), SumSV@8, lenSV@9, MODE@10, SCR@11. Simultaneous set
+    {C0KEEP, PSV@15 draining, SumSV, lenSV} + MODE + BLANK@26 all fit ✓.
+  - Post-POST_S: GENFUEL@10 (MODE dead); the AW two-pass copy reads RFWD@4 →
+    GENFUEL via SCR@11; MAT_SEL loop reads GENFUEL@10, PF/PT@12/13, CONST@16.
+  - Region R: DRAIN's SCRATCH reuses a freed slot (SumSV@8 or GENFUEL@10 —
+    settled in code).
+
+### D. Decisions settled in code (veto-able flags on D-A and D-C)
+
+- **D-A** Per-region full-core copies (L restore / A discard / R restore) +
+  P4's reduced-B cluster verbatim. Cost: 54 core labels vs the estimate's 18,
+  absorbed by Λ Fin 168. Benefit: zero new mechanics, no dispatch step tax,
+  RESTORE_C variants naturally separated — no register-state coupling (the
+  stale-audit surface class that bit P2 and P4).
+- **D-B** RESTORE_C discipline per region (§B.4): L/R restore, A discard.
+- **D-C** K := Fin 27 with BLANK@26 (§9.33.B step 2 corrected: "→ register"
+  becomes "→ stack slot"; σ cannot hold across cells).
+- **D-D** Λ := Fin 168; census ≈159: prelude section ≈36 (qBlock peel ~2,
+  blank peel ~2, conversion+parking 22 verbatim P1, repair 1, dup 2, PSV
+  derivation 7 verbatim P3), region L ≈25 (core 18 + blank-selection MAT ~5 +
+  DRIVER + SKELETON_L), region A = 56 (P3 verbatim; POST_S and MAT_SEL
+  exhaustion retargeted → DRIVER_B), region B = 15 (P4 verbatim; DRIVER
+  exhaustion → boundary push + R entry), region R ≈27 (blank-selection MAT ~5
+  + core 18 + R_DRIVER/BASE_TT/SKEL_R/DRAIN).
+- **D-E** The B→R boundary marker rides DRIVER_B's exhaustion chain (push one
+  marker@TMARK2 → goto R-entry MAT): G3 layout arithmetic, no new label. T=0
+  degrades gracefully — TMARK2 = [] + 1 = [t] → exactly 1 R cell; region L at
+  T=0 exhausts immediately → A entry (P2-validated).
+
+### E. Gap inventory (unvalidated mechanics)
+
+Validated across P1–P5 (62 pins): conversion/parking, orientation repair,
+TMARK duplication, PSV derivation, the full cycle in three variants, reduced-B,
+special cluster + SV pass + SE tail, GENFUEL/MAT_SEL, driver/skeleton idioms,
+BASE_TT, DRAIN, the counter handoff chain bin(18)→bin(48)→bin(60)→bin(78), and
+the |w|=0 / T=0 edges.
+
+Unvalidated (assembly-new):
+
+1. qBlock tape peel → Q markers (setupTM S0 idiom composed with marker push —
+   both halves validated in production code, the composition is new).
+2. blankBlock peel → BLANK@26 park (new; trivial two-pop with delimiter
+   branch, unprobed).
+3. Blank-selection L/R entry materialization: P2 parked PAT externally and P5
+   preloaded CONST — the selection branch itself was never probed. ~5 labels ×
+   2 regions.
+4. E10→driver retargeting across three core copies (pattern validated ×4;
+   mechanical, but the paren-balance scan discipline applies per P5).
+
+### F. Staging
+
+- **P6 probe — tape peels + blank mechanics** (~Λ Fin 12): entry tape =
+  encLenUnary(q) ++ [t]++[b] ++ residue; peel qBlock → Q (pin: q markers,
+  terminator dropped), peel blankBlock → BLANK@26 (pin: bit parked, delimiter
+  consumed), then the L-entry materialization branches on BLANK (pop/push-back)
+  → two-pass copy PF or PT → CONST. Pins at both blank values (CONST exact-width
+  content + haltStep), residue untouched. Closes gaps 1–3 at probe scale;
+  Gate-1 rhythm (haltStep scan before any pin).
+- **P7 — WalkPhase assembly**: single machine K=Fin 27 × Λ=Fin 168, built in
+  staged section passes within one file (prelude+PSV+blank → +L → +A → +B →
+  +R+reversal), each pass gated by haltStep scan + content pins against the
+  probe-validated outputs before the next section lands (P3's multi-round
+  pattern; scan authoritative over ledger — P5's +4 lesson). Final pin set:
+  criterion-A encoder-oracle lemma on the pre-validated instance (T=2, n=7,
+  |w|=2, B=2, x₀=[f,f,t,t,f], W=12; scratch-verified `decide (encodeFormula (…)
+  == full467)` = true), counter bin(78) LSB-first, TMARK/TMARK2/BRUN/RUNW
+  consumed, frozen stacks 2/3 intact, TAPE residue untouched, halted.
+- **Then**: uniform trace lemmas (obligation 2) — proofs over WalkPhase tying
+  emitted bits to encodeFormula uniformly across instances; the M3′c-1
+  completion criterion (§9.30.D item 3). M3′c-2's families then consume the
+  emissionCopies residue.
+
+### G. Corrections log (within §9.33.D's delegation)
+
+§9.33.B step 2 ("→ register" → BLANK@26 stack slot); §9.33.C ("shared core" →
+per-region copies; RESTORE_C prose → region-variant discipline); §9.33.D (K
+Fin 26 → Fin 27; Λ Fin 90/≈85 → Fin 168/≈159 census). No ruling consumed —
+all decisions forced by probe-validated discipline or delegated layout
+latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
