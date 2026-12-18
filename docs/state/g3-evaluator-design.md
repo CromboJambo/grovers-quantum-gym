@@ -4309,8 +4309,8 @@ and the full CookLevin assembly. The design note for that remainder is §9.36.
 ### 9.36 Obligation-2 design note — uniform trace correspondence (M3′c-1 completion criterion)
 
 Status: **docs-only design note; no Lean changes, no interface changes, no formula
-changes. Rulings requested: U-1, U-2, U-3, U-4, U-5 (veto-able flags below);
-U-6 settled by user direction (PT regression pin retained).** Objective: make the
+changes. RULINGS RECORDED 2026-12-18: U-1–U-6 approved, no vetoes — qualifications
+and the U-3 audit closure in §9.36.I.** Objective: make the
 first general-proof session productive — settle the theorem's shape, the stream-model
 architecture, and the consumption surface on paper before any Lean statement is
 written, so no session is spent discovering we proved the wrong theorem.
@@ -4391,6 +4391,11 @@ theorem walk_output_correspondence (inst : WalkInstanceValid) :
 -- encoder segments. The instance anchor is wp5_oracle_false (regression, §E).
 ```
 
+> **Ruling amendment (2026-12-18, §9.36.I):** the general theorem carries TWO
+> distinct output obligations — B.3 (SCRATCH formula equality) and B.3′ (TAPE
+> residue preservation, signature in §9.36.I). Neither substitutes for the other;
+> only SCRATCH needs formula equality.
+
 **B.4 Claim 3 — step ledger as a function.**
 
 ```lean
@@ -4450,6 +4455,9 @@ right padding (n..n+T). Proposed mapping: **L ↔ left padding, A ↔ symbol pre
 B ↔ free middle (tt cells ✓), R ↔ right padding (fuel T+1 ✓, CONST = symVar(M.blank)
 ✓)**. Arithmetic anchors all check on the instance; the full confirmation (per-cell
 widths, head-clause placement at i=0) is the first task of the stream-model session.
+**Audit CLOSED 2026-12-18 (§9.36.I finding 1): mapping confirmed against §9.33.A's
+spec table — A decomposes into four sub-regions (A_special/A_f/A_true/A_w); genA
+must mirror that decomposition.**
 
 **C.3 Composition + reversal laws.**
 
@@ -4575,3 +4583,126 @@ The objective is the one stated at §9.33.F's "Then": uniform trace lemmas tying
 emitted bits to encodeFormula uniformly across instances — with the instance pins
 as the regression net that catches any drift between the machine, the streams, and
 the encoder, forever.
+
+#### I. Ruling record + U-3 audit closure (2026-12-18)
+
+**Ruling: U-1 through U-6 approved, no vetoes, with the qualifications below.**
+
+| Decision | Ruling | Qualification |
+|---|---|---|
+| U-1 validity predicate | Approve | Minimal operational preconditions only; don't add properties merely because they make downstream proofs convenient; don't encode conclusions of the theorem into its hypotheses |
+| U-2 blank handling | Approve | Per-blank ledger ledger(T,n,w,x₀,blank); prove a bound for each admissible blank; any later blank-invariance result must be independently established — the q=3 coincidence is not a theorem |
+| U-3 region mapping | Approve investigation | Confirmation required before generator proofs; do not prematurely convert into a proven fact; B-fuel source disambiguation mandatory (the T=B=2 instance cannot distinguish sources) |
+| U-4 StreamModel.lean | Approve | Separate abstraction layer; dependency direction PvsNP encoder → StreamModel → WalkPhase correspondence → M3′c-1 theorem → M3′c-2 assembly; the stream model describes mathematical output, not FinTM2 execution semantics |
+| U-5 ledger | Approve | Upper bound first — M4′ consumes bounds, not a beautiful closed form; termination + valid upper bound before optimizing the expression |
+| U-6 PT pin | Approve | Retain permanently — it catches the blank-width distinction the original instance concealed |
+
+**Architectural clarification (ruling — amends §9.36.B.3 scope):** WalkPhase has two
+independently meaningful deliverables, and the general theorem must establish both
+output properties as distinct obligations; neither substitutes for the other:
+
+- **Formula side** — SCRATCH@10 = encodeFormula(gadget_initial_partial M T n x₀):
+  the B.3 equality obligation.
+- **Tape side** — TAPE@0 residue = preserved emissionCopies remainder below the
+  peel point: the B.3′ preservation obligation (new).
+
+Only SCRATCH needs formula equality. M3′c-2's positional lemmas consume the tape
+side; the B.3 theorem consumes the formula side.
+
+**B.3′ (new proposed signature — tape residue preservation):**
+
+```lean
+theorem walk_tape_residue_preserved (inst : WalkInstanceValid) :
+    tapeAtWP (iterateWalk inst (ledger inst)) = emissionCopiesResidue inst := …
+-- distinct from B.3; no formula content. The prelude peel consumes exactly
+-- qBlock ++ blankBlock; everything below is preserved intact (instance-pinned:
+-- wp5_final_false/true). `emissionCopiesResidue` to be defined against
+-- CookLevinBuilder's emissionCopiesAux structure at signature finalization.
+```
+
+**AC-5 signature finalization (per rulings — gate now satisfied):**
+
+- **Validity predicate (U-1 minimal)**: `n ≥ 2|w|+1` (B = n−|x₀| ≥ 0 — BRUN
+  well-formedness) plus whatever is confirmed non-automatic at landing. M.q ≥ 1 is
+  likely automatic (SimpleTM's start/accept : Fin q fields make q=0 uninhabited —
+  confirm, do not add if so). The |w|=0 edge needs no precondition (D-w0 mode bit
+  resolved and exercised, §9.33.F.5 + P3 pins). x₀ = encodeLenPref w is definitional
+  in cfgWalkPhase — never a hypothesis.
+- **Entry config**: `cfgWalkPhase (M : SimpleTM) (T n : ℕ) (w : List Bool) :
+  walkPhaseTM.Cfg` — x₀ := encodeLenPref w; blank := M.blank single-source (tape
+  blankBlock and PF/PT CONST selection both derive from it, matching
+  gadget_initial_partial's M.blank reads). Fuel provenance per §9.33.A: TMARK = T
+  markers, RUNW = |w| false-prefix markers, WREV = reversed w bits (repaired
+  in-machine to RFWD), BRUN = B markers, TMARK2 machine-derived (dup + boundary
+  marker).
+- **Ledger**: `ledger (T n : ℕ) (w : List Bool) (blank : Bool) → ℕ` — per-blank
+  (U-2), upper-bound version first (U-5); B = n − (2|w|+1) derived inside.
+- **Claims**: four separate theorems, never conflated — termination (B.2), output
+  equality (B.3), residue preservation (B.3′), ledger bound (B.4).
+
+**U-3 audit closure (AC-1 satisfied — source + spec reads, 2026-12-18):**
+
+1. **Mapping confirmed — the §9.33.A spec table was already authoritative.**
+   L ↔ left pad [−T,−1] (T cells, TMARK fuel); A ↔ symbol prefix decomposed into
+   A_special{0} (RUNW entry pop + mode bit), A_f[1,|w|−1] (RUNW remaining),
+   A_true{|w|} (machine-constant transition), A_w[|w|+1,2|w|] (RFWD bits); B ↔
+   free middle [2|w|+1,n−1] (tt clause, BRUN fuel); R ↔ right pad [n,n+T] (T+1
+   cells, TMARK2 + 1 boundary marker). Tag bits verified against encodeFormula
+   (PvsNP:4298–4305): var=[f,f,f], not=[f,f,t], and=[f,t,f], tt=[t,f,f]. Total
+   T+(2|w|+1)+B+(T+1) = 2T+n+1 = W ✓. The §9.36.C.2 hypothesis was right on L/B/R
+   but coarse on A: **genA must mirror the four-sub-region decomposition**, and the
+   A counter handoff follows headIdx(k)=(k+1)(q+3) over 2|w|+1 cells (P3 pins:
+   bin(48)/bin(36)/bin(24) = headIdx(7)/(5)/(3) at stride q+3=6 for |w|=2/1/0).
+
+2. **B-fuel source resolved: entry-config constant, independent of T.** BRUN@7 is
+   never pushed by the machine (verified: zero `push (7 : Fin 27)` arms; only B-zone
+   pops + accessor). cfgWP preloads wpM=[f,f] as the instance literal for
+   |BRUN| = B = n−|x₀| = n−(2|w|+1) = 2. The T=B=2 coincidence is harmless: TMARK
+   (T markers, L fuel) and BRUN (B markers, B fuel) are independent entry parameters
+   with distinct derivation rules in cfgWalkPhase. **No latent trap in the machine
+   design** — the conflation risk lived in §9.36's coarse hypothesis and the
+   instance numerics; both now closed. The general theorem keeps T and B separate
+   (the ledger signature already does).
+
+3. **x₀ structure explicit**: x₀ w = replicate |w| false ++ [true] ++ w =
+   encodeLenPref w, so |x₀| = 2|w|+1 (§9.33.A instantiation; n = |x₀ w| + B w).
+   A-region fuel provenance matches: RUNW@1 = |w| false-prefix markers (cfgWP @1 =
+   wpM ✓); WREV@4 = reversed w bits → repair → RFWD@6 forward bits consumed by A_w
+   ✓; the [true] delimiter at position |w| is A_true's machine-constant transition
+   ✓.
+
+4. **D-w0 resolved AND exercised, not assumed.** §9.33.F.5: the region-A entry pop
+   of RUNW returns some → mode bit false (|w|≥1 path, special b = x₀[0] = false);
+   none → mode bit true (|w|=0, x₀=[t], special cell emits var(true) with symIdx 23
+   vs 22, A_f/A_true degenerate-collide at i=0 → skip to region B). P3 pins the
+   edge at all three widths: haltStep |w|=2→424 / |w|=1→261 / |w|=0→107, both symIdx
+   branches pinned. WalkPhase's instance pins cover |w|=2 only; generator-level
+   regression pins must preserve P3's width coverage (|w|=0/1/2) — the degenerate
+   path is covered at region level, and genA inherits it.
+
+5. **Slot-4 multiplexing timeline confirmed** (structural discipline for the
+   composition lemma): WREV@4=[f,t] at entry → repair drains to RFWD@6 → [] →
+   dupTM's dual-push materializes TMARK2@4 while restoring TMARK@5 (machine lines
+   390–391) → B→R boundary pushes true@4 (line 1317, goto R-MAT@132) → R fuel =
+   T+1 ✓. The boundary slot-cleanliness pins already enforce this discipline at
+   instance level; the composition lemma generalizes them.
+
+**Implementation sequencing (per ruling):**
+
+1. ~~Close U-3: region mapping + B-fuel disambiguation~~ — **DONE by this addendum
+   (AC-1 ✓).**
+2. Establish StreamModel.lean region generators (U-4 home): genL, genA (four-sub-region
+   shape + D-w0 mode-bit path), genB, genR, plus the DRAIN reversal law.
+3. Pin each generator against concrete encoder outputs — three-way correspondence
+   (machine literal = generator output = encoder segment), cellStreamGen precedent;
+   regression only, never assumptions (§C.4/§E).
+4. Prove per-region correspondence (machine ≡ stream).
+5. Parallelize: termination (B.2) + ledger upper bound (B.4, U-5 bound-first).
+6. Assemble the general theorem only after interfaces are stable — AC-5 gate
+   satisfied by this record; signatures finalized above.
+
+**Final constraint (ruling, recorded):** do not make the general theorem depend on
+the implementation's current proof convenience. Its statement describes the
+mathematical contract that M3′c-2 and the B.3 theorem actually consume. The
+two-deliverable separation — a formula and a preserved tape residue — stays intact
+throughout.
