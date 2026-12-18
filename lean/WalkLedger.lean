@@ -57,14 +57,19 @@ proofs; all parameterized by (M,T,n,w), no instance numerics:
 ## Remaining (future increments)
 
 - Boundary-contract FUNCTIONS at the pin-fixed boundaries (^[123] L / ^[255] A / ^[679] B /
-  ^[784] R-MAT / ^[793] R / ^[1498] halt) as config functions of (T,n,w,blank) — needs a
-  probe-pin grounding pass before the instances can be written honestly.
-- Fuel-pop law + W = 2T+n+1 decomposition: slot-4 multiplexing (TMARK2 is loaded mid-walk;
-  entry holds WREV = reverse w) and the entry-slot-sum vs W provenance gap must be audited
-  before any formula is stated.
-- start@2 / accept@3 consumption audit — EXPLICIT obligation, points (2)–(4): PSV consumes
-  slot 2, consumption count agrees with the boundary contract, accept@3 has no consumer.
-  `wl_entry_start` settles only point (1) (entry content). Not to be buried in the substrate.
+  ^[784] R-MAT / ^[793] R / ^[1498] halt) as config functions of (T,n,w,blank). Grounding pass
+  done — see docs/state/walkledger-boundary-grounding.md: contracts are DOWNSTREAM of the
+  cluster lemmas' cell-count/step formulas. Boundary step counts and Ctr cell counts (k=2/7/9/12)
+  are instance regression data, so contract functions must wait for those formulas or be defined
+  at invariant granularity (label + fuel-empty status + stride witness).
+- Fuel-pop law + W = 2T+n+1 decomposition: grounding confirms RUNW consumed in A (^255→^679),
+  BRUN in B (^784), TMARK one-per-L-cell (^123→^191→^251); but slot-4 multiplexing (TMARK2
+  loaded mid-walk: WREV[f,t]→[f,f]→[t,f,f]→[]) and the RFWD-emptying gap must be pinned before
+  any formula. Entry-slot sum is 2T+n at the instance vs blueprint W = 2T+n+1 — not papered over.
+- start@2 / accept@3 consumption audit — EXPLICIT obligation, points (2)–(4). Grounding shows
+  START@2 is PRESERVED to halt (pinned intact at ^784 and ^1498), so "PSV consumes slot 2" is a
+  hypothesis to test with a theorem or counterexample, not assume. `wl_entry_start` settles only
+  point (1) (entry content). Not to be buried in the substrate.
 - B.2 `walk_terminates` via the lexicographic measure (region phase, fuel remaining in the
   current region, cycle-label descent) — AC-5b.
 - B.4 `ledger T n w blank` upper bound with coefficients derived during proof — AC-5c.
