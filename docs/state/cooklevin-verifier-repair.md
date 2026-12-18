@@ -406,6 +406,36 @@ encoded input, not from verifier-specific finite-control construction."
   counters, then transitions cells consuming δ copies via
   `emissionCopies_drop_scan` + deltaTM consumption lemmas.
 
+**UPDATE 21 (2026-12-18, M3′c scoped — index-production architecture; ruling requested):**
+- Grounding complete: variable-index structure (`cellIndex·cellSize + slot`,
+  PvsNP :931-957), all five families' reference patterns (§9.30.A table),
+  output discipline (`haltList`/`TM2OutputsInTime` — stack k₁ accumulator,
+  Computable.lean :108-133), post-setupTM fuel inventory.
+- **Fuel gaps found:** q (consumed by deltaTM's δ enumeration; NOT recoverable —
+  entry count per copy = 2q requires q, circular), cellSize = q+3 strides,
+  cross-row offset `width·cellSize = (2T+n+3)(q+3)` (product of sums), binary
+  digit production (encNat format) unvalidated.
+- **Not a §9.28-class wall:** emission is computable; every needed operation
+  exists as validated primitives in composition. What's needed: (i) encoder
+  scalar blocks for q/strides under the V-A′ honesty line, (ii) counter-
+  representation ruling — route B (binary counter + ripple-carry, recommended;
+  §9.23 fact 4's own answer with fuel source made explicit) vs route U-a
+  (unary replicated product runs — dominated on mechanics and size),
+  (iii) Gate-1-style ripple-carry probe before commitment.
+- **Honesty-boundary question flagged for explicit ruling (E2):** encoder-
+  computed binary stride patterns = scalar provision (precedents §9.28.F,
+  §9.29) — the machine still constructs every index via addition and all
+  skeleton/slot/branch mechanics. This is the architecture's closest point to
+  §9.28's rejected in-machine multiplication; ruling should be explicit.
+- Narrowest complete slice identified: **M3′c-1 = initial-gadget emission**
+  (row 0 only — no cross-row refs; needs q fuel + binary counter + position
+  enumeration from existing T/n fuel).
+- Documented as §9.30 (g3-evaluator-design.md): family table, fuel inventory,
+  route analysis, size preview with explicit v-constant/input-growth separation
+  (owner mandate), decision points E1-E4.
+- No code written this turn (docs-only, governance rhythm per §9.28/§9.29).
+- Next: ruling → ripple-carry probe → M3′c-1.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

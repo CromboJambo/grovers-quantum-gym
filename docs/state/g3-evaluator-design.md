@@ -2654,3 +2654,163 @@ so the M4′ composition handoff is design-correct from the start. Pipeline
 theorem `setupTM_steps`; new induction shape: S1 inducts on `w` itself (the
 marker run mirrors the bit list), ledger bridged via `List.reverse_cons`. See
 UPDATE 20.
+
+### 9.30 Index-production architecture for emission (M3′c scoping) — 2026-12-18
+
+**Status:** Scoping complete; architecture ruling requested. This is NOT a
+§9.28-class wall — emission is computable and every needed operation exists as
+validated primitives in composition. What grounding surfaced: (i) fuel gaps
+after setupTM, (ii) a counter-representation choice with encoding-size and
+honesty-boundary implications, (iii) two unvalidated composite mechanics.
+
+#### A. Grounded facts
+
+**Variable-index structure** (PvsNP :931-957):
+
+- `posOffset T i = (i + T + 1).toNat` ∈ [1, 2T+n+1] for in-range i
+- `cellIndex T n t i = t·width + posOffset T i`, width = 2T+n+3
+- `headVar = cellIndex·cellSize`; `stateVar = cellIndex·cellSize + 1 + j.val`;
+  `symVar = cellIndex·cellSize + 1 + q + b`; `cellSize = q + 3`
+- Emitted form: var node = `000 ++ encLenUnary(|encNat n|) ++ encNat(n)` —
+  big-endian binary (:4277-4294, :4303-4304)
+
+**Family reference table** (`cookLevinFormulaPartial` :3952-3960):
+
+| Family | Rows referenced | Per-cell content | Notes |
+|---|---|---|---|
+| initial_partial | 0 only | sym, head, state(start) | no cross-row refs — narrowest slice |
+| transitions (t < T) | t, t+1 | 2q clauses × ~6 vars + noHead | every conclusion crosses rows |
+| consistency (t ≤ T) | single row per clause | stateUniqueness q² ordered pairs + symbolConsistency | j₂<j₁ pairs → negative offsets |
+| accept | T only | head, state(accept) | single row |
+| headUniqueness (t ≤ T) | single row per clause | atLeastOne + ~width²/2 exclusions | ascending pairs — positive strides |
+
+**Output discipline** (Computable.lean :108-133): `TM2OutputsInTime` =
+`EvalsToInTime` from `initList` (input on stack k₀) to `haltList` (output list
+on stack k₁). setupTM's stack 1 (drained n-markers) is the natural output
+accumulator; drain-reversal at halt (P9 pattern, §9.23 fact 5).
+
+**Fuel inventory after setupTM halts:**
+
+| Quantity | Status | Source |
+|---|---|---|
+| T | ✓ markers | stack 5 (S3) |
+| n | ✓ re-countable | peel stack-4 w bits into a counter |
+| start/accept positions | ✓ markers | stacks 2/3 (inherited, untouched) |
+| δ copies | ✓ on tape | emissionCopies region |
+| **q** | ✗ missing | consumed by deltaTM's δ enumeration; NOT recoverable — entry count per copy = 2q requires q (circular); δ positions ns.val < q but no reliable max |
+| **cellSize = q+3 strides** | ✗ missing | derived from q |
+| **width·cellSize cross-row offset** | ✗ missing | product of sums (2T+n+3)(q+3) |
+| **binary digit production** | ✗ unvalidated | encNat-format conversion mechanics |
+
+#### B. The three sub-problems
+
+**B.1 q fuel.** Every stride and slot computation touches q (cellSize = q+3;
+symVar slot 1+q+b). No recovery path from remaining tape/stacks (§9.29
+replication covers δ data, not q). → The encoder must provide q as a scalar
+block — admissible under the V-A′ honesty line ("encoder precomputes scalars").
+Format options: `encLenUnary q` (machine peels into markers; cellSize run =
+peel + push 3 more ✓ cheap) or direct `encLenUnary (q+3)` stride runs.
+
+**B.2 Stride architecture / counter representation.** The index value must
+exist in emit-ready form at every reference point. Two candidate
+representations:
+
+- **Route U (unary counter)** — rejected, recorded for completeness: index as
+  marker run; strides append runs; emission then requires unary→binary
+  conversion per reference (repeated halving ≈ O(N) steps × log N halvings ≈
+  O(T·q·log) per index — dominated), and cross-row offsets need product-scale
+  replicated runs (~O(q²T²w) encoding bits). Loses on both mechanics and size.
+
+- **Route B (binary counter + ripple-carry)** — recommended: the counter is a
+  bit stack holding the actual variable-index value; advances are ripple-carry
+  additions of stride patterns; emission = digit reversal (LSB-first
+  accumulation → big-endian output; validated reversal pattern) + length prefix
+  maintained alongside. Stride patterns are log-scale blocks
+  (|width·cellSize| ≈ log₂(T·q)+2 bits); per-use replication is O(R·log(Tq))
+  ≈ formula scale ✓. Unvalidated primitive: ripple-carry addition over stacks —
+  composed of validated primitives (pop/push/branch on concrete bits),
+  probe-worthy Gate-1 style. This is §9.23 fact 4's own answer ("encNat binary
+  big-endian emission = ripple-carry addition over the binary counter
+  representation"), now with the fuel source made explicit.
+
+  **Honesty-boundary question (ruling requested):** stride patterns are
+  encoder-computed products (width·cellSize in binary). Precedents: §9.28.F
+  "encoder precomputes scalars, machine builds structure"; §9.29 ruling
+  "replication changes data availability only" + invariant "the machine still
+  constructs indices". Reading: geometric constants are scalars; the machine
+  still performs every addition (index construction) and all skeleton/slot/
+  branch mechanics. Explicit confirmation requested that binary stride patterns
+  sit on the scalar side of the line — this is the architecture's closest point
+  to §9.28's rejected in-machine multiplication, so the ruling should be
+  explicit rather than inferred.
+
+  **Fallback if pattern provision is rejected (route U-a):** unary product runs
+  replicated per row jump — all-additive mechanics, no ripple-carry, but
+  encoding ~O(q²T²w) and the per-emission conversion cost stands. Dominated but
+  sound; kept as the conservative option.
+
+**B.3 Binary production / encNat.** Route B makes emission natural (counter
+digits ARE the output format; reversal for big-endian). Two mechanics flags:
+
+- **Negative offsets:** consistency's stateUniqueness enumerates ordered pairs
+  j₁≠j₂ including j₂<j₁ → subtraction (borrow mechanics) or re-anchoring
+  (emit from a per-cell base with positive offsets). Design-level resolution;
+  mechanics exist either way.
+- **Dir-conditional patterns:** fromLeft/fromRight conclusions branch on δ dir
+  bits — skeleton/stride pattern blocks may need L/R variants; the encoder-block
+  ↔ machine-program correspondence must be exact (R1-style positional invariant
+  per block region, §9.29 pattern).
+
+#### C. Size accounting preview (owner mandate: explicit separation)
+
+Candidate encoding additions under route B, v-constants vs input growth
+separated:
+
+- q block: `encLenUnary q` — q+1 bits, one-shot (v-constant).
+- Stride pattern blocks: log₂(T·q)+O(1) bits each; replication count = emission
+  use count ≤ R = O(max(q², w²)·T·w′), w′ = 2T+n+1 — input-dependent growth,
+  bounded at formula scale already licensed by `encodeFormula_size_bound`
+  (20·formulaSize, proved ✓).
+- No product-scale unary runs under route B (route U-a's ~O(q²T²w) recorded for
+  comparison).
+
+Full accounting with explicit per-block bounds lands with the encoding revision
+implementing the ruling (UPDATE 19 discipline maintained: q and replication
+factors stay visible, never hidden inside O-notation).
+
+#### D. Recommended sequence
+
+1. **Ruling** on E1-E4 below.
+2. **Probe:** ripple-carry addition over stacks, Gate-1 style — small-instance
+   pins via `native_decide` (pattern + carry chains; borrow case if negative
+   offsets are chosen). Mirrors probe-multiplication discipline: concrete
+   instances, refutation-friendly, before full commitment.
+3. **M3′c-1:** initial-gadget emission (row 0 only — no cross-row refs): q-fuel
+   peel, position enumeration from T/n fuel, binary counter advancing by the
+   +(q+3) stride, per-cell emission with reversal + length prefix; uniform
+   trace lemmas tying emitted bits to `encodeFormula` of the initial family,
+   pins validating mechanics.
+4. **M3′c-2:** transitions family (cross-row strides per ruling) + consistency
+   + accept + headUniqueness families.
+5. **M4′:** bound assembly — emission step cost O(R·log) ripple-carry + skeleton
+   pushes, absorbed into the affine bound anchored at verifierPrefix (UPDATE 19
+   accounting).
+
+#### E. Decision points
+
+- **(E1)** Route B (binary counter + encoder stride patterns + ripple-carry) vs
+  route U-a (unary replicated product runs)? **Recommend B.**
+- **(E2)** Honesty boundary: are encoder-computed binary stride patterns
+  "scalar provision" (admissible) or "computation outsourcing" (reject → U-a)?
+  Precedent analysis in B.2; explicit ruling requested.
+- **(E3)** q block format: `encLenUnary q` (machine derives cellSize) vs direct
+  `encLenUnary (q+3)` runs? **Recommend the former** (one block; derivation is
+  validated push mechanics).
+- **(E4)** Negative-offset resolution for stateUniqueness pairs: borrow
+  mechanics vs per-cell re-anchoring? Design-level — defer to M3′c-2 unless a
+  preference exists.
+
+No machine code written this turn; no encoding changes made pending ruling.
+Milestone state: M0–M2′ ✓, V-A′ ✓, §9.29 replication ✓, M3′b ✓ (fb64bc1);
+M3′c blocked at the architecture ruling per governance pattern (§9.28.F,
+§9.29.F precedent).
