@@ -3796,8 +3796,9 @@ latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
 
 ## §9.35 P7 assembly plan (grounding, 2026-12-18)
 
-Status: **passes 1–3 GREEN (`8fed2fe`, `01d5672`, `78e8a74`) — corrections #5–#8
-validated end-to-end; no ruling requested** (layout
+Status: **passes 1–4 GREEN (`8fed2fe`, `01d5672`, `78e8a74`, `3b0c257`) —
+corrections #5–#8 validated end-to-end; pass 4 landed with zero corrections;
+no ruling requested** (layout
 latitude delegated by §9.33.D "exact layout settled in code"; D-A/D-C untouched
 — K stays Fin 27, per-region copies stay). Grounded against the probe bodies
 themselves: P1 repairTM/dupTM/derivePatternsTM (σ-shape census), P2 regionLTM
@@ -3960,7 +3961,9 @@ scan + content pins against the probe-validated outputs before the next lands:
 3. **+A**: ✅ **GREEN `78e8a74`** — 18 pins, haltStep=680 ledger-exact, O@18 =
    reverse(raStreamA2) ++ L residue (275 = 66+209 bits), Ctr handoff bin(48) =
    P3's raCtrA2 (§J).
-4. **+B**: pins = B2 segment (56 bits), boundary marker push, counter bin(60).
+4. **+B**: ✅ **GREEN `3b0c257`** — 21 pins, haltStep=785 ledger-exact, O@18 =
+   reverse(rbStreamB2) ++ A ++ L residue (331 bits), Ctr handoff bin(60) =
+   rbCtrB2, D-E boundary marker pinned (§K). Zero corrections.
 5. **+R+reversal**: pins = R segment, DRAIN, **criterion-A encoder oracle**
    (`encodeFormula (gadget_initial_partial probeTM 2 7 x0Probe)` == full467
    stream — P5's oracle pin form), counter bin(78), TMARK/TMARK2/BRUN/RUNW
@@ -4167,3 +4170,61 @@ dropped accidentally when replacing the scan block (one wasted cycle — check
 that helper definitions live inside replaced regions); a stale pin survived
 the first restructure because the replacement slice ended at the next
 docstring — verify by error-count, not by edit success.
+
+### K. Pass-4 results (2026-12-18, commit `3b0c257`) — zero corrections
+
+**Pass 4 (+B) GREEN**: 1743 lines, 0 sorries, 21 `native_decide` pins,
+`lake env lean` exit 0 with zero warnings. haltStep = **785 both blanks** =
+exact ledger: prelude+L+A 679 + region B **105** (P4's rb2 pin verbatim —
+step-granularity faithful) + catchall hop at R-BRANCH(132) 1. The prediction
+was exact on the first run. **First clean section landing since pass 1**: no
+corrections, no new labels — §9.35.B's B remap and §E's retarget map were
+right as written.
+
+**Entry-contract audit (the pass-4 gate)**: WalkPhase ^[679] ≡ P4's cfgRB2
+slot-by-slot — label 130≡13, σ = (none,none,none,false,false) exactly
+(scan-confirmed; A's E-chain/NEWCTR discipline exits clean), ctr=bin(48)=
+raCtrA2 ✓, const=[] ✓ ("CONST is dead" in B per P4's header), stride=[f,t,t]
+✓, brun=[f,f] ✓ (frozen slot 7 intact through A). The O@18 residue (275 bits)
+is harmless: **B is write-only on O** (push ×8 labels, pop ×0 — same census
+discipline as A), so the final artifact stacks B above A above L.
+
+**No carry reset needed at the boundary**: NEWCTR_B(122) carries its own
+per-cell `load` reset (c4/c5 := false on exhaustion) — P4 generalized P3's
+cell-0 discipline into the region itself. Cell 0 of B inherits σ from A's
+exit, which the scan shows is exactly initialState. The correction #7-class
+landmine does not exist here; verified rather than assumed (scan ^[679] sig).
+
+**D-E boundary implemented**: DRIVER(130)'s exhaustion `halt` → push
+marker=true @TMARK2(4) + goto R-BRANCH(132). Pinned at ^[784]: TMARK2=
+[t,f,f], BRUN=[], Ctr=bin(60), O.len=331, label=132 (undefined → catchall
+halts at ^[785]). The marker-value cross-check against P5's driver body
+(§G item 2: true per D-E text vs false per TMARK discipline) remains a
+pass-5 task; both values count identically under exhaustion branching unless
+P5 branches on value.
+
+**Verified content (all native_decide)**: Ctr handoff **bin(60) = rbCtrB2** —
+the §9.34.E chain bin(18)→bin(48)→bin(60) lands on P4's pin, continuing to
+bin(78) in pass 5; O@18 = reverse(rbStreamB2) ++ reverse(raStreamA2) ++ L
+residue at both blanks (331 = 66+209+56 — §F's "B2 segment (56 bits)"
+confirmed); BRUN consumed ([] at halt); H/lenH/SumC/Rs drained per cell by
+E8/E10/NEWCTR_B/RESTORE_S_B (scan shows the digit-by-digit drains at ^[780]–
+^[782]); STR/PF/PT parked; TMARK2 carries the boundary marker; TAPE residue +
+frozen slots 2/3 intact; CONST/MODE-GENFUEL slot empty.
+
+**Converter audit**: 140 arm headers unique, range 0–166; B_SMAP total on
+Fin 12 (dead slots const@1/sumS@4/lenS@7/rc@8 map harmlessly to census
+16/20/23/24 — never touched); renumber base +117 (Fin 15 → Fin 168); sole
+undefined goto target = 132 (pass-5 frontier). **One cosmetic converter bug**:
+the DRIVER comment replacement searched ASCII "->" against the probe's Unicode
+"→" and silently no-opped — the retarget itself was unaffected, but silent
+no-ops are invisible to exit codes. Rule: verify every targeted string
+replacement actually matched (grep the output), don't trust absence of errors.
+
+**Pass-5 scope reminder** (§F item 5): R-BRANCH(132) goes live with P5's
+regionRTM transcription; DRAIN SCRATCH slot decision (§G item 1: SumSV@8 vs
+GENFUEL@10 — both freed by R time); boundary marker value cross-check; final
+pin = **criterion-A encoder oracle** (`encodeFormula (gadget_initial_partial
+probeTM 2 7 x0Probe)` == full467 stream), counter bin(78), TMARK/TMARK2/BRUN/
+RUNW consumed, frozen 2/3 intact, TAPE residue untouched, halted. A successful
+pass-5 execution is still **not** uniform trace correspondence (obligation 2).

@@ -920,6 +920,32 @@ encoded input, not from verifier-specific finite-control construction."
 - Completion criterion unchanged: pass-5 execution ≠ uniform trace
   correspondence (obligation 2's lemma work remains the M3′c-1 finish line).
 
+**UPDATE 38 (2026-12-18, P7 pass-4 (+B) GREEN):**
+- `lean/probe-walkphase.lean` extends (commit `3b0c257`): region-B walk — P4's
+  regionBTM labels 0–14 → 117–131 (reduced-B cluster verbatim, Fin 12→Fin 27
+  remap; dead slots const/sumS/lenS/rc map harmlessly) + D-E boundary push on
+  DRIVER(130) exhaustion (marker=true @TMARK2(4) + goto R-BRANCH(132)).
+  haltStep = **785 both blanks** = exact ledger (679 prelude+L+A + 105 region B
+  — P4's rb2 pin verbatim at step granularity + 1 catchall). 1743 lines, 0
+  sorries, 21 native_decide pins. **Zero corrections** — first clean section
+  landing since pass 1; §9.35.B/§E were right as written.
+- Entry-contract audit: WalkPhase ^[679] ≡ cfgRB2 slot-by-slot (ctr=bin(48),
+  stride=[f,t,t], brun=[f,f], σ clean — scan-confirmed). NEWCTR_B's own carry
+  reset makes B self-disciplining; no correction #7-class recurrence. B is
+  write-only on O, so the A/L residue stacks harmlessly underneath.
+- **Verified**: Ctr handoff bin(60) = rbCtrB2 (§9.34.E chain continues to
+  bin(78) in pass 5); O@18 = reverse(rbStreamB2) ++ A ++ L residue (331 =
+  66+209+56 — §F's prediction confirmed); TMARK2=[t,f,f] boundary marker
+  pinned ^[784]; BRUN consumed; H/lenH/SumC/Rs drained per cell.
+- Converter lesson: a comment replacement searched ASCII "->" against the
+  probe's Unicode "→" and silently no-opped — verify targeted string
+  replacements actually matched; exit codes don't see silent no-ops (§9.35.K).
+- Pass 5 (+R+reversal) is the final assembly pass: R-BRANCH(132) frontier,
+  DRAIN SCRATCH slot decision (§G item 1), boundary marker value cross-check
+  (§G item 2), and the **criterion-A encoder oracle** pin (encodeFormula ==
+  full467). Completion criterion unchanged: pass-5 execution ≠ uniform trace
+  correspondence.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
