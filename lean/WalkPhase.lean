@@ -1525,3 +1525,44 @@ def lensAtWP   (c : walkPhaseTM.Cfg) : List Bool := c.stk (23 : Fin 27)
 def rcAtWP     (c : walkPhaseTM.Cfg) : List Bool := c.stk (24 : Fin 27)
 def blankAtWP  (c : walkPhaseTM.Cfg) : List Bool := c.stk (26 : Fin 27)
 def labelAtWP  (c : walkPhaseTM.Cfg) : Option (Fin 168) := c.l
+
+
+-- ================= §Generalized entry config (§9.36.I signature, U-7 commit B) =================
+
+/-- **cfgWalkPhase — generalized WalkPhase entry configuration** (§9.36.I signature;
+    U-7 ruling qualification 2). Mirrors the probe's `cfgWP` structure verbatim with
+    every stack component derived from instance parameters instead of instance literals:
+
+    - tape := encLenUnary M.q ++ [true, M.blank] ++ residue — qBlock (unary
+      self-delimiting, PvsNP encLenUnary) + blankBlock ([true] delimiter + blank bit,
+      §9.33.B step 2) + the below-peel-point residue. **residue is an explicit
+      parameter**: its general form is deferred per §I's B.3′ note (definition against
+      CookLevinBuilder's emissionCopiesAux at M3′c-2 signature finalization). It is
+      irrelevant to B.2/B.4 — the walk never consumes below the peel point; preservation
+      is a step-6 lemma (instance-pinned: wp5_final_false/true, TAPE = wpResidue).
+    - runw := replicate |w| false — RUNW@1 = |w| false-prefix markers (U-3 audit §I.3).
+    - start := replicate M.start.val false — the s-marker run consumed by PSV derivation
+      ("stack-2 run, s markers" → P_sv = bin(1+s); instance: wpPSV = [t,t] ✓). Grounding
+      status: instance value + preservation across the walk (CP_A/CP_B preserving copy,
+      labels 29–31; startAtWP = wpM pinned at halt). Count-driven consumption is ASSUMED
+      and must be confirmed in the prelude cluster lemma before general PSV reasoning —
+      U-3 discipline: instance agreement is not the rule.
+    - accept := [] — mirrors cfgWP; no consumer identified (flagged).
+    - wrev := reverse w — WREV@4 = reversed w bits, repaired in-machine to RFWD@6
+      (U-3 audit §I.5 slot-4 multiplexing timeline).
+    - tmark := replicate T false — TMARK@5 = T markers (§9.33.A fuel map).
+    - brun := replicate (n − (2|w|+1)) false — BRUN@7 = B markers, B = n − |x₀| (U-3
+      audit §I.2: entry-config constant, independent of T; truncated subtraction — the
+      validity side condition n ≥ 2|w|+1 lives in theorem hypotheses, not here).
+
+    blank := M.blank single-source (§I): drives both the tape blankBlock and the
+    machine's CONST PF/PT selection. The tie pins (corr_cfg_tie_false/true in
+    probe-walkphase.lean) validate this definition against cfgWP at the WalkPhase
+    instance — regression only per §E discipline, never a theorem assumption. -/
+def cfgWalkPhase (M : SimpleTM) (T n : ℕ) (w : List Bool) (residue : List Bool) :
+    walkPhaseTM.Cfg :=
+  let tape := encLenUnary M.q ++ [true, M.blank] ++ residue
+  let bCount := n - (2 * w.length + 1)
+  ⟨some (0 : Fin 168), (none, none, none, false, false),
+    wpStk tape (List.replicate w.length false) (List.replicate M.start.val false) []
+      (List.reverse w) (List.replicate T false) (List.replicate bCount false)⟩

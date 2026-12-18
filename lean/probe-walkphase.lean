@@ -632,3 +632,55 @@ theorem corr_drain_true :
     Option.map mfAtWP ((flip bind walkPhaseTM.step)^[1498] (cfgWP true)) =
       some (smFullStream { probeTM with blank := true } 2 7 [true, false] true) := by
   native_decide
+
+
+
+/-- **cfgWalkPhase ≡ cfgWP at the WalkPhase instance (blank=false).** Validates the
+    generalized entry construction against the landed config — regression only (§E),
+    never an assumption. Structural Cfg equality is not decidable (function slot
+    field), so the tie is stated per accessor: label + all seven slots wpStk sets;
+    remaining slots are [] on both sides by wpStk's else branch. Scope honesty (U-3
+    discipline): at this instance T = B = |w| = s = 2, so slot values alone cannot
+    distinguish the generalization rules — the pin catches construction drift (wrong
+    slot order, wrong tape blocks, wrong literal), while rule distinctness rests on
+    the fuel-provenance audit (§I.2/§I.3) and machine-side consumption. -/
+theorem corr_cfg_tie_false :
+    labelAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      labelAtWP (cfgWP false) ∧
+    tapeAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      tapeAtWP (cfgWP false) ∧
+    runwAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      runwAtWP (cfgWP false) ∧
+    startAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      startAtWP (cfgWP false) ∧
+    acceptAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      acceptAtWP (cfgWP false) ∧
+    tmark2AtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      tmark2AtWP (cfgWP false) ∧
+    tmarkAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      tmarkAtWP (cfgWP false) ∧
+    brunAtWP (cfgWalkPhase probeTM 2 7 [true, false] wpResidue) =
+      brunAtWP (cfgWP false) := by
+  native_decide
+
+/-- **cfgWalkPhase ≡ cfgWP at the WalkPhase instance (blank=true).** Single-source
+    blank: {probeTM with blank := true} drives both the tape blankBlock and CONST
+    selection (§I). Same accessor-tie scope as corr_cfg_tie_false. -/
+theorem corr_cfg_tie_true :
+    labelAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      labelAtWP (cfgWP true) ∧
+    tapeAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      tapeAtWP (cfgWP true) ∧
+    runwAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      runwAtWP (cfgWP true) ∧
+    startAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      startAtWP (cfgWP true) ∧
+    acceptAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      acceptAtWP (cfgWP true) ∧
+    tmark2AtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      tmark2AtWP (cfgWP true) ∧
+    tmarkAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      tmarkAtWP (cfgWP true) ∧
+    brunAtWP (cfgWalkPhase { probeTM with blank := true } 2 7 [true, false] wpResidue) =
+      brunAtWP (cfgWP true) := by
+  native_decide
