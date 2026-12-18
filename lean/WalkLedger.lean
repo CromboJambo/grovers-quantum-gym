@@ -916,3 +916,30 @@ theorem wlDepletionL_empty : wlDepletionL (fun _ => []) = 0 := rfl
 #print axioms wlCellStageLAux_offcycle
 #print axioms wlCellStageL_fused
 #print axioms wlDepletionL_empty
+
+
+-- ================= Cell-cycle step-facts — descent building blocks (inc 3) =================
+-- Per-label transition facts on walkPhaseTM.step for the L cell cycle, mirroring the driver
+-- lemmas' rfl style (§5.1: "cellWork descent lemmas are per-label transition facts on
+-- walkPhaseTM.step"). First pattern-setter: E4(52)->E5(53), a single push + goto (no pop, no
+-- branch) — the simplest within-cell transition. Grounded by delta code WalkPhase.lean:579-582.
+
+/-- **E4 -> E5** (label 52): push the lenPref terminator `true` onto O@18, advance to E5(53).
+    Registers untouched (no pop); post-stack = O@18 consed with `true`. -/
+theorem wl_e4_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (52 : Fin 168), v, S⟩ =
+    some ⟨some (53 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+
+#print axioms wl_e4_step
+
+
+/-- **E9 -> E10** (label 57): push the head lenPref terminator `true` onto O@18, advance to
+    E10(58). Identical single-push shape to E4; second label confirming the cell-cycle step-fact
+    pattern. Grounded by delta code WalkPhase.lean:610-613. -/
+theorem wl_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (57 : Fin 168), v, S⟩ =
+    some ⟨some (58 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+
+#print axioms wl_e9_step
