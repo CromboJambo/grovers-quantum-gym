@@ -4304,4 +4304,274 @@ A end state).
 **What pass 5 does NOT settle** (M3′c-1 remainder): uniform trace correspondence
 (obligation 2's general lemma — the oracle pin is instance-level), the PT-instance
 formula pin, and whatever the verifier-repair chain still owes between WalkPhase
-and the full CookLevin assembly.
+and the full CookLevin assembly. The design note for that remainder is §9.36.
+
+### 9.36 Obligation-2 design note — uniform trace correspondence (M3′c-1 completion criterion)
+
+Status: **docs-only design note; no Lean changes, no interface changes, no formula
+changes. Rulings requested: U-1, U-2, U-3, U-4, U-5 (veto-able flags below);
+U-6 settled by user direction (PT regression pin retained).** Objective: make the
+first general-proof session productive — settle the theorem's shape, the stream-model
+architecture, and the consumption surface on paper before any Lean statement is
+written, so no session is spent discovering we proved the wrong theorem.
+
+Grounding reads for this note (all verified against source, 2026-12-18):
+`PvsNP.lean:691` (Verifier structure), `PvsNP.lean:3925/3945` (gadget_initial_partial_
+cell / gadget_initial_partial), `PvsNP.lean:132` (tablePositions), `PvsNP.lean:4284–
+4308` (encNat / encodeLenPref / encodeFormula), `CookLevinBuilder.lean:228–350`
+(encDeltaBlock / simMachine / qBlock / blankBlock / emissionScanCount / emissionCopies
+/ tape-layout theorem), `probe-cellcycle.lean:457` (cellStreamGen + three encoder
+cross-check pins), §9.30.D items 3–4 (M3′c-1/M3′c-2 scope), §9.33.F ("Then: uniform
+trace lemmas"), probe-walkphase.lean's 25 pins.
+
+#### A. Fixed machine facts vs instance parameters
+
+WalkPhaseTM is **fixed**: Λ = Fin 168 (labels 0–166 defined, slack {167}), K = Fin 27,
+σ = CCReg, slot map frozen (TAPE@0 … BLANK@26; GENFUEL/MODE@10 multiplexed, now also
+DRAIN SCRATCH per §9.35.L), section bases frozen (prelude 0–35, L-MAT 36–40, L-core
+41–60, A 61–116, B 117–131, R-MAT 132–136, R 137–158, seed 159–160, drain-A 161,
+GEN 162–166). What varies across instances is the **entry configuration** — stack
+contents and lengths derived from (M, T, n, x₀) — and therefore the step ledger.
+
+Structural laws verified arithmetically on the instance (T=2, n=7, |w|=2, B=2,
+x₀=[f,f,t,t,f], W=12, q=3):
+
+| Law | Instance check | Source anchor |
+|---|---|---|
+| W = 2T + n + 1 (table width) | 2·2+7+1 = 12 ✓ | `tablePositions` = range(2T+n+1) mapped to k−T |
+| B = n − \|x₀\| (free certificate cells) | 7−5 = 2 ✓ | symClause tt branch, x₀.length ≤ i < n |
+| R fuel = T + 1 (right-padding cells, i ≥ n) | 3 markers ✓ | TMARK2 = T copied ++ boundary 1 |
+| stride = bin(q+3) | bin(6) ✓ | P2 PAT literals; RESTORE_S discipline |
+| CONST = PF or PT = bin(q+1) / bin(q+2) LSB-first | bin(4)/bin(5), width 3 each ✓ | R-MAT dual-push; P5 rrConstPF |
+| Ctr chain bin(18)→bin(48)→bin(60)→bin(78) | ✓ pinned | §9.34.E; NEWCTR advance-by-stride |
+
+**Warning (instance conflation, U-3):** the instance has T = B = 2. Which parameter
+drives B's cell count — T or n−|x₀| — is **not disambiguated by this instance**. The
+stream-model extension must settle it from prelude derivation + region-B entry
+contract before generalizing. Same discipline applies to every "coincidental"
+equality in the ledger.
+
+#### B. Theorem statement shape (proposed signatures — NOT Lean yet)
+
+Three claims, deliberately separate (conflating them recreates the one-enormous-
+theorem failure mode):
+
+**B.1 Instance validity + derived entry config.**
+
+```lean
+-- proposed; exact predicate settled by U-1
+def WalkInstanceValid (M : SimpleTM) (T n : ℕ) (x₀ : BitString) : Prop :=
+  M.q ≥ 1 ∧ x₀.length ≤ n ∧ …   -- minimal set making the walk's derivations total
+
+def cfgWalkPhase (inst : WalkInstanceValid) : walkPhaseTM.Cfg := …
+-- derived from (M, T, n, x₀): TAPE layout = qBlock ++ blankBlock ++ emissionCopies
+-- head; PF/PT/STR/Ctr seeds per the laws in §A; BLANK@26 = M.blank via peel.
+```
+
+U-1 note: `gadget_initial_partial` itself is total (tablePositions/symVar/headVar are
+total functions), so validity is driven by the **walk's** derivations (Fin q
+inhabitation for start/accept; PF/PT widths; B ≥ 0), not the encoder's.
+
+**B.2 Claim 1 — termination (separate from output).**
+
+```lean
+theorem walk_terminates (inst : WalkInstanceValid) :
+    ∃ k, isHalted (iterateWalk inst k) := …
+-- path: driver/fuel exhaustion + per-region stack-drain discipline; does NOT
+-- require the stream correspondence. Cheapest claim; proves first.
+```
+
+**B.3 Claim 2 — output correspondence (obligation 2 proper).**
+
+```lean
+theorem walk_output_correspondence (inst : WalkInstanceValid) :
+    scratchAtWP (iterateWalk inst (ledger inst)) =
+      encodeFormula (gadget_initial_partial M T n x₀) := …
+-- routes through the stream-model layer (§C): machine ≡ region streams ≡
+-- encoder segments. The instance anchor is wp5_oracle_false (regression, §E).
+```
+
+**B.4 Claim 3 — step ledger as a function.**
+
+```lean
+def ledger : WalkInstanceValid → ℕ   -- closed form OR upper bound (U-5)
+theorem walk_ledger (inst : WalkInstanceValid) :
+    haltStep walkPhaseTM (bound inst) (cfgWalkPhase inst) = some (ledger inst) := …
+-- M4′ (§9.30.D item 5) needs the O(R·log) bound for assembly accounting;
+-- an upper bound suffices for M4′, closed form is optional polish.
+```
+
+**B.5 Blank handling — PF/PT duality.** Upstream match **verified**:
+`gadget_initial_partial_cell`'s symClause reads `M.blank` for padding cells (i < 0
+and i ≥ n), and P5's rrConstPF comment ties CONST materialization to it ("blank =
+false → symClause var(false)"). So a general blank parameter with explicit CONST
+materialization (user preference, §9.36 ruling U-2) **matches the upstream
+interface**. But one fact must not be smuggled:
+
+> **Ledger blank-invariance is an instance fact, not established structure.** The
+> scan showed haltStep 1498 for both blanks at q=3 — because PF=bin(4) and PT=bin(5)
+> happen to share width 3. For general q the widths can differ (q=6: PF=bin(7) is
+> 3 bits, PT=bin(8) is 4 bits), and CONST width feeds cell iteration counts. The
+> general theorem must either carry a per-blank ledger `ledger inst blank`, prove a
+> width-equality lemma under validity, or quantify blank=false with PT as regression
+> only. **Proposed default: per-blank ledger (safe), width lemma later if M4′ needs
+> it.** Veto-able.
+
+PT-instance formula pin: **retained as concrete regression** (user direction, U-6
+settled) — structural pins only, no encoder oracle for the PT variant in M3′c-1.
+
+#### C. Stream-model extension architecture
+
+```
+WalkPhaseTM  ⟷  region streams  ⟷  cell streams  ⟷  encodeFormula
+(machine)      (genL/genA/genB/genR   (cellStreamGen    (BoolFormula
+                + DRAIN reversal)       — EXISTS)         recursion)
+```
+
+The three-way correspondence is already the probe idiom: P1's
+`cc{1,2,3}_stream_is_encoder_output` pins tie machine output (= reverse of stream)
+to encoder segments per bit, "not merely per size" (cellStreamGen docstring). The
+general layer extends that pattern upward:
+
+**C.1 Generators.** `cellStreamGen (h off : ℕ)` exists and is encoder-tied
+(`varNode v = [f,f,f] ++ encodeLenPref (encNat v)` builds on PvsNP primitives).
+To build: `genL`, `genA`, `genB`, `genR` — region-level generators over the
+segment parameters, each pinned against its instance literal (rlStream*, raStreamA2,
+rbStreamB2, R emissions) as regression **before** any general proof. Note the
+regions are NOT uniform cellStreamGen compositions: B's reduced cluster emits tt
+literals for free cells (B2 replaces E2..E5), A's generic cells emit and(symVar,
+not(headVar)) nodes, L/R carry blank-dependent structure. Each generator mirrors
+its region's emission shape; the shared vocabulary is varNode/encodeLenPref/tags.
+
+**C.2 Region ↔ segment mapping (hypothesis — U-3 confirmation task).** Anchors:
+forward stream = L ++ A ++ B ++ R (rrPrior composition, §9.35.L); tablePositions
+order = left padding (−T..−1), symbol prefix (0..|x₀|−1), free middle (|x₀|..n−1),
+right padding (n..n+T). Proposed mapping: **L ↔ left padding, A ↔ symbol prefix,
+B ↔ free middle (tt cells ✓), R ↔ right padding (fuel T+1 ✓, CONST = symVar(M.blank)
+✓)**. Arithmetic anchors all check on the instance; the full confirmation (per-cell
+widths, head-clause placement at i=0) is the first task of the stream-model session.
+
+**C.3 Composition + reversal laws.**
+
+```lean
+theorem fullStream_eq (inst) : genL inst ++ genA inst ++ genB inst ++ genR inst
+    = encodeFormula (gadget_initial_partial M T n x₀)   -- forward order
+-- machine side: O@18 at region-k boundary = reverse(prefix genL..gen_{k-1})
+-- DRAIN law: SCRATCH@10 = reverse(O stack) — pinned at instance level (§9.35.L).
+```
+
+**C.4 Pins are regression, never assumptions.** Every instance literal (66/209/56/
+467-bit streams, bin chain values, 1498 ledger) validates the generators; none may
+appear in a general theorem statement or proof obligation. The §E classification
+table is the enforcement artifact.
+
+#### D. Integration-surface checklist (answers from source reads)
+
+1. **What does M3′c-2 consume from `emissionCopies`?** The tape-side artifact:
+   `emissionCopies v w = emissionCopiesAux (encDeltaBlock (simMachine v))
+   (emissionScanCount v w)` — k repetitions of the δ-block; tape layout theorem:
+   fullTape = qBlock ++ blankBlock ++ emissionCopies. M3′c-2's transition families
+   ride CookLevinBuilder's positional lemmas (`drop_emissionCopiesAux`,
+   `emissionCopies_drop_scan`). WalkPhase's role is **preservation**: its prelude
+   peels exactly qBlock ++ blankBlock; TAPE@0 residue must survive intact (pinned,
+   wp5_final_*). M3′c-2 does not consume WalkPhase's SCRATCH output.
+2. **What representation does the interface expect?** `gadget_initial_partial :
+   SimpleTM → ℕ → ℕ → BitString → BoolFormula`, a foldr-and over per-cell
+   `and(symClause, headClause)` with symVar/headVar/stateVar indices (M,T,n,t,i);
+   `encodeFormula : BoolFormula → BitString` then encodes the tree. WalkPhase's
+   artifact is the **BitString after encodeFormula** — equality at bit level.
+3. **Complete output list, residue stack, or both?** **Both, distinct surfaces:**
+   SCRATCH@10 = complete forward formula stream (formula side → B.3 theorem);
+   TAPE@0 residue = emissionCopies remainder below the peel point (tape side →
+   M3′c-2 preservation lemma). The output theorem matches surface 1; surface 2 is
+   a separate intactness statement (already instance-pinned).
+4. **Ordering/reversal exposed in the interface?** Not explicitly: ordering lives
+   in tablePositions list order, consumed by foldr. The machine's internal reversal
+   (O accumulates reversed; DRAIN reverses to forward) must cancel out — B.3 states
+   SCRATCH = encodeFormula(...) with **no** residual reverse. That cancellation is
+   itself a lemma (C.3), not an interface property.
+5. **Fuel/config invariants surviving handoff?** Consumed: TMARK, TMARK2, BRUN,
+   RUNW, RFWD (M4′ boundary accounting depends on full burn — pinned). Frozen:
+   START@2, ACCEPT@3. BLANK@26 survives pop/push-back reads. CONST self-maintained
+   through R (RESTORE_C); STR restored. Handoff artifacts = SCRATCH + TAPE residue;
+   everything else is workspace.
+
+#### E. Pin classification (instance/general separation enforcement)
+
+| Group | Pins | Classification |
+|---|---|---|
+| Census/slot/label structure | Λ=Fin 168, K=Fin 27, section bases, slot map, cluster shapes (E-chain node structure, GEN chain, D-E boundary idiom) | **Structural constant** — legitimately fixed by the machine; theorem may quantify over them |
+| Structural laws (§A table) | W=2T+n+1, B=n−\|x₀\|, fuel=T+1, stride=bin(q+3), CONST∈{PF,PT}, Ctr advance-by-stride | **Structural** as laws; values derived per instance — never hard-coded |
+| haltStep values | 679/785/1498 (wp_halt_*), probe-level 705/105/424/52… | **Regression datum** — validates ledger function; never a theorem assumption |
+| Stream literals | rlStream* (66), raStreamA2 (209), rbStreamB2 (56), rrPrior/full467, cc{1,2,3} streams | **Regression datum** — anchors for generators (§C.1) |
+| Counter chain | bin(18)/bin(48)/bin(60)/bin(78) | **Regression datum** (values); advance law is structural |
+| Boundary content pins | wp_peels/conv_exit/repair/dup/l_entry/cluster_exit/seed_exit/cell0_done/l_exit/const_drain/a_exit/rmat_entry/rmat_exit (17 pins) | **Regression datum** — entry-contract templates for claim 2's composition lemma; slot-cleanliness facts (H/SC/LH/RS/SS/LS/RC=[] at boundaries) are structural *discipline*, the literals are instance |
+| Oracle anchor | wp5_oracle_false | **Regression datum** — the instance anchor B.3 generalizes; stays as native_decide regression forever |
+| Final-state pins | wp5_final_false/true | **Regression datum** (content); frozen-slot intactness + fuel-consumption facts are structural discipline |
+| cc*_stream_is_encoder_output | 3 pins | **Regression datum** — the three-way correspondence template for §C |
+
+Rule: a number in a theorem statement must be justified by a §A law or a machine
+constant. Everything else is validation. When a general proof needs an instance
+fact, that is a signal the validity predicate (U-1) is too weak.
+
+#### F. Dependency map
+
+```
+[U-1 validity] ──> cfgWalkPhase ──┬──> Claim 1 termination (independent path:
+                                  │        fuel exhaustion + drain discipline)
+                                  ├──> §C generators + instance regression pins
+                                  │      └──> U-3 mapping confirmation (first task)
+                                  │             └──> machine≡stream per region
+                                  │                    └──> composition + DRAIN laws
+                                  │                           └──> Claim 2 output corr.
+                                  └──> [U-2 blank/ledger] ──> ledger function
+                                         [U-5 bound vs closed form]
+                                            └──> Claim 3 (M4′ needs the BOUND)
+Integration surface (§D) ──> finalizes B.3 signature BEFORE proof work starts
+```
+
+Critical path: U-3 confirmation → generators → per-region correspondence → Claim 2.
+Claim 1 and the ledger bound are parallelizable off the critical path. §D reading is
+done (this note); signature finalization gates the first Lean session.
+
+#### G. Unresolved decisions (veto-able)
+
+- **U-1 — validity predicate.** Proposal: minimal set making walk derivations total
+  (M.q ≥ 1; x₀.length ≤ n; plus whatever U-3 disambiguation reveals about B's fuel
+  source). Encoder side needs nothing (total functions). Veto-able.
+- **U-2 — blank handling.** Proposal: general blank parameter with explicit CONST
+  materialization (matches upstream §D.2), **per-blank ledger** as safe default;
+  width-equality lemma deferred unless M4′ demands it. Rationale: ledger
+  blank-invariance is a q=3 instance fact (§B.5). PT pin retained per U-6. Veto-able.
+- **U-3 — region↔segment mapping + B-fuel source.** Hypothesis §C.2 with arithmetic
+  anchors; confirmation (per-cell widths, head clause at i=0, T-vs-n−|x₀| for B) is
+  the first task of the stream-model session, documented as an addendum before any
+  general proof. Veto-able in favor of re-deriving from prelude code alone.
+- **U-4 — stream-model layer home.** Proposal: separate Lean file (e.g.
+  `lean/StreamModel.lean`) with generator defs + instance regression pins, mirroring
+  the cellStreamGen precedent; proofs import it. Alternative: inline in the proof
+  file. Separate file keeps regression pins runnable independently. Veto-able.
+- **U-5 — ledger: bound vs closed form.** Proposal: upper bound first (M4′ consumes
+  bounds; Claim 3's exact-equality version is polish). Veto-able.
+- **U-6 — PT-instance pin.** SETTLED by user direction: retained as concrete
+  regression, structural pins only, no PT encoder oracle in M3′c-1.
+
+#### H. Acceptance criteria — first Lean proof session
+
+- **AC-1**: U-3 mapping confirmed or corrected against tablePositions arithmetic;
+  addendum written into §9.36 before any general statement.
+- **AC-2**: genL/genA/genB/genR defined (U-4 home) with instance regression pins
+  passing native_decide — three-way correspondence per region (machine literal =
+  generator output = encoder segment), cellStreamGen precedent.
+- **AC-3**: composition law (C.3) stated and pinned at instance level for both
+  blanks (false: full467 equality; true: structural, per U-2/U-6).
+- **AC-4**: DRAIN reversal law pinned.
+- **AC-5**: B.2/B.3/B.4 signatures finalized in this doc after U-1/U-2/U-5 rulings —
+  gate: no general Lean theorem statement lands before AC-5.
+- **Non-goals (first session)**: no general proofs; no WalkPhaseTM changes; no
+  PvsNP/CookLevinBuilder interface changes; no formula changes; no M3′c-2 work.
+
+The objective is the one stated at §9.33.F's "Then": uniform trace lemmas tying
+emitted bits to encodeFormula uniformly across instances — with the instance pins
+as the regression net that catches any drift between the machine, the streams, and
+the encoder, forever.
