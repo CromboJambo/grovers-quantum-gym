@@ -3796,7 +3796,8 @@ latitude; D-A and D-C flagged veto-able. Addition-only (G1=D2) throughout.
 
 ## §9.35 P7 assembly plan (grounding, 2026-12-18)
 
-Status: **plan — correction #5 caught on paper; no ruling requested** (layout
+Status: **pass 1 GREEN (commit `8fed2fe`) — correction #5 validated end-to-end;
+correction #6 found and fixed by boundary scan (§H); no ruling requested** (layout
 latitude delegated by §9.33.D "exact layout settled in code"; D-A/D-C untouched
 — K stays Fin 27, per-region copies stay). Grounded against the probe bodies
 themselves: P1 repairTM/dupTM/derivePatternsTM (σ-shape census), P2 regionLTM
@@ -3888,32 +3889,37 @@ PSV derivation (AddReg, 25 σ-refs): same rules as P1.
 |---|---|---|---|---|
 | peels | 0 | 0–2 | 3 | P6 labels 0–2 (stacks already census-indexed) |
 | conversion/parking | 3 | 3–24 | 22 | P1 derivePatternsTM 0–21 + 3 |
-| repair | 25 | 25 | 1 | P1 repairTM |
-| dup | 26–27 | 26–27 | 2 | P1 dupTM 0–1 + 26 |
-| PSV derivation | 28 | 28–34 | 7 | P3 derivePSVTM 0–6 + 28 |
-| L selection MAT | 35–39 | 35–39 | 5 | P6 labels 3,4,5,6,7 (branch+PF/PT clusters) |
-| L core+driver+skel | 40 | 40–59 | 20 | P2 0–17→40+, 20→58, 21→59 |
-| A section | 60 | 60–115 | 56 | P3 regionATM 0–55 + 60 (verbatim) |
-| B section | 116 | 116–130 | 15 | P4 regionBTM 0–14 + 116 (verbatim) |
-| R selection MAT | 131–135 | 131–135 | 5 | P6 labels 9,10,11,12,13 |
-| R section | 136 | 136–157 | 22 | P5 regionRTM 0–21 + 136 |
+| ACC_DRAIN | 25 | 25 | 1 | new — correction #6 (§H): discard dead residue bin(q+3)@9 |
+| repair | 26 | 26 | 1 | P1 repairTM |
+| dup | 27–28 | 27–28 | 2 | P1 dupTM 0–1 + 27 |
+| PSV derivation | 29 | 29–35 | 7 | P3 derivePSVTM 0–6 + 29 |
+| L selection MAT | 36–40 | 36–40 | 5 | P6 labels 3,4,5,6,7 (branch+PF/PT clusters) |
+| L core+driver+skel | 41 | 41–60 | 20 | P2 0–17→41+, 20→59, 21→60 |
+| A section | 61 | 61–116 | 56 | P3 regionATM 0–55 + 61 (verbatim) |
+| B section | 117 | 117–131 | 15 | P4 regionBTM 0–14 + 117 (verbatim) |
+| R selection MAT | 132–136 | 132–136 | 5 | P6 labels 9,10,11,12,13 |
+| R section | 137 | 137–158 | 22 | P5 regionRTM 0–21 + 137 |
 
-Used: 158 (0–157); slack 158–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census.
+Used: 159 (0–158); slack 159–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 census.
+(Pass-1 revision: ACC_DRAIN inserted at 25, prelude sections after conversion
+shift +1 — correction #6, §H.)
 
 ### E. Exit retarget map (the only semantic surgery; all pattern-validated ×4)
 
-- PARK_STR_B exhaustion: halt → repair (25).
-- repair exhaustion: halt → dup DUP_A (26). DUP_B exhaustion: halt → PSV (28).
-- PSV exhaustion: halt → L-BRANCH (35).
-- L-PF_B / L-PT_B exhaustion: P6's CONST_DRAIN → **L-DRIVER (58)** (the drain
+- PARK_STR_B exhaustion: halt → **ACC_DRAIN (25)** (correction #6, §H);
+  ACC_DRAIN exhaustion → repair (26).
+- repair exhaustion: halt → dup DUP_A (27). DUP_B exhaustion: halt →
+  **seed P_acc@15 := [false]** + PSV CP_A (29).
+- PSV exhaustion: halt → L-BRANCH (36) — pass-2 retarget; pass-1 frontier = halt.
+- L-PF_B / L-PT_B exhaustion: P6's CONST_DRAIN → **L-DRIVER (59)** (the drain
   was a probe fixture; the real handoff guarantee is region A's own
   discard-RESTORE_C + MAT_SEL discipline, P3 verbatim).
-- L core E10 exhaustion → L-DRIVER (58): **unchanged from P2** ✓.
-- L-DRIVER exhaustion: halt → **A-ENTRY (78 = 60+18)**.
+- L core E10 exhaustion → L-DRIVER (59): **unchanged from P2** ✓.
+- L-DRIVER exhaustion: halt → **A-ENTRY (79 = 61+18)**.
 - A section: P3 verbatim; POST_S and MAT_SEL exhaustions → **B-DRIVER**
   (§9.34.D-D; exact P3 label numbers at transcription).
 - B-DRIVER exhaustion: halt → **boundary push @TMARK2(4) + goto R-BRANCH
-  (131)** — rides the exhaustion chain, no new label (D-E). Marker value per
+  (132)** — rides the exhaustion chain, no new label (D-E). Marker value per
   D-E text (= true); cross-check P5 driver's value-sensitivity at transcription
   (P4 header says fuel values are irrelevant — P2 TMARK discipline).
 - R-MAT exits → P5's harness-entry label; R section final exhaustion → halt.
@@ -3922,9 +3928,9 @@ Used: 158 (0–157); slack 158–167 ✓ Fin 168. Matches §9.34.D-D's ≈159 ce
 
 `lean/probe-walkphase.lean`, sections landed in order, each gated by haltStep
 scan + content pins against the probe-validated outputs before the next lands:
-1. **Prelude** (peels + conversion + repair + dup + PSV): pins = P1's PF/PT/STR
-   parking values, rp_forward reversal on @4→@6, du_copy/du_preserved with
-   TMARK2@4, PSV derivation output; haltStep scan authoritative.
+1. **Prelude** (peels + conversion + ACC_DRAIN + repair + dup + PSV): ✅ **GREEN
+   `8fed2fe`** — 10 pins, haltStep=123 ledger-exact, conversion/PSV step counts
+   match P1/P3 probe pins exactly (§H).
 2. **+L**: entry tape = prelude-exit state extended; pins = L stream prefix
    (P2's pinned 66-bit segment), CONST=selection at both blank values,
    TMARK consumed, haltStep delta.
@@ -3952,3 +3958,45 @@ owner distinction preserved in UPDATE 34).
 3. P5 harness-entry label = R-section entry after R-MAT (confirm from body).
 4. derivePSVTM's exact probe-index → census map (K Fin 6 layout header read at
    pass-1 transcription).
+
+### H. Pass-1 results and correction #6 (2026-12-18, commit `8fed2fe`)
+
+**Pass 1 (prelude) GREEN**: `lean/probe-walkphase.lean`, 618 lines, 0 sorries,
+10 `native_decide` pins, `lake env lean` exit 0 with zero warnings. haltStep =
+**123** at both blanks = ledger exactly: peels 6 + conversion 75 + ACC_DRAIN 4
++ repair 3 + dup 6 + PSV 29. The conversion and PSV sections match their P1/P3
+probe pins **exactly at step granularity** (75 / 29) — the mechanical
+transcription is faithful, not merely content-correct.
+
+**Correction #6 (caught by boundary scan before pinning)**: PARK_STR_B's
+copy-park idiom **restores** ACC (validated P1 behavior; §B had assumed
+drain-only), leaving dead residue bin(q+3)@9 after conversion. The first scan
+run showed the consequence: dup-SCR@9 picked up the residue and DUP_B
+dual-pushed 5 bits (2 TMARK + 3 residue) onto TMARK2@4/TMARK@5 — garbage in
+both. **Fix**: explicit `ACC_DRAIN` (label 25) between conversion and repair
+discards the residue (STR@14 holds the copy; nothing downstream needs it).
+This also protects PSV-S@9 and region-A lenSV@9 (§B) from the same landmine.
+Prelude bases shift +1: repair 26, dup 27–28, PSV 29–35; all downstream
+section bases shift +1 (§D table updated in place).
+
+**Seeding (harness contracts)**: P1/P3 were validated with their accumulators
+preloaded `[false]` ("init [false]", §9.33.B); WalkPhase enters with working
+slots empty, so the machine seeds them itself via transparent pushes (+0
+steps): PEEL_BLANK's exit chain seeds ACC@9 := [false] before QLOOP; DUP_B's
+exhaustion arm seeds P_acc@15 := [false] before CP_A. The first increment
+consumes the seed digit (no residue — pinned at ^[6]/^[81]/^[94]).
+
+**Literal correction**: bin(3) LSB-first = **[t,t]** (3 = 11b), not [f,t,f] —
+a pass-1 expected-value error caught by re-derivation against the machine's
+own advance chain (bin(1)=[t] → bin(2)=[f,t] → bin(3)=[t,t], all correct).
+The P_sv pin uses [t,t].
+
+**G item 4 resolved**: derivePSVTM probe map confirmed from body = {FUEL@0→8,
+P_acc@1→15, S@2→9, R@3→10, START@4→2, TMP@5→11}; CP_A/CP_B's σ shapes
+`(fun s h => (h, s.2))` are already CCReg-native (no translation needed).
+
+**Converter audit**: residual `s.2.2` occurrences are all verified set-x?/
+set-y? passthrough constructions (conversion ×19 = 15+4 per §C census; PSV
+×4); arm headers unique, range 0–35; halt retargets: PARK_STR_B→ACC_DRAIN(25),
+ACC_DRAIN→repair(26), repair→DUP_A(27), DUP_B→seed+CP_A(29); PSV LOOP
+exhaustion kept as the pass-1 frontier (pass 2 retargets it to L-BRANCH(36)).

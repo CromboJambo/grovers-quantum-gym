@@ -833,6 +833,34 @@ encoded input, not from verifier-specific finite-control construction."
   lemmas over WalkPhase) remains the M3′c-1 completion criterion. No ruling
   consumed beyond the recorded acceptance; addition-only (G1=D2).
 
+**UPDATE 35 (2026-12-18, P7 pass-1 prelude GREEN):**
+- `lean/probe-walkphase.lean` lands (commit `8fed2fe`): the full prelude —
+  peels + conversion/parking + ACC_DRAIN + repair + dup + PSV derivation — as
+  one machine (Λ=Fin 168, K=Fin 27, σ=CCReg with AddReg embedding), labels
+  0–35. haltStep = **123 both blanks = ledger exactly** (peels 6 + conversion
+  75 + drain 4 + repair 3 + dup 6 + PSV 29); conversion and PSV match their
+  P1/P3 probe pins **exactly at step granularity** — the mechanical
+  transcription is faithful, not merely content-correct. 618 lines, 0 sorries,
+  10 native_decide pins (halt ×2, peels+seed ^[6], conversion exit ^[81] with
+  residue capture, repair exit ^[88], dup exit + PSV seed ^[94], final content
+  ^[123], frozen-intactness, blank=true invariance).
+- **Correction #6** (caught by boundary scan before pinning): PARK_STR_B's
+  copy-park idiom *restores* ACC (validated P1 behavior), leaving dead residue
+  bin(q+3)@9 that collided with dup-SCR@9 — first scan run showed TMARK2/TMARK
+  polluted to 5 bits. Explicit `ACC_DRAIN` (label 25) discards the residue;
+  this also protects PSV-S@9 and region-A lenSV@9 from the same landmine.
+  Prelude bases shift +1 (§9.35.D table updated: repair 26, dup 27–28, PSV
+  29–35, downstream sections +1).
+- **Correction #5 validated end-to-end**: repair slot swap WREV@4→RFWD@6 with
+  TMARK2 retargeted to the freed @4 — RFWD=[t,f], TMARK2=TMARK=[f,f] pinned.
+- **Seeding**: P1/P3 harness contracts ("init [false]") reproduced inside the
+  machine via transparent pushes (+0 steps): PEEL_BLANK exit chain seeds
+  ACC@9 := [false]; DUP_B exhaustion seeds P_acc@15 := [false]. Literal
+  correction: bin(3) LSB-first = [t,t] (expected-value error caught against
+  the machine's own advance chain).
+- Pass 2 (+L) retargets PSV LOOP exhaustion to L-BRANCH(36). Completion
+  criterion unchanged: pass-5 execution ≠ uniform trace correspondence.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
