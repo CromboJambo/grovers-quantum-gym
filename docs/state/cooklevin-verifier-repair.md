@@ -819,14 +819,15 @@ encoded input, not from verifier-specific finite-control construction."
   lines, 0 sorries, 8 native_decide pins, clean elaboration in one round
   (single harness type fix; per-label paren-balance scan pre-clean).
 - haltStep = **28 for both blank values — the hand-traced ledger matched the
-  scan exactly** (first probe since P1 to do so; N_L=15 confirmed by the
-  intermediate dump and pinned). Acceptance criteria all covered: both blank
-  values; qBlock consumption (Q = [f,f,f], TAPE = residue only); blankBlock
-  peeling (BLANK = [b], delimiter consumed); L+R materialization (CONST =
-  selection at step 15, and again at 28 after the drain — R-MAT rewrites
-  cleanly); native execution + halt pinned (label none at ^[28]); frozen-
-  intactness (PF/PT preserved through both dual-pushes, SCR drained, BLANK
-  survives two pop/push-back reads). §9.34.E gaps 1–3 closed.
+  scan exactly** (ledger prediction kept as header comment; scan remained
+  authoritative before pinning; N_L=15 confirmed by the intermediate dump and
+  pinned). Acceptance criteria all covered: both blank values; qBlock
+  consumption (Q = [f,f,f], TAPE = residue only); blankBlock peeling (BLANK =
+  [b], delimiter consumed); L+R materialization (CONST = selection at step 15,
+  and again at 28 after the drain — R-MAT rewrites cleanly); native execution +
+  halt pinned (label none at ^[28]); frozen-intactness (PF/PT preserved through
+  both dual-pushes, SCR drained, BLANK survives two pop/push-back reads).
+  §9.34.E gaps 1–3 closed.
 - P7 remains a separate milestone: successful P7 execution is **not yet** a
   proof of uniform trace correspondence — the latter (obligation 2's uniform
   lemmas over WalkPhase) remains the M3′c-1 completion criterion. No ruling
