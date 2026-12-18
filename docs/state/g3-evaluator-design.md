@@ -3629,7 +3629,12 @@ remaining families.
 
 Status: **spec — no ruling requested.** §9.33.D delegates "exact layout settled
 in code" for both K and Λ; every decision below is forced by probe-validated
-discipline (P1–P5, 62 pins) or flagged veto-able. Grounded against
+discipline (P1–P5, 62 pins) or flagged veto-able. **Ruling 2026-12-18: D-A–D-E
+accepted without amendment — architecture FROZEN; D-A and D-C are not reopened
+without new contradictory probe evidence.** Owner cost model for the decision:
+state-space + execution-steps + proof-obligations + preservation-invariants,
+not minimum representation size — a smaller machine with more complicated
+semantics can be the worse construction. Grounded against
 CookLevinBuilder.lean:234-236 (tmEncoding), :280-296 (qBlock/blankBlock/
 verifierPrefix), :334-350 (verifierInput layout), :838-843 + :875 (parseTM/
 deltaTM halt census), :1485-1558 (setupTM doc + body), and the probe label

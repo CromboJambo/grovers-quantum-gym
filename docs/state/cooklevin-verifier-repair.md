@@ -802,6 +802,36 @@ encoded input, not from verifier-specific finite-control construction."
   uniform trace lemmas (obligation 2, §9.30.D item 3 — the M3′c-1 completion
   criterion). No ruling consumed; addition-only (G1=D2).
 
+**UPDATE 34 (2026-12-18, P6 tape peels + blank-selection GREEN):**
+- **Ruling recorded**: D-A (per-region core copies), D-B (region-variant
+  RESTORE_C), D-C (K := Fin 27, BLANK@26 dedicated), D-D (Λ := Fin 168), D-E
+  (B→R boundary marker rides DRIVER_B's exhaustion chain) — all accepted
+  without amendment; §9.34 architecture **frozen**, D-A/D-C not reopened
+  without new contradictory probe evidence. Owner cost model: state-space +
+  execution-steps + proof-obligations + preservation-invariants, not minimum
+  representation size.
+- `probe-blank.lean` lands `peelMatTM` (Λ=Fin 14, K=Fin 27 — WalkPhase census
+  indices so P6's label bodies transcribe into P7 with zero re-indexing risk):
+  qBlock peel → Q@8 (setupTM S0 idiom verbatim), blankBlock peel → BLANK@26,
+  twin L-MAT/R-MAT clusters (SKEL_G pop/push-back branch on BLANK → two-pass
+  copy PF or PT → CONST), CONST_DRAIN models the walk's handoff guarantee
+  (A's discard-RESTORE_C + B's hands-off leave CONST empty at R entry). 360
+  lines, 0 sorries, 8 native_decide pins, clean elaboration in one round
+  (single harness type fix; per-label paren-balance scan pre-clean).
+- haltStep = **28 for both blank values — the hand-traced ledger matched the
+  scan exactly** (first probe since P1 to do so; N_L=15 confirmed by the
+  intermediate dump and pinned). Acceptance criteria all covered: both blank
+  values; qBlock consumption (Q = [f,f,f], TAPE = residue only); blankBlock
+  peeling (BLANK = [b], delimiter consumed); L+R materialization (CONST =
+  selection at step 15, and again at 28 after the drain — R-MAT rewrites
+  cleanly); native execution + halt pinned (label none at ^[28]); frozen-
+  intactness (PF/PT preserved through both dual-pushes, SCR drained, BLANK
+  survives two pop/push-back reads). §9.34.E gaps 1–3 closed.
+- P7 remains a separate milestone: successful P7 execution is **not yet** a
+  proof of uniform trace correspondence — the latter (obligation 2's uniform
+  lemmas over WalkPhase) remains the M3′c-1 completion criterion. No ruling
+  consumed beyond the recorded acceptance; addition-only (G1=D2).
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`
