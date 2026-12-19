@@ -1511,3 +1511,54 @@ theorem wl_fused_some (v : CCReg) (x y z : Bool) (a b c : List Bool) (S : Fin 27
           walkPhaseTM.Cfg)) hfg)
 
 #print axioms wl_fused_some
+
+/-- COMPUTE stack shape: the three pushes SumS@20 / lenS@23 / SumC@21 layered over S, with the
+    full-adder sum digits read from the register v. -/
+def wlComputeStk (v : CCReg) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (20 : Fin 27) then faSumO v.1 v.2.1 v.2.2.2.1 :: S 20
+           else if k = (23 : Fin 27) then false :: S 23
+           else if k = (21 : Fin 27) then faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21
+           else S k
+
+/-- **COMPUTE (label 43).** The arithmetic body of the compute loop: push the symmetric sum digit
+    `faSumO` into SumS@20, a length marker `false` into lenS@23, the advance sum digit `faSumO` into
+    SumC@21, then `load` the two carry-out bits `faCarryO` back into reg slots D/E (A/B/C pass
+    through), and self-loop to FUSED(41). No branching — a single deterministic transition. -/
+theorem wl_compute_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (43 : Fin 168), v, S⟩ =
+    some ⟨some (41 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+      wlComputeStk v S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) k = wlComputeStk v S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlComputeStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlComputeStk, Function.update]
+      · by_cases h21 : k = (21 : Fin 27)
+        · subst h21; simp [wlComputeStk, Function.update]
+        · simp [wlComputeStk, Function.update, h20, h23, h21]
+  have hfg : Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) = wlComputeStk v S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (43 : Fin 168), v, S⟩ =
+      some ⟨some (41 : Fin 168),
+        (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+            (23 : Fin 27) (false :: S 23))
+          (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (41 : Fin 168),
+          (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_compute_step
