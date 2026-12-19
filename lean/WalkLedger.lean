@@ -994,6 +994,127 @@ theorem wlDrainSlotLAux_offcycle    : wlDrainSlotLAux 100 = none := rfl
 #print axioms wlDrainSlotLAux_compute_off
 #print axioms wlActiveDrainRemainderL
 
+-- ================= B.2 cellWork — unified stage + drain-slot maps (B/R coverage) =============
+-- Design §5.1:109: "the stage map covers their [B and R] label sets too." This extends the L-only
+-- wlCellStageL / wlDrainSlotL to the full walk: B cluster (117–129), rMat boundary handoff
+-- (132–136), rDrain full cycle (137–154) and its DRAIN terminus (158). The L range is unchanged and
+-- agrees with the landed L-suffixed originals (bridge pins below). Drivers/skeletons (59,60,130,
+-- 131,155,157), BASE_TT(156), prelude, A section, corrections: `none` (off-cell; A is a separate
+-- workstream — dual fuel source, wlFuelSlot .A = none). Machine-verified against walkPhaseTM.step in
+-- probe-stagemaps.lean (native_decide: new drain structures 133–136/158 + mirrored reps 121/142).
+
+/-- Unified cell-stage rank over the whole walk (§5.1:97 `wlCellStage`). Per-region ranks mirror
+    wlCellStageL's compute-0/FIN-1/…/E10-15 layout; B skips FIN (no sym carry) so FIN_C is rank 1;
+    rMat's PF/PT chains are mutually exclusive and share depths (branch 0, drains 1→2); DRAIN(158)
+    is rank 16 (the terminal cellWork component — §8: rDrain→halt is driven by cellWork, not fuel).
+    `none` off-cell. -/
+def wlCellStageAux : ℕ → Option ℕ
+  -- L region (matches wlCellStageLAux): compute 0, FIN 1, …, E10 15
+  | 41 => some 0 | 42 => some 0 | 43 => some 0
+  | 44 => some 1 | 45 => some 2 | 46 => some 3 | 47 => some 4 | 48 => some 5
+  | 49 => some 6 | 50 => some 7 | 51 => some 8 | 52 => some 9 | 53 => some 10
+  | 54 => some 11 | 55 => some 12 | 56 => some 13 | 57 => some 14 | 58 => some 15
+  -- B region: compute 0, FIN_C 1 (skips FIN), RESTORE_S 2, NEWCTR 3, B1 4, B2 5, E6 6, E7 7,
+  --           E8 8, E9 9, E10 10
+  | 117 => some 0 | 118 => some 0 | 119 => some 0
+  | 120 => some 1 | 121 => some 2 | 122 => some 3
+  | 123 => some 4 | 124 => some 5 | 125 => some 6 | 126 => some 7
+  | 127 => some 8 | 128 => some 9 | 129 => some 10
+  -- rMat region: branch 0, PF chain 1→2, PT chain 1→2 (parallel, mutually exclusive)
+  | 132 => some 0 | 133 => some 1 | 134 => some 2 | 135 => some 1 | 136 => some 2
+  -- rDrain region (mirrors L): compute 0, FIN 1, …, E10 15
+  | 137 => some 0 | 138 => some 0 | 139 => some 0
+  | 140 => some 1 | 141 => some 2 | 142 => some 3 | 143 => some 4 | 144 => some 5
+  | 145 => some 6 | 146 => some 7 | 147 => some 8 | 148 => some 9 | 149 => some 10
+  | 150 => some 11 | 151 => some 12 | 152 => some 13 | 153 => some 14 | 154 => some 15
+  -- rDrain terminus
+  | 158 => some 16
+  | _   => none
+
+def wlCellStage (l : Fin 168) : Option ℕ := wlCellStageAux l.val
+
+/-- Unified drain-slot map over the whole walk (§5.1:109). `wlDrainSlot l` = the Fin 27 stack the
+    single-slot drain stage at label `l` pops; `none` where no single stack is drained. L range
+    agrees with wlDrainSlotL (bridge pins); B/rMat/rDrain/DRAIN entries are δ-code grounded
+    (WalkPhase.lean:1189/1205/1239/1251, :1283/1292/1302/1311, :1368/1376/1386/1407/1418/1438/
+    :1450, :1479). -/
+def wlDrainSlotAux : ℕ → Option (Fin 27)
+  -- L region (matches wlDrainSlotLAux)
+  | 46 => some 24  | 47 => some 25  | 48 => some 21
+  | 51 => some 23  | 53 => some 20  | 56 => some 22  | 58 => some 19
+  -- B region (reduced cluster)
+  | 121 => some 25  -- RESTORE_S drains Rs       (:1189)
+  | 122 => some 21  -- NEWCTR drains SumC        (:1205)
+  | 127 => some 22  -- E8 drains lenH            (:1239)
+  | 129 => some 19  -- E10 drains H              (:1251)
+  -- rMat region (boundary handoff; PF/PT chains)
+  | 133 => some 12  -- MAT_PF2_A drains PF       (:1283)
+  | 134 => some 11  -- MAT_PF2_B drains SCR      (:1292)
+  | 135 => some 13  -- MAT_PT2_A drains PT       (:1302)
+  | 136 => some 11  -- MAT_PT2_B drains SCR      (:1311)
+  -- rDrain region (full cycle)
+  | 142 => some 24  -- RESTORE_C drains Rc       (:1368)
+  | 143 => some 25  -- RESTORE_S drains Rs       (:1376)
+  | 144 => some 21  -- NEWCTR drains SumC        (:1386)
+  | 147 => some 23  -- E3 drains lenS            (:1407)
+  | 149 => some 20  -- E5 drains SumS            (:1418)
+  | 152 => some 22  -- E8 drains lenH            (:1438)
+  | 154 => some 19  -- E10 drains H              (:1450)
+  -- rDrain terminus
+  | 158 => some 18  -- DRAIN drains O → SCRATCH  (:1479)
+  | _    => none
+
+def wlDrainSlot (l : Fin 168) : Option (Fin 27) := wlDrainSlotAux l.val
+
+/-- Unified active-drain remainder: length of the stack being drained at the current label; `0`
+    where no single stack is drained. -/
+def wlActiveDrainRemainder (l : Fin 168) (S : Fin 27 → List Bool) : ℕ :=
+  match wlDrainSlot l with
+  | some s => (S s).length
+  | none   => 0
+
+/-- Bridge pins: the unified maps agree with the landed L-suffixed originals on the L range. -/
+example : wlDrainSlot ⟨46, by decide⟩ = wlDrainSlotL ⟨46, by decide⟩ := rfl
+example : wlDrainSlot ⟨58, by decide⟩ = wlDrainSlotL ⟨58, by decide⟩ := rfl
+example : wlCellStage ⟨41, by decide⟩ = wlCellStageL ⟨41, by decide⟩ := rfl
+example : wlCellStage ⟨58, by decide⟩ = wlCellStageL ⟨58, by decide⟩ := rfl
+
+/-- Drain-slot pins (rfl; encode the δ-code reading for B/rMat/rDrain/DRAIN). -/
+theorem wlDrainSlotAux_B_restore_s : wlDrainSlotAux 121 = some 25 := rfl
+theorem wlDrainSlotAux_B_newctr    : wlDrainSlotAux 122 = some 21 := rfl
+theorem wlDrainSlotAux_B_e8        : wlDrainSlotAux 127 = some 22 := rfl
+theorem wlDrainSlotAux_B_e10       : wlDrainSlotAux 129 = some 19 := rfl
+theorem wlDrainSlotAux_rmat_pf_a   : wlDrainSlotAux 133 = some 12 := rfl
+theorem wlDrainSlotAux_rmat_pf_b   : wlDrainSlotAux 134 = some 11 := rfl
+theorem wlDrainSlotAux_rmat_pt_a   : wlDrainSlotAux 135 = some 13 := rfl
+theorem wlDrainSlotAux_rmat_pt_b   : wlDrainSlotAux 136 = some 11 := rfl
+theorem wlDrainSlotAux_r_restore_c : wlDrainSlotAux 142 = some 24 := rfl
+theorem wlDrainSlotAux_r_restore_s : wlDrainSlotAux 143 = some 25 := rfl
+theorem wlDrainSlotAux_r_newctr    : wlDrainSlotAux 144 = some 21 := rfl
+theorem wlDrainSlotAux_r_e3        : wlDrainSlotAux 147 = some 23 := rfl
+theorem wlDrainSlotAux_r_e5        : wlDrainSlotAux 149 = some 20 := rfl
+theorem wlDrainSlotAux_r_e8        : wlDrainSlotAux 152 = some 22 := rfl
+theorem wlDrainSlotAux_r_e10       : wlDrainSlotAux 154 = some 19 := rfl
+theorem wlDrainSlotAux_drain       : wlDrainSlotAux 158 = some 18 := rfl
+
+/-- Stage-rank pins (rfl; region boundaries + representative interior). -/
+theorem wlCellStageAux_B_compute   : wlCellStageAux 117 = some 0 := rfl
+theorem wlCellStageAux_B_fin_c     : wlCellStageAux 120 = some 1 := rfl
+theorem wlCellStageAux_B_e10       : wlCellStageAux 129 = some 10 := rfl
+theorem wlCellStageAux_rmat_branch : wlCellStageAux 132 = some 0 := rfl
+theorem wlCellStageAux_rmat_pf_a   : wlCellStageAux 133 = some 1 := rfl
+theorem wlCellStageAux_rmat_pt_b   : wlCellStageAux 136 = some 2 := rfl
+theorem wlCellStageAux_r_compute   : wlCellStageAux 137 = some 0 := rfl
+theorem wlCellStageAux_r_fin       : wlCellStageAux 140 = some 1 := rfl
+theorem wlCellStageAux_r_e10       : wlCellStageAux 154 = some 15 := rfl
+theorem wlCellStageAux_drain       : wlCellStageAux 158 = some 16 := rfl
+theorem wlCellStageAux_base_tt_off : wlCellStageAux 156 = none := rfl
+theorem wlCellStageAux_rdriver_off : wlCellStageAux 155 = none := rfl
+
+#print axioms wlCellStageAux
+#print axioms wlDrainSlotAux
+#print axioms wlActiveDrainRemainder
+
 -- ================= Cell-cycle step-facts — descent building blocks (inc 3) =================
 -- Per-label transition facts on walkPhaseTM.step for the L cell cycle, mirroring the driver
 -- lemmas' rfl style (§5.1: "cellWork descent lemmas are per-label transition facts on
