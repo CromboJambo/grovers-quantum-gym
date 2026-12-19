@@ -24,6 +24,7 @@ const STATIONS: &[&str] = &[
     "projection_convex",
     "distance_sets",
     "label_parity",
+    "temporal_gravity_research",
 ];
 
 #[derive(Parser)]
@@ -448,6 +449,11 @@ fn main() {
     if should_run(&cli.station, "label_parity") {
         println!("\n--- LABEL-PARITY CHECKPOINT: OWNER-DESCENT ---");
         println!("{}", shor_grover_exploration::label_parity::run_label_parity_checkpoint());
+    }
+
+    // Temporal Gravity Research Checkpoint (concept map — placeholder research station)
+    if should_run(&cli.station, "temporal_gravity_research") {
+        shor_grover_exploration::temporal_gravity_research::show_temporal_gravity_research_station();
     }
 
 

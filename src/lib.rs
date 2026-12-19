@@ -96,4 +96,5 @@ pub mod lattice_energies;
 pub mod three_observers;
 pub mod projection_convex;
 pub mod distance_sets;
+pub mod temporal_gravity_research;
 pub use experiment_r::run_experiment_r;
