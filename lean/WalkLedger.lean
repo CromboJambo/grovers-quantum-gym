@@ -2844,3 +2844,161 @@ example : regionOf ⟨161, by decide⟩ = .A := rfl
 #print axioms wl_fused_allnone_step_tie
 #print axioms wl_drain_exit_step_tie
 #print axioms wl_ldriver_exit_region_tie
+
+-- ================= B.2 inc 4m — reachability substrate + chain advance/branch lex-descent =====
+-- (roadmap step 7, KEYSTONE start: cycle-return composition)
+--
+-- **What this increment lands.** The first pieces of the cycle-return composition — the obligation
+-- that turns the landed per-label step-ties into a finite cell path. Three layers:
+--
+--   1. **Orbit / reachability substrate.** `wlOrbit N cfg` is the orbit monad `(flip bind
+--      walkPhaseTM.step)^[N] (some cfg)` — the same monad the peel law (`wl_peel_q_run`) rides.
+--      `wlReachesLabel l cfg` asserts some iterate's orbit carries label `l`. `wl_orbit_succ` is the
+--      peel-at-one lemma (one machine step extends the orbit by one). This is the statement shape the
+--      eventual `walk_terminates` will quantify over; it does NOT yet define `iterateWalk`/`halted`
+--      (the §4 statement shape remains deferred — blocker inventory item 5).
+--
+--   2. **Chain measure (§5.1 hybrid, label-resolved).** `wlChainMeasure cfg = lex(stagesRemaining,
+--      activeDrainRemainder)` with `wlChainLabel` pinning the chain-cycle labels FIN..E10 = 44..58.
+--      This is exactly the §5.1 cellWork hybrid for the E-chain/restore phases; `wl_chain_lex_wf`
+--      records its well-foundedness (the order the reachability assembly will induct on).
+--
+--   3. **Advance/branch-label descent.** `wl_chain_advance_descent` covers the eight chain labels whose
+--      EVERY step advances within the chain with a `stagesRemaining` drop — FIN(44) [D-branch],
+--      FIN_C(45) [E-branch], E1(49), E2(50), E4(52), E6(54), E7(55), E9(57). Each case invokes a landed
+--      step-tie; `cfg'` is INFERRED from the tie's step equation (no hardcoded stacks), and the lex
+--      descent is the first-component drop, discharged by kernel `decide` on the concrete stages values.
+--      No drain self-loops occur at these labels, so no stack massaging is needed here.
+--
+-- **What is deliberately NOT landed (next increments).**
+--   • Drain-label descent — RESTORE_C(46), RESTORE_S(47), NEWCTR(48), E3(51), E5(53), E8(56), E10(58).
+--     These self-loop (some-case: remainder drops, stages constant) or advance/exit (none-case). The
+--     some-cases need the stack re-expressed in `wlRCStk`/`wlRSStk`/`wlNCStk`/`wlE3Stk`/… shape
+--     (`S = wlXStk (S src) (S dst) S` pointwise) before a tie applies; E10's none-case EXITS to
+--     DRIVER(59), outside the chain range, so the full descent conclusion must be the disjunction
+--     `cfg'.l = some 59 ∨ (wlChainLabel cfg' ∧ lex-descent)` rather than descent alone.
+--   • WF assembly — well-founded induction on `wlChainMeasure` turning per-step descent into
+--     `wlReachesLabel 59` for chain configs (the "chain phase is finite" half of cycle return).
+--   • Compute-phase nested depletion (§5.1 caveat: RETAIN/COMPUTE deplete nothing, so no flat per-step
+--     descent exists at 41..43; the witness is `wlDepletionL` decrease under `wl_depletion_descent_wf`).
+--
+-- **Evidence gates respected (U-7 / §7).** No termination is claimed and no step-count bound is stated;
+-- this increment lands substrate + a verified descent fragment only. The Ctr/register pushes appearing
+-- in the tie equations are disposition, never witnesses — the witnesses are the stagesRemaining drops.
+
+/-- Orbit monad: N machine steps from cfg, as an Option (short-circuits on halt). Shared with the peel
+    law's `(flip bind walkPhaseTM.step)^[N]` monad. -/
+def wlOrbit (N : ℕ) (cfg : walkPhaseTM.Cfg) : Option walkPhaseTM.Cfg :=
+  (flip bind walkPhaseTM.step)^[N] (some cfg)
+
+/-- Label carried by the orbit at step N (`none` if the orbit halted before N). -/
+def wlOrbitLabel (N : ℕ) (cfg : walkPhaseTM.Cfg) : Option (Fin 168) :=
+  (wlOrbit N cfg).bind (fun c => c.l)
+
+/-- Reaches label l: some iterate's orbit has label `some l`. -/
+def wlReachesLabel (l : Fin 168) (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ N, wlOrbitLabel N cfg = some l
+
+/-- **Orbit peel-at-one.** One machine step extends the orbit by one: `wlOrbit (N+1) cfg` is the orbit
+    of the step result. The bridge between single-step ties and multi-step reachability. -/
+theorem wl_orbit_succ {cfg cfg' : walkPhaseTM.Cfg}
+    (h : walkPhaseTM.step cfg = some cfg') (N : ℕ) :
+    wlOrbit N.succ cfg = wlOrbit N cfg' := by
+  simp only [wlOrbit]
+  rw [Function.iterate_succ_apply]
+  -- (flip bind step) (some cfg) is defeq to step cfg, so h closes it directly.
+  have hbind : (flip bind walkPhaseTM.step) (some cfg) = some cfg' := by
+    show walkPhaseTM.step cfg = some cfg'
+    exact h
+  rw [hbind]
+
+/-- cfg sits at a chain-cycle label (FIN..E10 = 44..58). -/
+def wlChainLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ 44 ≤ l.val ∧ l.val ≤ 58
+
+/-- Chain cell-work measure (§5.1 hybrid): lex(stagesRemaining, activeDrainRemainder), label-resolved. -/
+def wlChainMeasure (cfg : walkPhaseTM.Cfg) : ℕ × ℕ :=
+  match cfg.l with
+  | some l => (wlStagesRemaining l, wlActiveDrainRemainder l cfg.stk)
+  | none => (0, 0)
+
+/-- Well-foundedness of the chain lex order — the order the reachability assembly will induct on. -/
+theorem wl_chain_lex_wf :
+    WellFounded (Prod.Lex (· < ·) (· < ·) : ℕ × ℕ → ℕ × ℕ → Prop) := by
+  infer_instance
+
+/-- **Chain advance/branch-label descent.** The eight chain labels whose every step advances within the
+    chain with a `stagesRemaining` drop: FIN(44), FIN_C(45), E1(49), E2(50), E4(52), E6(54), E7(55),
+    E9(57). Each step lands at another chain label with strictly smaller `wlChainMeasure` (first-component
+    drop). `cfg'` is inferred from the invoked tie's step equation; the lex descent is discharged by
+    kernel `decide` on the concrete stages values. No drain self-loops occur here, so no stack
+    massaging is needed — contrast the drain labels (RESTORE/NEWCTR/E3/E5/E8/E10), deferred. -/
+theorem wl_chain_advance_descent (l : Fin 168) (v : CCReg) (S : Fin 27 → List Bool)
+    (hl : l = (44 : Fin 168) ∨ l = (45 : Fin 168) ∨ l = (49 : Fin 168) ∨ l = (50 : Fin 168) ∨
+          l = (52 : Fin 168) ∨ l = (54 : Fin 168) ∨ l = (55 : Fin 168) ∨ l = (57 : Fin 168)) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some l, v, S⟩ = some cfg' ∧
+      wlChainLabel cfg' ∧
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure ⟨some l, v, S⟩) := by
+  rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- FIN(44): branch on register component D (4th).
+    rcases v with ⟨A, B, C, D, E⟩
+    cases D
+    · have ht := wl_fin_false_step_tie A B C E S
+      refine ⟨_, ht.1, ⟨45, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+    · have ht := wl_fin_true_step_tie A B C E S
+      refine ⟨_, ht.1, ⟨45, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+  · -- FIN_C(45): branch on register component E (5th).
+    rcases v with ⟨A, B, C, D, E⟩
+    cases E
+    · have ht := wl_fin_c_false_step_tie A B C D S
+      refine ⟨_, ht.1, ⟨46, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+    · have ht := wl_fin_c_true_step_tie A B C D S
+      refine ⟨_, ht.1, ⟨46, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+  · -- E1(49): unconditional push-tag advance (49→50).
+    have ht := wl_e1_step_tie v S
+    refine ⟨_, ht.1, ⟨50, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- E2(50): unconditional push-tag advance (50→51).
+    have ht := wl_e2_step_tie v S
+    refine ⟨_, ht.1, ⟨51, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- E4(52): unconditional push-tag advance (52→53).
+    have ht := wl_e4_step_tie v S
+    refine ⟨_, ht.1, ⟨53, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- E6(54): unconditional push-tag advance (54→55).
+    have ht := wl_e6_step_tie v S
+    refine ⟨_, ht.1, ⟨55, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- E7(55): unconditional push-tag advance (55→56).
+    have ht := wl_e7_step_tie v S
+    refine ⟨_, ht.1, ⟨56, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- E9(57): unconditional push-tag advance (57→58).
+    have ht := wl_e9_step_tie v S
+    refine ⟨_, ht.1, ⟨58, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+
+/-- drift guards — orbit substrate is definitional; chain measure reduces on concrete labels. -/
+example (cfg : walkPhaseTM.Cfg) : wlOrbit 0 cfg = some cfg := rfl
+example : wlStagesRemaining ⟨44, by decide⟩ = 14 := rfl
+example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl
+
+#print axioms wl_orbit_succ
+#print axioms wl_chain_lex_wf
+#print axioms wl_chain_advance_descent
