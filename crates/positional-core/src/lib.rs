@@ -136,6 +136,8 @@ pub fn signature_is_reconstructible(signature: &[i64], start: usize) -> Vec<usiz
     result
 }
 
+pub mod checks;
+
 #[cfg(test)]
 mod tests {
     use super::*;
