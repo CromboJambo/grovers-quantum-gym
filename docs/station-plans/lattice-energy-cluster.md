@@ -1,6 +1,6 @@
 # Station Plan: Triangular-Lattice Optimality Cluster
 
-Status: **draft** (Dec 2026) · sources vendored in `papers/triangular_lattice_optimality/` · no station code yet
+Status: **shipped** as `lattice_energies` 0.0.1 (Dec 2026, commit 3b7405e) · sources vendored in `papers/triangular_lattice_optimality/` · see Build outcome below
 Family: OAI 090 (universal optimality, Cohn–Elkies sharpness, Sandier–Serfaty / Brauchart–Hardin–Saff)
 
 ## Arc fit
@@ -79,3 +79,30 @@ claims rest on the paper alone until checked.
 
 Medium: exact Eisenstein arithmetic is natural in Rust, certificates are finite objects, and the consolidation
 value with Kitaoka/theta-lift material is unique. Recommended build order: **first** of the three clusters.
+
+## Build outcome (Dec 2026, commit 3b7405e)
+
+Shipped as ONE station `lattice_energies` at 0.0.1 `formalized: false`, per the version path
+above. Decisions the plan left open or conditional, resolved at build time:
+
+- **Cohn–Elkies certificate mirror**: NOT reproduced — upstream ships stdlib-only
+  `check_certificate.py` + `CERTIFICATE.json`; the station cites rather than mirrors, and carries
+  the certificate-obstruction analysis instead (f(0)/f̂(0) = 1/π for every Gaussian in the family;
+  hitting 2/√3 would require √3 = 2π — real certificates need sign-changing oscillatory
+  auxiliaries, interval arithmetic at G = 10⁶⁰ upstream). Paper 04's two finite 20×20
+  interpolation blocks stay attributed.
+- **Atomic certificate (paper 04)**: reduced to its finite core — the node-set predicate
+  (residues mod 36 representable by m²+mn+n², 15 of 36) that upstream's checker applies, plus a
+  scaling-compatibility sweep showing where the residue obstruction bites for b > 1.
+- **Eisenstein structure**: exact ℤ[ω] arithmetic as planned — six minimal vectors (A₂ roots),
+  norm multiplicativity, r(n) = 6·Σχ₃(d) cross-checked against brute force for n ≤ 24, Gram
+  det 3/4, dual minimum 4/3 at exactly 6 vectors.
+- **Patch energies**: density-matched Gaussian mixtures (triangular vs square vs seeded-random,
+  225 points each) — triangular strictly beats both at all t ∈ {0.25, 0.5, 1, 2}; explicitly
+  scoped as finite-patch simulation (boundary effects), per the plan's honest-labeling
+  requirement.
+- **Thue/Hales packing optimality + Coulomb minimality**: retained as attributed inputs, per
+  lean/docs/090.md scope.
+
+10 tests, all green at ship. The 0.1.0 path stands as planned: audited in-repo Lean
+(`LatticeEnergyCertificates` candidate) for the station's own finite claims — not started.

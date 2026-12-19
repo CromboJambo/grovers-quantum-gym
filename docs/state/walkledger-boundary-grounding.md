@@ -126,4 +126,4 @@ provenance obligations O-1..O-4, and the promotion principle). START@2 is reclas
 *Grounding reads: probe-walkphase.lean pins at ^88/^94/^123/^132/^140/^191/^251/^255/^679/^784/
 ^793/^1498; literals wpPF/wpPT/wpSTR/wpPSV/wpRFWD/wpM/wpResidue/wpTape (probe:109–125),
 raCtrA2/rbCtrB2/wpCtrR78 (probe:187–217); cfgWP (probe:223). Cross-refs: §9.36.L/M
-(g3-evaluator-design.md:4813–4970), §9.34.E Ctr chain, handoff-walkledger-2026-12-18.md.*
+(g3-evaluator-design.md:4813–4970), §9.34.E Ctr chain, historical/handoff-walkledger-2026-12-18.md.*

@@ -1,6 +1,6 @@
 # Station Plan: Euclidean Distance Sets Cluster
 
-Status: **draft** (Dec 2026) · sources vendored in `papers/euclidean_distance_sets/` · no station code yet
+Status: **shipped** as `distance_sets` (Dec 2026 — station ef9c69b; bumped to 0.1.0 with the DistanceSetCertificates formalization, f6e8f00) · sources vendored in `papers/euclidean_distance_sets/` · see Build outcome below
 Families: OAI 073 (Falconer), 166 (higher-dim Erdős distinct distances — unformalized), 167 (planar pinned +
 unit distances)
 

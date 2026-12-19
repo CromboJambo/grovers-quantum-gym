@@ -4968,3 +4968,17 @@ the theorem.
 **Sequence status**: AC-5a ✓ DONE (extraction clean + cfgWalkPhase landed with tie pins).
 Next: `lean/WalkLedger.lean` — B.2 bounded termination + B.4 ledger bound under the
 invariant-first discipline above (§9.36.L structure, ruling qualifications 4–6).
+
+#### N. Step-5 progress pointer — WalkLedger substrate landed (2026-12-19)
+
+**Sequence status**: AC-5a ✓ DONE; step 5 IN PROGRESS. `lean/WalkLedger.lean` now exists as a
+built lean_lib — 236 declarations, zero sorries, `lake build WalkLedger` green at HEAD
+(`68869db`). B.2 increments have run through inc 4p-A: substrate (`wlPhasesRemaining`,
+`wlFuelRemaining`, regionOf), conversion-region step facts, cellWork maps + nested-descent lemma,
+μ assembly (`wlMeasure`), owner-descent roadmap steps 1–7 step-ties, and the WF assembly
+`wl_chain_reaches_driver` — chain configs reach DRIVER(59) via WellFounded.fix. What has NOT
+landed: `walk_terminates` itself (the iterateWalk/halted statement shape does not exist yet;
+compute-phase nested depletion is sub-inc C) and the B.4 ledger bound. The living status record
+is `docs/state/walkledger-b2-measure-design.md` §9; the U-7 standing constraint holds throughout
+(Ctr ledger = evidence, not termination argument; 1498 = anchor, not theorem). The 2026-12-18
+session handoff that oriented this work is consumed — archived under `docs/state/historical/`.

@@ -1,6 +1,6 @@
 # Station Plan: Projection & Convex Geometry Cluster
 
-Status: **draft** (Dec 2026) · sources vendored in `papers/projection_convex_geometry/` · no station code yet
+Status: **shipped** as `projection_convex` 0.0.1 (Dec 2026, commit fb2daa0) · sources vendored in `papers/projection_convex_geometry/` · see Build outcome below
 Families: OAI 087 (Mahler), 088 (Petty/projection bodies), 095 (hyperbolicity cones / Lax disproofs)
 
 ## Arc fit

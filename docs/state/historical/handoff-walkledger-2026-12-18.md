@@ -1,5 +1,7 @@
 # Session handoff: shor-grover-exploration — WalkPhase complete at instance level; step 5 (general termination + ledger) is next
 
+> **ARCHIVED — consumed 2026-12-19.** The step-5 orientation below was implemented: WalkLedger B.2 increments ran through inc 4p-A (`wl_chain_reaches_driver` lands chain-phase reachability of DRIVER(59); `walk_terminates` not yet assembled). Current status: `docs/state/walkledger-b2-measure-design.md` §9; step-5 pointer: `docs/state/g3-evaluator-design.md` §9.36.N. Tree references below pin `d2e8647` and are stale.
+
 Orientation for a fresh session starting `lean/WalkLedger.lean` work (M3′c-1 step 5).
 Read this first, then §9.36.L/M in `docs/state/g3-evaluator-design.md` (the blueprint),
 then load the `shor-grover-quantum-gym` skill (its `references/fin-tm2-mechanics.md`

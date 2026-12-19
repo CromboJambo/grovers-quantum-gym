@@ -145,3 +145,55 @@ TMARK2 depletes to 0 but DRAIN work (component 3) remains before halt. So the le
 roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt is driven by cellWork,
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
+
+## 9. Status checkpoint (2026-12-19, post inc 4p-A)
+
+**Landed since §8** (`lake build WalkLedger` green at HEAD `68869db`; zero sorries; 236
+declarations per extract_decls):
+
+- **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
+  head in Q-accumulator@8 pops one marker into register.1, pushes true onto S-marker@11, resets
+  the carry field, goes to label 4 / ADV_c — the first step of the QLOOP → ADV_c → FIN_c →
+  FLIP_c cycle that consumes one q marker per cycle) + `wlConvStk`, a per-label conversion stack
+  shape. The QLOOP exhaustion branch (slot 8 empty → label 7) does not reduce by bare rfl and is
+  deferred; the non-exhaustion branch is the prelude-relevant case.
+- **inc 3** — cellWork: drain-slot map + `activeDrainRemainder` (§5.1 hybrid stage⊕drain
+  framing), cell-cycle step-facts (multi-push tag emissions, E-chain drain loops, between-cell
+  restore/newctr drains, compute loop), and the general nested-descent lemma (`wlDepletionL`
+  decrease).
+- **incs 4a/4c/4d** — termination-measure order + compute-loop nested-descent witness; μ
+  assembly (`wlMeasure`, mode-dependent cellWork); chain-mode drain-descent measure core
+  (owner req 3).
+- **incs 4e–4k** — owner-descent roadmap steps 1–6 step-ties: E3/E5/E8/E10 some-case ties,
+  none-case advancement + stagesRemaining descent, push tags, RESTORE_C/RESTORE_S/NEWCTR drains,
+  FIN/FIN_C branches, DRAIN tail, compute loop.
+- **inc 4l** — mode-transition ordering + first region tie (roadmap step 7): compute→chain
+  FUSED(41) all-none → FIN(44) with wlDepletionL = 0; discharges the boundary guard inc 4f
+  deferred.
+- **incs 4m/4n** — reachability substrate + chain advance/branch lex-descent
+  (`wl_chain_advance_descent`); drain-label descent (ff6433d — cycle-return keystone: drain
+  labels self-loop while their source slot is active; arbitrary-stack wrappers matching inc 4m's
+  interface).
+- **inc 4o** (9f0e185) — WF assembly: `wl_chain_reaches_driver` — every chain config reaches
+  DRIVER(59) via `WellFounded.fix`. First well-founded induction consumed in the WalkLedger
+  track. Roadmap step 7 keystone.
+- **inc 4p-A** (68869db) — FUSED mirror-shape operand patterns: eight-pattern coverage of
+  FUSED(41)'s operand emptiness across Ctr@17/CONST@16/STR@14, assumption-free ∀-coverage
+  (owner ruling 12-19); grounds the compute-loop nested-depletion WF induction (sub-inc C).
+
+**What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
+DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
+remains evidence of progress; the lexicographic measure must independently establish well-founded
+descent.
+
+**Next (per §6 sequence + the in-file blocker inventory):** `iterateWalk`/`halted` definitions —
+the walk_terminates statement shape does not exist yet (blocker item 5) — plus compute-phase
+nested depletion (sub-inc C), then B.4 ledger bound (AC-5c). Boundary-contract functions,
+fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
+(WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
+transitions is still deferred in-file ("rides a later increment").
+
+**Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
+pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
+B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
+Numerical threshold vs information-theoretic guarantee distinction confirmed at instance level.
