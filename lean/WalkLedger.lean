@@ -2198,3 +2198,64 @@ example (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
 
 #print axioms wlActiveDrainRemainder_slot_tail_decrease
 #print axioms wlActiveDrainRemainder_slot_tail_decrease_strict
+
+
+-- ================= B.2 inc 4e — E3/E5/E8/E10 some-case step-ties (owner descent roadmap step 1) ====
+-- Per-label some-case step-ties for the four L E-chain drain loops. Each is a CONJUNCTION of
+--   (a) the actual `walkPhaseTM.step` transition — discharged by the landed `wl_e*_some` step-fact, so
+--       the machine pop (`reg.1 := some b`) and destination push (O@18) are part of the statement, and
+--   (b) the strict decrease of `wlActiveDrainRemainder` across that transition's pre → post stacks.
+-- Safeguard honored: an abstract list-tail theorem never stands in for the machine-transition theorem —
+-- conjunct (a) IS the machine step; conjunct (b) is computed on the exact stacks (a) produces. Source
+-- nonemptiness is structural (`b :: rest`); the pop and destination value ride (a); the decrease rides (b).
+-- Tied to `wlActiveDrainRemainder` (not full `WlCellMeasure`): `stagesRemaining` rides the unchanged
+-- self-loop label, and the general lex order on `WlCellMeasure` is gated ("general WF assembly later").
+
+/-- **E3 some-case step-tie.** Label 51, lenS@23 = `b :: rest`: the machine pops `b` → reg.1, pushes
+    constant `false` → O@18, self-loops on 51 (wl_e3_some), and the drain remainder strictly drops. -/
+theorem wl_e3_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (51 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+      some ⟨some (51 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨51, by decide⟩ (wlE3Stk rest (false :: o) S)
+      < wlActiveDrainRemainder ⟨51, by decide⟩ (wlE3Stk (b :: rest) o S)) :=
+  ⟨wl_e3_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE3Stk]⟩
+
+/-- **E5 some-case step-tie.** Label 53, SumS@20 = `b :: rest`: the machine pops `b` → reg.1, pushes the
+    popped value `b` → O@18, self-loops on 53 (wl_e5_some), and the drain remainder strictly drops. -/
+theorem wl_e5_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (53 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+      some ⟨some (53 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨53, by decide⟩ (wlE5Stk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨53, by decide⟩ (wlE5Stk (b :: rest) o S)) :=
+  ⟨wl_e5_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE5Stk]⟩
+
+/-- **E8 some-case step-tie.** Label 56, lenH@22 = `b :: rest`: the machine pops `b` → reg.1, pushes
+    constant `false` → O@18, self-loops on 56 (wl_e8_some), and the drain remainder strictly drops. -/
+theorem wl_e8_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (56 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+      some ⟨some (56 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨56, by decide⟩ (wlE8Stk rest (false :: o) S)
+      < wlActiveDrainRemainder ⟨56, by decide⟩ (wlE8Stk (b :: rest) o S)) :=
+  ⟨wl_e8_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE8Stk]⟩
+
+/-- **E10 some-case step-tie.** Label 58, head@19 = `b :: rest`: the machine pops `b` → reg.1, pushes the
+    popped value `b` → O@18, self-loops on 58 (wl_e10_some), and the drain remainder strictly drops. -/
+theorem wl_e10_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (58 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+      some ⟨some (58 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨58, by decide⟩ (wlE10Stk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨58, by decide⟩ (wlE10Stk (b :: rest) o S)) :=
+  ⟨wl_e10_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE10Stk]⟩
+
+#print axioms wl_e3_some_step_tie
+#print axioms wl_e5_some_step_tie
+#print axioms wl_e8_some_step_tie
+#print axioms wl_e10_some_step_tie
