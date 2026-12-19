@@ -1673,3 +1673,25 @@ theorem wl_fin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Boo
 #print axioms wl_fin_false
 #print axioms wl_fin_c_true
 #print axioms wl_fin_c_false
+
+/-- **SKELETON -> FUSED** (label 60): foldr skeleton and-tag `[f,t,f]` onto O@18 (outer=false,
+    mid=true, inner=false), advance to FUSED(41). Post-stack O@18 = `false :: true :: false :: S 18`.
+    Structurally identical to E1 (wl_e1_step) — same tag emission, different target label. -/
+theorem wl_skeleton_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (60 : Fin 168), v, S⟩ =
+    some ⟨some (41 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (60 : Fin 168), v, S⟩ =
+      some ⟨some (41 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (41 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+#print axioms wl_skeleton_step
