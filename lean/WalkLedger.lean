@@ -1562,3 +1562,60 @@ theorem wl_compute_step (v : CCReg) (S : Fin 27 → List Bool) :
           walkPhaseTM.Cfg)) hfg)
 
 #print axioms wl_compute_step
+
+/-- RETAIN stack shape (lockstep path): the four pushes H@19 / lenH@22 / Rc@24 / Rs@25 layered over
+    S, carrying the three FUSED operand values x (Ctr), y (CONST), z (STR). -/
+def wlRetainStk (x y z : Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (19 : Fin 27) then x :: S 19
+           else if k = (22 : Fin 27) then false :: S 22
+           else if k = (24 : Fin 27) then y :: S 24
+           else if k = (25 : Fin 27) then z :: S 25
+           else S k
+
+/-- **RETAIN lockstep (label 42, all operands present).** From label 42 with reg A/B/C = some x /
+    some y / some z (the FUSED all-nonempty outcome), RETAIN saves the Ctr operand into H@19, a length
+    marker `false` into lenH@22, and — since both reg.B and reg.C are `some` — the CONST operand into
+    Rc@24 and the STR operand into Rs@25, then advances to COMPUTE(43). The register is unchanged (no
+    load); both branches resolve down the `some` path. -/
+theorem wl_retain_step (x y z c4 c5 : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (42 : Fin 168), (some x, some y, some z, c4, c5), S⟩ =
+    some ⟨some (43 : Fin 168), (some x, some y, some z, c4, c5), wlRetainStk x y z S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (x :: S 19))
+          (22 : Fin 27) (false :: S 22))
+        (24 : Fin 27) (y :: S 24))
+      (25 : Fin 27) (z :: S 25) k = wlRetainStk x y z S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlRetainStk, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlRetainStk, Function.update]
+      · by_cases h24 : k = (24 : Fin 27)
+        · subst h24; simp [wlRetainStk, Function.update]
+        · by_cases h25 : k = (25 : Fin 27)
+          · subst h25; simp [wlRetainStk, Function.update]
+          · simp [wlRetainStk, Function.update, h19, h22, h24, h25]
+  have hfg : Function.update
+      (Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (x :: S 19))
+          (22 : Fin 27) (false :: S 22))
+        (24 : Fin 27) (y :: S 24))
+      (25 : Fin 27) (z :: S 25) = wlRetainStk x y z S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (42 : Fin 168), (some x, some y, some z, c4, c5), S⟩ =
+      some ⟨some (43 : Fin 168), (some x, some y, some z, c4, c5),
+        Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (x :: S 19))
+              (22 : Fin 27) (false :: S 22))
+            (24 : Fin 27) (y :: S 24))
+          (25 : Fin 27) (z :: S 25)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (43 : Fin 168), (some x, some y, some z, c4, c5), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_retain_step
