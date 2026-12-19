@@ -1786,3 +1786,39 @@ theorem wl_fused_passthrough_ctr (v : CCReg) (x : Bool) (a : List Bool) (S : Fin
 #print axioms wl_three_tail_decrease
 #print axioms wlDepletionL_tail_decrease
 #print axioms wl_fused_passthrough_ctr
+-- ================= B.2 inc 4a — termination-measure order + compute-loop nested descent witness =====
+-- Design §4 fixes μ(c) as a lexicographic triple over ℕ×ℕ×ℕ — (phasesRemaining, fuelRemaining,
+-- cellWork). This increment lands the two well-foundedness facts the lex-descent theorem rests on:
+--   1. μ's codomain order is well-founded — no infinite descending chain of measure values, so a
+--      process whose measure strictly decreases each step must terminate (the witness walk_terminates
+--      rides on).
+--   2. The compute-loop depletion wlDepletionL is a standalone well-founded descent quantity — §5.1
+--      requires it stated as its own fact, not folded into the flat lex chain (RETAIN/COMPUTE deplete
+--      nothing, so no uniform per-step descent exists in the compute loop).
+-- Gated remainder (NOT landed here): config-indexed μ evaluation awaits regionOf : Fin 168 →
+-- WalkRegion; cellWork's flat stage⊕drain component awaits activeDrainRemainder + B/R stage maps;
+-- the per-step descent obligation (every walkPhaseTM.step drops μ) + walk_terminates follow once those
+-- land. No termination is claimed by this increment (design §7 evidence gate).
+
+/-- **Measure-codomain order is well-founded (termination witness).** The strict lexicographic order
+    on ℕ×ℕ×ℕ — μ's codomain (design §4) — admits no infinite descending chain: orientation confirmed
+    first-component-dominant (`Prod.Lex` with nested `· < ·`). Any process whose measure strictly
+    decreases in this order each step therefore terminates. Orienting it against actual
+    `walkPhaseTM.step` transitions is the gated per-step descent obligation (regionOf + full cellWork). -/
+theorem wl_measure_order_wf :
+    WellFounded (fun post pre : ℕ × ℕ × ℕ =>
+      Prod.Lex (· < ·) (Prod.Lex (· < ·) (· < ·)) post pre) := by
+  infer_instance
+
+/-- **Compute-loop nested descent witness (§5.1).** The depletion measure `wlDepletionL` is a
+    well-founded descent quantity: no infinite chain of stacks with strictly decreasing depletion.
+    Paired with `wlDepletionL_tail_decrease` (each FUSED pops one head per non-empty operand stack,
+    dropping the sum) and `wlDepletionL_empty` (base 0 on empty working stacks), this is the nested
+    well-founded argument for the compute loop — stated as its own fact per §5.1's caveat that a
+    uniform per-step descent cannot cover RETAIN/COMPUTE, so the loop is witnessed by depletion alone. -/
+theorem wl_depletion_descent_wf :
+    WellFounded (fun S' S : Fin 27 → List Bool => wlDepletionL S' < wlDepletionL S) := by
+  infer_instance
+
+#print axioms wl_measure_order_wf
+#print axioms wl_depletion_descent_wf
