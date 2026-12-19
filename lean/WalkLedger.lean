@@ -943,3 +943,106 @@ theorem wl_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
   rfl
 
 #print axioms wl_e9_step
+
+
+-- ============ Cell-cycle step-facts — multi-push tag emissions (inc 3, cont.) ============
+-- E1/E2/E6/E7 push THREE constants onto the same slot O@18 before advancing. Unlike the single-push
+-- E4/E9 (bare rfl), these reduce via stepAux to a NESTED Function.update chain (Mathlib
+-- StackTuringMachine.lean:157-169: `push k f q, v, S => stepAux q v (update S k (f v :: S k))`),
+-- which collapses to one update only propositionally. wl_update3_same_slot performs the collapse
+-- once; each emission rides it via Eq.trans (rfl) (congrArg … helper), mirroring wl_step2's idiom.
+-- Tag order: the innermost push lands at the head, so outer→inner values v0,v1,v2 give
+-- O@18 = v2 :: v1 :: v0 :: S 18. Grounded by delta code WalkPhase.lean:560-565 (E1), 566-571 (E2),
+-- 591-596 (E6), 597-602 (E7); reduction semantics verified in a scratch probe before promotion.
+
+/-- Collapse three same-slot `Function.update`s to the last write: the two intermediate values are
+    overwritten. General slot `k`, so it serves every E-chain tag emission (all push to O@18). -/
+theorem wl_update3_same_slot {k : Fin 27} (S : Fin 27 → List Bool) (a b c : List Bool) :
+    Function.update (Function.update (Function.update S k a) k b) k c =
+      Function.update S k c := by
+  funext i
+  by_cases h : i = k
+  · rw [h]; simp [Function.update]
+  · simp [Function.update, h]
+
+/-- **E1 -> E2** (label 49): cell-and tag `[f,t,f]` onto O@18 (outer=false, mid=true, inner=false),
+    advance to E2(50). Post-stack O@18 = `false :: true :: false :: S 18`. -/
+theorem wl_e1_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (49 : Fin 168), v, S⟩ =
+    some ⟨some (50 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (49 : Fin 168), v, S⟩ =
+      some ⟨some (50 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (50 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+/-- **E2 -> E3** (label 50): sym var tag `[f,f,f]` onto O@18, advance to E3(51). Post-stack
+    O@18 = `false :: false :: false :: S 18`. -/
+theorem wl_e2_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (50 : Fin 168), v, S⟩ =
+    some ⟨some (51 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (50 : Fin 168), v, S⟩ =
+      some ⟨some (51 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (51 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+/-- **E6 -> E7** (label 54): not tag `[f,f,t]` onto O@18 (outer=false, mid=false, inner=true),
+    advance to E7(55). Post-stack O@18 = `true :: false :: false :: S 18`. -/
+theorem wl_e6_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (54 : Fin 168), v, S⟩ =
+    some ⟨some (55 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (54 : Fin 168), v, S⟩ =
+      some ⟨some (55 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (55 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (true :: false :: false :: S (18 : Fin 27))))
+
+/-- **E7 -> E8** (label 55): head var tag `[f,f,f]` onto O@18, advance to E8(56). Post-stack
+    O@18 = `false :: false :: false :: S 18`. -/
+theorem wl_e7_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (55 : Fin 168), v, S⟩ =
+    some ⟨some (56 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (55 : Fin 168), v, S⟩ =
+      some ⟨some (56 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (56 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+#print axioms wl_update3_same_slot
+#print axioms wl_e1_step
+#print axioms wl_e2_step
+#print axioms wl_e6_step
+#print axioms wl_e7_step
