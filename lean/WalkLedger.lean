@@ -1619,3 +1619,57 @@ theorem wl_retain_step (x y z c4 c5 : Bool) (S : Fin 27 → List Bool) :
           walkPhaseTM.Cfg)) hfg)
 
 #print axioms wl_retain_step
+
+/-- FIN stack shape (carry-out set): push a true digit into SumS@20 + a false marker into lenS@23. -/
+def wlFinStk (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (20 : Fin 27) then true :: S 20
+           else if k = (23 : Fin 27) then false :: S 23
+           else S k
+
+/-- **FIN carry-out set (label 44, D = true).** From label 44 with reg slot D = s.2.2.2.1 = true,
+    FIN pushes a true sum digit into SumS@20 and a false length marker into lenS@23, then advances to
+    FIN_C(45). Register unchanged (no load). -/
+theorem wl_fin_true (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (44 : Fin 168), (A, B, C, true, E), S⟩ =
+    some ⟨some (45 : Fin 168), (A, B, C, true, E), wlFinStk S⟩ := by
+  have hpt : ∀ k, Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) k = wlFinStk S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlFinStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlFinStk, Function.update]
+      · simp [wlFinStk, Function.update, h20, h23]
+  have hfg : Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) = wlFinStk S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (44 : Fin 168), (A, B, C, true, E), S⟩ =
+      some ⟨some (45 : Fin 168), (A, B, C, true, E),
+        Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+          (23 : Fin 27) (false :: S 23)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (45 : Fin 168), (A, B, C, true, E), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **FIN carry-out clear (label 44, D = false).** With reg slot D = false the branch takes the
+    goto path: no push, register and stack unchanged, advance to FIN_C(45). -/
+theorem wl_fin_false (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (44 : Fin 168), (A, B, C, false, E), S⟩ =
+    some ⟨some (45 : Fin 168), (A, B, C, false, E), S⟩ := by rfl
+
+/-- **FIN_C carry-out set (label 45, E = true).** From label 45 with reg slot E = s.2.2.2.2 = true,
+    FIN_C pushes a true digit into SumC@21, then advances to RESTORE_C(46). Register unchanged. -/
+theorem wl_fin_c_true (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (45 : Fin 168), (A, B, C, D, true), S⟩ =
+    some ⟨some (46 : Fin 168), (A, B, C, D, true),
+      Function.update S (21 : Fin 27) (true :: S 21)⟩ := by rfl
+
+/-- **FIN_C carry-out clear (label 45, E = false).** With reg slot E = false the branch takes the
+    goto path: no push, register and stack unchanged, advance to RESTORE_C(46). -/
+theorem wl_fin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (45 : Fin 168), (A, B, C, D, false), S⟩ =
+    some ⟨some (46 : Fin 168), (A, B, C, D, false), S⟩ := by rfl
+
+#print axioms wl_fin_true
+#print axioms wl_fin_false
+#print axioms wl_fin_c_true
+#print axioms wl_fin_c_false
