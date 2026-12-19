@@ -64,3 +64,46 @@ example (a b c : List Bool) (S : Fin 27 → List Bool) :
 #print axioms wl_fused_passthrough_ctr_step_tie
 #print axioms wl_retain_lockstep_neutral
 #print axioms wl_compute_neutral
+
+-- ===== inc 4p sub-inc A — FUSED mirror-shape operand patterns: eight-pattern coverage complete =====
+-- With wl_fused_allnone (all-empty → FIN 44), wl_fused_some (all-nonempty) and wl_fused_passthrough_ctr
+-- (Ctr-only) already landed, these five step-equalities cover the remaining operand-emptiness patterns of
+-- FUSED(41) across Ctr@17 / CONST@16 / STR@14; each advances to RETAIN(42) with all three operand stacks
+-- tailed, so wlDepletionL strictly drops (the U-7 witness — formalized in the inc 4p nested WF assembly).
+-- Pinned here as exact step-equalities against the built library.
+
+example (v : CCReg) (y : Bool) (b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) [] S⟩ =
+      some ⟨some (42 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] b [] S⟩ :=
+  wl_fused_const_only v y b S
+
+example (v : CCReg) (z : Bool) (b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] (z::b) S⟩ =
+      some ⟨some (42 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] [] b S⟩ :=
+  wl_fused_str_only v z b S
+
+example (v : CCReg) (x y : Bool) (a b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) [] S⟩ =
+      some ⟨some (42 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a b [] S⟩ :=
+  wl_fused_ctr_const v x y a b S
+
+example (v : CCReg) (x z : Bool) (a c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) [] (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a [] c S⟩ :=
+  wl_fused_ctr_str v x z a c S
+
+example (v : CCReg) (y z : Bool) (b c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] b c S⟩ :=
+  wl_fused_const_str v y z b c S
+
+#print axioms wl_fused_const_only
+#print axioms wl_fused_str_only
+#print axioms wl_fused_ctr_const
+#print axioms wl_fused_ctr_str
+#print axioms wl_fused_const_str

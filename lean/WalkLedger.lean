@@ -1709,6 +1709,187 @@ theorem wl_fused_some (v : CCReg) (x y z : Bool) (a b c : List Bool) (S : Fin 27
 
 #print axioms wl_fused_some
 
+-- ============ B.2 inc 4p — FUSED mirror-shape operand patterns (compute-loop crux, sub-inc A) ====
+-- Completes the eight-pattern coverage of FUSED(41)'s operand emptiness across Ctr@17 /
+-- CONST@16 / STR@14. Already landed: wl_fused_allnone (all-empty → FIN 44), wl_fused_some
+-- (all-nonempty), and wl_fused_passthrough_ctr (Ctr-only passthrough). These five cover the
+-- remaining operand patterns; each advances to RETAIN(42) with all three operand stacks tailed,
+-- so wlDepletionL strictly drops — the U-7 witness (the reg components A/B/C are disposition,
+-- never witnesses). Owner ruling 12-19: assumption-free ∀-coverage of every pattern (no
+-- width-invariant hypothesis invoked), pure δ-code assembly mirroring wl_fused_some. Grounds the
+-- compute-loop nested-depletion well-founded induction (inc 4p sub-inc C).
+
+/-- **FUSED CONST-only** (CONST@16 nonempty, Ctr@17 / STR@14 empty): pop 16 returns `some y` into reg
+    B, pops 17/14 return none, `allNone` false via its catch-all arm, step advances to RETAIN(42). -/
+theorem wl_fused_const_only (v : CCReg) (y : Bool) (b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) [] S⟩ =
+    some ⟨some (42 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk [] (y::b) [] S) (17 : Fin 27) [])
+        (16 : Fin 27) b)
+      (14 : Fin 27) [] k = wlFusedStk [] b [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk [] (y::b) [] S) (17 : Fin 27) [])
+        (16 : Fin 27) b)
+      (14 : Fin 27) [] = wlFusedStk [] b [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) [] S⟩ =
+      some ⟨some (42 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk [] (y::b) [] S) (17 : Fin 27) [])
+            (16 : Fin 27) b)
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **FUSED STR-only** (STR@14 nonempty, Ctr@17 / CONST@16 empty): pop 14 returns `some z` into reg
+    C, pops 17/16 return none, step advances to RETAIN(42). -/
+theorem wl_fused_str_only (v : CCReg) (z : Bool) (b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] (z::b) S⟩ =
+    some ⟨some (42 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] b S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk [] [] (z::b) S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) b k = wlFusedStk [] [] b S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk [] [] (z::b) S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) b = wlFusedStk [] [] b S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] (z::b) S⟩ =
+      some ⟨some (42 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk [] [] (z::b) S) (17 : Fin 27) [])
+            (16 : Fin 27) [])
+          (14 : Fin 27) b⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **FUSED Ctr+CONST** (Ctr@17 / CONST@16 nonempty, STR@14 empty): pops 17/16 return some into reg
+    A/B, pop 14 none, step advances to RETAIN(42). -/
+theorem wl_fused_ctr_const (v : CCReg) (x y : Bool) (a b : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) [] S⟩ =
+    some ⟨some (42 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) [] S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) [] k = wlFusedStk a b [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) [] S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) [] = wlFusedStk a b [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) [] S⟩ =
+      some ⟨some (42 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x::a) (y::b) [] S) (17 : Fin 27) a)
+            (16 : Fin 27) b)
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **FUSED Ctr+STR** (Ctr@17 / STR@14 nonempty, CONST@16 empty): pops 17/14 return some into reg
+    A/C, pop 16 none, step advances to RETAIN(42). -/
+theorem wl_fused_ctr_str (v : CCReg) (x z : Bool) (a c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) [] (z::c) S⟩ =
+    some ⟨some (42 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) [] (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) c k = wlFusedStk a [] c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) [] (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) c = wlFusedStk a [] c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) [] (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x::a) [] (z::c) S) (17 : Fin 27) a)
+            (16 : Fin 27) [])
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **FUSED CONST+STR** (CONST@16 / STR@14 nonempty, Ctr@17 empty): pops 16/14 return some into reg
+    B/C, pop 17 none, step advances to RETAIN(42). -/
+theorem wl_fused_const_str (v : CCReg) (y z : Bool) (b c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) (z::c) S⟩ =
+    some ⟨some (42 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk [] (y::b) (z::c) S) (17 : Fin 27) [])
+        (16 : Fin 27) b)
+      (14 : Fin 27) c k = wlFusedStk [] b c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk [] (y::b) (z::c) S) (17 : Fin 27) [])
+        (16 : Fin 27) b)
+      (14 : Fin 27) c = wlFusedStk [] b c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] (y::b) (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk [] (y::b) (z::c) S) (17 : Fin 27) [])
+            (16 : Fin 27) b)
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_fused_const_only
+#print axioms wl_fused_str_only
+#print axioms wl_fused_ctr_const
+#print axioms wl_fused_ctr_str
+#print axioms wl_fused_const_str
+
 /-- COMPUTE stack shape: the three pushes SumS@20 / lenS@23 / SumC@21 layered over S, with the
     full-adder sum digits read from the register v. -/
 def wlComputeStk (v : CCReg) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
