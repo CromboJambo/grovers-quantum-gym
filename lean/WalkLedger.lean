@@ -2494,3 +2494,63 @@ theorem wl_newctr_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List
 #print axioms wl_restore_c_none_step_tie
 #print axioms wl_restore_s_none_step_tie
 #print axioms wl_newctr_none_step_tie
+
+
+-- ================= B.2 inc 4i — FIN/FIN_C branch step-ties (roadmap step 4, branches) ====
+-- The two carry-out branch labels FIN(44) and FIN_C(45). Each branches on a register slot — FIN on slot D
+-- (= s.2.2.2.1), FIN_C on slot E (= s.2.2.2.2) — and BOTH branches advance the label by one; only the push
+-- differs (the true branch emits a carry-out digit, the false branch is a no-push goto). Each branch
+-- step-tie is a CONJUNCTION of (a) the actual `walkPhaseTM.step` transition (landed `wl_fin_*`) and (b) the
+-- strict decrease of `stagesRemaining` across the label advancement (FIN 44→45: 14→13; FIN_C 45→46: 13→12).
+--
+-- Destination/disposition (documented, not the witness): the true branches emit carry-out digits into slots
+-- that LATER drain loops consume — FIN true pushes a true sum digit into SumS@20 and a false length marker
+-- into lenS@23 (wlFinStk); FIN_C true pushes a true digit into SumC@21. These slots are drained by
+-- E5(53)/E3(51)/NEWCTR(48) respectively, so the emissions set up future drain work; they do NOT increase any
+-- measure component at labels 44/45 (neither is a drain label — wlDrainSlot 44 = wlDrainSlot 45 = none, so
+-- activeDrainRemainder is 0 there). The false branches push nothing. The termination witness for every tie
+-- here is the stagesRemaining label advance; the carry-out pushes are disposition.
+
+/-- **FIN true-branch step-tie** (44→45): D=true emits carry-out to SumS@20 + lenS@23 (wlFinStk) and advances
+    to FIN_C (wl_fin_true); `stagesRemaining` strictly drops (14 → 13). -/
+theorem wl_fin_true_step_tie (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (44 : Fin 168), (A, B, C, true, E), S⟩ =
+      some ⟨some (45 : Fin 168), (A, B, C, true, E), wlFinStk S⟩) ∧
+    (wlStagesRemaining ⟨45, by decide⟩ < wlStagesRemaining ⟨44, by decide⟩) :=
+  ⟨wl_fin_true A B C E S, by decide⟩
+
+/-- **FIN false-branch step-tie** (44→45): D=false is a no-push goto to FIN_C (wl_fin_false); register and
+    stack unchanged; `stagesRemaining` strictly drops (14 → 13). -/
+theorem wl_fin_false_step_tie (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (44 : Fin 168), (A, B, C, false, E), S⟩ =
+      some ⟨some (45 : Fin 168), (A, B, C, false, E), S⟩) ∧
+    (wlStagesRemaining ⟨45, by decide⟩ < wlStagesRemaining ⟨44, by decide⟩) :=
+  ⟨wl_fin_false A B C E S, by decide⟩
+
+/-- **FIN_C true-branch step-tie** (45→46): E=true emits carry-out to SumC@21 and advances to RESTORE_C
+    (wl_fin_c_true); `stagesRemaining` strictly drops (13 → 12). -/
+theorem wl_fin_c_true_step_tie (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (45 : Fin 168), (A, B, C, D, true), S⟩ =
+      some ⟨some (46 : Fin 168), (A, B, C, D, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨46, by decide⟩ < wlStagesRemaining ⟨45, by decide⟩) :=
+  ⟨wl_fin_c_true A B C D S, by decide⟩
+
+/-- **FIN_C false-branch step-tie** (45→46): E=false is a no-push goto to RESTORE_C (wl_fin_c_false);
+    register and stack unchanged; `stagesRemaining` strictly drops (13 → 12). -/
+theorem wl_fin_c_false_step_tie (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (45 : Fin 168), (A, B, C, D, false), S⟩ =
+      some ⟨some (46 : Fin 168), (A, B, C, D, false), S⟩) ∧
+    (wlStagesRemaining ⟨46, by decide⟩ < wlStagesRemaining ⟨45, by decide⟩) :=
+  ⟨wl_fin_c_false A B C D S, by decide⟩
+
+/-- carry-out destination guards — FIN true emits into SumS@20 + lenS@23 (wlFinStk). -/
+example : ∀ S : Fin 27 → List Bool, wlFinStk S (20 : Fin 27) = true :: S (20 : Fin 27) := by
+  intro S; simp [wlFinStk]
+example : ∀ S : Fin 27 → List Bool, wlFinStk S (23 : Fin 27) = false :: S (23 : Fin 27) := by
+  intro S; simp [wlFinStk]
+
+#print axioms wl_fin_true_step_tie
+#print axioms wl_fin_false_step_tie
+#print axioms wl_fin_c_true_step_tie
+#print axioms wl_fin_c_false_step_tie
