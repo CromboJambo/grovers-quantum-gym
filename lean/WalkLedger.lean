@@ -1695,3 +1695,94 @@ theorem wl_skeleton_step (v : CCReg) (S : Fin 27 → List Bool) :
         (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
 
 #print axioms wl_skeleton_step
+-- ================= B.2 inc 3 — component 3: general nested-descent lemma (wlDepletionL decrease) =====
+-- The compute-loop depletion measure wlDepletionL (§5.1 nested well-founded witness) strictly decreases
+-- under FUSED's three-pop transformation whenever it is positive. Lockstep is NOT assumed and never was:
+-- the decrease rides the universal Nat identity `L.tail.length = L.length - 1` over the three operand
+-- stacks Ctr@17 / CONST@16 / STR@14, so every emptiness pattern — equal-width (CC1) or pass-through
+-- (CC3-shaped, const/stride exhaust before the counter per the probe-cellcycle width invariant) — is
+-- covered uniformly by one measure-level lemma. Machine grounding for a reachable pass-through
+-- transition follows below.
+
+/-- Universal Nat identity: tailing any list drops its length by exactly one. Truncated subtraction makes
+    this hold for `[]` as well (`0 - 1 = 0` in ℕ), so no emptiness case split is needed downstream. -/
+lemma wl_tail_len (L : List Bool) : L.tail.length = L.length - 1 := by
+  cases L with
+  | nil => simp
+  | cons b r => simp
+
+/-- Three-list depletion core: tailing three lists strictly decreases their total length exactly when the
+    total was positive. The arithmetic heart of the nested descent — pure List/ℕ, no TM, no stuck branches. -/
+lemma wl_three_tail_decrease (a b c : List Bool) (h : 0 < a.length + b.length + c.length) :
+    a.tail.length + b.tail.length + c.tail.length < a.length + b.length + c.length := by
+  simp only [wl_tail_len]
+  omega
+
+/-- **General nested-descent lemma (measure level).** Tailing the three compute-loop operand stacks
+    Ctr@17 / CONST@16 / STR@14 strictly decreases `wlDepletionL` whenever it is positive. This is the
+    pattern-agnostic well-founded witness for the compute loop: FUSED pops one head from each non-empty
+    stack (δ WalkPhase.lean:483-490), so every emptiness pattern decreases the measure by the number of
+    non-empty stacks (1, 2, or 3) and is bounded below by 0 — RETAIN/COMPUTE never touch these slots. -/
+theorem wlDepletionL_tail_decrease (S : Fin 27 → List Bool)
+    (h : 0 < wlDepletionL S) :
+    wlDepletionL (Function.update
+      (Function.update (Function.update S (14 : Fin 27) (S 14).tail)
+        (16 : Fin 27) (S 16).tail)
+      (17 : Fin 27) (S 17).tail) < wlDepletionL S := by
+  -- reading the updated stack at 14/16/17 yields the tails
+  have r14 : (Function.update (Function.update (Function.update S (14 : Fin 27) (S 14).tail)
+      (16 : Fin 27) (S 16).tail) (17 : Fin 27) (S 17).tail) (14 : Fin 27) = (S (14 : Fin 27)).tail := by
+    simp [Function.update]
+  have r16 : (Function.update (Function.update (Function.update S (14 : Fin 27) (S 14).tail)
+      (16 : Fin 27) (S 16).tail) (17 : Fin 27) (S 17).tail) (16 : Fin 27) = (S (16 : Fin 27)).tail := by
+    simp [Function.update]
+  have r17 : (Function.update (Function.update (Function.update S (14 : Fin 27) (S 14).tail)
+      (16 : Fin 27) (S 16).tail) (17 : Fin 27) (S 17).tail) (17 : Fin 27) = (S (17 : Fin 27)).tail := by
+    simp [Function.update]
+  simp only [wlDepletionL, r14, r16, r17] at h ⊢
+  exact wl_three_tail_decrease (S (14 : Fin 27)) (S (16 : Fin 27)) (S (17 : Fin 27)) h
+
+-- Machine grounding — reachable pass-through FUSED transition. Per the width invariant the counter
+-- outlasts its operands, so the Ctr-only pattern (CONST/STR already exhausted) is a real execution state;
+-- `allNone`'s catch-all arm fires on reg A = some and routes to RETAIN(42). The mirror pass-through
+-- shapes reduce by the identical idiom (probe-validated); the measure decrease is wlDepletionL_tail_decrease.
+
+/-- **FUSED pass-through (Ctr-only).** From label 41 with Ctr@17 = `x :: a` non-empty and CONST@16 /
+    STR@14 empty, pop 17 returns `some x` into reg A, pops 16/14 return none, `allNone` is false via its
+    catch-all arm, and the step advances to RETAIN(42). Ctr shrinks by one head; CONST/STR stay empty;
+    carries (D/E) unchanged. δ WalkPhase.lean:483-490. -/
+theorem wl_fused_passthrough_ctr (v : CCReg) (x : Bool) (a : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x :: a) [] [] S⟩ =
+    some ⟨some (42 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] k = wlFusedStk a [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] = wlFusedStk a [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x :: a) [] [] S⟩ =
+      some ⟨some (42 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+            (16 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_tail_len
+#print axioms wl_three_tail_decrease
+#print axioms wlDepletionL_tail_decrease
+#print axioms wl_fused_passthrough_ctr
