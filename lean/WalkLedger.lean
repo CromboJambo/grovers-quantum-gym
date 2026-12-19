@@ -1474,3 +1474,40 @@ theorem wl_fused_allnone (v : CCReg) (S : Fin 27 → List Bool) :
           walkPhaseTM.Cfg)) hfg)
 
 #print axioms wl_fused_allnone
+
+/-- **FUSED all-nonempty (main depletion step).** From label 41 with all three operand stacks
+    Ctr@17 = x::a, CONST@16 = y::b, STR@14 = z::c non-empty, the three pops return some x / some y /
+    some z into reg slots A/B/C, `allNone` is false, and the step advances to RETAIN(42). Each operand
+    stack shrinks by one head (a / b / c); carries (D/E) and the rest of the stack are unchanged. -/
+theorem wl_fused_some (v : CCReg) (x y z : Bool) (a b c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) (z::c) S⟩ =
+    some ⟨some (42 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) c k = wlFusedStk a b c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) c = wlFusedStk a b c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+            (16 : Fin 27) b)
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (42 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_fused_some
