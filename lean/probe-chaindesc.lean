@@ -127,3 +127,40 @@ example (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_e5_descent
 #print axioms wl_e8_descent
 #print axioms wl_e10_descent
+
+-- ================= inc 4o — WF assembly drift guards =================
+
+-- Bridges: statement pins (restate the expected conclusion, proved by the lemma — a weakened
+-- bridge statement breaks the pin).
+example {l : Fin 168} {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg') (h : wlReachesLabel l cfg') :
+    wlReachesLabel l cfg := wl_reaches_of_step hstep h
+example {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg') (hl : cfg'.l = some (59 : Fin 168)) :
+    wlReachesLabel (59 : Fin 168) cfg := wl_reaches_driver_of_exit hstep hl
+
+-- Combined descent + headline assembly instantiate at concrete chain configs: FIN(44) exercises
+-- advance routing, E10(58) exercises drain routing (the exit branch). A drift in the combined
+-- lemma's disjunctive conclusion or the assembly's type breaks these.
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (44 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧ Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+         (wlChainMeasure ⟨some (44 : Fin 168), v, S⟩))) :=
+  wl_chain_step_descent ⟨some (44 : Fin 168), v, S⟩ ⟨44, rfl, by decide, by decide⟩
+
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlReachesLabel (59 : Fin 168) ⟨some (44 : Fin 168), v, S⟩ :=
+  wl_chain_reaches_driver ⟨some (44 : Fin 168), v, S⟩ ⟨44, rfl, by decide, by decide⟩
+
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlReachesLabel (59 : Fin 168) ⟨some (58 : Fin 168), v, S⟩ :=
+  wl_chain_reaches_driver ⟨some (58 : Fin 168), v, S⟩ ⟨58, rfl, by decide, by decide⟩
+
+-- inc 4o axiom sweeps — no sorryAx across bridges, case-split, combined descent, assembly.
+#print axioms wl_reaches_of_step
+#print axioms wl_reaches_driver_of_exit
+#print axioms wl_chain_label_cases_all
+#print axioms wl_chain_step_descent
+#print axioms wl_chain_reaches_driver

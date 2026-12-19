@@ -3327,3 +3327,136 @@ theorem wl_e10_descent (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_e5_descent_shaped
 #print axioms wl_e8_descent_shaped
 #print axioms wl_e10_descent_shaped
+
+-- ================= B.2 inc 4o — WF assembly: chain phase reaches DRIVER(59) (roadmap step 7 keystone) =================
+-- The well-founded assembly that turns the landed per-label descent (inc 4m advance/branch + inc 4n
+-- drain) into multi-step reachability: every chain config (FIN..E10 = 44..58) reaches DRIVER(59).
+-- This is the "chain phase is finite" half of cycle return — and the first well-founded induction in
+-- the WalkLedger track (the prior WF facts wl_measure_order_wf / wl_depletion_descent_wf were
+-- statements only; nothing consumed them until now).
+--
+-- **What this increment lands.** Four layers, all sorryAx-free:
+--   1. Orbit-composition bridges. `wl_reaches_of_step` (descend branch: one step + successor
+--      reachability lifts back through the peel law) and `wl_reaches_driver_of_exit` (exit branch:
+--      one step to a DRIVER-labelled config reaches 59 in one step). These are the inductive glue.
+--   2. `wl_chain_label_cases_all`: the finite 15-way label case-split, kernel `decide` under a local
+--      maxRecDepth bump (sanctioned pattern; no native_decide). Routes each chain label to its tie.
+--   3. `wl_chain_step_descent`: combined per-step descent over all 15 chain labels — advance labels
+--      route to inc 4m's `wl_chain_advance_descent` (Or-chain hypothesis discharged by `decide`),
+--      drain labels to inc 4n's arbitrary-stack wrappers. Conclusion is the disjunction
+--      `cfg'.l = some 59 ∨ (wlChainLabel cfg' ∧ Prod.Lex wlChainMeasure descent)`.
+--   4. `wl_chain_reaches_driver`: the assembly itself — `WellFounded.fix` on the pullback of the
+--      chain lex order onto configs (`Prod.Lex` of `wlChainMeasure`, WF by `infer_instance`). The IH
+--      orientation matches descent: `r cfg' cfg` iff `wlChainMeasure cfg' <lex wlChainMeasure cfg`.
+--
+-- **Evidence gates respected (U-7 / §7).** This lands REACHABILITY of DRIVER(59) from chain configs —
+-- NOT a termination claim and NOT a step-count bound. The full `walk_terminates` statement still needs
+-- `iterateWalk`/`halted` definitions (§4 shape, blocker inventory item 5) plus the compute-phase nested
+-- depletion (§5.1 caveat: RETAIN/COMPUTE at 41..43 sit outside the chain range 44..58 and ride
+-- `wlDepletionL`, not this lex order). The Ctr/register pushes in the tie equations remain disposition,
+-- never witnesses — the witnesses are stagesRemaining / drain-remainder drops.
+-- ===== Layer 1: orbit-composition bridges (single-step descent -> multi-step reachability) =====
+
+theorem wl_reaches_of_step {l : Fin 168} {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg')
+    (h : wlReachesLabel l cfg') : wlReachesLabel l cfg := by
+  obtain ⟨N, hN⟩ := h
+  refine ⟨N + 1, ?_⟩
+  simp only [wlOrbitLabel]
+  have hpeel : wlOrbit (N + 1) cfg = wlOrbit N cfg' := wl_orbit_succ hstep N
+  rw [hpeel]
+  exact hN
+
+theorem wl_reaches_driver_of_exit {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg')
+    (hl : cfg'.l = some (59 : Fin 168)) : wlReachesLabel (59 : Fin 168) cfg := by
+  refine ⟨1, ?_⟩
+  simp only [wlOrbitLabel]
+  have h1 : wlOrbit 1 cfg = some cfg' := by
+    have hp := wl_orbit_succ hstep 0
+    simpa [wlOrbit] using hp
+  rw [h1]
+  exact hl
+
+-- ===== Layer 2: chain label case-split (finite decidable; kernel decide + maxRecDepth) =====
+
+set_option maxRecDepth 40000 in
+theorem wl_chain_label_cases_all : ∀ (l : Fin 168), 44 ≤ l.val → l.val ≤ 58 →
+    l = (44 : Fin 168) ∨ l = 45 ∨ l = 46 ∨ l = 47 ∨ l = 48 ∨ l = 49 ∨ l = 50 ∨
+    l = 51 ∨ l = 52 ∨ l = 53 ∨ l = 54 ∨ l = 55 ∨ l = 56 ∨ l = 57 ∨ l = 58 := by
+  decide
+
+-- ===== Layer 3: combined chain step-descent (dispatch over the 15 chain labels) =====
+
+theorem wl_chain_step_descent (cfg : walkPhaseTM.Cfg) (hchain : wlChainLabel cfg) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step cfg = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧ Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure cfg))) := by
+  rcases cfg with ⟨l0, v, S⟩
+  obtain ⟨l, hl, hlo, hhi⟩ := hchain
+  have hl' : l0 = some l := by simpa using hl
+  subst hl'
+  have hcases := wl_chain_label_cases_all l hlo hhi
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 44 FIN (advance, D-branch)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (44 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 45 FIN_C (advance, E-branch)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (45 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 46 RESTORE_C (drain)
+    exact wl_restore_c_descent v S
+  · -- 47 RESTORE_S (drain)
+    exact wl_restore_s_descent v S
+  · -- 48 NEWCTR (drain)
+    exact wl_newctr_descent v S
+  · -- 49 E1 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (49 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 50 E2 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (50 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 51 E3 (drain)
+    exact wl_e3_descent v S
+  · -- 52 E4 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (52 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 53 E5 (drain)
+    exact wl_e5_descent v S
+  · -- 54 E6 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (54 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 55 E7 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (55 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 56 E8 (drain)
+    exact wl_e8_descent v S
+  · -- 57 E9 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_chain_advance_descent (57 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 58 E10 (drain; none-case exits to DRIVER 59)
+    exact wl_e10_descent v S
+
+-- ===== Layer 4: the well-founded assembly =====
+
+theorem wl_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel cfg →
+    wlReachesLabel (59 : Fin 168) cfg := by
+  intro cfg
+  have hwf : WellFounded (fun c1 c2 : walkPhaseTM.Cfg =>
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure c1) (wlChainMeasure c2)) := by infer_instance
+  exact hwf.fix (C := fun cfg => wlChainLabel cfg → wlReachesLabel (59 : Fin 168) cfg)
+    (fun cfg ih hchain => by
+      obtain ⟨cfg', hstep, hdesc⟩ := wl_chain_step_descent cfg hchain
+      cases hdesc with
+      | inl hexit => exact wl_reaches_driver_of_exit hstep hexit
+      | inr hdesc' =>
+        obtain ⟨hchain', hlex⟩ := hdesc'
+        exact wl_reaches_of_step hstep (ih cfg' hlex hchain'))
+    cfg
+
+#print axioms wl_reaches_of_step
+#print axioms wl_reaches_driver_of_exit
+#print axioms wl_chain_label_cases_all
+#print axioms wl_chain_step_descent
+#print axioms wl_chain_reaches_driver
