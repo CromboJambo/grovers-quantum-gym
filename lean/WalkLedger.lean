@@ -2149,3 +2149,52 @@ example : wlMeasure ⟨44, by decide⟩ (fun _ => []) = (5, 0, .chainStage 14 0)
 #print axioms WlCellMeasure
 #print axioms wlCellWork
 #print axioms wlMeasure
+
+
+-- ================= B.2 inc 4d — chain-mode drain-descent measure core (owner req 3) ==============
+-- Owner ruling req 3 (local descent): prove WF descent WITHIN each mode, not a universal per-step
+-- scalar. The compute loop's nested witness (`wlDepletionL_tail_decrease` + `wl_depletion_descent_wf`)
+-- is landed; this lands the CHAIN-mode analog. Every E-chain / rDrain drain loop self-iterates by
+-- tailing its source slot (pop one → push to O@18, stay on the label), so `wlActiveDrainRemainder`
+-- drops by exactly one per iteration while `stagesRemaining` rides the (unchanged) label. Tailing the
+-- source slot is the universal witness — pattern-agnostic across E3 lenS@23 / E5 SumS@20 / E8 lenH@22 /
+-- E10 head@19 / DRAIN O@18, exactly as `wl_three_tail_decrease` covers every compute-loop emptiness
+-- pattern. Pure List/ℕ + slot map; machine grounding rides the landed per-label `wl_e*_some` step-facts
+-- (the step-tie that realizes this tailing transform on walkPhaseTM.step is the follow-up).
+
+/-- **Chain-mode drain descent (measure level, some-case core).** Tailing the source slot of a drain
+    label decreases `wlActiveDrainRemainder` by exactly one — the universal witness behind every E-chain
+    and rDrain drain loop's self-iteration step. Pure List/ℕ + slot map; no TM (machine grounding rides
+    the per-label `wl_e*_some` step-facts). Analog of `wlDepletionL_tail_decrease` for the compute loop. -/
+theorem wlActiveDrainRemainder_slot_tail_decrease (l : Fin 168) (k : Fin 27) (S : Fin 27 → List Bool)
+    (hslot : wlDrainSlot l = some k) :
+    wlActiveDrainRemainder l (Function.update S k (S k).tail)
+      = (wlActiveDrainRemainder l S) - 1 := by
+  have hR : wlActiveDrainRemainder l S = (S k).length := by
+    simp [wlActiveDrainRemainder, hslot]
+  have hL : wlActiveDrainRemainder l (Function.update S k (S k).tail) = ((S k).tail).length := by
+    simp [wlActiveDrainRemainder, hslot, Function.update]
+  rw [hL, hR, wl_tail_len]
+
+/-- **Strict decrease when the drained source is non-empty** — the some-case of every drain loop
+    (`b :: rest`): one self-iteration drops the remainder by exactly one, bounded below by 0. -/
+theorem wlActiveDrainRemainder_slot_tail_decrease_strict (l : Fin 168) (k : Fin 27)
+    (S : Fin 27 → List Bool) (hslot : wlDrainSlot l = some k) (h : 0 < (S k).length) :
+    wlActiveDrainRemainder l (Function.update S k (S k).tail) < wlActiveDrainRemainder l S := by
+  have hR : wlActiveDrainRemainder l S = (S k).length := by
+    simp [wlActiveDrainRemainder, hslot]
+  rw [wlActiveDrainRemainder_slot_tail_decrease l k S hslot, hR]
+  omega
+
+/-- Instantiation pin — E3's drain slot (the pattern's first concrete site). -/
+example : wlDrainSlot ⟨51, by decide⟩ = some (23 : Fin 27) := rfl
+
+/-- **E3 drain-descent tie (some-case).** From label 51 with lenS@23 = `b :: rest`, the step tails the
+    source slot; `wlActiveDrainRemainder` drops by exactly one (stagesRemaining rides the label, constant). -/
+example (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    wlActiveDrainRemainder ⟨51, by decide⟩ (wlE3Stk rest (false :: o) S)
+      < wlActiveDrainRemainder ⟨51, by decide⟩ (wlE3Stk (b :: rest) o S) := by
+  simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE3Stk]
+
+#print axioms wlActiveDrainRemainder_slot_tail_decrease
+#print axioms wlActiveDrainRemainder_slot_tail_decrease_strict
