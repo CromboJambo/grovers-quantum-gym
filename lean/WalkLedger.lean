@@ -2715,3 +2715,132 @@ example (S : Fin 27 → List Bool) :
 #print axioms wl_fused_passthrough_ctr_step_tie
 #print axioms wl_retain_lockstep_neutral
 #print axioms wl_compute_neutral
+
+
+-- ================= B.2 inc 4l — mode-transition ordering + first region tie (roadmap step 7) ====
+-- Step 7's first half: the MODE-TRANSITION ORDERING. Each cell-work mode exits only at the floor of its
+-- own descent witness — the boundary discipline of the tiered composition (§5.1 ruling: no flat per-step
+-- descent exists; RETAIN/COMPUTE are μ-neutral by design). Three exits land here, each a CONJUNCTION of
+-- (a) the actual `walkPhaseTM.step` transition (landed step-fact) and (b) the exiting mode's measure at
+-- its floor:
+--   1. compute→chain: FUSED(41) all-none → FIN(44); wlDepletionL = 0 (inc 4k left this as "termination
+--      base, not a descent step" — it is the discharge of the compute witness).
+--   2. chain→idle: E10(58) exhaustion → DRIVER(59); stagesRemaining = 0 ∧ drainRemainder = 0. This
+--      discharges the boundary guard inc 4f deferred ("chain exit does not descend stagesRemaining —
+--      mode transition, deferred to roadmap step 7"): there is no descent BECAUSE both components are
+--      already at floor; the chain's lex witness is exhausted, not violated.
+--   3. drain→halt: DRAIN(158) none → halt (post-label `none`); |O@18| = 0. Inc 4j left this as "the
+--      termination base ... left for the global assembly (step 7)". This is WalkLedger's first halt
+--      fact: mathlib `halt` yields ⟨none, v, S⟩, so the step result is `some ⟨none, ...⟩`.
+--
+-- **First machine-level region-transition drop.** The L-driver exhaustion arm DRIVER(59) none →
+-- CONST_DRAIN_A(161) is the first concrete instance of the deferred "regionOf + step transitions"
+-- connection (line-167 comment): the transition fact `wl_ldriver_none` conjoined with regionOf
+-- evaluations (.L → .A, owner-steered boundary calls), the L fuel slot at floor (TMARK@5 = []), and
+-- the measure-component-1 drop via `wlPhasesRemaining_lt_of_phase_lt` (phase 1 < 2 ⇒ wlPhasesRemaining
+-- .A = 4 < 5 = wlPhasesRemaining .L). The fuel-floor conjunct documents WHY the exit fires (fuel
+-- exhausted); the phase drop is what the descent obligation consumes.
+--
+-- **Tiered composition structure (for the record).** The walk's termination shape is three nested
+-- discharge levels: (i) per-cell — each mode's witness bottoms out (depletion / stages⊕drain / |O|),
+-- witnessed by incs 4e–4k's ties; (ii) per-region — each driver visit pops one marker fuel, so cells
+-- are finite per region (driver some-step ties, inc 2); (iii) across regions — fuel exhaustion fires a
+-- region transition that drops wlPhasesRemaining (this increment's first instance). The exits below are
+-- the boundary discipline of level (i)+(iii): no exit fires above its witness's floor.
+--
+-- **What remains gated for `walk_terminates` (explicit inventory — §7 evidence gate stays OPEN):**
+--   • cycle-return composition: SKELETON(60) → core → E10 → DRIVER(59) as one finite cell path (the
+--     driver-section comment already flags this as riding the B.2 measure work); without it, per-cell
+--     iteration is not yet composed into a per-region bound.
+--   • step facts for the B / rMat / rDrain cell cycles (only stage maps cover those label sets; their
+--     ties are "structurally analogous" per §5.1 but unlanded).
+--   • A-section dual-fuel workstream (RUNW@1 + RFWD@6; wlFuelSlot .A = none by design — zero-width
+--     guardrail, no contamination of the general map).
+--   • remaining region transitions as machine facts (B→rMat→rDrain); rDrain→halt is grounded at the
+--     cell-work level by wl_drain_none above, but the region-level attachment rides the cycle-return.
+--   • `iterateWalk` / `halted` definitions — the walk_terminates statement shape does not exist in
+--     the codebase yet; it must be defined before the descent obligation can be stated against it.
+-- No termination is claimed (U-7: pushes and register loads here are disposition, never witnesses;
+-- the witnesses are the floor pins and the phase drop).
+
+/-- **DRAIN termination base.** Label 158 with O@18 = [] exhausts the drain source → `halt`: the step
+    result is a HALTED config (`some ⟨none, ...⟩` — mathlib `halt` yields label `none`, never a Fin
+    index). First halt fact in WalkLedger; δ WalkPhase.lean:1476-1484 exhaustion arm. -/
+theorem wl_drain_none (v : CCReg) (scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk [] scr S⟩ =
+    some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), wlDrainStk [] scr S⟩ := by
+  have hpt : ∀ k, Function.update (wlDrainStk [] scr S) (18 : Fin 27) [] k = wlDrainStk [] scr S k := by
+    intro k
+    by_cases hk : k = (18 : Fin 27)
+    · subst hk; simp [wlDrainStk, Function.update]
+    · simp [wlDrainStk, Function.update, hk]
+  have hfg : Function.update (wlDrainStk [] scr S) (18 : Fin 27) [] = wlDrainStk [] scr S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk [] scr S⟩ =
+      some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlDrainStk [] scr S) (18 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **E10 exit step-tie** (58→59): chain→idle mode transition (wl_e10_none) at the FLOOR of both chain
+    components — `stagesRemaining 58 = 0` and the active drain remainder (H@19) is empty. Discharges the
+    inc-4f boundary guard: the exit has no stagesRemaining descent because the lex witness is exhausted,
+    not violated. -/
+theorem wl_e10_exit_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (58 : Fin 168), v, wlE10Stk [] o S⟩ =
+      some ⟨some (59 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] o S⟩) ∧
+    (wlStagesRemaining ⟨58, by decide⟩ = 0 ∧
+     wlActiveDrainRemainder ⟨58, by decide⟩ (wlE10Stk [] o S) = 0) :=
+  ⟨wl_e10_none v o S, by
+    refine ⟨rfl, ?_⟩
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE10Stk]⟩
+
+/-- **Compute exhaustion step-tie** (41→44): compute→chain mode transition (wl_fused_allnone) at the
+    FLOOR of the depletion witness — `wlDepletionL = 0` on the all-empty operand shape. The discharge
+    of inc 4k's "termination base" note: the nested depletion argument bottoms out exactly here, and
+    chain mode begins fresh (stagesRemaining 44 = 14, drift guard below). -/
+theorem wl_fused_allnone_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] [] S⟩ =
+      some ⟨some (44 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] [] [] S⟩) ∧
+    (wlDepletionL (wlFusedStk [] [] [] S) = 0) :=
+  ⟨wl_fused_allnone v S, by simp [wlDepletionL_fusedStk]⟩
+
+/-- **Drain exit step-tie** (158→halt): drain→halt termination at the FLOOR of the drain witness —
+    |O@18| = 0. Conjoins wl_drain_none with the floor pin; the post-config's label `none` IS the halt. -/
+theorem wl_drain_exit_step_tie (v : CCReg) (scr : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk [] scr S⟩ =
+      some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), wlDrainStk [] scr S⟩) ∧
+    (wlActiveDrainRemainder ⟨158, by decide⟩ (wlDrainStk [] scr S) = 0) :=
+  ⟨wl_drain_none v scr S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlDrainStk]⟩
+
+/-- **First machine-level region-transition tie** (59→161): L-driver exhaustion → CONST_DRAIN_A. The
+    transition (wl_ldriver_none) conjoined with: regionOf evaluations (.L → .A per the owner-steered
+    boundary calls), the L fuel slot at floor (TMARK@5 = [] — why the exit fires), and the measure-
+    component-1 drop `wlPhasesRemaining .A < wlPhasesRemaining .L` (phase 1 < 2). First concrete
+    instance of the deferred regionOf+step connection; the pattern the remaining region transitions
+    will repeat. -/
+theorem wl_ldriver_exit_region_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (59 : Fin 168), v, wlLDrvStk [] S⟩ =
+      some ⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlLDrvStk [] S⟩) ∧
+    (regionOf ⟨59, by decide⟩ = .L ∧ regionOf ⟨161, by decide⟩ = .A ∧
+     wlFuelRemaining .L (wlLDrvStk [] S) = 0 ∧
+     wlPhasesRemaining .A < wlPhasesRemaining .L) :=
+  ⟨wl_ldriver_none v S, by
+    refine ⟨rfl, rfl, ?_, ?_⟩
+    · simp [wlFuelRemaining, wlFuelSlot, wlLDrvStk]
+    · exact wlPhasesRemaining_lt_of_phase_lt .L .A (by decide)⟩
+
+/-- drift guards — the compute exit lands at a fresh chain start; region evaluations are definitional. -/
+example : wlStagesRemaining ⟨44, by decide⟩ = 14 := rfl
+example : regionOf ⟨59, by decide⟩ = .L := rfl
+example : regionOf ⟨161, by decide⟩ = .A := rfl
+
+#print axioms wl_drain_none
+#print axioms wl_e10_exit_step_tie
+#print axioms wl_fused_allnone_step_tie
+#print axioms wl_drain_exit_step_tie
+#print axioms wl_ldriver_exit_region_tie
