@@ -113,6 +113,33 @@ def WalkRegion.phase : WalkRegion → ℕ
   | .rDrain => 5
   | .halt => 6
 
+/-- **Label → region map** — B.2 measure component-1 input (design §5.1 typing note; the
+    "machine-level connection" deferred from inc 4a). Maps each *active* machine label to its walk
+    region so `wlPhasesRemaining` / `wlFuelRemaining` can be evaluated config-indexed.
+
+    Grounding: WalkPhase's δ-table case patterns (`| N =>`) + `-- ===== <section> =====` headers +
+    goto trace — NOT the `Fin 168` bound and not comment provenance (which disagrees with cased
+    labels). Label numbering tracks file/provenance order, NOT execution order: the correction
+    cluster 159–166 executes mid-flow. Halt is `l = none` (`haltList`), never a Fin index, so this
+    map returns active regions only and NEVER `.halt`; label 167 is the δ catch-all default
+    (`| _ => halt`), dead/unreachable, given `.rDrain` arbitrarily (never evaluated in execution).
+
+    Owner-steered boundary calls (2026-12-19): CONST_DRAIN_A (161) → A ("before A-ENTRY", part of
+    entering A); L-selection MAT (36–40) + CTR_SEED (159–160) → L. The A section embeds an L-cycle
+    copy at 61–78 — region A (classify by flow, not shape). Correctness criterion is monotonicity
+    along execution (`wlPhasesRemaining` non-increasing), so these calls shift *where* a phase drop
+    lands, not whether μ is well-founded. -/
+def regionOf (l : Fin 168) : WalkRegion :=
+  if l.val ≤ 35 then .prelude          -- peels, conversion/parking, ACC_DRAIN, repair, dup, PSV
+  else if l.val ≤ 60 then .L           -- L-selection MAT (36-40) + L core+driver+skel (41-60)
+  else if l.val ≤ 116 then .A          -- A section (61-116; includes the L-cycle copy 61-78)
+  else if l.val ≤ 131 then .B          -- B section
+  else if l.val ≤ 136 then .rMat       -- R-MAT boundary handoff (^784–^793)
+  else if l.val ≤ 158 then .rDrain     -- R section (R cells + DRAIN, ^793→halt)
+  else if l.val ≤ 160 then .L          -- CTR_SEED (159-160): seeds Ctr, jumps to DRIVER(59)
+  else if l.val ≤ 166 then .A          -- CONST_DRAIN_A (161) + GEN chain (162-166) → FUSED(61)
+  else .rDrain                          -- label 167: dead δ-default, unreachable; halt is l = none
+
 /-- Ctr advance stride: exactly `q + 3` per processed cell (§9.36.L.2; §I/U-3 audit). -/
 def wlStride (q : ℕ) : ℕ := q + 3
 
