@@ -1,9 +1,10 @@
 import WalkLedger
 
--- ================= probe-chaindesc — post-splice drift guard for inc 4m =================
--- Re-pins the reachability substrate, chain measure, and advance/branch descent lemma against the
--- BUILT WalkLedger library. Catches: definition drift (orbit monad, chain measure), lost WF instance,
--- or a silently weakened descent lemma. Run with `lake env lean probe-chaindesc.lean`.
+-- ================= probe-chaindesc — post-splice drift guard for inc 4m + inc 4n =================
+-- Re-pins the reachability substrate, chain measure, advance/branch descent (inc 4m) and the drain-label
+-- descent set (inc 4n: eta bridges, shaped cores, arbitrary-stack wrappers) against the BUILT WalkLedger
+-- library. Catches: definition drift (orbit monad, chain measure), lost WF instance, a silently weakened
+-- descent lemma, or a sorryAx leak. Run with `lake env lean probe-chaindesc.lean`.
 
 open Turing StateTransition TM2 Stmt
 
@@ -37,7 +38,92 @@ example (v : CCReg) (S : Fin 27 → List Bool) :
       Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure ⟨some (49 : Fin 168), v, S⟩) :=
   wl_chain_advance_descent (49 : Fin 168) v S (Or.inr (Or.inr (Or.inl rfl)))
 
--- 6. Axiom sweeps — no sorryAx, only the standard three.
+-- 6. inc 4m axiom sweeps.
 #print axioms wl_orbit_succ
 #print axioms wl_chain_lex_wf
 #print axioms wl_chain_advance_descent
+
+-- ================= inc 4n — drain-label descent drift guards =================
+
+-- 7. Eta bridges: any stack is wlXStk-shaped at its source/dest slots (pins slot numbers).
+example (S : Fin 27 → List Bool) : wlRCStk (S 24) (S 16) S = S := wlRCStk_eta S
+example (S : Fin 27 → List Bool) : wlRSStk (S 25) (S 14) S = S := wlRSStk_eta S
+example (S : Fin 27 → List Bool) : wlNCStk (S 21) (S 17) S = S := wlNCStk_eta S
+example (S : Fin 27 → List Bool) : wlE3Stk (S 23) (S 18) S = S := wlE3Stk_eta S
+example (S : Fin 27 → List Bool) : wlE5Stk (S 20) (S 18) S = S := wlE5Stk_eta S
+example (S : Fin 27 → List Bool) : wlE8Stk (S 22) (S 18) S = S := wlE8Stk_eta S
+example (S : Fin 27 → List Bool) : wlE10Stk (S 19) (S 18) S = S := wlE10Stk_eta S
+
+-- 8. Arbitrary-stack drain descent — the uniform interface (exits-to-59 or lex-descends), all 7 labels.
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (46 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (46 : Fin 168), v, S⟩))) := wl_restore_c_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (47 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (47 : Fin 168), v, S⟩))) := wl_restore_s_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (48 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (48 : Fin 168), v, S⟩))) := wl_newctr_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (51 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (51 : Fin 168), v, S⟩))) := wl_e3_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (53 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (53 : Fin 168), v, S⟩))) := wl_e5_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (56 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (56 : Fin 168), v, S⟩))) := wl_e8_descent v S
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (58 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (59 : Fin 168) ∨
+       (wlChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (58 : Fin 168), v, S⟩))) := wl_e10_descent v S
+
+-- 9. inc 4n axiom sweeps — no sorryAx across eta bridges, shaped cores, and wrappers.
+#print axioms wlRCStk_eta
+#print axioms wlRSStk_eta
+#print axioms wlNCStk_eta
+#print axioms wlE3Stk_eta
+#print axioms wlE5Stk_eta
+#print axioms wlE8Stk_eta
+#print axioms wlE10Stk_eta
+#print axioms wl_restore_c_descent_shaped
+#print axioms wl_restore_s_descent_shaped
+#print axioms wl_newctr_descent_shaped
+#print axioms wl_e3_descent_shaped
+#print axioms wl_e5_descent_shaped
+#print axioms wl_e8_descent_shaped
+#print axioms wl_e10_descent_shaped
+#print axioms wl_restore_c_descent
+#print axioms wl_restore_s_descent
+#print axioms wl_newctr_descent
+#print axioms wl_e3_descent
+#print axioms wl_e5_descent
+#print axioms wl_e8_descent
+#print axioms wl_e10_descent
