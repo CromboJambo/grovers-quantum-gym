@@ -23,6 +23,7 @@ const STATIONS: &[&str] = &[
     "three_observers",
     "projection_convex",
     "distance_sets",
+    "label_parity",
 ];
 
 #[derive(Parser)]
@@ -441,6 +442,12 @@ fn main() {
     // pinned-distance fibers, unit distances; Falconer attributed not simulated)
     if should_run(&cli.station, "distance_sets") {
         shor_grover_exploration::distance_sets::show_distance_sets_station();
+    }
+
+    // Label-Parity Checkpoint (WalkLedger owner-descent vs. ceil(n/2) threshold rule)
+    if should_run(&cli.station, "label_parity") {
+        println!("\n--- LABEL-PARITY CHECKPOINT: OWNER-DESCENT ---");
+        println!("{}", shor_grover_exploration::label_parity::run_label_parity_checkpoint());
     }
 
 
