@@ -2554,3 +2554,68 @@ example : ∀ S : Fin 27 → List Bool, wlFinStk S (23 : Fin 27) = false :: S (2
 #print axioms wl_fin_false_step_tie
 #print axioms wl_fin_c_true_step_tie
 #print axioms wl_fin_c_false_step_tie
+
+
+-- ================= B.2 inc 4j — DRAIN-tail step-tie (roadmap step 5) ====
+-- The DRAIN terminus label 158 (rDrain region). δ-code (WalkPhase.lean:1476-1484) is structurally identical
+-- to E5's popped-value drain idiom — pop O → branch on reg.1 → push popped value → self-loop — except source
+-- = O@18, destination = SCRATCH@10, and exhaustion goes to `halt` instead of a goto. Label 158 is `.drain`
+-- mode (wlCellWorkModeOfLabel), and wlCellWork .drain => .drainWork (wlActiveDrainRemainder l stk); since
+-- wlDrainSlot 158 = some 18, wlActiveDrainRemainder 158 = |O@18|. So the DRAIN-tail descent measure is
+-- wlActiveDrainRemainder 158 — here it IS the cellWork drain component (design §5.1:105, §8: O@18's
+-- exhaustion is rDrain-phase work; rDrain→halt is cellWork-driven, not fuel).
+--
+-- The none-case (O@18 empty → halt) is the termination base, not a descent step; documented as disposition,
+-- left for the global assembly (step 7). U-7: SCRATCH@10 is a working stack — pushed values are disposition,
+-- never the witness; the witness is the O@18 drain remainder.
+
+/-- DRAIN stack shape (source O@18 + destination SCRATCH@10); mirrors wlE5Stk convention. -/
+def wlDrainStk (o scr : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (18 : Fin 27) then o else if k = (10 : Fin 27) then scr else S k
+
+/-- **DRAIN drain (some).** label 158, O@18 = `b :: rest`: pop `b` → reg.1, push popped value `b` →
+    SCRATCH@10, self-loop 158. δ WalkPhase.lean:1476-1484. Mirrors wl_e5_some (slots 20/18 → 18/10). -/
+theorem wl_drain_some (v : CCReg) (b : Bool) (rest scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk (b :: rest) scr S⟩ =
+    some ⟨some (158 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlDrainStk rest (b :: scr) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlDrainStk (b :: rest) scr S) (18 : Fin 27) rest)
+      (10 : Fin 27) (b :: scr) k = wlDrainStk rest (b :: scr) S k := by
+    intro k
+    by_cases h18 : k = (18 : Fin 27)
+    · subst h18; simp [wlDrainStk, Function.update]
+    · by_cases h10 : k = (10 : Fin 27)
+      · subst h10; simp [wlDrainStk, Function.update]
+      · simp [wlDrainStk, Function.update, h18, h10]
+  have hfg : Function.update
+      (Function.update (wlDrainStk (b :: rest) scr S) (18 : Fin 27) rest)
+      (10 : Fin 27) (b :: scr) = wlDrainStk rest (b :: scr) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk (b :: rest) scr S⟩ =
+      some ⟨some (158 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlDrainStk (b :: rest) scr S) (18 : Fin 27) rest)
+          (10 : Fin 27) (b :: scr)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (158 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **DRAIN some-case step-tie** (158): drain O@18 → SCRATCH@10 (wl_drain_some); `activeDrainRemainder` on
+    the source slot 18 (= |O@18|, the cellWork drain component) strictly drops across the self-loop. -/
+theorem wl_drain_some_step_tie (v : CCReg) (b : Bool) (rest scr : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk (b :: rest) scr S⟩ =
+      some ⟨some (158 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlDrainStk rest (b :: scr) S⟩) ∧
+    (wlActiveDrainRemainder ⟨158, by decide⟩ (wlDrainStk rest (b :: scr) S)
+      < wlActiveDrainRemainder ⟨158, by decide⟩ (wlDrainStk (b :: rest) scr S)) :=
+  ⟨wl_drain_some v b rest scr S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlDrainStk]⟩
+
+/-- sanity: the drain measure at 158 reads O@18 (slot-map drift guard). -/
+example (S : Fin 27 → List Bool) :
+    wlActiveDrainRemainder ⟨158, by decide⟩ (wlDrainStk [true, false] [] S) = 2 := by
+  simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlDrainStk]
+
+#print axioms wl_drain_some
+#print axioms wl_drain_some_step_tie
