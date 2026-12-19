@@ -15,6 +15,7 @@ exclude = [".crabjar_config.toml", ".gitmodules"]
 [dependencies]
 rand = { version = "0.8", features = ["std"] }
 rayon = "1.8"
+positional-core = { path = "crates/positional-core" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 num-complex = "0.4"

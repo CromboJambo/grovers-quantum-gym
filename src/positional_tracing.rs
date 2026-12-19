@@ -26,119 +26,15 @@ pub const STATION: crate::StationMeta = crate::StationMeta {
 
 use std::collections::HashMap;
 
-// --- Delta Encoding (Displacement from Previous) -----------------------------
-
-/// Represent a sorted sequence as [first_value, d2, d3, ..., dn] where di = vi - v(i-1).
-/// This is the simplest form of positional tracing: each element is stored as
-/// its displacement from the previous one.
-pub fn delta_encode(values: &[usize]) -> Vec<i64> {
-    if values.is_empty() {
-        return vec![];
-    }
-    let mut encoded = Vec::with_capacity(values.len());
-    encoded.push(values[0] as i64);
-    for i in 1..values.len() {
-        encoded.push((values[i] as i64) - (values[i - 1] as i64));
-    }
-    encoded
-}
-
-/// Reconstruct the original sequence from delta encoding.
-pub fn delta_decode(encoded: &[i64]) -> Vec<usize> {
-    if encoded.is_empty() {
-        return vec![];
-    }
-    let mut decoded = Vec::with_capacity(encoded.len());
-    let mut current = encoded[0];
-    decoded.push(current as usize);
-    for &delta in &encoded[1..] {
-        current += delta;
-        decoded.push(current as usize);
-    }
-    decoded
-}
-
-// --- Anchor-Based Tracing ----------------------------------------------------
-
-/// Pick reference anchors from a sorted sequence and represent all elements
-/// as offsets from their nearest anchor. This is positional tracing with
-/// multiple reference points — like LZ77's sliding window but for spatial data.
-///
-/// Returns (anchors, offset_map) where offset_map maps each original index
-/// to its nearest anchor index and the signed offset.
-pub fn anchor_trace(values: &[usize], num_anchors: usize) -> (Vec<usize>, Vec<(usize, i64)>) {
-    if values.is_empty() {
-        return (vec![], vec![]);
-    }
-
-    let n = values.len();
-    let actual_anchors = num_anchors.min(n);
-    let mut anchors = Vec::with_capacity(actual_anchors);
-
-    // Pick evenly spaced anchors
-    for i in 0..actual_anchors {
-        let idx = (i * n) / actual_anchors;
-        anchors.push(values[idx]);
-    }
-
-    // For each value, find nearest anchor and compute signed offset
-    let mut offsets = Vec::with_capacity(n);
-    for &v in values {
-        let mut best_anchor_idx = 0;
-        let mut best_dist = i64::MAX;
-        for (i, &anchor) in anchors.iter().enumerate() {
-            let dist = (v as i64 - anchor as i64).abs();
-            if dist < best_dist {
-                best_dist = dist;
-                best_anchor_idx = i;
-            }
-        }
-        offsets.push((best_anchor_idx, v as i64 - anchors[best_anchor_idx] as i64));
-    }
-
-    (anchors, offsets)
-}
-
-/// Reconstruct values from anchor trace.
-pub fn anchor_reconstruct(anchors: &[usize], offsets: &[(usize, i64)]) -> Vec<usize> {
-    offsets
-        .iter()
-        .map(|&(anchor_idx, offset)| anchors[anchor_idx] as i64 + offset)
-        .map(|v| v as usize)
-        .collect()
-}
-
-// --- Relational Compression --------------------------------------------------
-
-/// For a set of values with known structure (like primes), compute the
-/// "relational signature": the multiset of pairwise displacements between
-/// consecutive elements. This is the pure structural representation —
-/// it discards absolute position entirely and keeps only relationships.
-pub fn relational_signature(values: &[usize]) -> Vec<i64> {
-    if values.len() < 2 {
-        return vec![];
-    }
-    let mut sig = Vec::with_capacity(values.len() - 1);
-    for i in 1..values.len() {
-        sig.push((values[i] as i64) - (values[i - 1] as i64));
-    }
-    sig
-}
-
-/// Check if a relational signature can uniquely reconstruct the original set
-/// given a starting point. Returns true if reconstruction is unambiguous.
-pub fn signature_is_reconstructible(signature: &[i64], start: usize) -> Vec<usize> {
-    let mut result = vec![start];
-    let mut current = start as i64;
-    for &delta in signature {
-        current += delta;
-        if current < 0 {
-            return vec![]; // Invalid reconstruction
-        }
-        result.push(current as usize);
-    }
-    result
-}
+// --- Delta Encoding / Anchor Tracing / Relational Compression ----------------
+// Pure-integer primitives live in `crates/positional-core` — the Charon/Aeneas
+// MIR→Lean extraction target (assessment: gym skill references/mir-lean-extraction.md).
+// Re-exported here so the station API, tests, and bit estimators are unchanged;
+// single source of truth, no drift between the two surfaces.
+pub use positional_core::{
+    anchor_reconstruct, anchor_trace, delta_decode, delta_encode, relational_signature,
+    signature_is_reconstructible,
+};
 
 // --- Compression Comparison --------------------------------------------------
 

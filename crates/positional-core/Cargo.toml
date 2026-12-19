@@ -1,0 +1,8 @@
+[package]
+name = "positional-core"
+version = "0.1.0"
+edition = "2024"
+description = "Pure-integer positional-tracing primitives — Charon/Aeneas MIR→Lean extraction target (carved from shor-grover-exploration src/positional_tracing.rs, Dec 2026)"
+license = "Apache-2.0"
+
+[dependencies]
