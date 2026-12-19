@@ -2310,3 +2310,99 @@ example : wlStagesRemaining ⟨59, by decide⟩ = 0 := rfl
 #print axioms wl_e3_none_step_tie
 #print axioms wl_e5_none_step_tie
 #print axioms wl_e8_none_step_tie
+
+
+-- ================= B.2 inc 4g — push-tag step-ties (roadmap step 3) =================
+-- The six unconditional within-chain push-tags E1/E2/E4/E6/E7/E9. Each push-tag step-tie is a CONJUNCTION
+-- of (a) the actual `walkPhaseTM.step` transition — discharged by the landed `wl_e*_step` step-fact —
+-- (b) `stagesRemaining` decreasing by EXACTLY ONE across the label advancement, and (c) the destination
+-- effect: the pushed tag lands at the head of O@18.
+--
+-- Watch-point honored ("a push is not automatically progress"): the stage decrement (b) is the termination
+-- witness; the pushed resource's DESTINATION (conjunct (c), slot O@18) and DISPOSITION are verified and
+-- documented so the push is accounted for, never assumed. All six tags are emitted to O@18 (the output
+-- stack): E4/E9 push the lenPref terminator `true`; E1 pushes cell-and `[f,t,f]`, E2 sym-var `[f,f,f]`,
+-- E6 not `[f,f,t]`, E7 head-var `[f,f,f]` (innermost value lands at the head). DISPOSITION: these tags
+-- accumulate into O@18 as part of the walk's output representation; they are NOT the termination witness
+-- and do not need to descend — the bounded stage decrement is.
+--
+-- E10→DRIVER boundary (owner requirement 3): NOT here. E9(57)→E10(58) is within-chain (both `.chain`
+-- mode). The chain exit E10(58)→DRIVER(59) is a chain→idle MODE TRANSITION, separately classified and
+-- deferred to roadmap step 7 — it is not a push-tag tie.
+
+/-- **E1 push-tag step-tie** (49→50): cell-and tag `[f,t,f]` → O@18 (wl_e1_step); `stagesRemaining`
+    drops by exactly one (9 = 8 + 1); the tag lands at the head of O@18. -/
+theorem wl_e1_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (49 : Fin 168), v, S⟩ =
+      some ⟨some (50 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨49, by decide⟩ = wlStagesRemaining ⟨50, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27)))
+      (18 : Fin 27) = false :: true :: false :: S (18 : Fin 27)) :=
+  ⟨wl_e1_step v S, by decide, by simp [Function.update]⟩
+
+/-- **E2 push-tag step-tie** (50→51): sym-var tag `[f,f,f]` → O@18 (wl_e2_step); `stagesRemaining`
+    drops by exactly one (8 = 7 + 1); the tag lands at the head of O@18. -/
+theorem wl_e2_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (50 : Fin 168), v, S⟩ =
+      some ⟨some (51 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨50, by decide⟩ = wlStagesRemaining ⟨51, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27)))
+      (18 : Fin 27) = false :: false :: false :: S (18 : Fin 27)) :=
+  ⟨wl_e2_step v S, by decide, by simp [Function.update]⟩
+
+/-- **E4 push-tag step-tie** (52→53): lenPref terminator `true` → O@18 (wl_e4_step); `stagesRemaining`
+    drops by exactly one (6 = 5 + 1); the terminator lands at the head of O@18. -/
+theorem wl_e4_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (52 : Fin 168), v, S⟩ =
+      some ⟨some (53 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨52, by decide⟩ = wlStagesRemaining ⟨53, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (true :: S (18 : Fin 27)))
+      (18 : Fin 27) = true :: S (18 : Fin 27)) :=
+  ⟨wl_e4_step v S, by decide, by simp [Function.update]⟩
+
+/-- **E6 push-tag step-tie** (54→55): not tag `[f,f,t]` → O@18 (wl_e6_step); `stagesRemaining` drops by
+    exactly one (4 = 3 + 1); the tag lands at the head of O@18. -/
+theorem wl_e6_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (54 : Fin 168), v, S⟩ =
+      some ⟨some (55 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨54, by decide⟩ = wlStagesRemaining ⟨55, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27)))
+      (18 : Fin 27) = true :: false :: false :: S (18 : Fin 27)) :=
+  ⟨wl_e6_step v S, by decide, by simp [Function.update]⟩
+
+/-- **E7 push-tag step-tie** (55→56): head-var tag `[f,f,f]` → O@18 (wl_e7_step); `stagesRemaining` drops
+    by exactly one (3 = 2 + 1); the tag lands at the head of O@18. -/
+theorem wl_e7_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (55 : Fin 168), v, S⟩ =
+      some ⟨some (56 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨55, by decide⟩ = wlStagesRemaining ⟨56, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27)))
+      (18 : Fin 27) = false :: false :: false :: S (18 : Fin 27)) :=
+  ⟨wl_e7_step v S, by decide, by simp [Function.update]⟩
+
+/-- **E9 push-tag step-tie** (57→58): head lenPref terminator `true` → O@18 (wl_e9_step);
+    `stagesRemaining` drops by exactly one (1 = 0 + 1); the terminator lands at the head of O@18. -/
+theorem wl_e9_step_tie (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (57 : Fin 168), v, S⟩ =
+      some ⟨some (58 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩) ∧
+    (wlStagesRemaining ⟨57, by decide⟩ = wlStagesRemaining ⟨58, by decide⟩ + 1) ∧
+    ((Function.update S (18 : Fin 27) (true :: S (18 : Fin 27)))
+      (18 : Fin 27) = true :: S (18 : Fin 27)) :=
+  ⟨wl_e9_step v S, by decide, by simp [Function.update]⟩
+
+/-- E10→DRIVER boundary guard — the chain exit is NOT a push-tag tie. E9 lands on E10(58), still
+    `.chain`; the exit E10(58)→DRIVER(59) is a separately classified chain→idle mode transition (step 7). -/
+example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl
+
+#print axioms wl_e1_step_tie
+#print axioms wl_e2_step_tie
+#print axioms wl_e4_step_tie
+#print axioms wl_e6_step_tie
+#print axioms wl_e7_step_tie
+#print axioms wl_e9_step_tie
