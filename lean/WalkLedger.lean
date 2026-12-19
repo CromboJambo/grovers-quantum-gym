@@ -2406,3 +2406,91 @@ example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl
 #print axioms wl_e6_step_tie
 #print axioms wl_e7_step_tie
 #print axioms wl_e9_step_tie
+
+
+-- ================= B.2 inc 4h — RESTORE_C/RESTORE_S/NEWCTR step-ties (roadmap step 4, drains) ====
+-- The three between-cell restore/newctr drain loops. Popped-value drain loops (same idiom as E5/E10) that
+-- refill the wlDepletionL stacks from the per-cell save stacks: RESTORE_C drains Rc@24 → CONST@16,
+-- RESTORE_S drains Rs@25 → STR@14, NEWCTR drains SumC@21 → Ctr@17.
+--
+-- Each some-case step-tie is a CONJUNCTION of (a) the actual `walkPhaseTM.step` transition (landed
+-- `wl_restore_*_some` / `wl_newctr_some`) and (b) the strict decrease of `wlActiveDrainRemainder` on the
+-- SOURCE slot across the self-loop. Each none-case step-tie is a CONJUNCTION of (a) the landed exhaustion
+-- step-fact (source empty → advance, reg.1 := none) and (b) the strict decrease of `stagesRemaining`
+-- across the label advancement (46→47→48→49, all within-chain).
+--
+-- U-7 honored: NEWCTR's push to Ctr@17 is EVIDENCE OF PROGRESS, never the termination witness. The witness
+-- for every tie here is the source-slot drain remainder (some) or stagesRemaining (none) — the Ctr ledger /
+-- depletion-stack refills are disposition, documented but not load-bearing for descent. NEWCTR's none-case
+-- runs a register-only carry `load` (reg last two slots → false,false — cell-entry discipline); it does not
+-- touch the stack and is not a measure component tied here.
+
+/-- **RESTORE_C some-case step-tie** (46): drain Rc@24 → CONST@16 (wl_restore_c_some); `activeDrainRemainder`
+    on the source slot 24 strictly drops across the self-loop. -/
+theorem wl_restore_c_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (46 : Fin 168), v, wlRCStk (b :: rest) o S⟩ =
+      some ⟨some (46 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨46, by decide⟩ (wlRCStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨46, by decide⟩ (wlRCStk (b :: rest) o S)) :=
+  ⟨wl_restore_c_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlRCStk]⟩
+
+/-- **RESTORE_S some-case step-tie** (47): drain Rs@25 → STR@14 (wl_restore_s_some); `activeDrainRemainder`
+    on the source slot 25 strictly drops across the self-loop. -/
+theorem wl_restore_s_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (47 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+      some ⟨some (47 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨47, by decide⟩ (wlRSStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨47, by decide⟩ (wlRSStk (b :: rest) o S)) :=
+  ⟨wl_restore_s_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlRSStk]⟩
+
+/-- **NEWCTR some-case step-tie** (48): drain SumC@21 → Ctr@17 (wl_newctr_some); `activeDrainRemainder` on
+    the source slot 21 strictly drops across the self-loop. U-7: the Ctr@17 push is evidence of progress,
+    NOT the termination witness — the witness is the SumC@21 drain remainder decrease below. -/
+theorem wl_newctr_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (48 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+      some ⟨some (48 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨48, by decide⟩ (wlNCStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨48, by decide⟩ (wlNCStk (b :: rest) o S)) :=
+  ⟨wl_newctr_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlNCStk]⟩
+
+/-- **RESTORE_C none-case step-tie** (46→47): exhaust Rc@24 → advance RESTORE_S (wl_restore_c_none);
+    `stagesRemaining` strictly drops (12 → 11). -/
+theorem wl_restore_c_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (46 : Fin 168), v, wlRCStk [] o S⟩ =
+      some ⟨some (47 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk [] o S⟩) ∧
+    (wlStagesRemaining ⟨47, by decide⟩ < wlStagesRemaining ⟨46, by decide⟩) :=
+  ⟨wl_restore_c_none v o S, by decide⟩
+
+/-- **RESTORE_S none-case step-tie** (47→48): exhaust Rs@25 → advance NEWCTR (wl_restore_s_none);
+    `stagesRemaining` strictly drops (11 → 10). -/
+theorem wl_restore_s_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (47 : Fin 168), v, wlRSStk [] o S⟩ =
+      some ⟨some (48 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk [] o S⟩) ∧
+    (wlStagesRemaining ⟨48, by decide⟩ < wlStagesRemaining ⟨47, by decide⟩) :=
+  ⟨wl_restore_s_none v o S, by decide⟩
+
+/-- **NEWCTR none-case step-tie** (48→49): exhaust SumC@21 → carry `load` → advance E1 (wl_newctr_none);
+    `stagesRemaining` strictly drops (10 → 9). The register-only carry reset (last two slots → false,false)
+    is the cell-entry discipline; it does not touch the stack and is not a measure component here. U-7:
+    evidence, not witness. -/
+theorem wl_newctr_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (48 : Fin 168), v, wlNCStk [] o S⟩ =
+      some ⟨some (49 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        wlNCStk [] o S⟩) ∧
+    (wlStagesRemaining ⟨49, by decide⟩ < wlStagesRemaining ⟨48, by decide⟩) :=
+  ⟨wl_newctr_none v o S, by decide⟩
+
+#print axioms wl_restore_c_some_step_tie
+#print axioms wl_restore_s_some_step_tie
+#print axioms wl_newctr_some_step_tie
+#print axioms wl_restore_c_none_step_tie
+#print axioms wl_restore_s_none_step_tie
+#print axioms wl_newctr_none_step_tie
