@@ -2619,3 +2619,99 @@ example (S : Fin 27 → List Bool) :
 
 #print axioms wl_drain_some
 #print axioms wl_drain_some_step_tie
+
+
+-- ================= B.2 inc 4k — compute-loop step-ties (roadmap step 6) ====
+-- The compute loop FUSED(41) → RETAIN(42) → COMPUTE(43) → FUSED(41) is the last cell-work mode without
+-- step-ties (chain: incs 4e/4f/4g; restore/newctr + FIN/FIN_C: incs 4h/4i; DRAIN tail: inc 4j). Per the
+-- §5.1 caveat this is the one mode with NO uniform per-step descent: RETAIN/COMPUTE deplete nothing, so
+-- the loop is witnessed by the nested depletion argument — FUSED's strict drop of `wlDepletionL` (the
+-- cellWork `.depletion` component at all three labels; drift-guarded below) plus μ-neutral routing back.
+--
+-- Grounding: mathlib `pop k` writes back `(S k).tail` unconditionally (StackTuringMachine.lean:160), so
+-- FUSED's stack transform is uniformly "tail slots 17/16/14" for every emptiness pattern — exactly the
+-- LHS of the landed `wlDepletionL_tail_decrease`. The ties below pin the reachable patterns as
+-- machine-grounded conjunctions: all-nonempty (δ WalkPhase.lean:483-490) and Ctr-only pass-through (the
+-- width invariant's exhaustion tail, disposition at the passthrough lemma). Mirror shapes (CONST-only,
+-- STR-only, mixed) reduce by the identical idiom; their measure-level coverage is wlDepletionL_tail_decrease.
+--
+-- The RETAIN/COMPUTE ties are μ-NEUTRALITY conjunctions: transition + `wlDepletionL` invariance (they
+-- push to H@19/lenH@22/Rc@24/Rs@25 and SumS@20/lenS@23/SumC@21 — never 14/16/17). RETAIN is pinned in
+-- its lockstep (all-some) form, the continuation of the all-nonempty FUSED outcome; the non-lockstep
+-- branches are μ-neutral by the same slot-disjointness and route to COMPUTE(43) — disposition for the
+-- global assembly. The FUSED all-none case (`wl_fused_allnone` → FIN(44)) is the termination base, not a
+-- descent step. U-7: the H/lenH/Rc/Rs/SumS/lenS/SumC pushes are disposition, never the witness — the
+-- witness is the wlDepletionL drop at FUSED. No termination claimed (§7 evidence gate); mode-transition
+-- ordering and the global descent obligation remain gated (step 7).
+
+/-- **wlDepletionL on the FUSED stack shape** (evaluation pin / drift guard): reads the three operand
+    slots Ctr@17 / CONST@16 / STR@14 as lengths, in wlFusedStk argument order. -/
+theorem wlDepletionL_fusedStk (a b c : List Bool) (S : Fin 27 → List Bool) :
+    wlDepletionL (wlFusedStk a b c S) = a.length + b.length + c.length := by
+  simp [wlDepletionL, wlFusedStk]; omega
+
+/-- **FUSED all-nonempty some-case step-tie** (41): the main depletion step. The machine pops one head
+    from each operand stack into reg A/B/C and advances to RETAIN(42) (wl_fused_some), and `wlDepletionL`
+    strictly drops by exactly 3 across the step. -/
+theorem wl_fused_some_step_tie (v : CCReg) (x y z : Bool) (a b c : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) (y::b) (z::c) S⟩ =
+      some ⟨some (42 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a b c S⟩) ∧
+    (wlDepletionL (wlFusedStk a b c S) < wlDepletionL (wlFusedStk (x::a) (y::b) (z::c) S)) :=
+  ⟨wl_fused_some v x y z a b c S, by
+    simp only [wlDepletionL_fusedStk]
+    simp only [List.length_cons]
+    omega⟩
+
+/-- **FUSED pass-through (Ctr-only) some-case step-tie** (41): the width invariant's exhaustion tail —
+    Ctr@17 non-empty, CONST@16 / STR@14 empty. The machine pops `some x` → reg A, the empty pops return
+    none, `allNone`'s catch-all arm fires, and the step advances to RETAIN(42) (wl_fused_passthrough_ctr);
+    `wlDepletionL` strictly drops by exactly 1. -/
+theorem wl_fused_passthrough_ctr_step_tie (v : CCReg) (x : Bool) (a : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk (x::a) [] [] S⟩ =
+      some ⟨some (42 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a [] [] S⟩) ∧
+    (wlDepletionL (wlFusedStk a [] [] S) < wlDepletionL (wlFusedStk (x::a) [] [] S)) :=
+  ⟨wl_fused_passthrough_ctr v x a S, by
+    simp only [wlDepletionL_fusedStk]
+    simp only [List.length_cons, List.length_nil]
+    omega⟩
+
+/-- **RETAIN lockstep μ-neutrality tie** (42): with reg A/B/C all `some` (the all-nonempty FUSED outcome),
+    RETAIN pushes H@19 / lenH@22 / Rc@24 / Rs@25 and advances to COMPUTE(43) (wl_retain_step); none of
+    those slots is a wlDepletionL operand, so the depletion is invariant — μ-neutral routing, by design
+    (§5.1 caveat: no uniform per-step descent exists at RETAIN). -/
+theorem wl_retain_lockstep_neutral (x y z c4 c5 : Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (42 : Fin 168), (some x, some y, some z, c4, c5), S⟩ =
+      some ⟨some (43 : Fin 168), (some x, some y, some z, c4, c5), wlRetainStk x y z S⟩) ∧
+    (wlDepletionL (wlRetainStk x y z S) = wlDepletionL S) :=
+  ⟨wl_retain_step x y z c4 c5 S, by
+    simp [wlDepletionL, wlRetainStk]⟩
+
+/-- **COMPUTE μ-neutrality tie** (43): COMPUTE pushes SumS@20 / lenS@23 / SumC@21, loads the carry-outs
+    into reg D/E, and routes back to FUSED(41) (wl_compute_step); none of those slots is a wlDepletionL
+    operand, so the depletion is invariant — μ-neutral routing that always returns the loop to its descent
+    step. -/
+theorem wl_compute_neutral (v : CCReg) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (43 : Fin 168), v, S⟩ =
+      some ⟨some (41 : Fin 168),
+        (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+        wlComputeStk v S⟩) ∧
+    (wlDepletionL (wlComputeStk v S) = wlDepletionL S) :=
+  ⟨wl_compute_step v S, by
+    simp [wlDepletionL, wlComputeStk]⟩
+
+/-- sanity: the tie's measure IS the cellWork `.depletion` component at all three compute labels
+    (mode-indicator drift guard; wlCellWorkModeOfLabel 41–43 = .compute). -/
+example (S : Fin 27 → List Bool) :
+    wlCellWork ⟨41, by decide⟩ S = .depletion (wlDepletionL S) := rfl
+example (S : Fin 27 → List Bool) :
+    wlCellWork ⟨42, by decide⟩ S = .depletion (wlDepletionL S) := rfl
+example (S : Fin 27 → List Bool) :
+    wlCellWork ⟨43, by decide⟩ S = .depletion (wlDepletionL S) := rfl
+
+#print axioms wlDepletionL_fusedStk
+#print axioms wl_fused_some_step_tie
+#print axioms wl_fused_passthrough_ctr_step_tie
+#print axioms wl_retain_lockstep_neutral
+#print axioms wl_compute_neutral
