@@ -1428,3 +1428,49 @@ theorem wl_newctr_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
 #print axioms wl_restore_s_none
 #print axioms wl_newctr_some
 #print axioms wl_newctr_none
+
+-- ============ Cell-cycle step-facts — compute loop (inc 3, cont.) ============
+-- FUSED(41) is the wlDepletionL depletion step: three nested pops thread Ctr@17 / CONST@16 /
+-- STR@14 into reg slots A/B/C of CCReg (Option×Option×Option×Bool×Bool), then branch on allNone.
+-- This first fact grounds the termination base case (all three operand stacks empty → FIN(44));
+-- the some-case descent step (→ RETAIN(42), depletion decreases) follows next. δ WalkPhase.lean:483-490.
+/-- FUSED stack shape: pins the three wlDepletionL operand stacks Ctr@17 / CONST@16 / STR@14,
+    rest abstract. Reusable for the RETAIN case later. -/
+def wlFusedStk (a b c : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (17 : Fin 27) then a else if k = (16 : Fin 27) then b else if k = (14 : Fin 27) then c else S k
+
+/-- **FUSED all-none (termination base case).** From label 41 with all three operand stacks
+    Ctr@17 / CONST@16 / STR@14 empty, the three pops return none, `allNone` holds, and the step
+    advances to FIN(44). Register slots A/B/C := none; carries (D/E) and the stack are unchanged. -/
+theorem wl_fused_allnone (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] [] S⟩ =
+    some ⟨some (44 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] k = wlFusedStk [] [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] = wlFusedStk [] [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (41 : Fin 168), v, wlFusedStk [] [] [] S⟩ =
+      some ⟨some (44 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+            (16 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (44 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_fused_allnone
