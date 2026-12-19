@@ -2259,3 +2259,54 @@ theorem wl_e10_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fi
 #print axioms wl_e5_some_step_tie
 #print axioms wl_e8_some_step_tie
 #print axioms wl_e10_some_step_tie
+
+
+-- ================= B.2 inc 4f — none-case advancement + stagesRemaining descent (roadmap step 2) ====
+-- When a drain loop's source exhausts, the machine advances the label and `stagesRemaining` (reverse-rank)
+-- drops. Each none-case step-tie is a CONJUNCTION of (a) the actual `walkPhaseTM.step` transition —
+-- discharged by the landed `wl_e*_none` step-fact (source empty → advance, reg.1 := none, stack unchanged)
+-- — and (b) the strict decrease of `stagesRemaining` across that advancement. This is the FIRST-COMPONENT
+-- drop of the chain-mode lex pair: in the none-case the drained source was empty so `wlActiveDrainRemainder`
+-- was already 0 and stays 0 at the next (push-only) label; the descent rides `stagesRemaining`. Proved by
+-- kernel `decide` (concrete Nat inequality — no native_decide in lib).
+--
+-- **E10 boundary (deliberately NOT here):** E10(58)→DRIVER(59) exits the cell cycle. Label 59 is `.idle`
+-- mode and `wlStagesRemaining 58 = wlStagesRemaining 59 = 0`, so there is no `stagesRemaining` descent —
+-- it is a chain→idle MODE TRANSITION, deferred to the mode-transition step (roadmap step 7). Only the
+-- within-chain none-cases E3→E4, E5→E6, E8→E9 land here.
+
+/-- **E3 none-case step-tie.** Label 51 exhausts lenS@23 → advance to E4(52) (wl_e3_none); `stagesRemaining`
+    drops 7 → 6 (first-component drop of the chain lex pair). -/
+theorem wl_e3_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (51 : Fin 168), v, wlE3Stk [] o S⟩ =
+      some ⟨some (52 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk [] o S⟩) ∧
+    (wlStagesRemaining ⟨52, by decide⟩ < wlStagesRemaining ⟨51, by decide⟩) :=
+  ⟨wl_e3_none v o S, by decide⟩
+
+/-- **E5 none-case step-tie.** Label 53 exhausts SumS@20 → advance to E6(54) (wl_e5_none); `stagesRemaining`
+    drops 5 → 4. -/
+theorem wl_e5_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (53 : Fin 168), v, wlE5Stk [] o S⟩ =
+      some ⟨some (54 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk [] o S⟩) ∧
+    (wlStagesRemaining ⟨54, by decide⟩ < wlStagesRemaining ⟨53, by decide⟩) :=
+  ⟨wl_e5_none v o S, by decide⟩
+
+/-- **E8 none-case step-tie.** Label 56 exhausts lenH@22 → advance to E9(57) (wl_e8_none); `stagesRemaining`
+    drops 2 → 1. -/
+theorem wl_e8_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (56 : Fin 168), v, wlE8Stk [] o S⟩ =
+      some ⟨some (57 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] o S⟩) ∧
+    (wlStagesRemaining ⟨57, by decide⟩ < wlStagesRemaining ⟨56, by decide⟩) :=
+  ⟨wl_e8_none v o S, by decide⟩
+
+/-- E10 boundary guard — the chain exit does NOT descend `stagesRemaining` (both 0); it is a chain→idle
+    mode transition deferred to roadmap step 7. -/
+example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl
+example : wlStagesRemaining ⟨59, by decide⟩ = 0 := rfl
+
+#print axioms wl_e3_none_step_tie
+#print axioms wl_e5_none_step_tie
+#print axioms wl_e8_none_step_tie
