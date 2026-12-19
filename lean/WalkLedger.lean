@@ -2019,3 +2019,133 @@ theorem wl_depletion_descent_wf :
 
 #print axioms wl_measure_order_wf
 #print axioms wl_depletion_descent_wf
+
+
+-- ================= B.2 inc 4c — μ assembly: mode-dependent cellWork + wlMeasure ================
+-- Owner ruling (2026-12-19): μ = (phasesRemaining, fuelRemaining, cellWork) with the outer components
+-- stable and the innermost component MODE-DEPENDENT — compute loop rides `wlDepletionL` (nested WF
+-- witness, §5.1:107), FIN..E10 rides `lex(stagesRemaining, activeDrainRemainder)`, and the DRAIN tail
+-- (§8: rDrain→halt is driven by cellWork, not fuel) rides the explicit bounded work measure |O@18|.
+-- Governing principle: the measure describes the machine's actual progress — NOT a forced flat 4-chain
+-- that pretends every step decreases one universal scalar. RETAIN/COMPUTE are μ-neutral under the
+-- E-chain interpretation BY DESIGN; they descend under compute-loop depletion instead. This lands the
+-- assembled μ + evaluation lemmas (§6:117 "assemble μ"); the descent theorem (mode transitions + local
+-- per-mode WF descent) is GATED — no termination claimed here (§7 evidence gate).
+
+/-- Cell-work execution mode — which within-cell descent interpretation applies at a label. -/
+inductive WlCellWorkMode where
+  | compute   -- FUSED/RETAIN/COMPUTE: nested depletion wlDepletionL (§5.1 caveat)
+  | chain     -- FIN..E10 (+ rMat handoff): lex(stagesRemaining, activeDrainRemainder)
+  | drain     -- DRAIN terminus (158): explicit bounded work measure |O@18| (§8)
+  | idle      -- off-cell: no within-cell work
+  deriving DecidableEq
+
+/-- Mode indicator — δ-code grounded, finer than regionOf. Each active label maps to exactly one
+    cell-work interpretation (mode exclusivity is structural: this is a total function). -/
+def wlCellWorkModeOfLabel (l : Fin 168) : WlCellWorkMode :=
+  if l.val ≤ 40 then .idle            -- prelude (0–35) + L-selection MAT (36–40)
+  else if l.val ≤ 43 then .compute    -- L FUSED/RETAIN/COMPUTE (41–43)
+  else if l.val ≤ 58 then .chain      -- L FIN..E10 (44–58)
+  else if l.val ≤ 60 then .idle       -- L DRIVER(59)/SKELETON(60)
+  else if l.val ≤ 116 then .idle      -- A section (61–116; dual-fuel workstream)
+  else if l.val ≤ 119 then .compute   -- B FUSED/RETAIN/COMPUTE (117–119)
+  else if l.val ≤ 129 then .chain     -- B FIN_C..E10 (120–129)
+  else if l.val ≤ 131 then .idle      -- B DRIVER(130)/SKELETON_B(131)
+  else if l.val ≤ 136 then .chain     -- rMat handoff PF/PT chains (132–136)
+  else if l.val ≤ 139 then .compute   -- rDrain FUSED/RETAIN/COMPUTE (137–139)
+  else if l.val ≤ 154 then .chain     -- rDrain FIN..E10 (140–154)
+  else if l.val ≤ 157 then .idle      -- rDrain DRIVER(155)/BASE_TT(156)/SKEL_R(157)
+  else if l.val = 158 then .drain     -- DRAIN terminus (158)
+  else if l.val ≤ 160 then .idle      -- CTR_SEED (159–160)
+  else if l.val ≤ 166 then .idle      -- CONST_DRAIN_A(161) + GEN chain (162–166)
+  else .idle                          -- label 167 dead δ-default
+
+/-- Max chain-stage rank per region — reverse-rank base for wlStagesRemaining. Exhaustive over all
+    seven regions (a catch-all `_` pattern here would drag Classical.choice into the dependency chain).
+    DRAIN's rank 16 is a separate mode, not part of rDrain's FIN..E10 chain, so rDrain's max stays 15. -/
+def wlRegionChainMax : WalkRegion → ℕ
+  | .prelude => 0   -- no cell cycle
+  | .L => 15        -- E10 rank
+  | .A => 0         -- dual-fuel workstream; no FIN..E10 chain here
+  | .B => 10        -- E10 rank (reduced cluster)
+  | .rMat => 2      -- PT2_B rank
+  | .rDrain => 15   -- E10 rank
+  | .halt => 0      -- terminal
+
+/-- stagesRemaining — reverse-rank of the current cell-stage (chain mode); decreases along FIN..E10.
+    Only consulted in chain mode; compute/drain labels' values are unused (their descent rides
+    depletion / |O| respectively). -/
+def wlStagesRemaining (l : Fin 168) : ℕ :=
+  match wlCellStage l with
+  | some r => wlRegionChainMax (regionOf l) - r
+  | none => 0
+
+/-- Mode-tagged cell-work value — the innermost μ component changes with the active execution phase.
+    A single globally-interpreted third component cannot honestly represent compute-loop depletion AND
+    the FIN..E10 stage⊕drain hybrid, so the mode is carried in the type. -/
+inductive WlCellMeasure where
+  | depletion (n : ℕ)        -- compute loop: wlDepletionL (nested WF witness, §5.1:107)
+  | chainStage (s d : ℕ)     -- FIN..E10: lex(stagesRemaining s, activeDrainRemainder d)
+  | drainWork (n : ℕ)        -- DRAIN tail: |O@18| bounded work (§8)
+  | idle                     -- off-cell: no within-cell work
+  deriving DecidableEq
+
+/-- cellWork — mode-selected within-cell descent quantity. -/
+def wlCellWork (l : Fin 168) (stk : Fin 27 → List Bool) : WlCellMeasure :=
+  match wlCellWorkModeOfLabel l with
+  | .compute => .depletion (wlDepletionL stk)
+  | .chain => .chainStage (wlStagesRemaining l) (wlActiveDrainRemainder l stk)
+  | .drain => .drainWork (wlActiveDrainRemainder l stk)
+  | .idle => .idle
+
+/-- μ — the lexicographic termination measure assembled over the landed substrate. Outer components
+    stable; cellWork mode-dependent. Descent theorem gated (mode transitions + local per-mode WF). -/
+def wlMeasure (l : Fin 168) (stk : Fin 27 → List Bool) : ℕ × ℕ × WlCellMeasure :=
+  let r := regionOf l
+  (wlPhasesRemaining r, wlFuelRemaining r stk, wlCellWork l stk)
+
+/-- Evaluation pins — mode indicator (label-only; one per mode + boundaries). -/
+example : wlCellWorkModeOfLabel ⟨41, by decide⟩ = .compute := rfl
+example : wlCellWorkModeOfLabel ⟨137, by decide⟩ = .compute := rfl
+example : wlCellWorkModeOfLabel ⟨44, by decide⟩ = .chain := rfl
+example : wlCellWorkModeOfLabel ⟨132, by decide⟩ = .chain := rfl
+example : wlCellWorkModeOfLabel ⟨154, by decide⟩ = .chain := rfl
+example : wlCellWorkModeOfLabel ⟨158, by decide⟩ = .drain := rfl
+example : wlCellWorkModeOfLabel ⟨60, by decide⟩ = .idle := rfl
+example : wlCellWorkModeOfLabel ⟨130, by decide⟩ = .idle := rfl
+
+/-- Evaluation pins — stagesRemaining (label-only; region boundaries). -/
+example : wlStagesRemaining ⟨44, by decide⟩ = 14 := rfl   -- L FIN  (15-1)
+example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl    -- L E10  (15-15)
+example : wlStagesRemaining ⟨120, by decide⟩ = 9 := rfl   -- B FIN_C (10-1)
+example : wlStagesRemaining ⟨129, by decide⟩ = 0 := rfl   -- B E10  (10-10)
+example : wlStagesRemaining ⟨132, by decide⟩ = 2 := rfl   -- rMat branch (2-0)
+example : wlStagesRemaining ⟨136, by decide⟩ = 0 := rfl   -- rMat PT2_B (2-2)
+example : wlStagesRemaining ⟨140, by decide⟩ = 14 := rfl  -- rDrain FIN (15-1)
+example : wlStagesRemaining ⟨154, by decide⟩ = 0 := rfl   -- rDrain E10 (15-15)
+
+/-- Evaluation pins — regionChainMax. -/
+example : wlRegionChainMax .L = 15 := rfl
+example : wlRegionChainMax .B = 10 := rfl
+example : wlRegionChainMax .rMat = 2 := rfl
+example : wlRegionChainMax .rDrain = 15 := rfl
+
+/-- Evaluation pins — cellWork mode-dispatch (structural, definitional; no concrete stack needed). -/
+example (stk : Fin 27 → List Bool) :
+    wlCellWork ⟨41, by decide⟩ stk = .depletion (wlDepletionL stk) := rfl
+example (stk : Fin 27 → List Bool) :
+    wlCellWork ⟨158, by decide⟩ stk = .drainWork (wlActiveDrainRemainder ⟨158, by decide⟩ stk) := rfl
+example (stk : Fin 27 → List Bool) :
+    wlCellWork ⟨60, by decide⟩ stk = .idle := rfl
+
+/-- Evaluation pin — concrete μ evaluation (L FIN, empty stacks): regionOf 44 = .L; phases = 6-1 = 5;
+    fuel = |@5| = 0; cellWork = chainStage (15-1) 0. -/
+example : wlMeasure ⟨44, by decide⟩ (fun _ => []) = (5, 0, .chainStage 14 0) := rfl
+
+#print axioms WlCellWorkMode
+#print axioms wlCellWorkModeOfLabel
+#print axioms wlRegionChainMax
+#print axioms wlStagesRemaining
+#print axioms WlCellMeasure
+#print axioms wlCellWork
+#print axioms wlMeasure
