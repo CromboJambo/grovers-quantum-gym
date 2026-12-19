@@ -945,6 +945,55 @@ theorem wlDepletionL_empty : wlDepletionL (fun _ => []) = 0 := rfl
 #print axioms wlDepletionL_empty
 
 
+-- ================= B.2 cellWork — drain-slot map + activeDrainRemainder (inc 3, §5.1:109) =====
+-- The per-stage drain-slot map design §5.1:109 calls for alongside wlCellStage. Each single-slot
+-- drain stage of the L cell cycle pops exactly one Fin 27 stack (δ-code grounded, WalkPhase.lean
+-- :529/:537/:553/:574/:585/:605/:616); activeDrainRemainder is that stack's length — the secondary
+-- of the flat stage⊕drain hybrid, decreasing by exactly 1 per drain-loop iteration. FUSED(41)'s
+-- three-stack pop is wlDepletionL's nested territory and stays `none` here; push-only tags and
+-- off-cycle labels are `none`. Machine-verified against walkPhaseTM.step in probe-drain.lean
+-- (native_decide: each drain label pops its mapped slot and self-loops).
+
+/-- L-region drain-slot map (§5.1:109). `wlDrainSlotL l` = the Fin 27 stack the single-slot drain
+    stage at label `l` pops; `none` where no single stack is drained (compute loop, push-only tags,
+    off-cycle). -/
+def wlDrainSlotLAux : ℕ → Option (Fin 27)
+  | 46 => some 24  -- RESTORE_C drains Rc    (WalkPhase.lean:529)
+  | 47 => some 25  -- RESTORE_S drains Rs    (:537)
+  | 48 => some 21  -- NEWCTR drains SumC     (:553)
+  | 51 => some 23  -- E3 drains lenS         (:574)
+  | 53 => some 20  -- E5 drains SumS         (:585)
+  | 56 => some 22  -- E8 drains lenH         (:605)
+  | 58 => some 19  -- E10 drains H           (:616)
+  | _  => none
+
+def wlDrainSlotL (l : Fin 168) : Option (Fin 27) := wlDrainSlotLAux l.val
+
+/-- **activeDrainRemainder** (§5.1:103): length of the stack being drained at the current label; `0`
+    where no single stack is drained. Total ℕ keeps cellWork's lex components in ℕ×ℕ×ℕ. Decreases by
+    exactly 1 per drain-loop iteration while stagesRemaining is constant (flat hybrid secondary). -/
+def wlActiveDrainRemainderL (l : Fin 168) (S : Fin 27 → List Bool) : ℕ :=
+  match wlDrainSlotL l with
+  | some s => (S s).length
+  | none   => 0
+
+/-- Drain-slot pins (rfl; encode the δ-code reading). -/
+theorem wlDrainSlotLAux_restore_c : wlDrainSlotLAux 46 = some 24 := rfl
+theorem wlDrainSlotLAux_restore_s : wlDrainSlotLAux 47 = some 25 := rfl
+theorem wlDrainSlotLAux_newctr    : wlDrainSlotLAux 48 = some 21 := rfl
+theorem wlDrainSlotLAux_e3        : wlDrainSlotLAux 51 = some 23 := rfl
+theorem wlDrainSlotLAux_e5        : wlDrainSlotLAux 53 = some 20 := rfl
+theorem wlDrainSlotLAux_e8        : wlDrainSlotLAux 56 = some 22 := rfl
+theorem wlDrainSlotLAux_e10       : wlDrainSlotLAux 58 = some 19 := rfl
+theorem wlDrainSlotLAux_compute_off : wlDrainSlotLAux 41 = none := rfl
+theorem wlDrainSlotLAux_pushtag_off : wlDrainSlotLAux 49 = none := rfl
+theorem wlDrainSlotLAux_offcycle    : wlDrainSlotLAux 100 = none := rfl
+
+#print axioms wlDrainSlotLAux_restore_c
+#print axioms wlDrainSlotLAux_e10
+#print axioms wlDrainSlotLAux_compute_off
+#print axioms wlActiveDrainRemainderL
+
 -- ================= Cell-cycle step-facts — descent building blocks (inc 3) =================
 -- Per-label transition facts on walkPhaseTM.step for the L cell cycle, mirroring the driver
 -- lemmas' rfl style (§5.1: "cellWork descent lemmas are per-label transition facts on
