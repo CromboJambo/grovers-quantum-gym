@@ -5321,3 +5321,147 @@ theorem wl_orbit_tmark_const {cfg : walkPhaseTM.Cfg} :
 #print axioms wl_step_tmark_inv
 #print axioms wl_cell_succ_label
 #print axioms wl_orbit_tmark_const
+
+-- ================= B.2 inc 4s-5a — fuel-iteration prerequisites: successor existence + range closure =================
+-- **What this increment lands.** Two declarations that discharge the orbit lift's range hypothesis
+-- (inc 4s-5b will assemble them into the visit-consume lemma):
+--   * `wl_cell_succ_exists` — every cell-path config has an explicit some-successor. The existence
+--     half Lemma A presupposes: assembled from the fused/retain/compute routing facts,
+--     wl_chain_advance_descent (8 non-branching chain labels), and the 7 drain descents.
+--   * `wl_orbit_cell_upto_first_driver` — range closure: if N is a first-reach index for DRIVER(59)
+--     from a cell-path config, every j ≤ N has an orbit config in cell range ∪ {59}. Induction on
+--     j; the 59-case below N contradicts minimality.
+--
+-- **Why these two.** `wl_orbit_tmark_const` (4s-4) requires "∀ j < N, orbit j is a cell config".
+-- The discharge route: first-reach minimality gives label ≠ 59 below N; range closure + Lemma A
+-- give cell ∨ 59 at every j ≤ N; combining yields cell at every j < N. Successor existence keeps
+-- the orbit alive through the induction (cell configs never halt — only DRIVER's none-branch exits).
+--
+-- **What is deliberately NOT landed.** First-reach extraction (Nat.find / least-index), the
+-- visit-consume lemma (one marker per visit), and the fuel-iteration WF induction. Those are
+-- inc 4s-5b/5c.
+--
+-- **Evidence gates respected (U-7 / §7).** Orbit-range facts only — no termination claim, no
+-- step-count bound.
+
+/-- **Cell configs never halt.** Every `wlCellPathLabel` config has an explicit some-successor —
+    assembled from the routing facts (`wl_fused_step_cases`, `wl_retain_routes_compute`,
+    `wl_compute_step`), `wl_chain_advance_descent` (the eight non-branching chain labels), and the
+    seven arbitrary-stack drain descents. This is the existence half that Lemma A's hypothesis
+    presupposes; the range-closure induction needs it to keep the orbit alive at every index. -/
+theorem wl_cell_succ_exists {cfg : walkPhaseTM.Cfg} (hcell : wlCellPathLabel cfg) :
+    ∃ cfg', walkPhaseTM.step cfg = some cfg' := by
+  rcases cfg with ⟨l0, v, S⟩
+  rcases hcell with hcomp | hchain | h60
+  · obtain ⟨l, hl, hlo⟩ := hcomp
+    have hl' : l0 = some l := by simpa using hl
+    subst hl'
+    have hcases : l = (41 : Fin 168) ∨ l = 42 ∨ l = 43 := by
+      rcases hlo with h | h | h
+      · exact Or.inl (Fin.eq_of_val_eq h)
+      · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+      · exact Or.inr (Or.inr (Fin.eq_of_val_eq h))
+    rcases hcases with rfl | rfl | rfl
+    · -- FUSED(41)
+      obtain ⟨l', reg', stk', hseq, _⟩ := wl_fused_step_cases v S
+      exact ⟨_, hseq⟩
+    · -- RETAIN(42)
+      obtain ⟨reg', stk', hseq, _⟩ := wl_retain_routes_compute v S
+      exact ⟨_, hseq⟩
+    · -- COMPUTE(43)
+      exact ⟨_, wl_compute_step v S⟩
+  · obtain ⟨l, hl, hlo, hhi⟩ := hchain
+    have hl' : l0 = some l := by simpa using hl
+    subst hl'
+    have hcases := wl_chain_label_cases_all l hlo hhi
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · -- FIN(44)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (44 : Fin 168) v S (Or.inl rfl)
+      exact ⟨c', hseq⟩
+    · -- FIN_C(45)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (45 : Fin 168) v S (Or.inr (Or.inl rfl))
+      exact ⟨c', hseq⟩
+    · -- RESTORE_C(46)
+      obtain ⟨c', hseq, _⟩ := wl_restore_c_descent v S
+      exact ⟨c', hseq⟩
+    · -- RESTORE_S(47)
+      obtain ⟨c', hseq, _⟩ := wl_restore_s_descent v S
+      exact ⟨c', hseq⟩
+    · -- NEWCTR(48)
+      obtain ⟨c', hseq, _⟩ := wl_newctr_descent v S
+      exact ⟨c', hseq⟩
+    · -- E1(49)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (49 : Fin 168) v S (Or.inr (Or.inr (Or.inl rfl)))
+      exact ⟨c', hseq⟩
+    · -- E2(50)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (50 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      exact ⟨c', hseq⟩
+    · -- E3(51)
+      obtain ⟨c', hseq, _⟩ := wl_e3_descent v S
+      exact ⟨c', hseq⟩
+    · -- E4(52)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (52 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      exact ⟨c', hseq⟩
+    · -- E5(53)
+      obtain ⟨c', hseq, _⟩ := wl_e5_descent v S
+      exact ⟨c', hseq⟩
+    · -- E6(54)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (54 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      exact ⟨c', hseq⟩
+    · -- E7(55)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (55 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      exact ⟨c', hseq⟩
+    · -- E8(56)
+      obtain ⟨c', hseq, _⟩ := wl_e8_descent v S
+      exact ⟨c', hseq⟩
+    · -- E9(57)
+      obtain ⟨c', hseq, _, _⟩ := wl_chain_advance_descent (57 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))
+      exact ⟨c', hseq⟩
+    · -- E10(58)
+      obtain ⟨c', hseq, _⟩ := wl_e10_descent v S
+      exact ⟨c', hseq⟩
+  · -- SKELETON(60)
+    have hl' : l0 = some (60 : Fin 168) := by simpa using h60
+    subst hl'
+    exact ⟨_, wl_skeleton_step v S⟩
+
+-- ===== Range closure: up to the first DRIVER visit, the orbit stays in cell range ∪ {59} =====
+
+/-- **Range closure up to first DRIVER.** If `N` is an index where the orbit from a cell-path
+    config carries label 59 and no earlier index does (first-reach minimality), then every
+    `j ≤ N` has an orbit config that is a cell-path config or carries label 59. Induction on j:
+    `wl_cell_succ_exists` keeps the orbit alive, `wl_cell_succ_label` keeps successors in range,
+    and a label-59 config below N contradicts minimality. Fuel iteration uses this (with the
+    59-case excluded below N) to discharge `wl_orbit_tmark_const`'s range hypothesis. -/
+theorem wl_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlCellPathLabel cfg)
+    {N : ℕ} (hmin : ∀ m < N, wlOrbitLabel m cfg ≠ some (59 : Fin 168)) :
+    ∀ j ≤ N, ∃ c, wlOrbit j cfg = some c ∧
+      (wlCellPathLabel c ∨ c.l = some (59 : Fin 168)) := by
+  intro j
+  induction j with
+  | zero =>
+    intro _
+    exact ⟨cfg, rfl, Or.inl hcell0⟩
+  | succ k ih =>
+    intro hk1
+    obtain ⟨c, horbit_k, hrange_k⟩ := ih (by omega)
+    rcases hrange_k with hcell_c | h59_c
+    · -- c is a cell config: successor exists, Lemma A keeps it in range
+      obtain ⟨c', hseq⟩ := wl_cell_succ_exists hcell_c
+      have horbit_k1 : wlOrbit k.succ cfg = some c' := by
+        have h1 := wl_orbit_succ_bind k cfg
+        rw [horbit_k] at h1
+        have h2 : (some c) >>= walkPhaseTM.step = walkPhaseTM.step c := rfl
+        rw [h2, hseq] at h1
+        exact h1
+      exact ⟨c', horbit_k1, wl_cell_succ_label hcell_c hseq⟩
+    · -- c.l = some 59 with k < N contradicts first-reach minimality
+      exfalso
+      have hlabel : wlOrbitLabel k cfg = some (59 : Fin 168) := by
+        show (wlOrbit k cfg).bind (fun x => x.l) = some (59 : Fin 168)
+        rw [horbit_k]
+        exact h59_c
+      exact hmin k (by omega) hlabel
+
+#print axioms wl_cell_succ_exists
+#print axioms wl_orbit_cell_upto_first_driver

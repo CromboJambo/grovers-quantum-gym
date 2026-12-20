@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4s-4)
+## 9. Status checkpoint (2026-12-20, post inc 4s-5a)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4s-4; zero sorries; 283
+**Landed since §8** (`lake build WalkLedger` green post inc 4s-5a; zero sorries; 285
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -255,6 +255,14 @@ declarations per extract_decls):
   including the step INTO DRIVER(59), since the battery's hypothesis sits on the SOURCE label).
   The lift's range hypothesis covers indices < N only; the IH carries the slot-5 equality and the
   hypothesis supplies the cell config at index k for the battery step. Axiom-clean.
+- **inc 4s-5a** — fuel-iteration prerequisites: `wl_cell_succ_exists` (every cell-path config has an
+  explicit some-successor — assembled from the routing facts, `wl_chain_advance_descent`, and the
+  seven drain descents; the existence half Lemma A presupposes) and
+  `wl_orbit_cell_upto_first_driver` (range closure: if N is a first-reach index for DRIVER(59) from
+  a cell-path config, every j ≤ N has an orbit config in cell range ∪ {59}; induction on j, the
+  59-case below N contradicts minimality). Together these discharge `wl_orbit_tmark_const`'s range
+  hypothesis: minimality gives label ≠ 59 below N, range closure + Lemma A give cell ∨ 59 at every
+  j ≤ N. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -264,14 +272,16 @@ descent.
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
 `wlWalkTerminates` — statement shape exists (inc 4q), mode-boundary composition landed (4q-B),
 cell-core segment closed (4q-C), per-visit loop body landed (4r), the slot-5 invariance battery is
-COMPLETE (4s-1/2/3: every cell-path label 41–58/60 covered), and the orbit assembly landed (4s-4:
-unified invariance + cell-path closure + orbit-level TMARK preservation). Remaining for fuel
-iteration (inc 4s-5): discharge the lift's range hypothesis (Lemma A + first-reach minimality) and
-the visit-count WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
-step facts, A-section dual-fuel workstream, and region transitions as machine facts (blocker items
-1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract
-functions, fuel-pop law / W decomposition, and start@2 consumption audit remain gated.
-`wlPhasesRemaining` (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed;
+COMPLETE (4s-1/2/3: every cell-path label 41–58/60 covered), the orbit assembly landed (4s-4:
+unified invariance + cell-path closure + orbit-level TMARK preservation), and the fuel-iteration
+prerequisites landed (4s-5a: successor existence + range closure up to first DRIVER). Remaining for
+fuel iteration: (4s-5b) first-reach extraction (Nat.find / least-index) + the visit-consume lemma
+(one marker per visit: driver pop + lift → reached config's slot 5 = tail); (4s-5c) the fuel-
+iteration induction over the marker list → TMARK empty → driver-none exit. Then B/rMat/rDrain
+cell-cycle step facts, A-section dual-fuel workstream, and region transitions as machine facts
+(blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated).
+Boundary-contract functions, fuel-pop law / W decomposition, and start@2 consumption audit remain
+gated. `wlPhasesRemaining` (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed;
 regionOf's tie to step transitions is still deferred in-file ("rides a later increment").
 
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
