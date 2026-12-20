@@ -29,10 +29,10 @@ Toolchain: binaries resolved via `elan which` from the Aeneas backend dir
 (lean-toolchain pinned v4.36.0 — the same toolchain that built the oleans,
 so exporter/checker versions match the artifact exactly).
 
-Scope note: anchor/signature targets are DEFERRED — anchor_trace's closure
-contains `positional_core.core.num.I64.abs` (uninterpreted axiom from the
-extraction), which this hard-error policy correctly rejects until the
-I64.abs decision lands. Add them as known-fail targets then.
+Scope note: the anchor family joined the sweep after the I64.abs intrinsic
+contract landed (AbsSpec) and `anchor_roundtrip` was proved axiom-clean —
+its closure no longer carries the extraction's uninterpreted-abs axiom, so
+the hard-error policy accepts it. Signature targets remain deferred.
 
 Output: scratch/gym-audit/nanoda/<target>.{ndjson,log} + nanoda-summary.json
 """
@@ -56,6 +56,7 @@ TARGETS = [
     ("delta_roundtrip", "DeltaRoundtrip", "DeltaRoundtrip.delta_roundtrip"),
     ("abs_spec", "AbsSpec", "AbsSpec.abs_spec"),
     ("abs_fail_spec", "AbsSpec", "AbsSpec.abs_fail_spec"),
+    ("anchor_roundtrip", "AnchorSpec", "AnchorSpec.anchor_roundtrip"),
 ]
 
 
