@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 5c)
+## 9. Status checkpoint (2026-12-20, post inc 5d)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 5c; zero sorries; 325
+**Landed since §8** (`lake build WalkLedger` green post inc 5d; zero sorries; 332
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -336,6 +336,18 @@ declarations per extract_decls):
   :1365-1455). Green first-try. Not landed: rDrain compute cluster (FUSED_R/RETAIN_R/COMPUTE_R —
   dual-fuel), R_DRIVER(155) TMARK2@4 fuel structure, rMat, B branch/pop labels; descent lemmas ride
   the per-region chain WF assemblies. Axiom-clean.
+- **inc 5d** — **rDrain FUSED_R step-fact battery (blocker item 2, fourth leg)**. Seven-case
+  battery for the compute-cluster entry point at label 137: every none/some combination of the three
+  operand pops (Ctr@17/CONST@16/STR@14). All-none → FIN_R(140) (`wl_r_fused_allnone`, termination
+  base case); every nonempty combination → RETAIN_R(138) with operands shrunk by one head
+  (`wl_r_fused_some` + five mixed-case lemmas: const_only/str_only/ctr_const/ctr_str/const_str).
+  δ-structurally identical to L's FUSED(41) battery (WalkPhase.lean :1320-1327 vs :482-490);
+  wlFusedStk transfers as-is; bodies derived mechanically by label-token swap. Green first-try.
+  Survey note: all three drivers (L 59 / B 130 / R 155) already had raw facts pre-5a
+  (`wl_ldriver_*`/`wl_bdriver_*`/`wl_rdriver_some/none`). Not landed: RETAIN_R(138)/COMPUTE_R(139)/
+  FIN_R(140)/FIN_C_R(141) (L twins wl_retain_step/wl_compute_step/wl_fin_*/wl_fin_c_*), rDrain E-chain
+  push-only labels (E1 145, E2 146, E4 148, E6 150, E7 151, E9 153 — L twins wl_e1_step etc.), B
+  compute cluster (reduced variants — no pure token-swap path), rMat. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -353,9 +365,10 @@ fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-
 TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161), and the
 descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
 only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream has STARTED
-(5a: push-only step facts for B + rDrain; 5b: B drain-loop battery; 5c: rDrain drain battery);
-remaining within blocker item 2: B branch/pop labels (FUSED/RETAIN/COMPUTE/FIN_C/DRIVER), the rDrain
-dual-fuel compute cluster (137–139) + R_DRIVER(155) fuel structure, all of rMat (selection-branch +
+(5a: push-only step facts for B + rDrain; 5b: B drain-loop battery; 5c: rDrain drain battery; 5d:
+rDrain FUSED_R battery); remaining within blocker item 2: RETAIN_R/COMPUTE_R/FIN_R/FIN_C_R (L twins
+exist), rDrain E-chain push-only labels (E1/E2/E4/E6/E7/E9 — L twins exist), B branch/pop labels
+(FUSED_B/RETAIN_B/COMPUTE_B/FIN_C — reduced variants, hand-crafted), all of rMat (selection-branch +
 PF/PT materialization handoff, exits retargeted to R_DRIVER 155). TMARK2@4 — seeded by B's DRIVER
 exhaustion push, consumed one per R cell; empty → BASE_TT → DRAIN → halt. Then A-section
 dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
