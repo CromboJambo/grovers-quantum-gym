@@ -5696,3 +5696,84 @@ theorem wl_L_fuel_iterate {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 
 #print axioms wl_ldriver_visit_consume_gen
 #print axioms wl_L_fuel_iterate_aux
 #print axioms wl_L_fuel_iterate
+
+-- ================= B.2 inc 4t — the L-region exit: DRIVER configs reach CONST_DRAIN_A(161) =================
+-- **What this increment lands.** The L-region exit condition — two declarations:
+--   * `wl_ldriver_none_step` — from ANY config at DRIVER(59) with TMARK@5 = [] (opaque stack),
+--     one step exists to a config at CONST_DRAIN_A(161), register.1 := none. The arbitrary-stack
+--     analogue of the landed `wl_ldriver_none` (which is wlLDrvStk-shaped).
+--   * `wl_L_exit_reaches_161` — **from any DRIVER(59) config, some orbit reaches label 161**:
+--     fuel iteration consumes all markers → empty-TMARK DRIVER config → one none-step to 161.
+--
+-- **Why this closes the L-region story (existence-only).** The walk enters L with TMARK@5 =
+-- replicate T false; each cell visit consumes one marker (4s-5b/5c); after T visits TMARK is empty
+-- and the driver-none step exits to CONST_DRAIN_A(161). This is the exit half of cells(L) = T in
+-- its existence-only form — no numeric step bound (the B.4 ledger bound remains a separate
+-- statement, AC-5c/5d). `wlWalkTerminates`'s full assembly still rides blocker items 1–4.
+--
+-- **Proof mechanics documented in-file.** (1) rcases leaves slot-5 hypotheses at unreduced
+-- projection form — reduce once before simp/exact use. (2) congrArg's function argument needs an
+-- EXPLICIT lambda here; the `_` placeholder mis-elaborates. (3) rw is safe in the exit composition
+-- because the fuel-iteration orbit equation's LHS carries a bare cfg variable — the Λ/Fin 168
+-- implicit-transparency boundary only fires when a hypothesis LHS carries a literal config against
+-- an abstract-typed target.
+--
+-- **Evidence gates respected (U-7 / §7).** Existence-only: "some orbit reaches 161" — no numeric
+-- bound, no termination claim beyond orbit existence.
+
+/-- **Driver-none existence step, arbitrary stacks.** From ANY config at DRIVER(59) with TMARK@5
+    = [] (opaque stack — not `wlLDrvStk`-shaped; the fuel iteration reaches such configs), one step
+    exists to a config at CONST_DRAIN_A(161) with register.1 := none. δ evaluated by rfl on the
+    update-shaped stack (slot-5 read reduces to nil form); connected goal-side via `congrArg` with
+    an EXPLICIT lambda + `Eq.trans` — the `_` placeholder mis-elaborates congrArg's function
+    argument here, and rewriting into hypotheses hits the Λ/Fin 168 implicit-transparency boundary.
+    Note: rcases leaves the slot-5 hypothesis at unreduced projection form; reduce it once before
+    simp/exact use. -/
+theorem wl_ldriver_none_step {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168))
+    (h5 : cfg.stk (5 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (161 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (59 : Fin 168) := by simpa using h59
+  subst hl0
+  -- rcases leaves h5 at the unreduced projection form; reduce it once for simp/exact use
+  have h5' : S (5 : Fin 27) = [] := h5
+  -- δ on the update-shaped stack: slot-5 read reduces to nil form → goto 161, register.1 := none
+  have hstep : walkPhaseTM.step ⟨some (59 : Fin 168), v, Function.update S (5 : Fin 27) []⟩ =
+      some ⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (5 : Fin 27) []) (5 : Fin 27) []⟩ := rfl
+  -- connect goal-side: step C S = step C (update S 5 []) via an EXPLICIT lambda — the `_`
+  -- placeholder mis-elaborates congrArg's function argument here
+  have hcong : walkPhaseTM.step ⟨some (59 : Fin 168), v, S⟩ =
+      walkPhaseTM.step ⟨some (59 : Fin 168), v, Function.update S (5 : Fin 27) []⟩ := by
+    have hupd : Function.update S (5 : Fin 27) [] = S := by
+      funext k
+      by_cases hk : k = (5 : Fin 27)
+      · subst hk; exact h5'.symm
+      · simp [Function.update, hk]
+    exact congrArg (fun I => walkPhaseTM.step ⟨some (59 : Fin 168), v, I⟩) hupd.symm
+  refine ⟨⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update (Function.update S (5 : Fin 27) []) (5 : Fin 27) []⟩, ?_, rfl⟩
+  exact Eq.trans hcong hstep
+
+/-- **L-region exit (existence-only).** From any config at DRIVER(59), some orbit reaches
+    CONST_DRAIN_A(161): fuel iteration (`wl_L_fuel_iterate`, 4s-5c) consumes all markers down to an
+    empty-TMARK DRIVER config, then one `wl_ldriver_none_step` exits to 161. This is the L-region
+    exit condition — a component of `wlWalkTerminates`'s L obligation (existence-only per AC-5d;
+    the full assembly rides the gated cycle-return composition, B/rMat/rDrain cell step facts, and
+    region-transition machine facts). Composition note: rw is safe here because the fuel-iteration
+    orbit equation's LHS carries a bare cfg variable — no literal `some (59 : Fin 168)` against an
+    abstract-typed target. -/
+theorem wl_L_exit_reaches_161 {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168)) :
+    ∃ N, wlOrbitLabel N cfg = some (161 : Fin 168) := by
+  obtain ⟨k, cfg', horbit, hc'l, hc's⟩ := wl_L_fuel_iterate h59
+  obtain ⟨c'', hstep', hc''l⟩ := wl_ldriver_none_step hc'l hc's
+  have h1 : wlOrbit k.succ cfg = some c'' := by
+    rw [wl_orbit_succ_bind, horbit]
+    exact hstep'
+  refine ⟨k.succ, ?_⟩
+  show (wlOrbit k.succ cfg).bind (fun x => x.l) = some (161 : Fin 168)
+  rw [h1]
+  exact hc''l
+
+#print axioms wl_ldriver_none_step
+#print axioms wl_L_exit_reaches_161

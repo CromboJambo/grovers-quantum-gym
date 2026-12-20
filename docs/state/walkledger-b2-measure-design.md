@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4s-5c)
+## 9. Status checkpoint (2026-12-20, post inc 4t)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4s-5c; zero sorries; 291
+**Landed since §8** (`lake build WalkLedger` green post inc 4t; zero sorries; 293
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -283,6 +283,16 @@ declarations per extract_decls):
   `some (59 : Fin 168)` there hits the same transparency boundary). With `wl_ldriver_none`, the
   reached empty-TMARK config steps to A-ENTRY(161) — the L-region exit condition. Existence-only;
   no numeric bound (B.4 ledger bound stays separate, AC-5c/5d). Axiom-clean.
+- **inc 4t** — **the L-region exit**: `wl_ldriver_none_step` (from ANY config at DRIVER(59) with
+  TMARK@5 = [] — opaque stack — one step exists to CONST_DRAIN_A(161), register.1 := none; the
+  arbitrary-stack analogue of the wlLDrvStk-shaped `wl_ldriver_none`) and `wl_L_exit_reaches_161`
+  (**from any DRIVER(59) config, some orbit reaches label 161**: fuel iteration consumes all
+  markers → empty-TMARK DRIVER config → one none-step to 161). This is the exit half of cells(L) =
+  T in existence-only form and a component of `wlWalkTerminates`'s L obligation. Proof mechanics:
+  rcases leaves slot-5 hypotheses at unreduced projection form (reduce once before simp/exact);
+  congrArg's function argument needs an explicit lambda (the `_` placeholder mis-elaborates); rw is
+  safe in the exit composition because the fuel-iteration orbit equation's LHS carries a bare cfg
+  variable. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -297,10 +307,12 @@ unified invariance + cell-path closure + orbit-level TMARK preservation), and th
 prerequisites landed (4s-5a: successor existence + range closure up to first DRIVER), the
 visit-consume loop body landed (4s-5b: least-reach extraction + one-TMARK-per-visit), and the
 fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-list recursion →
-TMARK empty → driver-none exit at A-ENTRY 161). Remaining for the L-region story: tie the
-induction's exit step to the region-level statement (wlWalkTerminates' L obligation, existence-only
-per AC-5d). Then B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and region
-transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate
+TMARK empty), and the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161 — the exit
+half of cells(L) = T, existence-only). Remaining for the L-region story: lift the exit from DRIVER
+configs to arbitrary L-region configs (the descent tree assembly — every cell-path config reaches
+DRIVER(59), riding the existing advance/drain descents + lex measures), then tie into the region-
+level statement. Then B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and
+region transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate
 statement, never conflated). Boundary-contract functions, fuel-pop law / W decomposition, and
 start@2 consumption audit remain gated. `wlPhasesRemaining` (WalkRegion → ℕ = 6 − phase) and
 `wlFuelRemaining` exist config-indexed; regionOf's tie to step transitions is still deferred in-file
