@@ -9686,3 +9686,325 @@ theorem wl_r_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlRChainLabel c
 #print axioms wl_r_chain_label_cases_all
 #print axioms wl_r_chain_step_descent
 #print axioms wl_r_chain_reaches_driver
+-- ================= B.2 inc 7d probe — rDrain compute leg: wlDepletionR + nested WF (Spec 1, item 2 fourth leg) =================
+-- The §5.1 compute-loop argument for region rDrain, mirror of inc 6i over the FULL three-operand
+-- pop set. FUSED_R(137) pops Ctr@17 → d?, CONST@16 → y?, STR@14 → s?; each visit either exits to
+-- FIN_R(140) (all-none) or routes RETAIN_R(138) → COMPUTE_R(139) → back to FUSED_R(137) with
+-- strictly smaller |STR@14| + |CONST@16| + |Ctr@17|.
+--
+-- NO PHANTOM-OPERAND GATE (the structural difference vs B, verified against δ — not notes):
+-- allNone reads THREE register positions (s.1, s.2.1, s.2.2.1 — WalkPhase.lean:36-40), and FUSED_R's
+-- δ pops ALL THREE operand stacks into those positions BEFORE the allNone branch (WalkPhase.lean:
+-- 1320-1327: pop 17 → position 1, pop 16 → position 2, pop 14 → position 3, then branch). No stale
+-- register read is possible: allNone true ⟺ all three stacks empty → FIN_R. B needed the explicit
+-- `var.2.1 = none` precondition because region B pops only two stacks (reg.B never written at 117);
+-- rDrain has no such gap, so wl_r_fused_step_cases carries NO register precondition.
+--
+-- INC 5d BATTERY GAP FOUND + FIXED: inc 5d's header claimed "every none/some combination of the
+-- three operand pops" but landed only SEVEN of EIGHT facts — `wl_r_fused_passthrough_ctr` (Ctr-only:
+-- Ctr@17 = x::a, CONST@16/STR@14 empty) was missing. L's twin wl_fused_passthrough_ctr exists and
+-- documents why the pattern is real ("per the width invariant the counter outlasts its operands";
+-- allNone's catch-all arm fires on reg A = some → RETAIN). Twin-derived here by label-token swap
+-- (41→137, 42→138); no landed increment is retroactively affected (7a-7c touch only chain labels
+-- 140-154, never FUSED_R(137)).
+--
+-- RETAIN_R(138) δ audit (WalkPhase.lean:1328-1341): H@19 ← d? (false when none) + lenH@22 ← false
+-- unconditionally; Rc@24 ← y? / Rs@25 ← s? on some-pops only; ALWAYS goto 139; registers never
+-- written. Pushes touch slots 19/22/24/25 — no operands — so wlDepletionR is invariant across all
+-- EIGHT register shapes (B's tie needed four cases + a reg.B preservation conjunct for the gate;
+-- rDrain needs eight cases and NO preservation conjunct). COMPUTE_R(139) δ (:1342-1351): pushes
+-- SumS@20/lenS@23/SumC@21 (no operands), loads D/E, self-loops to 137 — depletion-invariant.
+
+-- ---------- inc 5d gap fix: the missing Ctr-only battery fact ----------
+
+/-- **R FUSED pass-through (Ctr-only) — inc 5d gap fix.** From label 137 with Ctr@17 = `x :: a`
+non-empty and CONST@16 / STR@14 empty, pop 17 returns `some x` into reg A, pops 16/14 return none,
+`allNone` is false via its catch-all arm, and the step advances to RETAIN_R(138). Ctr shrinks by one
+head; CONST/STR stay empty; carries (D/E) unchanged. δ WalkPhase.lean:1320-1327. Twin of
+wl_fused_passthrough_ctr by label-token swap (41→137, 42→138); wlFusedStk transfers as-is. -/
+theorem wl_r_fused_passthrough_ctr (v : CCReg) (x : Bool) (a : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (137 : Fin 168), v, wlFusedStk (x :: a) [] [] S⟩ =
+    some ⟨some (138 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] k = wlFusedStk a [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update, h17]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update, h17, h16]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] = wlFusedStk a [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (137 : Fin 168), v, wlFusedStk (x :: a) [] [] S⟩ =
+      some ⟨some (138 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x :: a) [] [] S) (17 : Fin 27) a)
+            (16 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (138 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+-- ---------- depletion measure ----------
+
+/-- **rDrain compute-loop depletion witness**: |STR@14| + |CONST@16| + |Ctr@17| — three operands
+(region rDrain pops all three; mirror of wlDepletionL over the same slot set). -/
+def wlDepletionR (S : Fin 27 → List Bool) : ℕ :=
+  (S (14 : Fin 27)).length + (S (16 : Fin 27)).length + (S (17 : Fin 27)).length
+
+/-- Depletion is 0 on empty working stacks (base of the nested well-founded argument). -/
+theorem wlDepletionR_empty : wlDepletionR (fun _ => []) = 0 := rfl
+
+/-- Shaped depletion: wlFusedStk a b c S depletes to c.length + b.length + a.length (@14 := c,
+@16 := b, @17 := a). -/
+theorem wlDepletionR_fusedStk (a b c : List Bool) (S : Fin 27 → List Bool) :
+    wlDepletionR (wlFusedStk a b c S) = c.length + b.length + a.length := by
+  simp [wlDepletionR, wlFusedStk]
+
+-- ---------- μ-routing ties (RETAIN_R → COMPUTE_R → FUSED_R; depletion-invariant, no gate) ----------
+
+/-- **RETAIN_R routing tie** (138 → 139): every RETAIN_R step lands at COMPUTE_R with wlDepletionR
+invariant (pushes touch H@19/lenH@22/Rc@24/Rs@25 — no operands) across all EIGHT register shapes.
+μ-neutral pair member, mirror of wl_b_retain_routes_compute WITHOUT the reg.B preservation conjunct
+(rDrain has no phantom operand — δ audit in the inc 7d header). -/
+theorem wl_r_retain_routes_compute (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (138 : Fin 168), v, S⟩ = some ⟨some (139 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionR stk' = wlDepletionR S := by
+  rcases v with ⟨oa, ob, oc, cS, cC⟩
+  rcases oa with _ | x <;> rcases ob with _ | y <;> rcases oc with _ | z
+  · -- (none, none, none): H ← false, lenH ← false; no Rc/Rs push
+    refine ⟨(none, none, none, cS, cC),
+      Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (none, none, some z): + Rs@25 ← z push
+    refine ⟨(none, none, some z, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (none, some y, none): + Rc@24 ← y push
+    refine ⟨(none, some y, none, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (24 : Fin 27) (y :: S (24 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (none, some y, some z): + Rc@24 ← y, Rs@25 ← z
+    refine ⟨(none, some y, some z, cS, cC),
+      Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (some x, none, none): H ← x; no Rc/Rs push
+    refine ⟨(some x, none, none, cS, cC),
+      Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (some x, none, some z): H ← x; + Rs@25 ← z
+    refine ⟨(some x, none, some z, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (some x, some y, none): H ← x; + Rc@24 ← y
+    refine ⟨(some x, some y, none, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (24 : Fin 27) (y :: S (24 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+  · -- (some x, some y, some z): H ← x; Rc@24 ← y; Rs@25 ← z (wl_r_retain_step shape)
+    refine ⟨(some x, some y, some z, cS, cC),
+      Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_⟩
+    · rfl
+    · simp [wlDepletionR, Function.update]
+
+/-- **COMPUTE_R routing tie** (139 → 137): every COMPUTE_R step self-loops to FUSED_R with
+wlDepletionR invariant (pushes touch SumS@20/lenS@23/SumC@21 — no operands) and D/E loaded from the
+carry-out bits. No register branch in δ, so the step equation is a single rfl on symbolic v. Mirror
+of wl_b_compute_routes_fused without the preservation conjunct. -/
+theorem wl_r_compute_routes_fused (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (139 : Fin 168), v, S⟩ = some ⟨some (137 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionR stk' = wlDepletionR S := by
+  refine ⟨(v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+    Function.update (Function.update (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S (20 : Fin 27)))
+        (23 : Fin 27) (false :: S (23 : Fin 27)))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S (21 : Fin 27)), ?_, ?_⟩
+  · rfl
+  · simp [wlDepletionR, Function.update]
+
+-- ---------- FUSED_R step-case lemma (eight-pattern coverage over the three-operand pop set) ----------
+
+/-- **FUSED_R step-case lemma (label 137, eight-pattern coverage, NO register precondition).** From
+ANY FUSED_R config — arbitrary stacks via mirror-shape rewrite + emptiness case-split: all operands
+empty → exit to FIN_R(140); otherwise RETAIN_R(138) with strict wlDepletionR drop. Mirror of
+wl_fused_step_cases over the full three-operand pop set; unlike B's version there is NO reg.B gate —
+FUSED_R's δ pops all three stacks into the register positions allNone reads (δ audit in the inc 7d
+header), so no stale-register divergence pattern exists. Case order follows rcases: (nil,nil,nil),
+(nil,nil,cons), (nil,cons,nil), (nil,cons,cons), (cons,nil,nil), (cons,nil,cons), (cons,cons,nil),
+(cons,cons,cons). -/
+theorem wl_r_fused_step_cases (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (l' : Fin 168) (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (137 : Fin 168), v, S⟩ = some ⟨some l', reg', stk'⟩ ∧
+      (l' = (140 : Fin 168) ∨
+       (l' = (138 : Fin 168) ∧ wlDepletionR stk' < wlDepletionR S)) := by
+  have hshape : S = wlFusedStk (S (17 : Fin 27)) (S (16 : Fin 27)) (S (14 : Fin 27)) S := by
+    funext k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, h17]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, h17, h16]
+        · simp [wlFusedStk, h17, h16, h14]
+  rw [hshape]
+  generalize ha17 : S (17 : Fin 27) = A17
+  generalize ha16 : S (16 : Fin 27) = A16
+  generalize ha14 : S (14 : Fin 27) = A14
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil, nil): all-none → FIN_R(140). δ erases reg.A/B/C on empty pops, so the
+    -- concrete-register battery fact applies by defeq.
+    refine ⟨(140 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] [] S, ?_, Or.inl rfl⟩
+    exact wl_r_fused_allnone v S
+  · -- (nil, nil, z::c): STR only → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_str_only v z c S
+    · simp [wlDepletionR_fusedStk]
+  · -- (nil, y::b, nil): CONST only → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_const_only v y b S
+    · simp [wlDepletionR_fusedStk]
+  · -- (nil, y::b, z::c): CONST+STR → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_const_str v y z b c S
+    · simp [wlDepletionR_fusedStk]; omega
+  · -- (x::a, nil, nil): Ctr only → RETAIN_R(138), strict drop (inc 5d gap-fix fact)
+    refine ⟨(138 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_passthrough_ctr v x a S
+    · simp [wlDepletionR_fusedStk]
+  · -- (x::a, nil, z::c): Ctr+STR → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_ctr_str v x z a c S
+    · simp [wlDepletionR_fusedStk]; omega
+  · -- (x::a, y::b, nil): Ctr+CONST → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_ctr_const v x y a b S
+    · simp [wlDepletionR_fusedStk]; omega
+  · -- (x::a, y::b, z::c): all nonempty → RETAIN_R(138), strict drop
+    refine ⟨(138 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_r_fused_some v x y z a b c S
+    · simp [wlDepletionR_fusedStk]; omega
+
+-- ---------- nested depletion WF assembly ----------
+
+/-- **FUSED_R nested-depletion WF** — the §5.1 argument for region rDrain. Every FUSED_R config
+reaches FIN_R(140). Strong induction on a bound above wlDepletionR: each FUSED step either exits
+(one-step bridge) or drops the measure and routes back through the μ-neutral RETAIN_R→COMPUTE_R pair
+to a FUSED config with strictly smaller depletion — the IH re-applies at the bound tied to the
+original stack. Mirror of wl_b_fused_reaches_fin WITHOUT the reg.B threading (no phantom operand —
+the routing ties carry no preservation conjunct). -/
+theorem wl_r_fused_reaches_fin {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (137 : Fin 168)) :
+    wlReachesLabel (140 : Fin 168) cfg := by
+  have key : ∀ (d : ℕ), ∀ (cfg' : walkPhaseTM.Cfg), cfg'.l = some (137 : Fin 168) →
+      wlDepletionR cfg'.stk < d → wlReachesLabel (140 : Fin 168) cfg' := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro cfg' h41' hdep'
+      rcases cfg' with ⟨l0, v, S⟩
+      have hl0 : l0 = some (137 : Fin 168) := by simpa using h41'
+      subst hl0
+      obtain ⟨l', reg', stk', hstep, hdesc⟩ := wl_r_fused_step_cases v S
+      cases hdesc with
+      | inl hexit =>
+        subst hexit
+        exact wl_reaches_of_exit hstep rfl
+      | inr hcont =>
+        obtain ⟨h42', hdec⟩ := hcont
+        subst h42'
+        obtain ⟨reg₂, stk₂, hr1, hdep1⟩ := wl_r_retain_routes_compute reg' stk'
+        obtain ⟨reg₃, stk₃, hr2, hdep2⟩ := wl_r_compute_routes_fused reg₂ stk₂
+        have hlt : wlDepletionR stk₃ < wlDepletionR S := by rw [hdep2, hdep1]; exact hdec
+        have hreach : wlReachesLabel (140 : Fin 168) ⟨some (137 : Fin 168), reg₃, stk₃⟩ :=
+          ih (wlDepletionR S) hdep' ⟨some (137 : Fin 168), reg₃, stk₃⟩ rfl hlt
+        exact wl_reaches_of_step hstep
+          (wl_reaches_of_step hr1 (wl_reaches_of_step hr2 hreach))
+  exact key (wlDepletionR cfg.stk + 1) cfg h41 (Nat.lt_succ_self _)
+
+-- ---------- compute-phase headline ----------
+
+/-- Compute-phase label membership for region rDrain (FUSED_R 137 / RETAIN_R 138 / COMPUTE_R 139) —
+rides wlDepletionR rather than the chain lex order. Mirror of wlBComputeLabel. -/
+def wlRComputeLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ (l.val = 137 ∨ l.val = 138 ∨ l.val = 139)
+
+/-- **rDrain compute-phase headline.** Every rDrain compute-phase config reaches FIN_R(140).
+RETAIN_R/COMPUTE_R entry routes first (defeq-bridged application of the μ-routing ties), then the
+FUSED_R nested-depletion assembly applies. REACHABILITY only — not a termination claim, not a
+step-count bound (AC-5d); NO register precondition (unlike B's reg.B = none gate — FUSED_R pops all
+three operand stacks into the positions allNone reads, δ audit in the inc 7d header). -/
+theorem wl_r_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlRComputeLabel cfg) :
+    wlReachesLabel (140 : Fin 168) cfg := by
+  obtain ⟨l, hl, hrng⟩ := hcomp
+  have hcases : l = (137 : Fin 168) ∨ l = (138 : Fin 168) ∨ l = (139 : Fin 168) := by
+    rcases hrng with h | h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr (by omega))
+  rcases hcases with rfl | rfl | rfl
+  · -- FUSED_R(137)
+    exact wl_r_fused_reaches_fin hl
+  · -- RETAIN_R(138): route ×2 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (138 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₂, stk₂, hr1, _⟩ := wl_r_retain_routes_compute v S
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_r_compute_routes_fused reg₂ stk₂
+    exact wl_reaches_of_step hr1
+      (wl_reaches_of_step hr2
+        (wl_r_fused_reaches_fin (cfg := ⟨some (137 : Fin 168), reg₃, stk₃⟩) rfl))
+  · -- COMPUTE_R(139): route ×1 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (139 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_r_compute_routes_fused v S
+    exact wl_reaches_of_step hr2
+      (wl_r_fused_reaches_fin (cfg := ⟨some (137 : Fin 168), reg₃, stk₃⟩) rfl)
+
+#print axioms wl_r_fused_passthrough_ctr
+#print axioms wlDepletionR_empty
+#print axioms wlDepletionR_fusedStk
+#print axioms wl_r_retain_routes_compute
+#print axioms wl_r_compute_routes_fused
+#print axioms wl_r_fused_step_cases
+#print axioms wl_r_fused_reaches_fin
+#print axioms wl_r_compute_reaches_fin

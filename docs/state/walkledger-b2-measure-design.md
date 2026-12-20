@@ -558,6 +558,23 @@ over the lex order on wlChainMeasure. Exit bridge is the label-generalized wl_re
 (:1063–1069). Green first-try; baseline axiom profile. Item 2 remaining: compute leg (FUSED_R
 battery → FIN_R via wlDepletionR — three operands, NO phantom gate) + cell case analysis (7e).
 
+**inc 7d (2026-12-20, Spec 1 item 2 fourth leg):** rDrain compute leg — `wlDepletionR` (= |STR@14| +
+|CONST@16| + |Ctr@17|, three operands) + nested WF assembly. **inc 5d battery gap found + fixed:**
+inc 5d's header claimed "every none/some combination of the three operand pops" but landed only SEVEN
+of EIGHT facts — `wl_r_fused_passthrough_ctr` (Ctr-only pattern; real per the width invariant — the
+counter outlasts its operands, allNone's catch-all fires on reg A = some) was missing. Twin-derived
+from L's wl_fused_passthrough_ctr by label-token swap (41→137, 42→138); no landed increment affected
+(7a–7c touch only chain labels 140–154). **No phantom-operand gate — verified against δ, not notes:**
+allNone reads three register positions (WalkPhase.lean:36-40) and FUSED_R's δ pops ALL THREE stacks
+into those positions before the branch (:1320-1327) — no stale read possible, so wl_r_fused_step_cases
+carries NO register precondition (B needed `var.2.1 = none`). RETAIN_R(138) δ audit (:1328-1341):
+always goto 139, pushes touch only slots 19/22/24/25, registers never written → depletion-invariant
+across all EIGHT register shapes; the routing tie needs eight cases and NO preservation conjunct (B:
+four cases + reg.B threading). COMPUTE_R(139): single rfl, pushes SumS@20/lenS@23/SumC@21. Headline
+`wl_r_compute_reaches_fin` (with wlRComputeLabel): every rDrain compute-phase config reaches FIN_R(140)
+— REACHABILITY only, no step bound (AC-5d). Green first-try; baseline axiom profile. Item 2 remaining:
+cell case analysis (7e).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
