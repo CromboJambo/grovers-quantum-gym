@@ -9592,3 +9592,97 @@ theorem wl_r_e10_descent (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_r_e5_descent
 #print axioms wl_r_e8_descent
 #print axioms wl_r_e10_descent
+-- ================= B.2 inc 7c probe — rDrain chain dispatch + WF fix (Spec 1, item 2 third leg) =================
+-- Mirror of inc 6h over the fifteen rDrain chain labels (140..154): dispatch routes advance cases
+-- to wl_r_chain_advance_descent (inc 7a: FIN_R/FIN_C_R branches + E1/E2/E4/E6/E7/E9 constant-push
+-- advances) and drain cases to the inc 7b arbitrary wrappers (RESTORE_C/RESTORE_S/NEWCTR/E3/E5/E8/
+-- E10_R); then WellFounded.fix assembly over the lex order on wlChainMeasure — every rDrain chain
+-- config reaches R_DRIVER(155) in finitely many orbit steps. Exit bridge: wl_reaches_of_exit
+-- (label-generalized, landed inc 4p-C) fires at some 155. No wlDrainSlot extension needed — the
+-- unified map already carries the rDrain entries (:1063-1069).
+
+set_option maxRecDepth 40000 in
+/-- Exhaustive case split over the fifteen rDrain chain labels (FIN_R..E10_R). Kernel decide +
+maxRecDepth bump — sanctioned pattern (mirrors wl_chain_label_cases_all / wl_b_chain_label_cases_all). -/
+theorem wl_r_chain_label_cases_all : ∀ (l : Fin 168), 140 ≤ l.val → l.val ≤ 154 →
+    l = (140 : Fin 168) ∨ l = 141 ∨ l = 142 ∨ l = 143 ∨ l = 144 ∨ l = 145 ∨ l = 146 ∨
+    l = 147 ∨ l = 148 ∨ l = 149 ∨ l = 150 ∨ l = 151 ∨ l = 152 ∨ l = 153 ∨ l = 154 := by
+  decide
+
+/-- **rDrain chain step-descent dispatch.** Every rDrain chain config (wlRChainLabel: 140..154)
+    either steps into R_DRIVER(155) or steps into another rDrain chain config with strictly smaller
+    wlChainMeasure. Advance labels (140/141/145/146/148/150/151/153) route to inc 7a; drain labels
+    (142/143/144/147/149/152/154) route to the inc 7b arbitrary wrappers. Mirror of
+    wl_b_chain_step_descent. -/
+theorem wl_r_chain_step_descent (cfg : walkPhaseTM.Cfg) (hchain : wlRChainLabel cfg) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step cfg = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧ Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure cfg))) := by
+  rcases cfg with ⟨l0, v, S⟩
+  obtain ⟨l, hl, hlo, hhi⟩ := hchain
+  have hl' : l0 = some l := by simpa using hl
+  subst hl'
+  have hcases := wl_r_chain_label_cases_all l hlo hhi
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 140 FIN_R (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (140 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 141 FIN_C_R (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (141 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 142 RESTORE_C (drain)
+    exact wl_r_restore_c_descent v S
+  · -- 143 RESTORE_S (drain)
+    exact wl_r_restore_s_descent v S
+  · -- 144 NEWCTR (drain)
+    exact wl_r_newctr_descent v S
+  · -- 145 E1 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (145 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 146 E2 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (146 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 147 E3 (drain)
+    exact wl_r_e3_descent v S
+  · -- 148 E4 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (148 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 149 E5 (drain)
+    exact wl_r_e5_descent v S
+  · -- 150 E6 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (150 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 151 E7 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (151 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 152 E8 (drain)
+    exact wl_r_e8_descent v S
+  · -- 153 E9 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_r_chain_advance_descent (153 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 154 E10_R (drain; none-case exits to R_DRIVER 155)
+    exact wl_r_e10_descent v S
+
+/-- **rDrain chain reachability (WF assembly).** Every rDrain chain config reaches R_DRIVER(155) in
+    finitely many orbit steps. WellFounded.fix over the lex order on wlChainMeasure: each step
+    either exits to 155 (one-step bridge) or descends and stays in the chain (IH re-applies).
+    Mirror of wl_b_chain_reaches_driver — the rDrain region's E-chain leg of item 2. -/
+theorem wl_r_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlRChainLabel cfg →
+    wlReachesLabel (155 : Fin 168) cfg := by
+  intro cfg
+  have hwf : WellFounded (fun c1 c2 : walkPhaseTM.Cfg =>
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure c1) (wlChainMeasure c2)) := by infer_instance
+  exact hwf.fix (C := fun cfg => wlRChainLabel cfg → wlReachesLabel (155 : Fin 168) cfg)
+    (fun cfg ih hchain => by
+      obtain ⟨cfg', hstep, hdesc⟩ := wl_r_chain_step_descent cfg hchain
+      cases hdesc with
+      | inl hexit => exact wl_reaches_of_exit hstep hexit
+      | inr hdesc' =>
+        obtain ⟨hchain', hlex⟩ := hdesc'
+        exact wl_reaches_of_step hstep (ih cfg' hlex hchain'))
+    cfg
+
+#print axioms wl_r_chain_label_cases_all
+#print axioms wl_r_chain_step_descent
+#print axioms wl_r_chain_reaches_driver

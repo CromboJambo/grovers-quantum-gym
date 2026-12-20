@@ -548,6 +548,16 @@ carries the rDrain entries (:1063–1069), so wlChainMeasure resolves R drain co
 Green first-try; baseline axiom profile on all 21. Item 2 remaining: dispatch + WF fix (7c) →
 compute leg wlDepletionR (7d, three-operand, no phantom gate) → cell case analysis (7e).
 
+**inc 7c (2026-12-20, Spec 1 item 2 third leg):** rDrain chain dispatch + WF fix — mirror of inc 6h.
+`wl_r_chain_label_cases_all` (15-way split over 140..154; kernel decide + maxRecDepth 40000 bump —
+sanctioned pattern, docstring follows `set_option ... in`), `wl_r_chain_step_descent` (advance →
+inc 7a battery, drain → inc 7b arbitrary wrappers; exit disjunct some 155), and
+`wl_r_chain_reaches_driver`: every rDrain chain config reaches R_DRIVER(155) via WellFounded.fix
+over the lex order on wlChainMeasure. Exit bridge is the label-generalized wl_reaches_of_exit
+(inc 4p-C). No wlDrainSlot extension needed — unified map already carries the rDrain entries
+(:1063–1069). Green first-try; baseline axiom profile. Item 2 remaining: compute leg (FUSED_R
+battery → FIN_R via wlDepletionR — three operands, NO phantom gate) + cell case analysis (7e).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
