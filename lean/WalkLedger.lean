@@ -11874,3 +11874,321 @@ theorem wl_b_orbit_brun_const {cfg : walkPhaseTM.Cfg} :
 #print axioms wl_b_cell_succ_label
 #print axioms wl_b_cell_succ_exists
 #print axioms wl_b_orbit_brun_const
+
+-- ================= B.2 inc 8d — rMat pass-through composition (Spec 1, item 3 close) =================
+
+
+/-!
+# inc 8d probe — rMat pass-through composition (Spec 1, item 3)
+
+Tie the rMat handoff region (labels 132–136) to R_DRIVER(155):
+
+- `wl_reaches_label_of_step`: generalized one-step label reachability
+  (the `wl_reaches_driver_of_exit` pattern with the exit label arbitrary).
+- `wlRMatLabel`: region predicate, mirrors the chain predicates.
+- Four atomic legs by list induction over the drain stacks:
+  PF2_A(133) → MAT_PF2_B(134) over PF@12; MAT_PF2_B(134) → R_DRIVER(155)
+  over SCR@11; PT2_A(135) → MAT_PT2_B(136) over PT@13; MAT_PT2_B(136) →
+  R_DRIVER(155) over SCR@11. Each rides the inc 5g shaped step facts with
+  the eta-bridge idiom (by_cases + subst + simp on the shaped stack defs).
+- Two compositions (PF and PT chains) via orbit extraction + `wl_orbit_add`,
+  mirroring `wl_b_fin_reaches_driver`.
+- Headline `wl_rmat_reaches_driver`: every rMat config reaches R_DRIVER(155),
+  gated on the sole halt arm — MAT_R_BRANCH(132) with SEL@26 = [] halts;
+  the gate is discharged at region entry by the global assembly (item 6).
+-/
+
+open walkPhaseTM
+
+/-- One-step label reachability, generalized from `wl_reaches_driver_of_exit`
+(the exit label is arbitrary): a step tie plus the successor's label gives
+reachability of that label from the source config. -/
+theorem wl_reaches_label_of_step {l : Fin 168} {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg') (hl : cfg'.l = some l) :
+    wlReachesLabel l cfg := by
+  refine ⟨1, ?_⟩
+  simp only [wlOrbitLabel]
+  have h1 : wlOrbit 1 cfg = some cfg' := by
+    have hp := wl_orbit_succ hstep 0
+    simpa [wlOrbit] using hp
+  rw [h1]
+  exact hl
+
+/-- rMat handoff region predicate: labels 132–136 (MAT_R_BRANCH, the PF
+chain 133→134, and the PT chain 135→136). Mirrors the chain predicates. -/
+def wlRMatLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ 132 ≤ l.val ∧ l.val ≤ 136
+
+section Legs
+
+/-- PF2_A(133) reaches MAT_PF2_B(134): induction on the PF@12 stack — each
+some-step moves one element to SCR@11 and self-loops; exhaustion exits. -/
+theorem wl_rmat_pf_a_reaches_b {cfg : walkPhaseTM.Cfg} (h133 : cfg.l = some (133 : Fin 168)) :
+    wlReachesLabel (134 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (133 : Fin 168) := by simpa using h133
+  subst hl0
+  have aux : ∀ (pf : List Bool) (v : CCReg) (S : Fin 27 → List Bool),
+      S (12 : Fin 27) = pf →
+      wlReachesLabel (134 : Fin 168) ⟨some (133 : Fin 168), v, S⟩ := by
+    intro pf
+    induction pf with
+    | nil =>
+      intro v S hS
+      have hf := wl_rmat_pf2_a_none v (S (11 : Fin 27)) S
+      have hsh : wlRMatPfAStk [] (S (11 : Fin 27)) S = S := by
+        funext k
+        by_cases h12 : k = (12 : Fin 27)
+        · subst h12; simp [wlRMatPfAStk, hS]
+        · by_cases h11 : k = (11 : Fin 27)
+          · subst h11; simp [wlRMatPfAStk]
+          · simp [wlRMatPfAStk, h12, h11]
+      rw [hsh] at hf
+      exact wl_reaches_label_of_step hf rfl
+    | cons b rest ih =>
+      intro v S hS
+      have hseq := wl_rmat_pf2_a_some v b rest (S (11 : Fin 27)) S
+      have heta : wlRMatPfAStk (S (12 : Fin 27)) (S (11 : Fin 27)) S = S := by
+        funext k
+        by_cases h12 : k = (12 : Fin 27)
+        · subst h12; simp [wlRMatPfAStk]
+        · by_cases h11 : k = (11 : Fin 27)
+          · subst h11; simp [wlRMatPfAStk]
+          · simp [wlRMatPfAStk, h12, h11]
+      have hgoal : wlReachesLabel (134 : Fin 168)
+          ⟨some (133 : Fin 168), v, wlRMatPfAStk (b :: rest) (S (11 : Fin 27)) S⟩ := by
+        refine wl_reaches_of_step hseq ?_
+        exact ih (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+          (wlRMatPfAStk rest (b :: S (11 : Fin 27)) S)
+          (by simp [wlRMatPfAStk])
+      rw [← heta, hS]
+      exact hgoal
+  exact aux (S (12 : Fin 27)) v S rfl
+
+/-- MAT_PF2_B(134) reaches R_DRIVER(155): induction on the SCR@11 stack —
+each some-step dual-pushes to CONST@16 and PF@12 and self-loops; exhaustion
+exits to the driver. -/
+theorem wl_rmat_pf_b_reaches_driver {cfg : walkPhaseTM.Cfg} (h134 : cfg.l = some (134 : Fin 168)) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (134 : Fin 168) := by simpa using h134
+  subst hl0
+  have aux : ∀ (scr : List Bool) (v : CCReg) (S : Fin 27 → List Bool),
+      S (11 : Fin 27) = scr →
+      wlReachesLabel (155 : Fin 168) ⟨some (134 : Fin 168), v, S⟩ := by
+    intro scr
+    induction scr with
+    | nil =>
+      intro v S hS
+      have hf := wl_rmat_pf2_b_none v (S (16 : Fin 27)) (S (12 : Fin 27)) S
+      have hsh : wlRMatPfBStk [] (S (16 : Fin 27)) (S (12 : Fin 27)) S = S := by
+        funext k
+        by_cases h11 : k = (11 : Fin 27)
+        · subst h11; simp [wlRMatPfBStk, hS]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlRMatPfBStk]
+          · by_cases h12 : k = (12 : Fin 27)
+            · subst h12; simp [wlRMatPfBStk]
+            · simp [wlRMatPfBStk, h11, h16, h12]
+      rw [hsh] at hf
+      exact wl_reaches_label_of_step hf rfl
+    | cons b rest ih =>
+      intro v S hS
+      have hseq := wl_rmat_pf2_b_some v b rest (S (16 : Fin 27)) (S (12 : Fin 27)) S
+      have heta : wlRMatPfBStk (S (11 : Fin 27)) (S (16 : Fin 27)) (S (12 : Fin 27)) S = S := by
+        funext k
+        by_cases h11 : k = (11 : Fin 27)
+        · subst h11; simp [wlRMatPfBStk]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlRMatPfBStk]
+          · by_cases h12 : k = (12 : Fin 27)
+            · subst h12; simp [wlRMatPfBStk]
+            · simp [wlRMatPfBStk, h11, h16, h12]
+      have hgoal : wlReachesLabel (155 : Fin 168)
+          ⟨some (134 : Fin 168), v,
+            wlRMatPfBStk (b :: rest) (S (16 : Fin 27)) (S (12 : Fin 27)) S⟩ := by
+        refine wl_reaches_of_step hseq ?_
+        exact ih (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+          (wlRMatPfBStk rest (b :: S (16 : Fin 27)) (b :: S (12 : Fin 27)) S)
+          (by simp [wlRMatPfBStk])
+      rw [← heta, hS]
+      exact hgoal
+  exact aux (S (11 : Fin 27)) v S rfl
+
+/-- PT2_A(135) reaches MAT_PT2_B(136): induction on the PT@13 stack. -/
+theorem wl_rmat_pt_a_reaches_b {cfg : walkPhaseTM.Cfg} (h135 : cfg.l = some (135 : Fin 168)) :
+    wlReachesLabel (136 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (135 : Fin 168) := by simpa using h135
+  subst hl0
+  have aux : ∀ (pt : List Bool) (v : CCReg) (S : Fin 27 → List Bool),
+      S (13 : Fin 27) = pt →
+      wlReachesLabel (136 : Fin 168) ⟨some (135 : Fin 168), v, S⟩ := by
+    intro pt
+    induction pt with
+    | nil =>
+      intro v S hS
+      have hf := wl_rmat_pt2_a_none v (S (11 : Fin 27)) S
+      have hsh : wlRMatPtAStk [] (S (11 : Fin 27)) S = S := by
+        funext k
+        by_cases h13 : k = (13 : Fin 27)
+        · subst h13; simp [wlRMatPtAStk, hS]
+        · by_cases h11 : k = (11 : Fin 27)
+          · subst h11; simp [wlRMatPtAStk]
+          · simp [wlRMatPtAStk, h13, h11]
+      rw [hsh] at hf
+      exact wl_reaches_label_of_step hf rfl
+    | cons b rest ih =>
+      intro v S hS
+      have hseq := wl_rmat_pt2_a_some v b rest (S (11 : Fin 27)) S
+      have heta : wlRMatPtAStk (S (13 : Fin 27)) (S (11 : Fin 27)) S = S := by
+        funext k
+        by_cases h13 : k = (13 : Fin 27)
+        · subst h13; simp [wlRMatPtAStk]
+        · by_cases h11 : k = (11 : Fin 27)
+          · subst h11; simp [wlRMatPtAStk]
+          · simp [wlRMatPtAStk, h13, h11]
+      have hgoal : wlReachesLabel (136 : Fin 168)
+          ⟨some (135 : Fin 168), v, wlRMatPtAStk (b :: rest) (S (11 : Fin 27)) S⟩ := by
+        refine wl_reaches_of_step hseq ?_
+        exact ih (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+          (wlRMatPtAStk rest (b :: S (11 : Fin 27)) S)
+          (by simp [wlRMatPtAStk])
+      rw [← heta, hS]
+      exact hgoal
+  exact aux (S (13 : Fin 27)) v S rfl
+
+/-- MAT_PT2_B(136) reaches R_DRIVER(155): induction on the SCR@11 stack. -/
+theorem wl_rmat_pt_b_reaches_driver {cfg : walkPhaseTM.Cfg} (h136 : cfg.l = some (136 : Fin 168)) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (136 : Fin 168) := by simpa using h136
+  subst hl0
+  have aux : ∀ (scr : List Bool) (v : CCReg) (S : Fin 27 → List Bool),
+      S (11 : Fin 27) = scr →
+      wlReachesLabel (155 : Fin 168) ⟨some (136 : Fin 168), v, S⟩ := by
+    intro scr
+    induction scr with
+    | nil =>
+      intro v S hS
+      have hf := wl_rmat_pt2_b_none v (S (16 : Fin 27)) (S (13 : Fin 27)) S
+      have hsh : wlRMatPtBStk [] (S (16 : Fin 27)) (S (13 : Fin 27)) S = S := by
+        funext k
+        by_cases h11 : k = (11 : Fin 27)
+        · subst h11; simp [wlRMatPtBStk, hS]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlRMatPtBStk]
+          · by_cases h13 : k = (13 : Fin 27)
+            · subst h13; simp [wlRMatPtBStk]
+            · simp [wlRMatPtBStk, h11, h16, h13]
+      rw [hsh] at hf
+      exact wl_reaches_label_of_step hf rfl
+    | cons b rest ih =>
+      intro v S hS
+      have hseq := wl_rmat_pt2_b_some v b rest (S (16 : Fin 27)) (S (13 : Fin 27)) S
+      have heta : wlRMatPtBStk (S (11 : Fin 27)) (S (16 : Fin 27)) (S (13 : Fin 27)) S = S := by
+        funext k
+        by_cases h11 : k = (11 : Fin 27)
+        · subst h11; simp [wlRMatPtBStk]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlRMatPtBStk]
+          · by_cases h13 : k = (13 : Fin 27)
+            · subst h13; simp [wlRMatPtBStk]
+            · simp [wlRMatPtBStk, h11, h16, h13]
+      have hgoal : wlReachesLabel (155 : Fin 168)
+          ⟨some (136 : Fin 168), v,
+            wlRMatPtBStk (b :: rest) (S (16 : Fin 27)) (S (13 : Fin 27)) S⟩ := by
+        refine wl_reaches_of_step hseq ?_
+        exact ih (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+          (wlRMatPtBStk rest (b :: S (16 : Fin 27)) (b :: S (13 : Fin 27)) S)
+          (by simp [wlRMatPtBStk])
+      rw [← heta, hS]
+      exact hgoal
+  exact aux (S (11 : Fin 27)) v S rfl
+
+end Legs
+
+section Chains
+
+/-- PF chain composition: PF2_A(133) reaches R_DRIVER(155) — the A-leg
+extracts an intermediate config at label 134, the B-leg finishes. Mirrors
+`wl_b_fin_reaches_driver`. -/
+theorem wl_rmat_pf_reaches_driver {cfg : walkPhaseTM.Cfg} (h133 : cfg.l = some (133 : Fin 168)) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  obtain ⟨N, hN⟩ := wl_rmat_pf_a_reaches_b h133
+  obtain ⟨cN, horbitN, hcNl⟩ := wl_orbit_label_eq_some hN
+  obtain ⟨M, hM⟩ := wl_rmat_pf_b_reaches_driver (cfg := cN) hcNl
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (155 : Fin 168)
+  rw [wl_orbit_add horbitN]
+  exact hM
+
+/-- PT chain composition: PT2_A(135) reaches R_DRIVER(155). -/
+theorem wl_rmat_pt_reaches_driver {cfg : walkPhaseTM.Cfg} (h135 : cfg.l = some (135 : Fin 168)) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  obtain ⟨N, hN⟩ := wl_rmat_pt_a_reaches_b h135
+  obtain ⟨cN, horbitN, hcNl⟩ := wl_orbit_label_eq_some hN
+  obtain ⟨M, hM⟩ := wl_rmat_pt_b_reaches_driver (cfg := cN) hcNl
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (155 : Fin 168)
+  rw [wl_orbit_add horbitN]
+  exact hM
+
+end Chains
+
+/-- **rMat pass-through composition (Spec 1, item 3).** Every rMat config
+(labels 132–136) reaches R_DRIVER(155), gated on the sole halt arm:
+MAT_R_BRANCH(132) with SEL@26 = [] halts instead. The gate is a real
+precondition — at region entry the global assembly (item 6) must establish
+SEL@26 ≠ [] (the census-native blank-selection materialization). -/
+theorem wl_rmat_reaches_driver {cfg : walkPhaseTM.Cfg} (hmat : wlRMatLabel cfg)
+    (hgate : cfg.l = some (132 : Fin 168) → cfg.stk (26 : Fin 27) ≠ []) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  obtain ⟨l, hl, hlo, hhi⟩ := hmat
+  have hl' : l0 = some l := by simpa using hl
+  subst hl'
+  have hcases : l = (132 : Fin 168) ∨ l = 133 ∨ l = 134 ∨ l = 135 ∨ l = 136 := by
+    have hnat : l.val = 132 ∨ l.val = 133 ∨ l.val = 134 ∨ l.val = 135 ∨ l.val = 136 := by omega
+    rcases hnat with h | h | h | h | h
+    · exact Or.inl (Fin.eq_of_val_eq h)
+    · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+    · exact Or.inr (Or.inr (Or.inl (Fin.eq_of_val_eq h)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl (Fin.eq_of_val_eq h))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Fin.eq_of_val_eq h))))
+  rcases hcases with rfl | rfl | rfl | rfl | rfl
+  · -- MAT_R_BRANCH(132): the gate excludes the halt arm; branch into PF or PT chain
+    have hne : S (26 : Fin 27) ≠ [] := hgate rfl
+    cases hS26 : S (26 : Fin 27) with
+    | nil => exact (hne hS26).elim
+    | cons b rest =>
+      have heta : wlRMatSelStk (S (26 : Fin 27)) S = S := by
+        funext k
+        by_cases h26 : k = (26 : Fin 27)
+        · subst h26; simp [wlRMatSelStk]; rfl
+        · simp [wlRMatSelStk, h26]; rfl
+      rw [← heta, hS26]
+      cases b with
+      | false =>
+        have hseq := wl_rmat_branch_false v rest S
+        refine wl_reaches_of_step hseq ?_
+        exact wl_rmat_pf_reaches_driver rfl
+      | true =>
+        have hseq := wl_rmat_branch_true v rest S
+        refine wl_reaches_of_step hseq ?_
+        exact wl_rmat_pt_reaches_driver rfl
+  · exact wl_rmat_pf_reaches_driver rfl
+  · exact wl_rmat_pf_b_reaches_driver rfl
+  · exact wl_rmat_pt_reaches_driver rfl
+  · exact wl_rmat_pt_b_reaches_driver rfl
+
+-- Verification: axiom baseline on every landed declaration.
+#print axioms wl_reaches_label_of_step
+#print axioms wlRMatLabel
+#print axioms wl_rmat_pf_a_reaches_b
+#print axioms wl_rmat_pf_b_reaches_driver
+#print axioms wl_rmat_pt_a_reaches_b
+#print axioms wl_rmat_pt_b_reaches_driver
+#print axioms wl_rmat_pf_reaches_driver
+#print axioms wl_rmat_pt_reaches_driver
+#print axioms wl_rmat_reaches_driver

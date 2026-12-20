@@ -664,3 +664,23 @@ branches — fact LHS carries `some 157`/`some 131`, goal still had abstract l0)
 hl'/subst lines; second run green. Post-splice build green (6685 jobs); baseline axiom profile on all
 9 declarations. Item 4 CLOSED (battery + lift, both regions); remaining order 3 → 5, with B's
 visit-consume additionally gated on the register-preservation battery.
+
+**inc 8d (2026-12-20, Spec 1 item 3):** rMat pass-through composition — the handoff region
+(labels 132–136) tied to R_DRIVER(155). 9 declarations. `wl_reaches_label_of_step` (generalizes
+`wl_reaches_driver_of_exit` to an arbitrary exit label — one-step label-reachability glue);
+`wlRMatLabel` region predicate (mirrors the chain predicates); four atomic legs by list induction
+over the drain stacks, riding the inc 5g shaped step facts with eta-bridges (`wl_rmat_pf_a_reaches_b`
+133→134 over PF@12; `wl_rmat_pf_b_reaches_driver` 134→155 over SCR@11; `wl_rmat_pt_a_reaches_b`
+135→136 over PT@13; `wl_rmat_pt_b_reaches_driver` 136→155 over SCR@11); two chain compositions via
+orbit extraction + `wl_orbit_add`, mirroring `wl_b_fin_reaches_driver` (`wl_rmat_pf_reaches_driver`,
+`wl_rmat_pt_reaches_driver`); headline `wl_rmat_reaches_driver` — every rMat config reaches
+R_DRIVER(155), gated on the sole halt arm (MAT_R_BRANCH(132) with SEL@26 = [] halts; the gate is a
+real precondition discharged at region entry by the item 6 global assembly). Probe: three error
+classes first run — (1) composition lemmas passed `cN` positionally into implicit-cfg legs (fixed
+with `(cfg := cN)`); (2) off-by-one Or-nesting in the 5-label resolution (branches 3–5 each missed
+one `Or.inl`; the landed idiom at :5113 confirms elaboration under correct nesting); (3) eta-bridge
+simp on a DEPENDENT stack type (`S : (k : K) → List (Γ k)` from rcases) left `S k = S k` unsolved —
+simp's built-in rfl closer runs below the K/Γ unfolding transparency; an explicit `rfl` after simp
+closes it (the legs are unaffected: their aux quantifies `S : Fin 27 → List Bool` explicitly, where
+bare simp closes). Post-splice build green (6685 jobs); baseline axiom profile on all 9 declarations.
+Item 3 CLOSED; remaining order: item 5, then the A-fork decision gates items 6–7.
