@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4u)
+## 9. Status checkpoint (2026-12-20, post inc 5a)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4u; zero sorries; 295
+**Landed since §8** (`lake build WalkLedger` green post inc 5a; zero sorries; 303
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -302,6 +302,17 @@ declarations per extract_decls):
   fuel iteration, one driver-none step to 161; two-phase composition through `wl_orbit_add`). The
   L-region narrative is now closed at the config level in existence-only form — a component of
   `wlWalkTerminates`'s L obligation; full assembly still rides blocker items 1–4. Axiom-clean.
+- **inc 5a** — **B/rDrain push-only cell-cycle step facts (blocker item 2, first leg)**. Eight
+  labels across B (B1 123, B2 124, E6 125, E7 126, E9 128, SKELETON_B 131) and rDrain (BASE_TT 156,
+  SKEL_R 157), all "push tag onto O@18 + goto" with registers untouched — the wl_e1_step /
+  wl_e6_step pattern (rfl unfolds δ into the same-slot update tower; `wl_update3_same_slot` collapses
+  it; single-push labels ride plain rfl). Storage convention pinned by landed wl_e6_step: each push
+  PREPENDS, so O@18 holds the REVERSE of δ source order (B2/BASE_TT source [t,f,f] → storage
+  `false :: false :: true`; δ comments describe stream order, lemmas state storage form). Grounding:
+  WalkPhase.lean δ code B :1155-1269, R :1319-1486. Not landed (subsequent increments of blocker
+  item 2): drain-loop labels (RESTORE_S 121, NEWCTR 122, E8 127, E10 129), branch/pop labels
+  (FUSED_B 117, RETAIN_B 118, COMPUTE_B 119, FIN_C 120, DRIVER 130), all of rMat (132–136), and the
+  rest of rDrain (137–155). Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -318,9 +329,14 @@ visit-consume loop body landed (4s-5b: least-reach extraction + one-TMARK-per-vi
 fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-list recursion →
 TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161), and the
 descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
-only). The L-region story is COMPLETE at the config level. Next workstreams: B/rMat/rDrain
-cell-cycle step facts (other regions' analogues of 4q-C), A-section dual-fuel workstream, and region
-transitions as machine facts (blocker items 1–4) — these gate `wlWalkTerminates`'s full assembly.
+only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream has STARTED
+(5a: push-only step facts for B + rDrain); remaining within blocker item 2: drain-loop labels
+(RESTORE_S/NEWCTR/E8/E10 in both regions), branch/pop labels (FUSED/RETAIN/COMPUTE/FIN_C/DRIVER),
+all of rMat (selection-branch + PF/PT materialization handoff, exits retargeted to R_DRIVER 155),
+and the rDrain dual-fuel cell cycle (137–154) + R_DRIVER fuel structure (TMARK2@4 — seeded by B's
+DRIVER exhaustion push, consumed one per R cell; empty → BASE_TT → DRAIN → halt). Then A-section
+dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
+`wlWalkTerminates`'s full assembly.
 Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,
 fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step

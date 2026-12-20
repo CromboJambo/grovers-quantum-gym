@@ -5831,3 +5831,179 @@ theorem wl_cell_exit_reaches_161 {cfg : walkPhaseTM.Cfg} (hcell : wlCellPathLabe
 
 #print axioms wl_cell_reaches_driver
 #print axioms wl_cell_exit_reaches_161
+
+-- ================= B.2 inc 5a — B/rDrain push-only cell-cycle step facts (blocker item 2, first leg) =================
+-- **What this increment lands.** The first step-fact battery for the post-L regions: eight labels
+-- across B (123/124/125/126/128/131) and rDrain (156/157), all "push tag onto O@18 + goto" with
+-- registers untouched — the wl_e1_step / wl_e6_step pattern (rfl unfolds δ into the same-slot
+-- update tower; `wl_update3_same_slot` collapses it to the last write; single-push labels ride
+-- plain rfl per wl_e4_step). Grounding: WalkPhase.lean δ code — B section :1155-1269, R section
+-- :1319-1486.
+--
+-- **Storage convention (pinned by landed wl_e6_step).** Each push PREPENDS its value, so the final
+-- O@18 list is the REVERSE of δ source order; the δ comments ([f,f,t] etc.) describe the tag in
+-- stream order (what DRAIN's reversal eventually emits), the lemmas state storage form. B2 and
+-- BASE_TT are the non-palindromic discriminators: source [t,f,f] → storage `false :: false :: true`.
+--
+-- **What is deliberately NOT landed.** The drain-loop labels (RESTORE_S 121, NEWCTR 122, E8 127,
+-- E10 129), the branch/pop labels (FUSED_B 117, RETAIN_B 118, COMPUTE_B 119, FIN_C 120, DRIVER 130),
+-- all of rMat (132–136: selection-branch + PF/PT drain materialization), and the rest of rDrain
+-- (137–155: full dual-fuel cell cycle + R_DRIVER). Those are subsequent increments of blocker item
+-- 2; this battery is their foundation — every cell visit emits these tags.
+--
+-- **Evidence gates respected (U-7 / §7).** Raw δ transition facts only — no reachability, no
+-- termination claim, no step bound. These are the per-label transition facts §5.1's cellWork
+-- descent lemmas ride on.
+
+-- ===== B section: push-only labels =====
+
+/-- **B1 -> B2** (label 123): cell-and tag [f,t,f] onto O@18, advance to B2(124). Storage =
+    reverse of source = [f,t,f] (palindromic). Registers untouched. -/
+theorem wl_b1_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (123 : Fin 168), v, S⟩ =
+    some ⟨some (124 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (123 : Fin 168), v, S⟩ =
+      some ⟨some (124 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (124 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+/-- **B2 -> E6** (label 124): tt literal, δ source [t,f,f] → storage [f,f,t] onto O@18, advance
+    to E6(125). Registers untouched. -/
+theorem wl_b2_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (124 : Fin 168), v, S⟩ =
+    some ⟨some (125 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: true :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (124 : Fin 168), v, S⟩ =
+      some ⟨some (125 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (true :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: true :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: true :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (125 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (true :: S (18 : Fin 27))
+        (false :: true :: S (18 : Fin 27)) (false :: false :: true :: S (18 : Fin 27))))
+
+/-- **B-E6 -> B-E7** (label 125): not tag, δ source [f,f,t] → storage [t,f,f] onto O@18, advance
+    to E7(126). Identical shape to L's E6(54) (wl_e6_step). Registers untouched. -/
+theorem wl_b_e6_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (125 : Fin 168), v, S⟩ =
+    some ⟨some (126 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (125 : Fin 168), v, S⟩ =
+      some ⟨some (126 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (126 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (true :: false :: false :: S (18 : Fin 27))))
+
+/-- **B-E7 -> B-E8** (label 126): head var tag [f,f,f] onto O@18, advance to E8(127). Registers
+    untouched. -/
+theorem wl_b_e7_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (126 : Fin 168), v, S⟩ =
+    some ⟨some (127 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (126 : Fin 168), v, S⟩ =
+      some ⟨some (127 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (127 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+/-- **B-E9 -> B-E10** (label 128): lenPref terminator `true` onto O@18, advance to E10(129).
+    Single push — plain rfl (wl_e4_step / wl_e9_step pattern). Registers untouched. -/
+theorem wl_b_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (128 : Fin 168), v, S⟩ =
+    some ⟨some (129 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+
+/-- **SKELETON_B -> FUSED_B** (label 131): foldr and-tag [f,t,f] onto O@18 before each cell unit,
+    advance to FUSED_B(117). Registers untouched. -/
+theorem wl_skel_b_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (131 : Fin 168), v, S⟩ =
+    some ⟨some (117 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (131 : Fin 168), v, S⟩ =
+      some ⟨some (117 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (117 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+-- ===== rDrain: push-only labels =====
+
+/-- **BASE_TT -> DRAIN** (label 156): foldr base case, δ source [t,f,f] → storage [f,f,t] onto
+    O@18 (the last bits of the walk), advance to DRAIN(158). Registers untouched. -/
+theorem wl_base_tt_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (156 : Fin 168), v, S⟩ =
+    some ⟨some (158 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: true :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (156 : Fin 168), v, S⟩ =
+      some ⟨some (158 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (true :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: true :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: true :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (158 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (true :: S (18 : Fin 27))
+        (false :: true :: S (18 : Fin 27)) (false :: false :: true :: S (18 : Fin 27))))
+
+/-- **SKEL_R -> FUSED_R** (label 157): foldr skeleton and-tag [f,t,f] onto O@18 before each cell,
+    advance to FUSED_R(137). Registers untouched. -/
+theorem wl_skel_r_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (157 : Fin 168), v, S⟩ =
+    some ⟨some (137 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (157 : Fin 168), v, S⟩ =
+      some ⟨some (137 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (137 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+#print axioms wl_b1_step
+#print axioms wl_b2_step
+#print axioms wl_b_e6_step
+#print axioms wl_b_e7_step
+#print axioms wl_b_e9_step
+#print axioms wl_skel_b_step
+#print axioms wl_base_tt_step
+#print axioms wl_skel_r_step
