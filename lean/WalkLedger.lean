@@ -8046,3 +8046,60 @@ theorem wl_tmark2_inv_rmat_pt2_b {cfg cfg' : walkPhaseTM.Cfg}
 #print axioms wl_tmark2_inv_rmat_pf2_b
 #print axioms wl_tmark2_inv_rmat_pt2_a
 #print axioms wl_tmark2_inv_rmat_pt2_b
+
+-- ================= B.2 inc 6b — generalized R-driver facts, opaque stacks (Spec 2, item 2) =================
+-- **What this increment lands.** The R driver's opaque-stack step facts: fuel iteration needs
+-- step facts for OPAQUE reached configs (reached configs aren't `wlRDrvStk`-shaped), and these
+-- are the visit-consume + exit-detection primitives for cells(R).
+--   1. `wl_rdriver_some_gen` — from any stack with TMARK2@4 = marker :: tRest, one step to
+--      SKEL_R(157) with reg.1 := marker and @4 := tRest (update-tower rewrite, goal-side only).
+--   2. `wl_rdriver_none_step` — from ANY config at R_DRIVER(155) with @4 = [], one step exists to
+--      BASE_TT(156) with reg.1 := none (rcases + update-shaped δ rfl + explicit-lambda congrArg).
+-- Direct mirrors of `wl_ldriver_some_gen` / `wl_ldriver_none_step` — twin derivation, green
+-- first-try (δ-structurally identical across regions; only label/slot tokens swapped).
+-- **What is gated:** the R visit-consume composition + fuel iteration (Spec 2 item 3) ride the
+-- descent spec's rDrain cycle-return; the BASE_TT→DRAIN→halt exit-chain attachment is Spec 2
+-- item 4.
+
+theorem wl_rdriver_some_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (stk : Fin 27 → List Bool) (h4 : stk (4 : Fin 27) = marker :: tRest) :
+    walkPhaseTM.step ⟨some (155 : Fin 168), v, stk⟩ =
+    some ⟨some (157 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (4 : Fin 27) tRest⟩ := by
+  -- Rewrite the goal's stack into update-tower form (slot-4 read reduces to the cons form),
+  -- then δ evaluates by rfl. Rewriting INTO a hypothesis hits the Λ/Fin 168 implicit-transparency
+  -- boundary, so the rewrite goes goal-side only.
+  have hupd : Function.update stk (4 : Fin 27) (marker :: tRest) = stk := by
+    funext k
+    by_cases hk : k = (4 : Fin 27) <;> simp [Function.update, hk, h4]
+  rw [← hupd]
+  rfl
+
+theorem wl_rdriver_none_step {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155 : Fin 168))
+    (h4 : cfg.stk (4 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (156 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (155 : Fin 168) := by simpa using h155
+  subst hl0
+  -- rcases leaves h4 at the unreduced projection form; reduce it once for simp/exact use
+  have h4' : S (4 : Fin 27) = [] := h4
+  -- δ on the update-shaped stack: slot-4 read reduces to nil form → goto BASE_TT(156), register.1 := none
+  have hstep : walkPhaseTM.step ⟨some (155 : Fin 168), v, Function.update S (4 : Fin 27) []⟩ =
+      some ⟨some (156 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (4 : Fin 27) []) (4 : Fin 27) []⟩ := rfl
+  -- connect goal-side: step C S = step C (update S 4 []) via an EXPLICIT lambda — the `_`
+  -- placeholder mis-elaborates congrArg's function argument here
+  have hcong : walkPhaseTM.step ⟨some (155 : Fin 168), v, S⟩ =
+      walkPhaseTM.step ⟨some (155 : Fin 168), v, Function.update S (4 : Fin 27) []⟩ := by
+    have hupd : Function.update S (4 : Fin 27) [] = S := by
+      funext k
+      by_cases hk : k = (4 : Fin 27)
+      · subst hk; exact h4'.symm
+      · simp [Function.update, hk]
+    exact congrArg (fun I => walkPhaseTM.step ⟨some (155 : Fin 168), v, I⟩) hupd.symm
+  refine ⟨⟨some (156 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update (Function.update S (4 : Fin 27) []) (4 : Fin 27) []⟩, ?_, rfl⟩
+  exact Eq.trans hcong hstep
+
+#print axioms wl_rdriver_some_gen
+#print axioms wl_rdriver_none_step

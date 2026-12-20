@@ -433,6 +433,12 @@ committed in 31a708b). Next in the TMARK2 track: generalized R-driver pop (opaqu
 BASE_TT→DRAIN→halt exit-chain attachment, seeding accounting pin; fuel iteration rides the descent
 spec's rDrain cycle-return.
 
+**inc 6b (2026-12-20, TMARK2 track — Spec 2 item 2):** generalized R-driver facts for opaque stacks:
+`wl_rdriver_some_gen` (TMARK2@4 = marker::tRest → SKEL_R(157), @4 := tRest) + `wl_rdriver_none_step`
+(any config at label 155 with @4 = [] → one step to BASE_TT(156)). Direct mirrors of the L versions —
+twin derivation, green first-try. These are the visit-consume + exit-detection primitives for cells(R);
+the fuel iteration (Spec 2 item 3) and exit-chain attachment (item 4) consume them.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
