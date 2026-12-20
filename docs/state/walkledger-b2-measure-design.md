@@ -512,6 +512,16 @@ goals by defeq — no inline re-derivation. `wl_b_fused_reaches_fin` + headline
 reaches FIN_C(120). REACHABILITY only — no numeric bound (AC-5d); closing reg.B ≡ none at region
 entry is global-assembly work (items 6/7). Item 1 remainder: cell case analysis.
 
+**inc 6j (2026-12-20, Spec 1 item 1 CLOSE):** B cell-path reachability — item 1 done. `wlBCellPathLabel`
+(compute 117–119 ∨ chain 120–129 ∨ SKELETON_B 131; mirror of wlCellPathLabel) + `wl_b_fin_reaches_driver`
+(FIN_C(120) → DRIVER_B(130) bridge: intermediate-config extraction via wl_orbit_label_eq_some + chain WF
+leg + wl_orbit_add glue — the second-phase composition shape of wl_cell_exit_reaches_161) +
+`wl_b_cell_reaches_driver`: every B cell config with reg.B = none reaches DRIVER_B(130). Three-way
+dispatch mirrors inc 4u: compute → inc 6i leg + bridge; chain → inc 6h WF direct; SKELETON_B →
+wl_skel_b_step (registers untouched — the successor carries the same v, so reg.B = none transfers by
+defeq) then the compute leg. Green first-try; baseline axiom profile on all three decls. Next per the
+weave: item 2 (rDrain cycle-return composition + depletion mirror).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.

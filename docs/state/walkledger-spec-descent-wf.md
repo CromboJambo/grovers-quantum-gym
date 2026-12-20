@@ -26,16 +26,21 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
 - L-region config-level story COMPLETE (4s/4t/4u): slot-5 invariance battery, orbit assembly,
   fuel iteration (`wl_L_fuel_iterate`), visit-consume loop body, `wl_cell_reaches_driver`,
   `wl_cell_exit_reaches_161`.
+- B-region config-level story COMPLETE (6f–6j): advance/drain descent batteries + chain WF fix
+  (`wl_b_chain_reaches_driver`), `wlDepletionB` nested-WF compute leg (`wl_b_compute_reaches_fin`,
+  reg.B = none gate), cell case analysis (`wl_b_cell_reaches_driver`: every wlBCellPathLabel config
+  with reg.B = none reaches DRIVER_B(130)).
 - Raw δ step facts for ALL post-L regions (incs 5a–5g): L pre-existing, B complete, rDrain
   complete, rMat complete. Blocker item 2 discharged.
 - Orbit glue: `wl_orbit_add`, label extraction, `wl_reaches_of_step` descent/exit branches.
 
 **Missing (the obligation):**
 
-1. **B cycle-return composition** — SKELETON_B(131) → FUSED_B battery → RETAIN_B/COMPUTE_B/FIN_C
-   → E-chain → E10_B(129) → DRIVER(130) as one finite cell path (mirror of `wl_cell_reaches_driver`).
-   Plus B's nested depletion component: FUSED_B pops Ctr@17 + STR@14 (inc 5f — two operands, not
-   three), so the B compute-loop witness is a variant of `wlDepletionL` over that pop set.
+1. **B cycle-return composition** — ✅ LANDED (incs 6f–6j): `wl_b_cell_reaches_driver` closes the B
+   cell path at config level (SKELETON_B(131) → FUSED_B battery → RETAIN_B/COMPUTE_B/FIN_C → E-chain
+   → E10_B(129) → DRIVER_B(130), mirror of `wl_cell_reaches_driver`), with `wlDepletionB` as the
+   two-operand compute-loop witness. The reg.B ≡ none closure at region entry remains global-assembly
+   work (items 6/7).
 2. **rDrain cycle-return composition** — SKEL_R(157) → FUSED_R battery → RETAIN_R/COMPUTE_R/FIN_R/
    FIN_C_R → E-chain → E10_R(154) → R_DRIVER(155); nested depletion mirror.
 3. **rMat pass-through composition** — 132 → (PF chain 133→134 or PT chain 135→136) → R_DRIVER(155).
@@ -71,7 +76,7 @@ nested-WF precedent and keeps the A workstream's owner fork isolated.
 
 | # | Increment | Depends on | Size |
 |---|-----------|------------|------|
-| 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | 🔄 in progress — 6f advance + 6g drain + 6h dispatch/WF-fix + 6i compute leg landed (`wl_b_compute_reaches_fin`: B compute phase → FIN_C(120), reg.B = none precondition); remaining: cell case analysis (`wl_b_cell_reaches_driver`) |
+| 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | ✅ DONE — 6f advance + 6g drain + 6h dispatch/WF-fix + 6i compute leg + 6j cell case analysis (`wl_b_cell_reaches_driver`: every wlBCellPathLabel config with reg.B = none reaches DRIVER_B(130)) |
 | 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | 2–3 inc |
 | 3 | rMat pass-through tie (short path) | 5g facts (done) | 1 inc |
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | 2 inc |

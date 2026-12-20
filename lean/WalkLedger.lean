@@ -9062,3 +9062,82 @@ theorem wl_b_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlBComputeLabe
 #print axioms wl_b_fused_reaches_fin
 #print axioms wl_b_compute_reaches_fin
 
+-- ================= inc 6j probe — B cell-path reachability: wl_b_cell_reaches_driver (Spec 1, item 1 CLOSE) =================
+-- **What this increment lands.** The B-region narrative closes at the config level — mirror of
+-- inc 4u's L pair:
+--   * `wlBCellPathLabel` — the B cell-path label predicate: compute phase (117–119) ∨ chain cycle
+--     (120–129) ∨ SKELETON_B(131), exactly the labels surveyed in inc 6f.
+--   * `wl_b_fin_reaches_driver` — FIN_C(120) → DRIVER_B(130) bridge: extract the intermediate
+--     config at step N (wl_orbit_label_eq_some), apply the chain WF leg, glue through wl_orbit_add
+--     (the second-phase composition shape of wl_cell_exit_reaches_161).
+--   * `wl_b_cell_reaches_driver` — every B cell config with reg.B = none reaches DRIVER_B(130):
+--     compute phase → inc 6i leg + bridge; chain cycle → inc 6h WF direct; SKELETON_B(131) →
+--     wl_skel_b_step (registers untouched — the successor carries the same v, so reg.B = none
+--     transfers by defeq) then the compute leg.
+--
+-- **Why this is assembly, not new machinery.** The descent tree was already standing: inc 6f's
+-- advance battery + inc 6g's drain battery + inc 6h's WF fix (chain leg), inc 6i's wlDepletionB
+-- nested WF (compute leg), and the orbit-additivity glue. This increment connects them at the
+-- wlBCellPathLabel level and closes Spec 1 item 1.
+--
+-- **Evidence gates respected (U-7 / §7).** Existence-only: "some orbit reaches DRIVER_B(130)" —
+-- no numeric step bound, no termination claim. The reg.B = none precondition is the phantom-operand
+-- gate (inc 6i); closing it at region entry is global-assembly work (items 6/7). Fuel-slot (BRUN@7)
+-- invariance along the cell path is item 4's battery, not claimed here.
+
+/-- **B cell-path label predicate** (mirror of `wlCellPathLabel`, L/inc 4u): compute phase
+    (FUSED_B/RETAIN_B/COMPUTE_B = 117–119) ∨ chain cycle (FIN_C..E10 = 120–129) ∨ SKELETON_B(131) —
+    exactly the B-region cell labels surveyed in inc 6f. Fuel-slot (BRUN@7) invariance along this
+    path is Spec 1 item 4's battery, not claimed here. -/
+def wlBCellPathLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  wlBComputeLabel cfg ∨ wlBChainLabel cfg ∨ cfg.l = some (131 : Fin 168)
+
+/-- **FIN_C → DRIVER_B bridge**: any config that reaches FIN_C(120) also reaches DRIVER_B(130).
+    120 is a B chain label, so the inc 6h chain WF leg goes straight to 130 from the intermediate
+    config. Composition: extract the intermediate config at step N (`wl_orbit_label_eq_some`),
+    apply `wl_b_chain_reaches_driver`, glue through `wl_orbit_add`. Mirror of the second phase of
+    `wl_cell_exit_reaches_161` (L, inc 4u). -/
+theorem wl_b_fin_reaches_driver {cfg : walkPhaseTM.Cfg}
+    (hfin : wlReachesLabel (120 : Fin 168) cfg) : wlReachesLabel (130 : Fin 168) cfg := by
+  obtain ⟨N, hN⟩ := hfin
+  obtain ⟨cN, horbitN, hcNl⟩ := wl_orbit_label_eq_some hN
+  have hchainN : wlBChainLabel cN := ⟨(120 : Fin 168), hcNl, by decide⟩
+  obtain ⟨M, hM⟩ := wl_b_chain_reaches_driver cN hchainN
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (130 : Fin 168)
+  rw [wl_orbit_add horbitN]
+  exact hM
+
+/-- **B cell-path reachability (closes Spec 1 item 1).** Every B cell config with reg.B = none
+    reaches DRIVER_B(130). Case analysis over `wlBCellPathLabel`, mirror of `wl_cell_reaches_driver`
+    (L, inc 4u): the compute phase (117–119) rides the inc 6i compute leg to FIN_C(120), then the
+    FIN_C→DRIVER bridge; the chain cycle (120–129) rides the inc 6h chain WF directly; SKELETON_B(131)
+    steps into FUSED_B(117) with registers untouched (`wl_skel_b_step`, inc 5a — successor carries
+    the same `v`, so reg.B = none transfers by defeq) and rides the compute leg. The reg.B = none
+    precondition is the phantom-operand gate (inc 6i); closing it at region entry is global-assembly
+    work (items 6/7). REACHABILITY only — no numeric step bound (AC-5d). -/
+theorem wl_b_cell_reaches_driver {cfg : walkPhaseTM.Cfg}
+    (hcell : wlBCellPathLabel cfg) (hb : cfg.var.2.1 = none) :
+    wlReachesLabel (130 : Fin 168) cfg := by
+  rcases hcell with hcomp | hchain | h131
+  · -- compute phase (117–119): inc 6i leg to FIN_C(120), then chain bridge
+    exact wl_b_fin_reaches_driver (wl_b_compute_reaches_fin hcomp hb)
+  · -- chain cycle (120–129): inc 6h WF straight to DRIVER_B(130)
+    exact wl_b_chain_reaches_driver cfg hchain
+  · -- SKELETON_B(131): step into FUSED_B(117), registers untouched, then compute leg
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (131 : Fin 168) := by simpa using h131
+    subst hl0
+    have hbv : v.2.1 = none := hb
+    have hstep := wl_skel_b_step v S
+    exact wl_reaches_of_step hstep
+      (wl_b_fin_reaches_driver
+        (wl_b_compute_reaches_fin
+          (cfg := ⟨some (117 : Fin 168), v,
+            Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+          ⟨(117 : Fin 168), rfl, Or.inl rfl⟩ hbv))
+
+#print axioms wlBCellPathLabel
+#print axioms wl_b_fin_reaches_driver
+#print axioms wl_b_cell_reaches_driver
+
