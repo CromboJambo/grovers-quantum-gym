@@ -587,6 +587,30 @@ reads before branching (δ audit, inc 7d header), so no gate exists to close at 
 layout verified against δ: R_DRIVER(155) pops TMARK2@4 → some SKEL_R(157) / none BASE_TT(156);
 SKEL_R pushes [f,t,f] → FUSED_R(137). Green first-try; baseline axiom profile.
 
+**inc 8a (2026-12-20, Spec 1 item 4 first leg):** B fuel-slot invariance battery + generalized
+driver pops — mirror of the L slot-5 battery (inc 4s), for BRUN@7. 16 declarations:
+`wl_bdriver_some_gen` / `wl_bdriver_none_step` (DRIVER_B(130) pops on OPAQUE stacks: some → pop
+BRUN@7 into reg.1, advance SKELETON_B(131); none → push true onto TMARK2@4 — the cells(R) = T+1
+handoff marker — advance R-BRANCH(132)) + 14 × `wl_brun_inv_*`: every step from a B cell-path label
+(compute FUSED_B(117)/RETAIN_B(118)/COMPUTE_B(119), chain FIN_C(120)..E10_B(129), SKELETON_B(131))
+preserves `cfg.stk(7)`. Three findings worth recording:
+(i) **K-domain trap** — rcased stacks live at `walkPhaseTM.K`, where simp cannot discharge the
+def-unfolded shaped-def slot ifs; shape/eta proofs need a plain-binder key lemma + defeq transport
+(the `wlRSStk_eta` application pattern). Isolation-tested: identical script green on a bare
+`Fin 27 → List Bool` binder, red on rcased S. Cost three probe rounds.
+(ii) **FUSED_B phantom operand** — allNone reads reg.B (WalkPhase.lean:36-40), but B's FUSED δ pops
+only Ctr@17/STR@14: with ob ≠ none both empty-stack patterns route to RETAIN_B(118), not FIN_C(120).
+The battery case-splits on ob and states the ob≠none successors in δ's raw update-tower shape (the
+write-back shape from wl_bfused_allnone's proof); the slot-7 read reduces through the towers by rfl
+(7 ∉ {14, 17}).
+(iii) **none-driver δ shape** — the opaque-stack rfl route mis-elaborates at DRIVER_B(130) because
+δ's raw push reads the post-pop @4 through an update tower; ride `wl_bdriver_none` via pointwise
+shape equality instead. Mirror image of wl_rdriver_none_step, whose δ (no push) admitted a direct
+rfl route.
+Probe green after three fix rounds (6 → 3 → 2 → 0 errors); post-splice build green; baseline axiom
+profile on all 16 declarations. Item 4 remaining: rDrain battery @4 TMARK2 (8b), orbit-level lift
+(8c).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
