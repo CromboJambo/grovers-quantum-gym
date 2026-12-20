@@ -439,6 +439,14 @@ spec's rDrain cycle-return.
 twin derivation, green first-try. These are the visit-consume + exit-detection primitives for cells(R);
 the fuel iteration (Spec 2 item 3) and exit-chain attachment (item 4) consume them.
 
+**inc 6c (2026-12-20, TMARK2 track — Spec 2 item 4):** rDrain exit chain BASE_TT→DRAIN→halt.
+`wl_drain_some_gen` + `wl_drain_none_step` (opaque-stack mirrors of the 6b driver facts) +
+`wl_drain_reaches_halt` (induction on O@18; nil = one none-step, cons = generalized drain step + IH,
+composed via iterate_add + comp_apply) + `wl_R_exit_reaches_halt` (full chain: from ANY config at
+R_DRIVER(155) with TMARK2@4 = [], some orbit reaches a halted config — 2 steps + k drain steps).
+Conditional exit only: the unconditional version rides the fuel iteration (Spec 2 item 3, deferred to
+partial 1 per the weave). All four green first-try; baseline axiom profile.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.

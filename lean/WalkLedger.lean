@@ -8103,3 +8103,183 @@ theorem wl_rdriver_none_step {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155 :
 
 #print axioms wl_rdriver_some_gen
 #print axioms wl_rdriver_none_step
+
+-- ================= B.2 inc 6c — rDrain exit chain: BASE_TT → DRAIN → halt (Spec 2, item 4) =================
+-- **What this increment lands.** The conditional R-region exit: from ANY config at R_DRIVER(155)
+-- with TMARK2@4 = [], some orbit reaches a HALTED config. Chain: none-step → BASE_TT(156) (pushes
+-- the foldr base case [f,f,t] onto O@18) → DRAIN(158) iteration (drain |O@18| steps) → halt.
+--   1. `wl_drain_some_gen` — opaque-stack drain step (mirror of wl_rdriver_some_gen).
+--   2. `wl_drain_none_step` — opaque drain-none step to a halted config (mirror of wl_rdriver_none_step).
+--   3. `wl_drain_reaches_halt` — induction on O@18: nil = one none-step; cons = one generalized
+--      drain step + IH, composed via iterate_add + comp_apply (generic patterns — no rw on
+--      literal-config LHS against the abstract K/Γ target).
+--   4. `wl_R_exit_reaches_halt` — the full chain composition (2 steps + k drain steps = k+2).
+-- The unconditional version ("from any R_DRIVER config") rides the fuel iteration consuming TMARK2
+-- down to [] — Spec 2 item 3, deferred to partial 1 per the owner weave. Existence-only per AC-5d.
+
+/-- **Drain step, generalized to arbitrary stacks.** From any stack with O@18 = b :: rest, one step
+    at DRAIN(158) pops b → reg.1, pushes b onto SCRATCH@10, @18 := rest, self-loop. Mirror of
+    wl_rdriver_some_gen: update-tower rewrite goal-side only, then δ evaluates by rfl. -/
+theorem wl_drain_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h18 : stk (18 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (158 : Fin 168), v, stk⟩ =
+    some ⟨some (158 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (18 : Fin 27) rest)
+        (10 : Fin 27) (b :: stk (10 : Fin 27))⟩ := by
+  have hupd : Function.update stk (18 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (18 : Fin 27) <;> simp [Function.update, hk, h18]
+  rw [← hupd]
+  rfl
+
+/-- **Drain-none step, arbitrary stacks.** From ANY config at DRAIN(158) with O@18 = [], one step
+    exists to a HALTED config (the `halt` statement — label `none`). Mirror of wl_rdriver_none_step:
+    rcases + update-shaped δ rfl + explicit-lambda congrArg. -/
+theorem wl_drain_none_step {cfg : walkPhaseTM.Cfg} (h158 : cfg.l = some (158 : Fin 168))
+    (h18 : cfg.stk (18 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ wlHalted c' := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (158 : Fin 168) := by simpa using h158
+  subst hl0
+  -- rcases leaves h18 at the unreduced projection form; reduce it once for simp/exact use
+  have h18' : S (18 : Fin 27) = [] := h18
+  -- δ on the update-shaped stack: @18 read reduces to nil form → pop none → HALT statement
+  have hstep : walkPhaseTM.step ⟨some (158 : Fin 168), v, Function.update S (18 : Fin 27) []⟩ =
+      some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (18 : Fin 27) []) (18 : Fin 27) []⟩ := rfl
+  -- connect goal-side via an EXPLICIT lambda congrArg (the `_` placeholder mis-elaborates)
+  have hcong : walkPhaseTM.step ⟨some (158 : Fin 168), v, S⟩ =
+      walkPhaseTM.step ⟨some (158 : Fin 168), v, Function.update S (18 : Fin 27) []⟩ := by
+    have hupd : Function.update S (18 : Fin 27) [] = S := by
+      funext k
+      by_cases hk : k = (18 : Fin 27)
+      · subst hk; exact h18'.symm
+      · simp [Function.update, hk]
+    exact congrArg (fun I => walkPhaseTM.step ⟨some (158 : Fin 168), v, I⟩) hupd.symm
+  refine ⟨⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update (Function.update S (18 : Fin 27) []) (18 : Fin 27) []⟩, ?_, rfl⟩
+  exact Eq.trans hcong hstep
+
+/-- **Drain-to-halt iteration.** From any config at DRAIN(158) with O@18 = o, some orbit reaches a
+    HALTED config. Induction on `o`: nil case is one wl_drain_none_step; cons case runs one
+    generalized drain step (wl_drain_some_gen) and applies the IH at the reached config. Orbit
+    composition via iterate_add + comp_apply (generic patterns — safe); NO rw on hypotheses whose
+    LHS carries a literal config against the abstract walkPhaseTM.K/Γ target. -/
+theorem wl_drain_reaches_halt : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (158 : Fin 168) → cfg.stk (18 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ wlHalted c' := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg h158 hstk
+    obtain ⟨c', hstep, hhalt⟩ := wl_drain_none_step h158 hstk
+    refine ⟨1, c', ?_, hhalt⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1] (some cfg) = walkPhaseTM.step cfg := rfl
+    show (flip bind walkPhaseTM.step)^[1] (some cfg) = some c'
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg h158 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (158 : Fin 168) := by simpa using h158
+    subst hl0
+    -- rcases leaves hstk at the unreduced projection form; reduce it once
+    have h18' : S (18 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_drain_some_gen v b rest S h18'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (158 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (18 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (158 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (18 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hhalt⟩ := ih cfg₁ hc₁l hc₁stk
+    -- Orbit composition: k drain steps after the first one. Type-directed Eq.trans/congrArg chain
+    -- (defeq at default transparency); iterate_add + comp_apply rws are safe (generic patterns).
+    have hcomp : wlOrbit (k + 1) ⟨some (158 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (158 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (158 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (158 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (158 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hhalt⟩
+
+/-- **R-region exit chain (conditional, existence-only).** From ANY config at R_DRIVER(155) with
+    TMARK2@4 = [], some orbit reaches a HALTED config: none-step → BASE_TT(156) (pushes the foldr
+    base case [f,f,t] onto O@18) → DRAIN(158) iteration (wl_drain_reaches_halt). The unconditional
+    version ("from any R_DRIVER config") rides the fuel iteration consuming TMARK2 down to [] —
+    Spec 2 item 3, deferred to partial 1. Existence-only per AC-5d: no numeric bound. -/
+theorem wl_R_exit_reaches_halt {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155 : Fin 168))
+    (h4 : cfg.stk (4 : Fin 27) = []) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ wlHalted c' := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (155 : Fin 168) := by simpa using h155
+  subst hl0
+  -- rcases leaves h4 at the unreduced projection form; reduce it once
+  have h4' : S (4 : Fin 27) = [] := h4
+  -- step 1: R_DRIVER none → BASE_TT(156), on the update-shaped stack
+  have hstep₁ : walkPhaseTM.step ⟨some (155 : Fin 168), v, Function.update S (4 : Fin 27) []⟩ =
+      some ⟨some (156 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (4 : Fin 27) []) (4 : Fin 27) []⟩ := rfl
+  have hcong₁ : walkPhaseTM.step ⟨some (155 : Fin 168), v, S⟩ =
+      walkPhaseTM.step ⟨some (155 : Fin 168), v, Function.update S (4 : Fin 27) []⟩ := by
+    have hupd : Function.update S (4 : Fin 27) [] = S := by
+      funext k
+      by_cases hk : k = (4 : Fin 27)
+      · subst hk; exact h4'.symm
+      · simp [Function.update, hk]
+    exact congrArg (fun I => walkPhaseTM.step ⟨some (155 : Fin 168), v, I⟩) hupd.symm
+  -- steps 1+2 composed: cfg → BASE_TT(156) config → DRAIN(158) config
+  let v₁ : CCReg := (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+  let T : Fin 27 → List Bool := Function.update (Function.update S (4 : Fin 27) []) (4 : Fin 27) []
+  have hs1 : walkPhaseTM.step ⟨some (155 : Fin 168), v, S⟩ = some ⟨some (156 : Fin 168), v₁, T⟩ :=
+    Eq.trans hcong₁ hstep₁
+  let cfg₂ : walkPhaseTM.Cfg := ⟨some (156 : Fin 168), v₁, T⟩
+  have hs2 : walkPhaseTM.step cfg₂ = some ⟨some (158 : Fin 168), v₁,
+      Function.update T (18 : Fin 27) (false :: false :: true :: T (18 : Fin 27))⟩ :=
+    wl_base_tt_step v₁ T
+  -- step 3: DRAIN iteration from the explicit config at 158
+  let cfg₃ : walkPhaseTM.Cfg := ⟨some (158 : Fin 168), v₁,
+      Function.update T (18 : Fin 27) (false :: false :: true :: T (18 : Fin 27))⟩
+  obtain ⟨k, c', horbit, hhalt⟩ :=
+    wl_drain_reaches_halt (false :: false :: true :: T (18 : Fin 27)) cfg₃ rfl rfl
+  -- compose: 2 steps + k drain steps = k + 2 total
+  have hcomp : wlOrbit (k + 2) ⟨some (155 : Fin 168), v, S⟩ = some c' := by
+    have h2 : (flip bind walkPhaseTM.step)^[2]
+        (some ⟨some (155 : Fin 168), v, S⟩) = some cfg₃ := by
+      have e1 : (flip bind walkPhaseTM.step)^[2]
+          (some ⟨some (155 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[1]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (155 : Fin 168), v, S⟩)) := by
+        rw [show (2 : ℕ) = 1 + 1 from rfl, Function.iterate_add, Function.comp_apply]
+      rw [e1]
+      have i1 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (155 : Fin 168), v, S⟩) = some cfg₂ := hs1
+      rw [i1]
+      exact hs2
+    have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₃) = some c' := horbit
+    have h4 : (flip bind walkPhaseTM.step)^[k]
+        ((flip bind walkPhaseTM.step)^[2]
+          (some ⟨some (155 : Fin 168), v, S⟩)) = some c' :=
+      Eq.trans (congrArg _ h2) h3
+    have h1 : (flip bind walkPhaseTM.step)^[k + 2]
+        (some ⟨some (155 : Fin 168), v, S⟩) =
+      (flip bind walkPhaseTM.step)^[k]
+        ((flip bind walkPhaseTM.step)^[2]
+          (some ⟨some (155 : Fin 168), v, S⟩)) := by
+      rw [Function.iterate_add, Function.comp_apply]
+    exact Eq.trans h1 h4
+  refine ⟨k + 2, c', hcomp, hhalt⟩
+
+#print axioms wl_drain_some_gen
+#print axioms wl_drain_none_step
+#print axioms wl_drain_reaches_halt
+#print axioms wl_R_exit_reaches_halt
