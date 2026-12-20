@@ -68,7 +68,7 @@ region transition within rDrain; component roles region-dependent).
 | # | Increment | Depends on | Size |
 |---|-----------|------------|------|
 | 1 | Correction-cluster survey + execution-order pin (δ trace of 159–167, A entry/exit edges; resolve the :623 comment divergence in place) | — | ✅ inc 6d |
-| 2 | L→A transition reachability (via cluster): CONST_DRAIN_A(161) step facts + drain-to-79 induction (discard-only twin of the DRAIN loop), composed with `wl_ldriver_none_step` | item 1 ✅ | 1 inc |
+| 2 | L→A transition reachability (via cluster): CONST_DRAIN_A(161) step facts + drain-to-79 induction (discard-only twin of the DRAIN loop), composed with `wl_ldriver_none_step` | item 1 ✅ | ✅ inc 6e |
 | 3 | A→B transition reachability: boundary edge landed (`wl_mat_sel_exit_bdriver_gen`, inc 6d); orbit-level "from any A config" version needs per-cell-loop composition — defer until the descent spec needs it | items 1 + A spec survey | 1+ inc (deferred) |
 | 4 | Boundary measure-drop ties (component-1 attachment + fuel seeding honesty + floor guards) | items 2–3 | 1–2 inc |
 | 5 | rDrain→halt region-level attachment: cell-level conditional chain landed (`wl_R_exit_reaches_halt`, inc 6c); region-level attachment rides the descent cycle-return | descent spec's rDrain cycle-return | 1 inc |

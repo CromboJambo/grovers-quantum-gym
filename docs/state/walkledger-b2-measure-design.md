@@ -459,6 +459,16 @@ axioms. TMARK2 item 5 (seeding accounting) re-scoped to the B.4 track: repair(26
 carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance battery across labels
 29–130 — ledger-arithmetic work, not a standalone pin.
 
+**inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
+(`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
+`wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
++ `wl_L_exit_reaches_79` (composed: from ANY config at L DRIVER(59) with TMARK@5 = [], some orbit
+reaches A-ENTRY(79) — driver-none step via `wl_ldriver_none_step`, then the cluster drain, glued by
+`wl_orbit_add`). The induction instantiates at the opaque successor because it is fully general over
+stack content. All four green first-try; baseline axiom profile. Unconditional version ("from any
+L-region config") rides `wl_L_fuel_iterate` — composition shape is `wl_L_exit_reaches_161`'s with
+the cluster leg extended.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.

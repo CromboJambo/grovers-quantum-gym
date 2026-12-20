@@ -8339,3 +8339,129 @@ theorem wl_mat_sel_gen_mf_gen (v : CCReg) (rest : List Bool)
 #print axioms wl_mat_sel_exit_bdriver_gen
 #print axioms wl_mat_sel_gen_mt_gen
 #print axioms wl_mat_sel_gen_mf_gen
+
+-- ================= B.2 inc 6e — L→A transition reachability via CONST_DRAIN_A (Spec 4, item 2) =================
+-- The Spec 4 survey pinned the leg: L-DRIVER(59) none → CONST_DRAIN_A(161) [pop-discard CONST@16
+-- self-loop] → A-ENTRY(79). This increment lands the cluster label's δ coverage + the drain-to-79
+-- induction + the composed orbit-level exit: from ANY config at L DRIVER(59) with TMARK@5 = [],
+-- some orbit reaches a config at A-ENTRY(79). CONST_DRAIN_A is the ACC_DRAIN idiom verbatim —
+-- discard-only twin of the DRAIN loop (no push target; @16 tail written back, value dropped).
+-- The unconditional version ("from any L-region config") rides wl_L_fuel_iterate consuming TMARK
+-- down to [] — composition shape is wl_L_exit_reaches_161's with the cluster leg extended.
+
+/-- **CONST_DRAIN_A discard step, generalized to arbitrary stacks.** From any stack with
+    CONST@16 = b :: rest, one step at label 161 pops b (reg.1 := some b), DROPS it (no push —
+    the region-L selection residue must not leak into region A's materialization), writes @16 :=
+    rest, self-loops. Mirror of the 6b/6c generalized pattern: update-tower rewrite goal-side only,
+    δ evaluates by rfl. -/
+theorem wl_const_drain_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h16 : stk (16 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (161 : Fin 168), v, stk⟩ =
+    some ⟨some (161 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (16 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (16 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (16 : Fin 27) <;> simp [Function.update, hk, h16]
+  rw [← hupd]
+  rfl
+
+/-- **CONST_DRAIN_A none step, generalized to arbitrary stacks.** From any stack with CONST@16 = [],
+    one step at label 161 routes to A-ENTRY(79); reg.1 := none, @16 written back empty. -/
+theorem wl_const_drain_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h16 : stk (16 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (161 : Fin 168), v, stk⟩ =
+    some ⟨some (79 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (16 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (16 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (16 : Fin 27) <;> simp [Function.update, hk, h16]
+  rw [← hupd]
+  rfl
+
+/-- **CONST_DRAIN_A drain-to-79 iteration.** From any config at label 161 with CONST@16 = o, some
+    orbit reaches a config at A-ENTRY(79). Induction on `o`: nil case is one wl_const_drain_a_none_gen
+    step; cons case runs one discard step (wl_const_drain_a_some_gen) and applies the IH at the
+    reached config. Orbit composition via iterate_add + comp_apply (generic patterns — safe); NO rw
+    on hypotheses whose LHS carries a literal config against the abstract walkPhaseTM.K/Γ target. -/
+theorem wl_const_drain_a_reaches_79 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (161 : Fin 168) → cfg.stk (16 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (79 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg h161 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (161 : Fin 168) := by simpa using h161
+    subst hl0
+    -- rcases leaves hstk at the unreduced projection form; reduce it once
+    have h16' : S (16 : Fin 27) = [] := hstk
+    have hstep := wl_const_drain_a_none_gen v S h16'
+    refine ⟨1, ⟨some (79 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (16 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (161 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (161 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (161 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg h161 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (161 : Fin 168) := by simpa using h161
+    subst hl0
+    -- rcases leaves hstk at the unreduced projection form; reduce it once
+    have h16' : S (16 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_const_drain_a_some_gen v b rest S h16'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (161 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (16 : Fin 27) rest⟩
+    have hc₁l : cfg₁.l = some (161 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (16 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    -- Orbit composition: k discard steps after the first one. Type-directed Eq.trans/congrArg chain;
+    -- iterate_add + comp_apply rws are safe (generic patterns).
+    have hcomp : wlOrbit (k + 1) ⟨some (161 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (161 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (161 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (161 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (161 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **L→A transition reachability (conditional, existence-only).** From ANY config at L DRIVER(59)
+    with TMARK@5 = [], some orbit reaches a config at A-ENTRY(79): one driver-none step →
+    CONST_DRAIN_A(161), then the drain-to-79 induction (|CONST@16| discard steps). The unconditional
+    version ("from any L-region config") rides wl_L_fuel_iterate consuming TMARK down to [] — the
+    composition shape is `wl_L_exit_reaches_161`'s with the cluster leg extended. Existence-only per
+    AC-5d: no numeric bound. -/
+theorem wl_L_exit_reaches_79 {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168))
+    (h5 : cfg.stk (5 : Fin 27) = []) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (79 : Fin 168) := by
+  obtain ⟨c₁, hstep₁, hc₁l⟩ := wl_ldriver_none_step h59 h5
+  -- one step: wlOrbit 1 cfg = some c₁
+  have hpeel : (flip bind walkPhaseTM.step)^[1] (some cfg) = walkPhaseTM.step cfg := rfl
+  have h1 : wlOrbit 1 cfg = some c₁ := by
+    show (flip bind walkPhaseTM.step)^[1] (some cfg) = some c₁
+    rw [hpeel, hstep₁]
+  -- drain induction at the (opaque) successor: the lemma is fully general over stack content
+  obtain ⟨j, c₂, horbit₂, hc₂l⟩ :=
+    wl_const_drain_a_reaches_79 (c₁.stk (16 : Fin 27)) c₁ hc₁l rfl
+  -- compose via wl_orbit_add: 1 + j steps total
+  have hcomp : wlOrbit (1 + j) cfg = some c₂ := by
+    rw [wl_orbit_add h1]
+    exact horbit₂
+  exact ⟨1 + j, c₂, hcomp, hc₂l⟩
+
+#print axioms wl_const_drain_a_some_gen
+#print axioms wl_const_drain_a_none_gen
+#print axioms wl_const_drain_a_reaches_79
+#print axioms wl_L_exit_reaches_79
