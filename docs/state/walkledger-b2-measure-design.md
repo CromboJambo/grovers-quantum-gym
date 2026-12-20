@@ -522,6 +522,19 @@ wl_skel_b_step (registers untouched — the successor carries the same v, so reg
 defeq) then the compute leg. Green first-try; baseline axiom profile on all three decls. Next per the
 weave: item 2 (rDrain cycle-return composition + depletion mirror).
 
+**inc 7a (2026-12-20, Spec 1 item 2 first leg):** rDrain chain predicate + advance descent battery —
+mirror of inc 6f over the full 15-label L-style chain. `wlRChainLabel` (FIN_R..E10_R = 140..154) +
+`wl_r_chain_advance_descent`: the eight advance/branch labels — FIN_R(140)/FIN_C_R(141) carry-out
+register branches (rcases+cases on D/E, riding wl_r_fin_true/false + wl_r_fin_c_true/false),
+E1(145)/E2(146)/E4(148)/E6(150)/E7(151)/E9(153) unconditional constant-push advances (riding the
+inc 5e step facts — ride-don't-reconstruct, successor literals verbatim). wlRegionChainMax .rDrain = 15
+resolves R labels natively (stage map :1029–1035), no new measure needed. Green first-try; baseline
+axiom profile. Item 2 remaining: drain battery (7 drain labels — RESTORE_C_R/RESTORE_S_R/NEWCTR_R/
+E3/E5/E8/E10_R, mirror of inc 6g) → dispatch + WF fix → compute leg (wlDepletionR three-operand —
+NO phantom-operand gate: all three register positions are pop-written, unlike B) → cell case analysis.
+Spec size estimate "2–3 inc" revised to ~4–5 (B took 5 with fewer labels; rDrain has 7 drain labels
+vs B's 4).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.

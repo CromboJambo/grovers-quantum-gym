@@ -9141,3 +9141,123 @@ theorem wl_b_cell_reaches_driver {cfg : walkPhaseTM.Cfg}
 #print axioms wl_b_fin_reaches_driver
 #print axioms wl_b_cell_reaches_driver
 
+-- ================= inc 7a probe — rDrain chain predicate + advance descent battery (Spec 1, item 2 first leg) =================
+-- **What this increment lands.** The first leg of Spec 1 item 2 (rDrain cycle-return composition),
+-- mirror of inc 6f over the full 15-label L-style chain:
+--   * `wlRChainLabel` — rDrain chain-cycle label predicate (FIN_R..E10_R = 140..154).
+--   * `wl_r_chain_advance_descent` — the eight advance/branch labels: FIN_R(140)/FIN_C_R(141)
+--     carry-out register branches (rcases + cases on D/E, riding wl_r_fin_true/false and
+--     wl_r_fin_c_true/false from inc 5e), E1(145)/E2(146)/E4(148)/E6(150)/E7(151)/E9(153)
+--     unconditional constant-push advances (riding the inc 5e step facts). Each lands at another
+--     chain label with a wlStagesRemaining drop; wlRegionChainMax .rDrain = 15 resolves R labels
+--     natively (stage map :1029–1035), no new measure needed.
+--
+-- **Ride-don't-reconstruct.** Every case rides a landed raw step fact (inc 5e) — successor config
+-- literals copied verbatim from the fact statements; no hand-typed update towers.
+--
+-- **What is deliberately NOT landed.** The seven drain labels (RESTORE_C_R(142)/RESTORE_S_R(143)/
+-- NEWCTR_R(144)/E3(147)/E5(149)/E8(152)/E10_R(154) — some/none pairs landed in inc 5c) need the
+-- shaped drain descent battery (mirror of inc 6g); dispatch + WF fix after. Then the compute leg
+-- (FUSED_R three-operand battery → FIN_R via wlDepletionR — no phantom-operand gate: all three
+-- register positions are pop-written, unlike B) and the cell case analysis.
+--
+-- **Evidence gates respected (U-7 / §7).** Step-tie + measure-descent facts only — no reachability,
+-- no termination claim, no step bound.
+
+/-- cfg sits at an rDrain chain-cycle label (FIN_R..E10_R = 140..154; full mirror of the L chain). -/
+def wlRChainLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ 140 ≤ l.val ∧ l.val ≤ 154
+
+/-- **rDrain chain advance/branch-label descent.** The eight rDrain chain labels whose every step
+    advances within the chain with a `wlStagesRemaining` drop: FIN_R(140), FIN_C_R(141) (carry-out
+    register branches — rcases + cases on D/E, riding wl_r_fin_true/false and wl_r_fin_c_true/false),
+    E1(145), E2(146), E4(148), E6(150), E7(151), E9(153) (unconditional constant-push advances,
+    riding the inc 5e step facts). Each step lands at another rDrain chain label with strictly
+    smaller `wlChainMeasure` (first-component drop; wlRegionChainMax .rDrain = 15 resolves R labels
+    natively). Mirror of wl_b_chain_advance_descent (inc 6f). No drain self-loops occur here — the
+    seven drain labels (RESTORE_C_R/RESTORE_S_R/NEWCTR_R/E3/E5/E8/E10_R) ride the next increment. -/
+theorem wl_r_chain_advance_descent (l : Fin 168) (v : CCReg) (S : Fin 27 → List Bool)
+    (hl : l = (140 : Fin 168) ∨ l = (141 : Fin 168) ∨ l = (145 : Fin 168) ∨ l = (146 : Fin 168) ∨
+          l = (148 : Fin 168) ∨ l = (150 : Fin 168) ∨ l = (151 : Fin 168) ∨ l = (153 : Fin 168)) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some l, v, S⟩ = some cfg' ∧
+      wlRChainLabel cfg' ∧
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure ⟨some l, v, S⟩) := by
+  rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 140 FIN_R: branch on the register carry-out digit D (4th component).
+    rcases v with ⟨r1, r2, r3, D, E⟩
+    cases D
+    · -- false: no push, goto FIN_C_R(141)
+      obtain hstep := wl_r_fin_false r1 r2 r3 E S
+      refine ⟨⟨some (141 : Fin 168), (r1, r2, r3, false, E), S⟩, hstep,
+        ⟨141, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+    · -- true: push SumS@20 + lenS@23 (wlFinStk), goto FIN_C_R(141)
+      obtain hstep := wl_r_fin_true r1 r2 r3 E S
+      refine ⟨⟨some (141 : Fin 168), (r1, r2, r3, true, E), wlFinStk S⟩, hstep,
+        ⟨141, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+  · -- 141 FIN_C_R: branch on the register carry-out digit E (5th component).
+    rcases v with ⟨r1, r2, r3, D, E⟩
+    cases E
+    · -- false: no push, goto RESTORE_C_R(142)
+      obtain hstep := wl_r_fin_c_false r1 r2 r3 D S
+      refine ⟨⟨some (142 : Fin 168), (r1, r2, r3, D, false), S⟩, hstep,
+        ⟨142, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+    · -- true: push SumC@21, goto RESTORE_C_R(142)
+      obtain hstep := wl_r_fin_c_true r1 r2 r3 D S
+      refine ⟨⟨some (142 : Fin 168), (r1, r2, r3, D, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩, hstep,
+        ⟨142, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+  · -- 145 E1: cell-and tag → O@18; goto E2(146). Unconditional constant push.
+    obtain hstep := wl_r_e1_step v S
+    refine ⟨⟨some (146 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩, hstep,
+      ⟨146, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 146 E2: tt literal → O@18; goto E3(147). Unconditional constant push.
+    obtain hstep := wl_r_e2_step v S
+    refine ⟨⟨some (147 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩, hstep,
+      ⟨147, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 148 E4: → O@18; goto E5(149). Unconditional constant push.
+    obtain hstep := wl_r_e4_step v S
+    refine ⟨⟨some (149 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩, hstep,
+      ⟨149, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 150 E6: not tag → O@18; goto E7(151). Unconditional constant push.
+    obtain hstep := wl_r_e6_step v S
+    refine ⟨⟨some (151 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩, hstep,
+      ⟨151, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 151 E7: head var tag → O@18; goto E8(152). Unconditional constant push.
+    obtain hstep := wl_r_e7_step v S
+    refine ⟨⟨some (152 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩, hstep,
+      ⟨152, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 153 E9: lenPref terminator t → O@18; goto E10_R(154). Unconditional constant push.
+    obtain hstep := wl_r_e9_step v S
+    refine ⟨⟨some (154 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩, hstep,
+      ⟨154, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+
+#print axioms wlRChainLabel
+#print axioms wl_r_chain_advance_descent
+
