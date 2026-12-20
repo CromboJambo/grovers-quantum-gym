@@ -637,3 +637,30 @@ derivation discipline from inc 8a's templates paying off); post-splice build gre
 baseline axiom profile on all 19 declarations. Item 4 remaining: orbit-level lift (8c) — the
 wlRCellPathLabel/wlBCellPathLabel analog of wl_orbit_tmark_const + range closure, then item 5 fuel
 iteration rides.
+
+**inc 8c (2026-12-20, Spec 1 item 4 remainder):** orbit-level lift + range closure, both regions —
+the L-side lift stack (4s-4: unified invariance + Lemma A + orbit lift; 5a: existence + range
+closure) mirrored over the B and rDrain cell paths. 9 declarations. **rDrain lands the full
+five-lemma stack** (no gate): `wl_r_step_tmark2_inv` (unified TMARK2@4 invariance over
+wlRCellPathLabel, dispatching the 19 inc 8b battery lemmas), `wl_r_cell_succ_label` (Lemma A:
+successors stay in cell range ∨ exit to R_DRIVER(155) via E10_R's exhaustion branch),
+`wl_r_cell_succ_exists`, `wl_r_orbit_tmark2_const` (orbit lift, verbatim twin of wl_orbit_tmark_const),
+`wl_r_orbit_cell_upto_first_driver` (range closure via first-reach minimality). rDrain now has the
+complete prerequisite set for item 5's visit-consume assembly. **B lands** `wl_b_step_brun_inv`
+(unified BRUN@7 invariance over wlBCellPathLabel, dispatching the 14 inc 8a battery lemmas — gate-free:
+the phantom-operand gate was internal to wl_brun_inv_fused's proof), `wl_b_orbit_brun_const` (orbit
+lift — also gate-free, pure slot-7 fact under the range hypothesis), plus GATED
+`wl_b_cell_succ_label` / `wl_b_cell_succ_exists` (the reg.B = none gate feeds wl_b_fused_step_cases at
+FUSED_B(117) only, mirroring wl_b_cell_reaches_driver; SKELETON_B steps into FUSED_B with registers
+untouched so the gate transfers by defeq). **Deliberately NOT landed: B's range closure** —
+`wl_b_orbit_cell_upto_first_driver` needs reg.B = none at EVERY orbit index below the first DRIVER_B
+visit, which needs a B register-preservation battery (no cell-path step writes reg.B) that does not
+exist yet; items 6/7 global-assembly territory (same deferral inc 6j recorded for region entry).
+Ride-don't-reconstruct throughout: compute via fused_step_cases + routing ties, chain advance via
+chain_advance_descent (membership by decide), chain drain via the 7 rDrain + 4 B descent wrappers,
+skeleton via skel steps; both orbit lifts and the range closure are verbatim inductions over
+wl_orbit_succ_bind. Probe: two errors first run (missing l0-subst in both existence lemmas' skel
+branches — fact LHS carries `some 157`/`some 131`, goal still had abstract l0), fixed with the Lemma A
+hl'/subst lines; second run green. Post-splice build green (6685 jobs); baseline axiom profile on all
+9 declarations. Item 4 CLOSED (battery + lift, both regions); remaining order 3 → 5, with B's
+visit-consume additionally gated on the register-preservation battery.
