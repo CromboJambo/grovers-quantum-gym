@@ -8465,3 +8465,98 @@ theorem wl_L_exit_reaches_79 {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : F
 #print axioms wl_const_drain_a_none_gen
 #print axioms wl_const_drain_a_reaches_79
 #print axioms wl_L_exit_reaches_79
+
+-- ================= B.2 inc 6f — B chain advance-label descent (Spec 1, item 1 first leg) =================
+-- The B cell path (surveyed): SKELETON_B(131) → FUSED_B(117) [compute loop 117→118→119→117] →
+-- FIN_C(120) → RESTORE_S(121, drain Rs@25) → NEWCTR(122, drain SumC@21 + carry reset) → B1(123) →
+-- B2(124) → E6(125) → E7(126) → E8(127, drain lenH@22) → E9(128) → E10(129, drain H@19) →
+-- DRIVER_B(130). This increment lands the chain predicate + the ADVANCE-label descent battery
+-- (mirror of wl_chain_advance_descent): FIN_C(120), B1(123), B2(124), E6(125), E7(126), E9(128).
+-- Drain labels (121/122/127/129) ride the next increment (they need wlDrainSlot extension +
+-- drain descent lemmas); the dispatch + WF fix rides after.
+-- Machinery check: wlRegionChainMax .B = 10 already covers the reduced cluster, so
+-- wlStagesRemaining resolves B labels natively (120→9 … 129→0) — no new measure needed.
+
+/-- cfg sits at a B chain-cycle label (FIN_C..E10 = 120..129; reduced-B cluster). -/
+def wlBChainLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ 120 ≤ l.val ∧ l.val ≤ 129
+
+/-- **B chain advance/branch-label descent.** The six B chain labels whose every step advances
+    within the chain with a `wlStagesRemaining` drop: FIN_C(120), B1(123), B2(124), E6(125),
+    E7(126), E9(128). Each step lands at another B chain label with strictly smaller
+    `wlChainMeasure` (first-component drop; wlRegionChainMax .B = 10 already covers the reduced
+    cluster). Mirror of wl_chain_advance_descent: FIN_C branches on the register carry-out digit
+    (rcases + cases), the five push labels are unconditional constant-push advances proved by rfl
+    on arbitrary stacks. No drain self-loops occur here, so no stack massaging is needed — contrast
+    the drain labels (RESTORE_S/NEWCTR/E8/E10), deferred. -/
+theorem wl_b_chain_advance_descent (l : Fin 168) (v : CCReg) (S : Fin 27 → List Bool)
+    (hl : l = (120 : Fin 168) ∨ l = (123 : Fin 168) ∨ l = (124 : Fin 168) ∨ l = (125 : Fin 168) ∨
+          l = (126 : Fin 168) ∨ l = (128 : Fin 168)) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some l, v, S⟩ = some cfg' ∧
+      wlBChainLabel cfg' ∧
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure ⟨some l, v, S⟩) := by
+  rcases hl with rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 120 FIN_C: branch on the register carry-out digit (5th component).
+    rcases v with ⟨r1, r2, r3, r4, D⟩
+    cases D
+    · -- false: no push, goto RESTORE_S(121)
+      refine ⟨⟨some (121 : Fin 168), (r1, r2, r3, r4, false), S⟩, rfl,
+        ⟨121, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+    · -- true: push true onto SumC@21, goto RESTORE_S(121)
+      refine ⟨⟨some (121 : Fin 168), (r1, r2, r3, r4, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩, rfl,
+        ⟨121, rfl, by decide, by decide⟩, ?_⟩
+      simp only [wlChainMeasure, Prod.lex_iff]
+      exact Or.inl (by decide)
+  · -- 123 B1: cell-and tag [f,t,f] → O@18; goto B2(124). Unconditional constant push.
+    refine ⟨⟨some (124 : Fin 168), v,
+      Function.update
+        (Function.update
+          (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+          (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+        (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩, rfl,
+      ⟨124, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 124 B2: tt literal [t,f,f] → O@18; goto E6(125). Unconditional constant push.
+    refine ⟨⟨some (125 : Fin 168), v,
+      Function.update
+        (Function.update
+          (Function.update S (18 : Fin 27) (true :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: S (18 : Fin 27)))
+        (18 : Fin 27) (false :: false :: true :: S (18 : Fin 27))⟩, rfl,
+      ⟨125, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 125 E6: not tag [f,f,t] → O@18; goto E7(126). Unconditional constant push.
+    refine ⟨⟨some (126 : Fin 168), v,
+      Function.update
+        (Function.update
+          (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+        (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩, rfl,
+      ⟨126, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 126 E7: head var tag [f,f,f] → O@18; goto E8(127). Unconditional constant push.
+    refine ⟨⟨some (127 : Fin 168), v,
+      Function.update
+        (Function.update
+          (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+        (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩, rfl,
+      ⟨127, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  · -- 128 E9: lenPref terminator t → O@18; goto E10(129). Unconditional constant push.
+    refine ⟨⟨some (129 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩, rfl,
+      ⟨129, rfl, by decide, by decide⟩, ?_⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+
+#print axioms wlBChainLabel
+#print axioms wl_b_chain_advance_descent

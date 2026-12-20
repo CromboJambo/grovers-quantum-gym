@@ -469,6 +469,17 @@ stack content. All four green first-try; baseline axiom profile. Unconditional v
 L-region config") rides `wl_L_fuel_iterate` — composition shape is `wl_L_exit_reaches_161`'s with
 the cluster leg extended.
 
+**inc 6f (2026-12-20, Spec 1 item 1 first leg — partial 1 opens):** B cell path surveyed end to
+end: SKELETON_B(131) → FUSED_B(117) [compute loop 117→118→119→117] → FIN_C(120) → RESTORE_S(121,
+drain Rs@25) → NEWCTR(122, drain SumC@21 + carry reset) → B1(123) → B2(124) → E6(125) → E7(126) →
+E8(127, drain lenH@22) → E9(128) → E10(129, drain H@19) → DRIVER_B(130). Landed `wlBChainLabel`
+(FIN_C..E10 = 120..129) + `wl_b_chain_advance_descent` — the six advance-label battery (FIN_C
+register-branch via rcases+cases; five unconditional constant-push advances by rfl on arbitrary
+stacks), mirror of wl_chain_advance_descent. Machinery check: wlRegionChainMax .B = 10 already
+covers the reduced cluster — wlStagesRemaining resolves B labels natively, no new measure needed.
+Drain labels (121/122/127/129) need wlDrainSlot extension + drain descent lemmas (next inc);
+dispatch + WF fix after. Green first-try; baseline axiom profile.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
