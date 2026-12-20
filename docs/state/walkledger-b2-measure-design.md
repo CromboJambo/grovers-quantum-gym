@@ -480,6 +480,14 @@ covers the reduced cluster — wlStagesRemaining resolves B labels natively, no 
 Drain labels (121/122/127/129) need wlDrainSlot extension + drain descent lemmas (next inc);
 dispatch + WF fix after. Green first-try; baseline axiom profile.
 
+**inc 6g (2026-12-20, Spec 1 item 1 second leg):** B drain-label descent battery — the four chain
+drain labels RESTORE_S(121)/NEWCTR(122)/E8(127)/E10(129) as step-ties + shaped descents +
+arbitrary-stack wrappers (12 decls). No wlDrainSlot extension needed: the unified map already
+carries the B entries (:1087-1090), and the L shape defs (wlRSStk/wlNCStk/wlE8Stk/wlE10Stk) + eta
+bridges transfer as-is — both regions drain the same slots (Rs@25→STR@14, SumC@21→Ctr@17,
+lenH@22→O@18, H@19→O@18). Exit disjunct some 130 (DRIVER_B) for all four; only E10_B fires it
+(exhaustion → walk loop). Green first-try; baseline axiom profile.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
