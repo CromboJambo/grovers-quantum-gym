@@ -1,0 +1,104 @@
+# Spec — Descent lemmas & WF assembly (`walk_terminates`)
+
+**Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: TMARK2
+first, transitions survey second, descent's non-A legs (items 1–5) third, A dual-fuel fourth, global
+assembly (items 6–7) last. Grounded against HEAD `e30582c` (post inc 5g).
+**Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
+work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
+
+## Goal
+
+Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTerminates M T n w residue`
+— existence only (AC-5d; no numeric bound, never conflated with B.4). Route: per-step lex-descent of
+`wlMeasure` over every active label → `WellFounded.fix` assembly → orbit reaches a halted config.
+
+## Current state
+
+**Landed (the substrate is mostly there):**
+
+- Statement shape: `wlHalted`/`wlIterateWalk`/`wlWalkTerminates` + both readings' iff (inc 4q,
+  WalkLedger.lean:4120–4232). Zero-sorry policy: Prop def, proof comes with the assembly.
+- Measure components: `wlPhasesRemaining` (inc 1) + phase-drop lemma; `wlFuelRemaining` (R2,
+  inc 2) + driver some-step decrease ties; unified stage map `wlCellStageAux` covering L/B/rMat/
+  rDrain (:1015–1036, machine-verified in probe-stagemaps.lean); drain-slot map; `WlCellMeasure`
+  + nested compute-loop depletion witness `wlDepletionL`; `wlMeasure : ℕ × ℕ × WlCellMeasure`
+  (:2288). Prod.Lex WF synthesis landed (:2192, :3114).
+- L-region config-level story COMPLETE (4s/4t/4u): slot-5 invariance battery, orbit assembly,
+  fuel iteration (`wl_L_fuel_iterate`), visit-consume loop body, `wl_cell_reaches_driver`,
+  `wl_cell_exit_reaches_161`.
+- Raw δ step facts for ALL post-L regions (incs 5a–5g): L pre-existing, B complete, rDrain
+  complete, rMat complete. Blocker item 2 discharged.
+- Orbit glue: `wl_orbit_add`, label extraction, `wl_reaches_of_step` descent/exit branches.
+
+**Missing (the obligation):**
+
+1. **B cycle-return composition** — SKELETON_B(131) → FUSED_B battery → RETAIN_B/COMPUTE_B/FIN_C
+   → E-chain → E10_B(129) → DRIVER(130) as one finite cell path (mirror of `wl_cell_reaches_driver`).
+   Plus B's nested depletion component: FUSED_B pops Ctr@17 + STR@14 (inc 5f — two operands, not
+   three), so the B compute-loop witness is a variant of `wlDepletionL` over that pop set.
+2. **rDrain cycle-return composition** — SKEL_R(157) → FUSED_R battery → RETAIN_R/COMPUTE_R/FIN_R/
+   FIN_C_R → E-chain → E10_R(154) → R_DRIVER(155); nested depletion mirror.
+3. **rMat pass-through composition** — 132 → (PF chain 133→134 or PT chain 135→136) → R_DRIVER(155).
+   Short path, no cell cycles (`wlFuelSlot .rMat = none`; stage ranks branch 0 / drains 1→2).
+4. **Fuel-slot invariance batteries** for B (@7 BRUN) and rDrain (@4 TMARK2) along their cell paths
+   (mirror of the 4s slot-5 battery) — prerequisite for per-region fuel iteration.
+5. **Per-region fuel iteration** — cells(B) = |BRUN| visits, cells(R) = |TMARK2| visits; needs
+   generalized driver pops for opaque stacks (`wl_ldriver_some_gen` :5582 pattern → B/R variants).
+6. **Global lex-descent theorem** — per-step `wlMeasure` strict decrease, dispatched over all active
+   labels (decide-routed Or-chain dispatch per the termination-measure-lex idiom; one-time
+   `maxRecDepth` bump ~50 s for the 168-element range), routing each label class to its landed tie.
+7. **A-section coverage** — OPEN FORK, see below.
+
+## The A-fork (must be decided before item 6)
+
+Region A (phase 2, labels 61–116, 62 labels) sits between L and B in execution order
+(`WalkRegion.phase`: prelude 0, L 1, **A 2**, B 3, rMat 4, rDrain 5, halt 6). The stage map gives
+A `none` (separate workstream — dual fuel RUNW@1 + RFWD@6). But the §4 descent obligation is
+per-step: every step of the whole walk must decrease μ or ride a nested WF argument. Options:
+
+- **(i)** Extend the stage map + per-label ties for A (rides the A dual-fuel spec — largest scope).
+- **(ii)** Region-level nested dual-fuel WF argument for A (A's own well-founded measure over
+  (|RUNW@1|, |RFWD@6|), composed at the region boundary; no per-label flat descent needed if the
+  nested argument covers every A step — mirrors the compute-loop treatment).
+- **(iii)** Land items 1–6 for L/B/rMat/rDrain first and state the assembly theorem with an explicit
+  A-hypothesis slot, closing it when the A spec lands. (Honest gating, per §7 discipline — but
+  `wlWalkTerminates` stays unproved until then.)
+
+Recommendation: **(iii)** as sequencing, **(ii)** as the target shape — it matches the established
+nested-WF precedent and keeps the A workstream's owner fork isolated.
+
+## Work items → increments (rough)
+
+| # | Increment | Depends on | Size |
+|---|-----------|------------|------|
+| 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | 2–3 inc |
+| 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | 2–3 inc |
+| 3 | rMat pass-through tie (short path) | 5g facts (done) | 1 inc |
+| 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | 2 inc |
+| 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | 1–2 inc |
+| 6 | A-coverage decision + whatever it requires | owner steer / A spec | fork |
+| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` | items 1–6 | 2 inc |
+
+**Total: ~8–12 increments. Largest workstream; the critical path to `wlWalkTerminates`.**
+
+## Risks / known traps
+
+- **μ-neutral routing steps** in compute loops (RETAIN/COMPUTE deplete nothing): no single-step
+  descent lemma exists for the loop body — compose the full iteration before applying IH
+  (termination-measure-lex, "Nested loops" idiom). Validated on L; B/rDrain variants ride it.
+- **Boundary floor guards**: E10→DRIVER is exhaustion at the FLOOR of both chain components, not a
+  local descent (`wl_e10_exit_step_tie` pattern). Region exits need the same check before claiming
+  boundary descent — "check the measure at BOTH sides of every exhaustion/advance transition."
+- **Arbitrary-stack generalization**: reached configs aren't shape-shaped; driver pops must be
+  generalized via the update-tower rewrite (`wl_ldriver_some_gen` pattern) or the fuel iteration sticks.
+- **WlCellMeasure's general lex order was gated** ("general WF assembly later", :2396): item 6 needs
+  it landed as a proper WF fact on the third component, including the compute-loop nesting.
+- **Decide-dispatch cost**: the 168-label Or-chain lemma is one-time ~50 s at `maxRecDepth 40000`;
+  applications are free. Validate reduction once in a probe before splicing.
+
+## Standing constraints (all specs)
+
+Zero-sorry policy; U-7 evidence gates (reachability ≠ termination; witnesses are disposition-only);
+AC-5d (no numeric bound here — B.4 separate); design doc §9 same-pass updates; commit format
+`feat(M3′c-1): B.2 inc N — …` via `-F` msgfile; probe-first (`lake env lean` against cached oleans);
+axiom-clean `[propext, Classical.choice, Quot.sound]`; `lake build WalkLedger` as the corruption gate.

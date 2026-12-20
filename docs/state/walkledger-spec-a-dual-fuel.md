@@ -1,0 +1,91 @@
+# Spec — A-section dual-fuel workstream (RUNW@1 + RFWD@6)
+
+**Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: this
+spec runs FOURTH (after the transitions survey pins its entry/exit edges and the descent's non-A
+legs bank the reusable machinery). Grounded against HEAD `e30582c` (post inc 5g).
+**Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
+reasoning"), §4 component roles, §9.33.D numbering note authoritative.
+
+## Goal
+
+Region A's termination treatment: the two-slot fuel story (RUNW@1 + RFWD@6) as machine facts, with
+A's own sub-region measure — WITHOUT contaminating the general `wlFuelSlot` map (`.A = none` by
+design, :213: "dual source RUNW@1 + RFWD@6; A sub-region workstream (not 'no fuel')").
+
+## Why this is on the critical path
+
+Execution order (`WalkRegion.phase`): prelude 0 → L 1 → **A 2** → B 3 → rMat 4 → rDrain 5 → halt 6.
+A sits between L and B; `wlWalkTerminates`'s per-step descent obligation covers A's steps too. The
+unified stage map deliberately gives A `none` (:1006: "A is a separate workstream — dual fuel
+source"). So the global assembly (descent spec, item 6) cannot close until A has either per-label
+ties or a sanctioned region-level nested WF argument.
+
+## Current state
+
+**Landed:**
+
+- `wlFuelSlot .A = none` by design + the R2 discipline comment (A's dual source accounted in its own
+  workstream, never a single slot).
+- Fuel-pop law grounding (WalkLedger header :65–67): RUNW consumed in A (^255→^679); WREV drain
+  sequence pinned [f,t]→[f,f]→[t,f,f]→[]; **"the RFWD-emptying gap must be pinned"** — an explicit
+  open grounding obligation.
+- A δ code located: WalkPhase.lean:634+ ("A section (P3 regionATM 0-55 -> 61-116; CCReg-native
+  verbatim)"); ENTRY pops one RUNW marker (:781); BF_A drains remaining RUNW → push false → GENFUEL
+  (:840, "A_f portion"); AW_A drains RFWD → SCR (:854, "pass 1 of the orientation-restoring copy").
+- Label-parity mirror: `src/label_parity.rs` pins A at 62 labels (even region — owner-descent count
+  exactly at the ceil(n/2) threshold rule).
+
+**Missing:** everything else. Zero raw step facts for A's 62 labels; no A measure component; entry/
+exit edges unpinned (see transition spec's survey — the correction cluster 159–167 and the comment/
+code divergence around A-ENTRY(79) vs CONST_DRAIN_A(161) branch are unresolved).
+
+## Work items
+
+1. **Survey first (mandatory, per the increment-scoping discipline):** A-section δ inventory —
+   all 62 labels, slot-usage map, fuel-flow trace (RUNW@1 lifecycle: entry pop → … → BF_A drain;
+   RFWD@6 lifecycle: where loaded → AW_A drain → SCR), region entry edge (from the correction
+   cluster) and exit edge (to B). Twin-derivation vs hand-crafted determination (A is a distinct
+   lineage — "CCReg-native verbatim" from P3 regionATM; expect little δ-structural overlap with
+   L/B/rDrain twins).
+2. **Dual-fuel measure decision — OWNER FORK.** Options:
+   - **(i) Sequential phases**: RUNW phase then RFWD phase; one lex component over (|RUNW@1|,
+     |RFWD@6|) with a phase bit. Simplest; requires the survey to confirm the phases are strictly
+     sequential.
+   - **(ii) Two nested WF arguments**: each slot's depletion gets its own well-founded treatment,
+     composed at the boundary (mirrors the compute-loop nesting precedent). More machinery, no
+     sequencing assumption.
+   - **(iii) Extend `WlCellMeasure`** with an A-specific constructor riding the third component.
+     Keeps μ a flat triple; touches the gated general-lex assembly.
+   Per the termination-measure-lex discipline ("design-doc internal contradictions are owner
+   decisions"), this fork gets surfaced, not guessed. `wlFuelSlot .A = none` stays regardless.
+3. **Raw step facts for A labels** (62 — the largest label surface in the walk). Survey decides the
+   derivation route; expect hand-crafted shaped families like inc 5f/5g.
+4. **RFWD-emptying gap pin** (the header's explicit obligation): prove the RFWD@6 drain-to-empty
+   behavior that grounding flagged as unpinned.
+5. **Zero-width degeneration separation** (§7): A's zero-width case stays a separate statement; no
+   contamination of general A reasoning. Scope what "separate" means concretely after the survey.
+6. **Integration with the descent spec**: route A labels in the global dispatch to whatever item 2
+   decides (per-label ties or nested argument).
+
+## Risks / open questions
+
+- **Largest raw-fact surface** (62 labels vs B's 15, rDrain's 22, rMat's 5) — estimate assumes the
+  survey finds reusable structure; if A is fully hand-crafted, add ~2 increments.
+- **Dual fuel breaks the single-slot abstraction**: any measure extension is an owner decision with
+  downstream effects on the gated WlCellMeasure lex assembly (descent spec item 6).
+- **W-decomposition interaction**: fuel = 2T+n vs W = 2T+n+1 (O-4) and A_true-is-progress-not-fuel
+  (§7) — the B.4 ledger bound later sums per-region bounds; A's dual source must not leak into that
+  accounting as a single slot.
+- **Entry/exit edges depend on the transition spec's survey** (correction cluster flow); coordinate
+  so the two specs don't duplicate the δ reading of 159–167.
+
+## Size
+
+**Large — 6–10 increments.** The highest-effort pick; also the one with a genuine owner fork inside
+it (item 2). Best chosen if A-coverage is wanted as its own durable workstream rather than folded
+into the descent assembly's sequencing decision.
+
+## Standing constraints
+
+Zero-sorry policy; U-7 evidence gates; AC-5d; design doc §9 same-pass updates; `feat(M3′c-1): B.2
+inc N — …` commits via `-F` msgfile; probe-first; axiom-clean; `lake build WalkLedger` gate.

@@ -1,0 +1,81 @@
+# Spec — TMARK2@4 lifecycle (R-fuel story)
+
+**Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: this
+spec runs FIRST (items 1/2/4/5 standalone; item 3 fuel iteration rides the descent spec's rDrain
+cycle-return). Grounded against HEAD `e30582c` (post inc 5g).
+**Design doc:** §8 rDrain nuance + §9 inc-5 notes authoritative. Fuel-slot discipline: R2
+(`wlFuelSlot` — a slot is that region's fuel ONLY in that phase; never a global sum).
+
+## Goal
+
+The TMARK2@4 lifecycle as machine facts, end to end: entry census (slot 4 = WREV) → prelude repair
+drain → mid-walk loading → **B-driver seeding** → one consumption per R cell → exhaustion →
+BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cells(R) = T+1`
+(the count arithmetic itself stays B.4 territory — disposition-level pins only).
+
+## Current state
+
+**Landed:**
+
+- `wl_rdriver_some` (:808): R_DRIVER(155) pops TMARK2@4 → SKEL_R(157), reg.1 := marker, @4 := tail.
+- `wl_rdriver_none` (:833): @4 empty → BASE_TT(156), reg.1 := none. Docstring already frames this as
+  "the exit half of cells(R) = T+1" with `wl_entry_tmark` + DUP loading + `wl_bdriver_none`.
+- `wl_bdriver_none`: B DRIVER(130) exhaustion **seeds** @4 (pushes `true :: tmark2`), BRUN@7 := [],
+  goto MAT_R_BRANCH(132). (`wl_bdriver_some` pops @7 BRUN only; TMARK2 passes through untouched.)
+- rMat raw facts (5g): labels 132–136 write @11/@12/@13/@16/@26 — **@4 is not written by any of
+  them per δ code** (WalkPhase.lean:1271–1318). Invariance unproved, though.
+- BASE_TT(156) push-only facts (5a); `wl_drain_none` halt fact; DRAIN(158) battery.
+- `wlFuelSlot .rDrain = some 4` (:216) with the §8 nuance: TMARK2 depletes to 0 inside rDrain but
+  DRAIN work (component 3) remains before halt — fuel exhaustion ≠ region transition here.
+- Entry census: slot 4 holds WREV = reverse w at entry (`tmark2AtWP` accessor, :268); repair drains
+  WREV@4 → RFWD@6 freeing slot 4 (WalkPhase.lean:314); DUP copies TMARK@5's content to @4
+  (correction #5, WalkPhase.lean:321).
+
+**Missing:** items below.
+
+## Work items
+
+1. **Slot-4 invariance battery over rMat (132–136).** Per-label
+   `step cfg = some cfg' → cfg'.stk 4 = cfg.stk 4` — mirror of the 4s slot-5 battery. Trivial for
+   most labels (δ writes @11/@12/@13/@16/@26 only), but the battery must be PROVED per label, not
+   asserted from δ reading (4s lesson: "a label whose pushes were never checked is exactly where a
+   surprise write hides"). Phase-scoped: the claim is about the post-seeding window only.
+2. **Generalized R-driver pop** — `wl_rdriver_some_gen` for opaque stacks (mirror of
+   `wl_ldriver_some_gen` :5582): rewrite the GOAL's stack into update-tower form, δ evaluates by
+   rfl; never rewrite INTO a hypothesis (Λ/Fin 168 implicit-transparency boundary).
+3. **rDrain fuel iteration** — from any R_DRIVER(155) config with finitely many TMARK2 markers, some
+   orbit reaches @4 = [] (mirror of `wl_L_fuel_iterate` / 4s-5c marker-list induction). Needs item 1
+   invariance along the R-cell path + cycle-return composition. **Dependency note:** the full
+   version rides the descent spec's rDrain cycle-return; an orbit-level standalone version is
+   possible but weaker — decide at increment time whether to land it inside the descent workstream.
+4. **Exit-chain attachment** — BASE_TT(156) → DRAIN(158) entry → `wl_drain_none` halt, composed into
+   `wl_R_exit_reaches_halt` (mirror of `wl_L_exit_reaches_161`). BASE_TT step facts landed (5a);
+   needs the composition + DRAIN-entry shape bridge. Standalone — no descent-spec dependency.
+5. **Seeding accounting pin** — WREV@4 entry census + repair drain + DUP loading + bdriver seed ⇒
+   TMARK2 count before the R phase = T+1, existence-only form (the `cells(R) = T+1` docstring claim
+   gets its proof skeleton here; full arithmetic stays disposition-level per AC-5d).
+
+## Risks / open questions
+
+- **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
+  invariance/iteration claim must be phase-scoped; the R2 discipline (`wlFuelRemaining` reads only
+  the current phase's slot) is the guardrail — do not re-introduce global slot reasoning.
+- **Mid-walk loading path**: the DUP/repair loading of @4 may need prelude-region facts that don't
+  exist yet (survey first — item 5's scope depends on what's already pinned). The WalkLedger header
+  (:252) says "TMARK2@4's mid-walk loading are NOT here" — i.e., the census defs deliberately stop
+  short; whether item 5 needs new prelude facts or can ride existing pins is a survey outcome.
+- **Item 3 coupling**: fuel iteration without cycle-return composition risks proving the wrong
+  statement (orbits that leave the R-cell path). Prefer landing it with the descent spec's rDrain
+  leg; items 1/2/4/5 are standalone.
+
+## Size
+
+**Medium — 3–5 increments.** Mostly mechanical mirrors of landed L patterns (slot-5 battery,
+`wl_L_fuel_iterate`, `wl_L_exit_reaches_161`). The lowest-risk pick of the four specs; also the
+most self-contained (only item 3 has a cross-spec dependency).
+
+## Standing constraints
+
+Zero-sorry policy; U-7 evidence gates; AC-5d (no numeric bound); design doc §9 same-pass updates;
+`feat(M3′c-1): B.2 inc N — …` commits via `-F` msgfile; probe-first; axiom-clean; `lake build
+WalkLedger` gate.
