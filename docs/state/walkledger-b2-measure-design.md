@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 5e)
+## 9. Status checkpoint (2026-12-20, post inc 5f)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 5e; zero sorries; 344
+**Landed since §8** (`lake build WalkLedger` green post inc 5f; zero sorries; 359
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -359,6 +359,22 @@ declarations per extract_decls):
   end-to-end**: drivers (pre-existing) + FUSED battery (5d) + front-end/E-chain (this) + drain
   battery (5c) + BASE_TT/SKEL_R push-only (5a). Not landed: B compute cluster (reduced variants —
   hand-crafted), rMat (new shaped families needed), all descent lemmas. Axiom-clean.
+- **inc 5f** — **B compute-cluster step facts (blocker item 2, sixth leg) — first HAND-CRAFTED
+  increment of the post-L workstream; B raw-fact coverage COMPLETE**. Twelve lemmas + three shaped
+  families (wlBFusedStk/wlBRetainStkNoRs/wlBRetainStkRs), δ WalkPhase.lean :1156-1186:
+  FUSED_B(117) five-case battery (`wl_bfused_allnone`/`bsome`/`ctr_only`/`str_only`/`ctr_str`) —
+  two operand pops (Ctr@17, STR@14), reg.B passes through UNPOPPED ("y? ≡ none" is a region
+  invariant, not an assumption raw facts may make); all-none splits on reg.B emptiness → FIN_C(120)
+  (base case; B skips FIN) or RETAIN_B(118). Reduction caveat: with reg.A = none the `allNone`
+  match must inspect reg.B — arbitrary-v statements leave δ STUCK on a non-constructor scrutinee, so
+  str_only uses the concrete region-invariant register while the Ctr-present lemmas (short-circuit at
+  reg.A = some) keep arbitrary v. RETAIN_B(118) four register-shape lemmas (`wl_bretain_step_some_
+  none`/`none_some`/`some_some`/`none_none`) — H@19 + lenH@22 pushes, Rs@25 on s?-some only (no Rc
+  branch); covers every FUSED_B successor shape 1:1. COMPUTE_B(119) (`wl_bcompute_step`) — SumC-only
+  advance + carry load (carryS dead), self-loop; bare rfl. FIN_C(120) pair (`wl_bfin_c_true/false`) —
+  push true digit when set, goto RESTORE_S(121) either way; bare rfl. **B region now covered at the
+  raw δ level end-to-end**: drivers (pre-existing) + push-only (5a) + drain battery (5b) + compute
+  cluster (this). Not landed: rMat (new shaped families), all descent lemmas. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -377,11 +393,11 @@ TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 1
 descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
 only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream has STARTED
 (5a: push-only step facts for B + rDrain; 5b: B drain-loop battery; 5c: rDrain drain battery; 5d:
-rDrain FUSED_R battery; 5e: rDrain front-end + E-chain — rDrain raw-fact coverage COMPLETE);
-remaining within blocker item 2: B branch/pop labels (FUSED_B/RETAIN_B/COMPUTE_B/FIN_C — reduced
-variants, hand-crafted) and all of rMat (selection-branch + PF/PT materialization handoff, exits
-retargeted to R_DRIVER 155). TMARK2@4 — seeded by B's DRIVER exhaustion push, consumed one per R
-cell; empty → BASE_TT → DRAIN → halt. Then A-section
+rDrain FUSED_R battery; 5e: rDrain front-end + E-chain — rDrain COMPLETE; 5f: B compute cluster —
+B COMPLETE); remaining within blocker item 2: all of rMat (selection-branch + PF/PT materialization
+handoff, exits retargeted to R_DRIVER 155 — needs new shaped families at @11/@12/@13/@26). TMARK2@4 —
+seeded by B's DRIVER exhaustion push, consumed one per R cell; empty → BASE_TT → DRAIN → halt. Then
+A-section
 dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
 `wlWalkTerminates`'s full assembly.
 Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,

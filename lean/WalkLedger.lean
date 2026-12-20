@@ -7066,3 +7066,400 @@ theorem wl_r_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_r_e6_step
 #print axioms wl_r_e7_step
 #print axioms wl_r_e9_step
+
+-- ================= B.2 inc 5f — B compute-cluster step facts (blocker item 2, sixth leg) =================
+-- **What this increment lands.** The first HAND-CRAFTED increment of the post-L workstream (no
+-- token-swap path — B's cluster is a reduced variant). Four labels, twelve lemmas + three shaped
+-- families:
+-- - FUSED_B(117) five-case battery (`wl_bfused_allnone` / `bsome` / `ctr_only` / `str_only` /
+--   `ctr_str`): two operand pops (Ctr@17, STR@14); reg.B passes through UNPOPPED — the δ comment
+--   "y? ≡ none, so allNone is exact" is a region invariant, not an assumption raw step facts may
+--   make. The all-none branch reads reg.B too, so it splits on reg.B emptiness: reg.B = none →
+--   FIN_C(120) (termination base; B skips FIN — no sym carry-out), reg.B = some y → RETAIN_B(118).
+--   Reduction caveat discovered the hard way: with reg.A = none the `allNone` match must inspect
+--   reg.B, so an arbitrary-v statement leaves δ STUCK on a non-constructor scrutinee — str_only is
+--   stated with the concrete region-invariant register; the Ctr-present lemmas short-circuit at
+--   reg.A = some and keep arbitrary v.
+-- - RETAIN_B(118) four register-shape lemmas (`wl_bretain_step_some_none` / `none_some` /
+--   `some_some` / `none_none`): H@19 ← d?-or-false, lenH marker false @22, Rs@25 ← s? on some only
+--   (no Rc branch — const is never popped in region B); register unchanged. Covers every FUSED_B
+--   successor shape 1:1.
+-- - COMPUTE_B(119) (`wl_bcompute_step`): SumC-only advance + carry load (carryS dead-loaded
+--   false), self-loop to FUSED_B(117). Single deterministic transition — bare rfl.
+-- - FIN_C(120) carry-out branch pair (`wl_bfin_c_true/false`): push true digit @21 when set;
+--   goto RESTORE_S(121) either way (no RESTORE_C — Rc never written in B). Bare rfl.
+-- δ WalkPhase.lean :1156-1186. Mirrors the L battery structures (wl_fused_*, wl_retain_step,
+-- wl_compute_step, wl_fin_c_true/false) adapted to B's reduced cluster.
+--
+-- **What is deliberately NOT landed.** rMat (132-136 — needs new shaped families at @11/@12/@13/
+-- @26); all descent lemmas (they ride the per-region WF assemblies). With this increment, B's raw-fact
+-- coverage is COMPLETE: drivers (`wl_bdriver_some/none`, pre-existing) + push-only (5a) + drain
+-- battery (5b) + compute cluster (this).
+--
+-- **Evidence gates respected (U-7 / §7).** Raw δ transition facts only — no reachability, no
+-- termination claim. The all-none case is the depletion base; the some cases shrink operands
+-- (wlDepletionL-style descent evidence, disposition-only here).
+
+-- ============ shaped families ============
+
+/-- **B FUSED stack shape**: Ctr@17 / STR@14 layered over S (region B has no CONST operand —
+    two slots instead of L's three). -/
+def wlBFusedStk (a b : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (17 : Fin 27) then a
+           else if k = (14 : Fin 27) then b
+           else S k
+
+/-- **B RETAIN stack shape (no Rs)**: H@19 ← h, lenH marker `false` @22. -/
+def wlBRetainStkNoRs (h : Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (19 : Fin 27) then h :: S 19
+           else if k = (22 : Fin 27) then false :: S 22
+           else S k
+
+/-- **B RETAIN stack shape (with Rs)**: H@19 ← h, lenH marker `false` @22, Rs@25 ← z. -/
+def wlBRetainStkRs (h z : Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (19 : Fin 27) then h :: S 19
+           else if k = (22 : Fin 27) then false :: S 22
+           else if k = (25 : Fin 27) then z :: S 25
+           else S k
+
+-- ============ FUSED_B(117) battery ============
+
+/-- **B FUSED all-none (termination base case)**: from label 117 with reg A/B/C = none/none/none
+    and both operand stacks Ctr@17 / STR@14 empty, the two pops return none, `allNone` holds via
+    its first arm, and the step advances to FIN_C(120) — region B skips FIN (no sym carry-out).
+    Register and stack unchanged. Concrete register: the all-none branch reads reg.B too (it is
+    NOT popped in region B), so this case is stated with reg.B = none concretely. -/
+theorem wl_bfused_allnone (cS cC : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (117 : Fin 168), (none, none, none, cS, cC),
+        wlBFusedStk [] [] S⟩ =
+    some ⟨some (120 : Fin 168), (none, none, none, cS, cC), wlBFusedStk [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+      (14 : Fin 27) [] k = wlBFusedStk [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, Function.update]
+      · simp [wlBFusedStk, Function.update, h17, h14]
+  have hfg : Function.update
+      (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+      (14 : Fin 27) [] = wlBFusedStk [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (117 : Fin 168), (none, none, none, cS, cC),
+            wlBFusedStk [] [] S⟩ =
+      some ⟨some (120 : Fin 168), (none, none, none, cS, cC),
+        Function.update
+          (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (120 : Fin 168), (none, none, none, cS, cC), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B FUSED reg.B present (δ-complete companion to all-none)**: from label 117 with both operand
+    stacks empty but reg.B = some y (the region invariant says this never happens in B — nothing
+    writes reg.B before 117 — but the raw step fact covers every δ pattern assumption-free), the
+    two pops return none, `allNone` is false via its catch-all arm, and the step advances to
+    RETAIN_B(118) with register and stack unchanged. -/
+theorem wl_bfused_bsome (y cS cC : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (117 : Fin 168), (none, some y, none, cS, cC),
+        wlBFusedStk [] [] S⟩ =
+    some ⟨some (118 : Fin 168), (none, some y, none, cS, cC), wlBFusedStk [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+      (14 : Fin 27) [] k = wlBFusedStk [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, Function.update]
+      · simp [wlBFusedStk, Function.update, h17, h14]
+  have hfg : Function.update
+      (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+      (14 : Fin 27) [] = wlBFusedStk [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (117 : Fin 168), (none, some y, none, cS, cC),
+            wlBFusedStk [] [] S⟩ =
+      some ⟨some (118 : Fin 168), (none, some y, none, cS, cC),
+        Function.update
+          (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (118 : Fin 168), (none, some y, none, cS, cC), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B FUSED Ctr-only**: from label 117 with Ctr@17 = x::a non-empty and STR@14 empty, pop 17
+    returns `some x` into reg A, pop 14 returns none into reg C, `allNone` is false via its
+    catch-all arm (reg A some), and the step advances to RETAIN_B(118). Reg B passes through
+    unpopped (arbitrary); carries pass through. The Ctr stack shrinks by one head. -/
+theorem wl_bfused_ctr_only (v : CCReg) (x : Bool) (a : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (117 : Fin 168), v, wlBFusedStk (x::a) [] S⟩ =
+    some ⟨some (118 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+      wlBFusedStk a [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlBFusedStk (x::a) [] S) (17 : Fin 27) a)
+      (14 : Fin 27) [] k = wlBFusedStk a [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, Function.update]
+      · simp [wlBFusedStk, Function.update, h17, h14]
+  have hfg : Function.update
+      (Function.update (wlBFusedStk (x::a) [] S) (17 : Fin 27) a)
+      (14 : Fin 27) [] = wlBFusedStk a [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (117 : Fin 168), v, wlBFusedStk (x::a) [] S⟩ =
+      some ⟨some (118 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlBFusedStk (x::a) [] S) (17 : Fin 27) a)
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (118 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B FUSED STR-only**: from label 117 with STR@14 = z::c non-empty and Ctr@17 empty, pop 14
+    returns `some z` into reg C, pop 17 returns none into reg A, `allNone` is false via its
+    catch-all arm (reg C some), and the step advances to RETAIN_B(118). Carries pass through.
+    The STR stack shrinks by one head. Concrete register (reg.B = none, the region-invariant
+    shape): with reg A = none the `allNone` match must inspect reg B, which is NOT popped in
+    region B — an arbitrary-v statement would leave the δ term stuck on a non-constructor scrutinee
+    (the Ctr-present lemmas short-circuit at reg A = some and so keep arbitrary v). The
+    δ-complete companion for reg.B present + STR non-empty routes identically to `wl_bfused_bsome`'s
+    outcome (RETAIN_B) and is unreachable under the invariant — deliberately not landed. -/
+theorem wl_bfused_str_only (cS cC : Bool) (z : Bool) (c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (117 : Fin 168), (none, none, some z, cS, cC),
+        wlBFusedStk [] (z::c) S⟩ =
+    some ⟨some (118 : Fin 168), (none, none, some z, cS, cC),
+      wlBFusedStk [] c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlBFusedStk [] (z::c) S) (17 : Fin 27) [])
+      (14 : Fin 27) c k = wlBFusedStk [] c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, Function.update]
+      · simp [wlBFusedStk, Function.update, h17, h14]
+  have hfg : Function.update
+      (Function.update (wlBFusedStk [] (z::c) S) (17 : Fin 27) [])
+      (14 : Fin 27) c = wlBFusedStk [] c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (117 : Fin 168), (none, none, some z, cS, cC),
+            wlBFusedStk [] (z::c) S⟩ =
+      some ⟨some (118 : Fin 168), (none, none, some z, cS, cC),
+        Function.update
+          (Function.update (wlBFusedStk [] (z::c) S) (17 : Fin 27) [])
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (118 : Fin 168), (none, none, some z, cS, cC), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B FUSED Ctr+STR (main depletion step)**: from label 117 with both operand stacks Ctr@17 =
+    x::a and STR@14 = z::c non-empty, the two pops return some x / some z into reg A/C, `allNone`
+    is false via its catch-all arm, and the step advances to RETAIN_B(118). Each operand stack
+    shrinks by one head; reg B passes through unpopped (arbitrary); carries pass through. -/
+theorem wl_bfused_ctr_str (v : CCReg) (x z : Bool) (a c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (117 : Fin 168), v, wlBFusedStk (x::a) (z::c) S⟩ =
+    some ⟨some (118 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+      wlBFusedStk a c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlBFusedStk (x::a) (z::c) S) (17 : Fin 27) a)
+      (14 : Fin 27) c k = wlBFusedStk a c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, Function.update]
+      · simp [wlBFusedStk, Function.update, h17, h14]
+  have hfg : Function.update
+      (Function.update (wlBFusedStk (x::a) (z::c) S) (17 : Fin 27) a)
+      (14 : Fin 27) c = wlBFusedStk a c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (117 : Fin 168), v, wlBFusedStk (x::a) (z::c) S⟩ =
+      some ⟨some (118 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlBFusedStk (x::a) (z::c) S) (17 : Fin 27) a)
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (118 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+-- ============ RETAIN_B(118) register-shape battery ============
+
+/-- **B RETAIN, reg A/C = some/none**: from label 118 with reg A = some x, reg C = none (the
+    FUSED_B Ctr-only outcome), RETAIN saves the Ctr operand into H@19, a length marker `false`
+    into lenH@22, and — reg C being none — skips the Rs push (no Rc branch: const is never popped
+    in region B), then advances to COMPUTE_B(119). Register unchanged (no load); reg B passes
+    through untouched. -/
+theorem wl_bretain_step_some_none (v : CCReg) (x : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (118 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2), S⟩ =
+    some ⟨some (119 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+      wlBRetainStkNoRs x S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update S (19 : Fin 27) (x :: S 19))
+      (22 : Fin 27) (false :: S 22) k = wlBRetainStkNoRs x S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlBRetainStkNoRs, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlBRetainStkNoRs, Function.update]
+      · simp [wlBRetainStkNoRs, Function.update, h19, h22]
+  have hfg : Function.update
+      (Function.update S (19 : Fin 27) (x :: S 19))
+      (22 : Fin 27) (false :: S 22) = wlBRetainStkNoRs x S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (118 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2), S⟩ =
+      some ⟨some (119 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update S (19 : Fin 27) (x :: S 19))
+          (22 : Fin 27) (false :: S 22)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (119 : Fin 168), (some x, v.2.1, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B RETAIN, reg A/C = none/some**: from label 118 with reg A = none, reg C = some z (the
+    FUSED_B STR-only outcome), RETAIN saves `false` into H@19 (reg A none defaults), a length
+    marker `false` into lenH@22, and — reg C being some — the STR operand into Rs@25, then
+    advances to COMPUTE_B(119). Register unchanged; reg B passes through untouched. -/
+theorem wl_bretain_step_none_some (v : CCReg) (z : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (118 : Fin 168), (none, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), S⟩ =
+    some ⟨some (119 : Fin 168), (none, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+      wlBRetainStkRs false z S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update S (19 : Fin 27) (false :: S 19))
+        (22 : Fin 27) (false :: S 22))
+      (25 : Fin 27) (z :: S 25) k = wlBRetainStkRs false z S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlBRetainStkRs, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlBRetainStkRs, Function.update]
+      · by_cases h25 : k = (25 : Fin 27)
+        · subst h25; simp [wlBRetainStkRs, Function.update]
+        · simp [wlBRetainStkRs, Function.update, h19, h22, h25]
+  have hfg : Function.update
+      (Function.update
+        (Function.update S (19 : Fin 27) (false :: S 19))
+        (22 : Fin 27) (false :: S 22))
+      (25 : Fin 27) (z :: S 25) = wlBRetainStkRs false z S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (118 : Fin 168), (none, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), S⟩ =
+      some ⟨some (119 : Fin 168), (none, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S 19))
+            (22 : Fin 27) (false :: S 22))
+          (25 : Fin 27) (z :: S 25)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (119 : Fin 168), (none, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B RETAIN, reg A/C = some/some**: from label 118 with reg A = some x, reg C = some z (the
+    FUSED_B Ctr+STR outcome), RETAIN saves the Ctr operand into H@19, a length marker `false`
+    into lenH@22, and the STR operand into Rs@25, then advances to COMPUTE_B(119). Register
+    unchanged; reg B passes through untouched. -/
+theorem wl_bretain_step_some_some (v : CCReg) (x z : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (118 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), S⟩ =
+    some ⟨some (119 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+      wlBRetainStkRs x z S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update S (19 : Fin 27) (x :: S 19))
+        (22 : Fin 27) (false :: S 22))
+      (25 : Fin 27) (z :: S 25) k = wlBRetainStkRs x z S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlBRetainStkRs, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlBRetainStkRs, Function.update]
+      · by_cases h25 : k = (25 : Fin 27)
+        · subst h25; simp [wlBRetainStkRs, Function.update]
+        · simp [wlBRetainStkRs, Function.update, h19, h22, h25]
+  have hfg : Function.update
+      (Function.update
+        (Function.update S (19 : Fin 27) (x :: S 19))
+        (22 : Fin 27) (false :: S 22))
+      (25 : Fin 27) (z :: S 25) = wlBRetainStkRs x z S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (118 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), S⟩ =
+      some ⟨some (119 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (x :: S 19))
+            (22 : Fin 27) (false :: S 22))
+          (25 : Fin 27) (z :: S 25)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (119 : Fin 168), (some x, v.2.1, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **B RETAIN, reg A/C = none/none**: from label 118 with reg A = none, reg C = none (the
+    FUSED_B reg.B-present outcome — unreachable under the region invariant, δ-complete anyway),
+    RETAIN saves `false` into H@19 and a length marker `false` into lenH@22, skips Rs, then
+    advances to COMPUTE_B(119). Register unchanged; reg B passes through untouched. -/
+theorem wl_bretain_step_none_none (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (118 : Fin 168), (none, v.2.1, none, v.2.2.2.1, v.2.2.2.2), S⟩ =
+    some ⟨some (119 : Fin 168), (none, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+      wlBRetainStkNoRs false S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update S (19 : Fin 27) (false :: S 19))
+      (22 : Fin 27) (false :: S 22) k = wlBRetainStkNoRs false S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlBRetainStkNoRs, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlBRetainStkNoRs, Function.update]
+      · simp [wlBRetainStkNoRs, Function.update, h19, h22]
+  have hfg : Function.update
+      (Function.update S (19 : Fin 27) (false :: S 19))
+      (22 : Fin 27) (false :: S 22) = wlBRetainStkNoRs false S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (118 : Fin 168), (none, v.2.1, none, v.2.2.2.1, v.2.2.2.2), S⟩ =
+      some ⟨some (119 : Fin 168), (none, v.2.1, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update S (19 : Fin 27) (false :: S 19))
+          (22 : Fin 27) (false :: S 22)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (119 : Fin 168), (none, v.2.1, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+-- ============ COMPUTE_B(119) + FIN_C(120) ============
+
+/-- **B COMPUTE (label 119)**: the arithmetic body of the region-B compute loop — reduced cluster,
+    §9.33.C: push the advance sum digit `faSumO` into SumC@21 ONLY (no SumS push, no lenS marker —
+    the sym clause is constant in B), then `load` carryS := false (dead) and carryC := `faCarryO`
+    of the advance operands back into reg slots D/E (A/B/C pass through), and self-loop to
+    FUSED_B(117). No branching — a single deterministic transition. -/
+theorem wl_bcompute_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (119 : Fin 168), v, S⟩ =
+    some ⟨some (117 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, false, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+      Function.update S (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21)⟩ := by rfl
+
+/-- **B FIN_C carry-out set (label 120, E = true)**: from label 120 with reg slot E = s.2.2.2.2 =
+    true, FIN_C pushes a true digit into SumC@21, then advances to RESTORE_S(121) — region B skips
+    RESTORE_C (Rc is never written in B). Register unchanged. -/
+theorem wl_bfin_c_true (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (120 : Fin 168), (A, B, C, D, true), S⟩ =
+    some ⟨some (121 : Fin 168), (A, B, C, D, true),
+      Function.update S (21 : Fin 27) (true :: S 21)⟩ := by rfl
+
+/-- **B FIN_C carry-out clear (label 120, E = false)**: with reg slot E = false the branch takes
+    the goto path: no push, register and stack unchanged, advance to RESTORE_S(121). -/
+theorem wl_bfin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (120 : Fin 168), (A, B, C, D, false), S⟩ =
+    some ⟨some (121 : Fin 168), (A, B, C, D, false), S⟩ := by rfl
+
+#print axioms wl_bfused_allnone
+#print axioms wl_bfused_bsome
+#print axioms wl_bfused_ctr_only
+#print axioms wl_bfused_str_only
+#print axioms wl_bfused_ctr_str
+#print axioms wl_bretain_step_some_none
+#print axioms wl_bretain_step_none_some
+#print axioms wl_bretain_step_some_some
+#print axioms wl_bretain_step_none_none
+#print axioms wl_bcompute_step
+#print axioms wl_bfin_c_true
+#print axioms wl_bfin_c_false
