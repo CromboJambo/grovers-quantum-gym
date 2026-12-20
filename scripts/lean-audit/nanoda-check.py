@@ -54,6 +54,8 @@ PERMITTED = ["propext", "Classical.choice", "Quot.sound"]
 # (target name, lean module to import, declaration whose closure we export)
 TARGETS = [
     ("delta_roundtrip", "DeltaRoundtrip", "DeltaRoundtrip.delta_roundtrip"),
+    ("abs_spec", "AbsSpec", "AbsSpec.abs_spec"),
+    ("abs_fail_spec", "AbsSpec", "AbsSpec.abs_fail_spec"),
 ]
 
 
