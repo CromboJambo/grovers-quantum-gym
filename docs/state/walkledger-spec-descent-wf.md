@@ -30,6 +30,11 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
   (`wl_b_chain_reaches_driver`), `wlDepletionB` nested-WF compute leg (`wl_b_compute_reaches_fin`,
   reg.B = none gate), cell case analysis (`wl_b_cell_reaches_driver`: every wlBCellPathLabel config
   with reg.B = none reaches DRIVER_B(130)).
+- rDrain region config-level story COMPLETE (7a–7e): advance/drain descent batteries + chain WF fix
+  (`wl_r_chain_reaches_driver`), `wlDepletionR` nested-WF compute leg (`wl_r_compute_reaches_fin`,
+  NO gate — δ-verified: FUSED_R pops all three operands into the positions allNone reads before
+  branching), cell case analysis (`wl_r_cell_reaches_driver`: every wlRCellPathLabel config reaches
+  R_DRIVER(155)). Inc 5d battery gap fixed (wl_r_fused_passthrough_ctr twin-derived from L).
 - Raw δ step facts for ALL post-L regions (incs 5a–5g): L pre-existing, B complete, rDrain
   complete, rMat complete. Blocker item 2 discharged.
 - Orbit glue: `wl_orbit_add`, label extraction, `wl_reaches_of_step` descent/exit branches.
@@ -41,8 +46,11 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
    → E10_B(129) → DRIVER_B(130), mirror of `wl_cell_reaches_driver`), with `wlDepletionB` as the
    two-operand compute-loop witness. The reg.B ≡ none closure at region entry remains global-assembly
    work (items 6/7).
-2. **rDrain cycle-return composition** — SKEL_R(157) → FUSED_R battery → RETAIN_R/COMPUTE_R/FIN_R/
-   FIN_C_R → E-chain → E10_R(154) → R_DRIVER(155); nested depletion mirror.
+2. **rDrain cycle-return composition** — ✅ LANDED (incs 7a–7e): `wl_r_cell_reaches_driver` closes the rDrain
+   cell path at config level (SKEL_R(157) → FUSED_R battery → RETAIN_R/COMPUTE_R/FIN_R/
+   FIN_C_R → E-chain → E10_R(154) → R_DRIVER(155)), with `wlDepletionR` as the three-operand
+   compute-loop witness. NO register gate (unlike B's reg.B = none phantom operand — δ audit,
+   inc 7d header). Inc 5d battery gap fixed (wl_r_fused_passthrough_ctr twin-derived from L).
 3. **rMat pass-through composition** — 132 → (PF chain 133→134 or PT chain 135→136) → R_DRIVER(155).
    Short path, no cell cycles (`wlFuelSlot .rMat = none`; stage ranks branch 0 / drains 1→2).
 4. **Fuel-slot invariance batteries** for B (@7 BRUN) and rDrain (@4 TMARK2) along their cell paths
@@ -77,7 +85,7 @@ nested-WF precedent and keeps the A workstream's owner fork isolated.
 | # | Increment | Depends on | Size |
 |---|-----------|------------|------|
 | 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | ✅ DONE — 6f advance + 6g drain + 6h dispatch/WF-fix + 6i compute leg + 6j cell case analysis (`wl_b_cell_reaches_driver`: every wlBCellPathLabel config with reg.B = none reaches DRIVER_B(130)) |
-| 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | 🔄 in progress — 7a advance + 7b drain + 7c dispatch/WF + 7d compute leg (`wl_r_compute_reaches_fin`: every compute-phase config reaches FIN_R(140); inc 5d battery gap fixed — wl_r_fused_passthrough_ctr twin-derived; NO phantom gate, δ-verified) landed; remaining: cell analysis (7e) |
+| 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | ✅ DONE — 7a advance + 7b drain + 7c dispatch/WF + 7d compute leg + 7e cell case analysis (`wl_r_cell_reaches_driver`: every wlRCellPathLabel config reaches R_DRIVER(155); NO register gate, δ-verified; inc 5d battery gap fixed — wl_r_fused_passthrough_ctr twin-derived) |
 | 3 | rMat pass-through tie (short path) | 5g facts (done) | 1 inc |
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | 2 inc |
 | 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | 1–2 inc |

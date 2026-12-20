@@ -10008,3 +10008,73 @@ theorem wl_r_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlRComputeLabe
 #print axioms wl_r_fused_step_cases
 #print axioms wl_r_fused_reaches_fin
 #print axioms wl_r_compute_reaches_fin
+-- ================= B.2 inc 7e probe — rDrain cell-path reachability (Spec 1, item 2 CLOSE) =================
+-- Mirror of inc 6j over the rDrain label layout: `wlRCellPathLabel` (compute 137–139 ∨ chain
+-- 140–154 ∨ SKEL_R(157)) + the FIN_R→R_DRIVER bridge + the three-way cell dispatch. Closes Spec 1
+-- item 2: every rDrain cell-path config reaches R_DRIVER(155).
+--
+-- Label layout (WalkPhase.lean δ audit): R_DRIVER(155) pops TMARK2@4 — some → SKEL_R(157) (next
+-- cell), none → BASE_TT(156) (region end); SKEL_R(157) pushes the foldr skeleton and-tag [f,t,f]
+-- onto O@18 and advances to FUSED_R(137) — the exact mirror of SKELETON_B(131) → FUSED_B(117).
+--
+-- NO register precondition (the structural difference vs B): wl_r_compute_reaches_fin (inc 7d) and
+-- wl_r_chain_reaches_driver (inc 7c) both landed gate-free — FUSED_R pops all three operand stacks
+-- into the positions allNone reads before branching, so no stale-register divergence pattern exists.
+-- B's `var.2.1 = none` phantom-operand gate has no rDrain counterpart.
+--
+-- **Evidence gates respected (U-7 / §7).** REACHABILITY only — existence of an orbit landing at the
+-- driver label; no numeric step bound (AC-5d), no termination claim.
+
+/-- Cell-path label membership for region rDrain: compute phase (FUSED_R 137 / RETAIN_R 138 /
+COMPUTE_R 139) ∨ chain cycle (FIN_R..E10_R = 140..154) ∨ SKEL_R(157). Mirror of wlBCellPathLabel. -/
+def wlRCellPathLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  wlRComputeLabel cfg ∨ wlRChainLabel cfg ∨ cfg.l = some (157 : Fin 168)
+
+/-- **FIN_R → R_DRIVER bridge**: any config that reaches FIN_R(140) also reaches R_DRIVER(155).
+    140 is an rDrain chain label, so the inc 7c chain WF leg goes straight to 155 from the
+    intermediate config. Composition: extract the intermediate config at step N
+    (`wl_orbit_label_eq_some`), apply `wl_r_chain_reaches_driver`, glue through `wl_orbit_add`.
+    Mirror of wl_b_fin_reaches_driver (inc 6j). -/
+theorem wl_r_fin_reaches_driver {cfg : walkPhaseTM.Cfg}
+    (hfin : wlReachesLabel (140 : Fin 168) cfg) : wlReachesLabel (155 : Fin 168) cfg := by
+  obtain ⟨N, hN⟩ := hfin
+  obtain ⟨cN, horbitN, hcNl⟩ := wl_orbit_label_eq_some hN
+  have hchainN : wlRChainLabel cN := ⟨(140 : Fin 168), hcNl, by decide⟩
+  obtain ⟨M, hM⟩ := wl_r_chain_reaches_driver cN hchainN
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (155 : Fin 168)
+  rw [wl_orbit_add horbitN]
+  exact hM
+
+/-- **rDrain cell-path reachability (closes Spec 1 item 2).** Every rDrain cell config reaches
+    R_DRIVER(155). Case analysis over `wlRCellPathLabel`, mirror of `wl_b_cell_reaches_driver`
+    (inc 6j): the compute phase (137–139) rides the inc 7d compute leg to FIN_R(140), then the
+    FIN_R→R_DRIVER bridge; the chain cycle (140–154) rides the inc 7c chain WF directly; SKEL_R(157)
+    steps into FUSED_R(137) with registers untouched (`wl_skel_r_step`, inc 5b — successor carries
+    the same `v`) and rides the compute leg. NO register precondition — unlike B's reg.B = none
+    phantom-operand gate (inc 6i), rDrain's FUSED_R pops all three operand stacks before allNone
+    branches (δ audit, inc 7d header), so no gate exists to close at region entry. REACHABILITY
+    only — no numeric step bound (AC-5d). -/
+theorem wl_r_cell_reaches_driver {cfg : walkPhaseTM.Cfg}
+    (hcell : wlRCellPathLabel cfg) :
+    wlReachesLabel (155 : Fin 168) cfg := by
+  rcases hcell with hcomp | hchain | h157
+  · -- compute phase (137–139): inc 7d leg to FIN_R(140), then chain bridge
+    exact wl_r_fin_reaches_driver (wl_r_compute_reaches_fin hcomp)
+  · -- chain cycle (140–154): inc 7c WF straight to R_DRIVER(155)
+    exact wl_r_chain_reaches_driver cfg hchain
+  · -- SKEL_R(157): step into FUSED_R(137), registers untouched, then compute leg
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (157 : Fin 168) := by simpa using h157
+    subst hl0
+    have hstep := wl_skel_r_step v S
+    exact wl_reaches_of_step hstep
+      (wl_r_fin_reaches_driver
+        (wl_r_compute_reaches_fin
+          (cfg := ⟨some (137 : Fin 168), v,
+            Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+          ⟨(137 : Fin 168), rfl, Or.inl rfl⟩))
+
+#print axioms wlRCellPathLabel
+#print axioms wl_r_fin_reaches_driver
+#print axioms wl_r_cell_reaches_driver

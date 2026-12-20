@@ -575,6 +575,18 @@ four cases + reg.B threading). COMPUTE_R(139): single rfl, pushes SumS@20/lenS@2
 — REACHABILITY only, no step bound (AC-5d). Green first-try; baseline axiom profile. Item 2 remaining:
 cell case analysis (7e).
 
+**inc 7e (2026-12-20, Spec 1 item 2 CLOSE):** rDrain cell-path reachability — item 2 done.
+`wlRCellPathLabel` (compute 137–139 ∨ chain 140–154 ∨ SKEL_R(157); mirror of wlBCellPathLabel) +
+`wl_r_fin_reaches_driver` bridge (FIN_R→R_DRIVER via intermediate-config extraction + wl_orbit_add
+glue, mirror of inc 6j's B bridge) + `wl_r_cell_reaches_driver`: every rDrain cell-path config
+reaches R_DRIVER(155). Three-way dispatch: compute leg rides 7d → bridge; chain cycle rides 7c WF
+directly; SKEL_R(157) steps into FUSED_R(137) with registers untouched (wl_skel_r_step, inc 5b —
+pushes [f,t,f] onto O@18) then rides the compute leg. NO register precondition — unlike B's reg.B =
+none phantom-operand gate, rDrain's FUSED_R pops all three operand stacks into the positions allNone
+reads before branching (δ audit, inc 7d header), so no gate exists to close at region entry. Label
+layout verified against δ: R_DRIVER(155) pops TMARK2@4 → some SKEL_R(157) / none BASE_TT(156);
+SKEL_R pushes [f,t,f] → FUSED_R(137). Green first-try; baseline axiom profile.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
