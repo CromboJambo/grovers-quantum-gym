@@ -1,8 +1,9 @@
 # Spec — Descent lemmas & WF assembly (`walk_terminates`)
 
-**Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: TMARK2
-first, transitions survey second, descent's non-A legs (items 1–5) third, A dual-fuel fourth, global
-assembly (items 6–7) last. Grounded against HEAD `e30582c` (post inc 5g).
+**Status:** refreshed (2026-12-20, post inc 7e `2ce1dce`; supersedes the e30582c-grounded weave
+string) — items 1–2 CLOSED (B: 6f–6j; rDrain: 7a–7e, both cell-path reachability). Remaining logical
+order: **4 → 3 → 5** (item 4 deps satisfied by the items 1–2 cell paths; item 3 independent off 5g
+facts; item 5 needs item 4), then the A-fork decision gates global assembly (items 6–7).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
