@@ -2939,8 +2939,9 @@ example (S : Fin 27 → List Bool) :
 --     guardrail, no contamination of the general map).
 --   • remaining region transitions as machine facts (B→rMat→rDrain); rDrain→halt is grounded at the
 --     cell-work level by wl_drain_none above, but the region-level attachment rides the cycle-return.
---   • `iterateWalk` / `halted` definitions — the walk_terminates statement shape does not exist in
---     the codebase yet; it must be defined before the descent obligation can be stated against it.
+--   • ~~`iterateWalk` / `halted` definitions~~ — **DISCHARGED by inc 4q**: `wlHalted`,
+--     `wlIterateWalk`, `wlWalkTerminates` now exist (the §4 statement shape is code); the descent
+--     obligations above can be stated against them.
 -- No termination is claimed (U-7: pushes and register loads here are disposition, never witnesses;
 -- the witnesses are the floor pins and the phase drop).
 
@@ -3037,7 +3038,8 @@ example : regionOf ⟨161, by decide⟩ = .A := rfl
 --      `wlReachesLabel l cfg` asserts some iterate's orbit carries label `l`. `wl_orbit_succ` is the
 --      peel-at-one lemma (one machine step extends the orbit by one). This is the statement shape the
 --      eventual `walk_terminates` will quantify over; it does NOT yet define `iterateWalk`/`halted`
---      (the §4 statement shape remains deferred — blocker inventory item 5).
+--      (the §4 statement shape remains deferred — blocker inventory item 5; SUPERSEDED: inc 4q landed
+--      `wlHalted`/`wlIterateWalk`/`wlWalkTerminates`).
 --
 --   2. **Chain measure (§5.1 hybrid, label-resolved).** `wlChainMeasure cfg = lex(stagesRemaining,
 --      activeDrainRemainder)` with `wlChainLabel` pinning the chain-cycle labels FIN..E10 = 44..58.
@@ -3532,10 +3534,11 @@ theorem wl_e10_descent (v : CCReg) (S : Fin 27 → List Bool) :
 --
 -- **Evidence gates respected (U-7 / §7).** This lands REACHABILITY of DRIVER(59) from chain configs —
 -- NOT a termination claim and NOT a step-count bound. The full `walk_terminates` statement still needs
--- `iterateWalk`/`halted` definitions (§4 shape, blocker inventory item 5) plus the compute-phase nested
--- depletion (§5.1 caveat: RETAIN/COMPUTE at 41..43 sit outside the chain range 44..58 and ride
--- `wlDepletionL`, not this lex order). The Ctr/register pushes in the tie equations remain disposition,
--- never witnesses — the witnesses are stagesRemaining / drain-remainder drops.
+-- the compute-phase nested depletion (§5.1 caveat: RETAIN/COMPUTE at 41..43 sit outside the chain range
+-- 44..58 and ride `wlDepletionL`, not this lex order) — LANDED by inc 4p-C — plus the `iterateWalk`/
+-- `halted` definitions (§4 shape, blocker inventory item 5) — LANDED by inc 4q. What remains are the
+-- descent obligations (cycle-return composition, region transitions). The Ctr/register pushes in the tie
+-- equations remain disposition, never witnesses — the witnesses are stagesRemaining / drain-remainder drops.
 -- ===== Layer 1: orbit-composition bridges (single-step descent -> multi-step reachability) =====
 
 theorem wl_reaches_of_step {l : Fin 168} {cfg cfg' : walkPhaseTM.Cfg}
@@ -3668,8 +3671,10 @@ theorem wl_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel cfg 
 -- **Evidence gates respected (U-7 / §5.1).** This lands REACHABILITY of FIN(44) from compute-phase
 -- configs — NOT a termination claim and NOT a step-count bound. The Ctr/register pushes in the tie
 -- equations remain disposition, never witnesses — the witness is the wlDepletionL drop at each FUSED
--- pop. Still outstanding for `walk_terminates`: `iterateWalk`/`halted` definitions (§4 shape) and the
--- B.4 ledger bound; B.2/B.3/B.3′/B.4 remain separate claims (line-4640 discipline).
+-- pop. Still outstanding for `walk_terminates`: the descent obligations (cycle-return composition,
+-- region transitions) and the B.4 ledger bound; the §4 statement shape itself landed in inc 4q
+-- (`wlHalted`/`wlIterateWalk`/`wlWalkTerminates`). B.2/B.3/B.3′/B.4 remain separate claims
+-- (line-4640 discipline).
 
 /-- **Generalized one-step exit bridge** (inc 4o's `wl_reaches_driver_of_exit` with the label
     generalized): a step into a config carrying label `l` reaches `l` in one orbit step. Orbit-composition
@@ -4047,7 +4052,8 @@ def wlComputeLabel (cfg : walkPhaseTM.Cfg) : Prop :=
 /-- **Sub-inc C headline.** Every compute-phase config reaches FIN(44). RETAIN/COMPUTE entry routes
     first (defeq-bridged application of the μ-routing ties, inc 4o pattern), then the FUSED nested-depletion
     assembly applies. REACHABILITY only — not a termination claim, not a step-count bound; `walk_terminates`
-    still needs the `iterateWalk`/`halted` definitions (§4 shape) and the B.4 ledger bound. -/
+    still needs the descent obligations (cycle-return composition, region transitions) and the B.4 ledger
+    bound — the §4 statement shape itself landed in inc 4q. -/
 theorem wl_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabel cfg) :
     wlReachesLabel (44 : Fin 168) cfg := by
   obtain ⟨l, hl, hrng⟩ := hcomp
@@ -4082,3 +4088,163 @@ theorem wl_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabel c
 #print axioms wl_fused_step_cases
 #print axioms wl_fused_reaches_fin
 #print axioms wl_compute_reaches_fin
+
+-- ================= B.2 inc 4q — iterateWalk/halted definitions: the §4 statement shape (blocker item 5) =================
+-- **What this increment lands.** The walk_terminates STATEMENT SHAPE (§4: `∃ N, halted (iterateWalk
+-- inst N)` — existence only), as code:
+--   1. `wlHalted` — label `none` is halt (mathlib semantics; `TM2.step ⟨none,_,_⟩ = none`).
+--   2. `wlIterateWalk M T n w residue N` — the orbit monad from `cfgWalkPhase`, shared with the peel
+--      law's `(flip bind step)^[N]` form via `wlOrbit`.
+--   3. `wlWalkTerminates` — the statement shape as a Prop def. NOT proved here: the descent obligation
+--      rides blocker-inventory items 1–4 (cycle-return composition, B/rMat/rDrain step facts, region
+--      transitions). Zero-sorry policy: shape stated, proof comes with the assembly.
+--   4. Grounding: `wl_step_none_iff` (step-at-halt behavior), `wl_orbit_succ_bind` (peel-at-one, bind
+--      form), `wl_orbit_none_iff` — BOTH readings of §4's `halted (iterateWalk inst N)` are faithful
+--      and interchangeable (orbit short-circuit ⟺ some iterate halted); `wl_drain_none_halted` ties
+--      `wlHalted` to the first machine-level halt fact already in the file.
+--
+-- **What is deliberately NOT landed.** The `walk_terminates` theorem itself (gated — see above); any
+-- numeric bound (AC-5d: B.4's job, separate statement, never conflated — line-4640 discipline).
+--
+-- **Evidence gates respected (U-7 / §7).** No termination is claimed; the Prop def is a statement
+-- shape, not evidence. The residue parameter is quantified but irrelevant to B.2/B.4 (§9.36.I: the
+-- walk never consumes below the peel point).
+
+/-- **Halted config** — label `none` (mathlib halt semantics: the `halt` statement yields label
+    `none`, never a Fin index; `TM2.step ⟨none, _, _⟩ = none`). The predicate the §4 walk_terminates
+    statement quantifies over. -/
+def wlHalted (cfg : walkPhaseTM.Cfg) : Prop := cfg.l = none
+
+/-- **iterateWalk (§4 statement shape)** — the orbit monad from the instance's entry config: N steps
+    of `walkPhaseTM.step` from `cfgWalkPhase M T n w residue`, short-circuiting to `none` once the
+    machine halts (`TM2.step` at a halted config is `none`, and bind propagates it). Shared with the
+    peel law's `(flip bind walkPhaseTM.step)^[N]` monad via `wlOrbit`. The residue parameter is
+    quantified but irrelevant to B.2/B.4 (§9.36.I: the walk never consumes below the peel point). -/
+def wlIterateWalk (M : SimpleTM) (T n : ℕ) (w residue : List Bool) (N : ℕ) :
+    Option walkPhaseTM.Cfg :=
+  wlOrbit N (cfgWalkPhase M T n w residue)
+
+/-- A halted config steps to `none` — the orbit short-circuit's base fact. -/
+theorem wl_step_none_of_halted {cfg : walkPhaseTM.Cfg} (h : wlHalted cfg) :
+    walkPhaseTM.step cfg = none := by
+  rcases cfg with ⟨l, v, S⟩
+  have hl : l = none := h
+  subst hl
+  rfl
+
+/-- Only a halted config steps to `none`: an active label's step is always `some …`. -/
+theorem wl_halted_of_step_none {cfg : walkPhaseTM.Cfg} (h : walkPhaseTM.step cfg = none) :
+    wlHalted cfg := by
+  rcases cfg with ⟨l, v, S⟩
+  cases l with
+  | none => exact rfl
+  | some l' =>
+    -- step ⟨some l', v, S⟩ reduces to `some …`, contradicting h
+    have hne : walkPhaseTM.step ⟨some l', v, S⟩ ≠ none := by
+      show (some _ : Option walkPhaseTM.Cfg) ≠ none
+      intro hc; cases hc
+    exact absurd h hne
+
+/-- Step-at-halt iff: `step cfg = none ↔ wlHalted cfg` (the two directions above). -/
+theorem wl_step_none_iff {cfg : walkPhaseTM.Cfg} :
+    walkPhaseTM.step cfg = none ↔ wlHalted cfg :=
+  ⟨wl_halted_of_step_none, wl_step_none_of_halted⟩
+
+/-- Orbit peel-at-one, bind form: `wlOrbit (N+1) cfg = (wlOrbit N cfg) >>= step`. The bridge that
+    lets halt facts propagate through the orbit monad. -/
+theorem wl_orbit_succ_bind (N : ℕ) (cfg : walkPhaseTM.Cfg) :
+    wlOrbit N.succ cfg = (wlOrbit N cfg) >>= walkPhaseTM.step := by
+  simp only [wlOrbit, Function.iterate_succ_apply']
+  rfl
+
+/-- If the orbit short-circuits, some iterate IS a halted config: the first `none` appears exactly
+    one step after the machine reaches a label-`none` config. Induction on N; the zero case is
+    impossible (`wlOrbit 0 cfg = some cfg`). -/
+theorem wl_orbit_none_reaches {cfg : walkPhaseTM.Cfg} :
+    ∀ N, wlOrbit N cfg = none → ∃ k c, wlOrbit k cfg = some c ∧ wlHalted c := by
+  intro N
+  induction N with
+  | zero =>
+    intro hN
+    have h0 : wlOrbit 0 cfg = some cfg := rfl
+    rw [h0] at hN
+    cases hN
+  | succ m ih =>
+    intro hN
+    have hb := wl_orbit_succ_bind m cfg
+    rw [hb] at hN
+    -- hN : (wlOrbit m cfg) >>= step = none
+    have hcases : wlOrbit m cfg = none ∨ ∃ c, wlOrbit m cfg = some c := by
+      cases ho : wlOrbit m cfg with
+      | none => exact Or.inl rfl
+      | some c => exact Or.inr ⟨c, rfl⟩
+    rcases hcases with ho | ⟨c, hc⟩
+    · exact ih ho
+    · have hstep : walkPhaseTM.step c = none := by
+        rw [hc] at hN
+        exact hN
+      exact ⟨m, c, hc, wl_step_none_iff.mp hstep⟩
+
+/-- **Halt equivalence** — both readings of §4's `halted (iterateWalk inst N)` are faithful:
+    `∃ N, iterateWalk = none` (orbit short-circuit) ⟺ `∃ N c, iterateWalk N = some c ∧ wlHalted c`
+    (some iterate is halted). The forward direction needs the induction above; the backward one is
+    one bind step. -/
+theorem wl_orbit_none_iff {cfg : walkPhaseTM.Cfg} :
+    (∃ N, wlOrbit N cfg = none) ↔ ∃ N c, wlOrbit N cfg = some c ∧ wlHalted c := by
+  constructor
+  · intro h
+    rcases h with ⟨N, hN⟩
+    exact wl_orbit_none_reaches N hN
+  · rintro ⟨N, c, hc, hl⟩
+    refine ⟨N.succ, ?_⟩
+    rw [wl_orbit_succ_bind, hc]
+    exact wl_step_none_of_halted hl
+
+/-- **The B.2 statement shape (§4, blocker inventory item 5 LANDED as a Prop).** The walk halts
+    after finitely many steps: some iterate of `wlIterateWalk` is a halted config. Existence only —
+    NO numeric bound (B.4's job, AC-5d; the 1498 anchor stays an anchor, never a theorem). The
+    eventual `walk_terminates` theorem takes `(h : WalkInstanceValid n w)` as hypothesis and is NOT
+    landed here: its descent obligation rides the gated cycle-return composition, B/rMat/rDrain cell
+    step facts, and region-transition machine facts (blocker inventory items 1–4). Zero-sorry policy:
+    the shape is stated, the proof comes with the assembly. -/
+def wlWalkTerminates (M : SimpleTM) (T n : ℕ) (w residue : List Bool) : Prop :=
+  ∃ N c, wlIterateWalk M T n w residue N = some c ∧ wlHalted c
+
+/-- The statement shape's two equivalent forms (§4 orbit reading vs config-level reading), via the
+    halt equivalence. -/
+theorem wl_walk_terminates_iff_orbit_none {M : SimpleTM} {T n : ℕ} {w residue : List Bool} :
+    wlWalkTerminates M T n w residue ↔ ∃ N, wlIterateWalk M T n w residue N = none := by
+  constructor
+  · rintro ⟨N, c, hc, hl⟩
+    refine ⟨N.succ, ?_⟩
+    show wlOrbit N.succ (cfgWalkPhase M T n w residue) = none
+    rw [wl_orbit_succ_bind]
+    have hc' : wlOrbit N (cfgWalkPhase M T n w residue) = some c := hc
+    rw [hc']
+    exact wl_step_none_of_halted hl
+  · intro h
+    rcases h with ⟨N, hN⟩
+    obtain ⟨k, c, hc, hl⟩ := wl_orbit_none_reaches N hN
+    exact ⟨k, c, hc, hl⟩
+
+-- pin: iterateWalk at zero steps is the entry config
+example (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    wlIterateWalk M T n w residue 0 = some (cfgWalkPhase M T n w residue) := rfl
+
+-- pin: the first halt fact in WalkLedger (wl_drain_none's successor) satisfies wlHalted
+/-- **Grounding pin** — the first machine-level halt fact in WalkLedger (`wl_drain_none`: DRAIN(158)
+    with O@18 = [] exhausts → `halt`) satisfies the new `wlHalted` predicate: the step result is
+    literally a halted config. -/
+theorem wl_drain_none_halted (v : CCReg) (scr : List Bool) (S : Fin 27 → List Bool) :
+    ∃ c, walkPhaseTM.step ⟨some (158 : Fin 168), v, wlDrainStk [] scr S⟩ = some c ∧ wlHalted c := by
+  exact ⟨⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), wlDrainStk [] scr S⟩,
+    wl_drain_none v scr S, rfl⟩
+
+#print axioms wl_step_none_of_halted
+#print axioms wl_halted_of_step_none
+#print axioms wl_step_none_iff
+#print axioms wl_orbit_succ_bind
+#print axioms wl_orbit_none_reaches
+#print axioms wl_orbit_none_iff
+#print axioms wl_walk_terminates_iff_orbit_none
+#print axioms wl_drain_none_halted

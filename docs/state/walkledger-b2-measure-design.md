@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4p-C)
+## 9. Status checkpoint (2026-12-20, post inc 4q)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4p-C; zero sorries; 243
+**Landed since §8** (`lake build WalkLedger` green post inc 4q; zero sorries; 254
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -188,18 +188,30 @@ declarations per extract_decls):
   (labels 41/42/43) reaches FIN(44). The §5.1 nested witness: each FUSED pop strictly drops
   wlDepletionL and the μ-neutral pair routes back — IH re-applies at the original bound.
   Axiom-clean `[propext, Classical.choice, Quot.sound]`.
+- **inc 4q** — `iterateWalk`/`halted` definitions: the §4 walk_terminates statement shape
+  (blocker inventory item 5) lands as code. `wlHalted` (label `none` = halt), `wlIterateWalk`
+  (orbit monad from `cfgWalkPhase`, shared with the peel law's `(flip bind step)^[N]` form),
+  `wlWalkTerminates` (the statement shape as a Prop def — existence only, AC-5d: no numeric
+  bound). Grounding: `wl_step_none_iff` (step-at-halt behavior), `wl_orbit_succ_bind`
+  (peel-at-one, bind form), `wl_orbit_none_iff` — both readings of §4's `halted (iterateWalk
+  inst N)` are faithful and interchangeable; `wl_drain_none_halted` ties `wlHalted` to the
+  first machine-level halt fact. The theorem itself is NOT landed: its descent obligation
+  rides blocker items 1–4 (cycle-return composition, B/rMat/rDrain step facts, region
+  transitions). Axiom-clean `[propext, Classical.choice, Quot.sound]`.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
 remains evidence of progress; the lexicographic measure must independently establish well-founded
 descent.
 
-**Next (per §6 sequence + the in-file blocker inventory):** `iterateWalk`/`halted` definitions —
-the walk_terminates statement shape does not exist yet (blocker item 5) — then B.4 ledger bound
-(AC-5c). Both phase assemblies now land: chain configs reach DRIVER(59) (inc 4o) and compute-phase
-configs reach FIN(44) (inc 4p-C); what remains is composing them into the walk_terminates statement
-shape plus the ledger bound. Boundary-contract functions, fuel-pop law / W decomposition, and
-start@2 consumption audit remain gated. `wlPhasesRemaining`
+**Next (per §6 sequence + the in-file blocker inventory):** compose the landed phase assemblies
+into `wlWalkTerminates` — the statement shape now exists (inc 4q, blocker item 5 discharged), so
+what remains are its descent obligations: cycle-return composition (SKELETON→core→E10→DRIVER as one
+finite cell path), B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and the
+remaining region transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d —
+separate statement, never conflated). Both phase assemblies land: chain configs reach DRIVER(59)
+(inc 4o), compute-phase configs reach FIN(44) (inc 4p-C). Boundary-contract functions, fuel-pop law /
+W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 
