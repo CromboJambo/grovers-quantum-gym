@@ -6827,3 +6827,242 @@ theorem wl_r_fused_const_str (v : CCReg) (y z : Bool) (b c : List Bool) (S : Fin
 #print axioms wl_r_fused_ctr_const
 #print axioms wl_r_fused_ctr_str
 #print axioms wl_r_fused_const_str
+
+-- ================= B.2 inc 5e — rDrain front-end completion + E-chain (blocker item 2, fifth leg) =================
+-- **What this increment lands.** Twelve lemmas completing rDrain's raw-fact coverage: every label
+-- 137-158 now has step facts. Front-end: RETAIN_R(138) lockstep (`wl_r_retain_step` — the
+-- all-nonempty outcome of FUSED_R), COMPUTE_R(139) (`wl_r_compute_step` — dual-sum + carry load,
+-- self-loop to FUSED_R), FIN_R(140)/FIN_C_R(141) carry-out branch pairs (`wl_r_fin_true/false`,
+-- `wl_r_fin_c_true/false`). E-chain push-only: E1(145), E2(146), E4(148), E6(150), E7(151), E9(153)
+-- (`wl_r_e1_step` ... `wl_r_e9_step`) — tag emissions onto O@18 with successors retargeted to the
+-- rDrain chain. All are δ-structurally identical to their L twins (WalkPhase.lean :1328-1446 vs
+-- :497-621); wlRetainStk/wlComputeStk/wlFinStk transfer as-is; bodies derived mechanically by
+-- label-token swap. Green first-try.
+--
+-- **rDrain raw-fact coverage after 5e** (complete): drivers (`wl_rdriver_some/none`, pre-existing),
+-- FUSED_R battery (inc 5d), RETAIN_R/COMPUTE_R/FIN_R/FIN_C_R + E-chain push-only (this increment),
+-- drain battery (inc 5c: RESTORE_C/RESTORE_S/NEWCTR/E3/E5/E8/E10 some/none), BASE_TT/SKEL_R push-only
+-- (inc 5a). The rDrain region is now covered at the raw δ level end-to-end.
+--
+-- **What is deliberately NOT landed.** The B compute cluster (FUSED_B 117, RETAIN_B 118, COMPUTE_B
+-- 119, FIN_C 120 — reduced variants: no CONST pop, no Rc branch, no SumS; FUSED_B skips FIN straight
+-- to FIN_C — hand-crafted, no token-swap path), rMat (132-136 — needs new shaped families at
+-- @11/@12/@13/@26), and all descent lemmas (they ride the per-region WF assemblies).
+--
+-- **Evidence gates respected (U-7 / §7).** Raw δ transition facts only — no reachability, no
+-- termination claim, no step bound.
+
+/-- **R RETAIN lockstep (label 138, all operands present).** From label 138 with reg A/B/C = some x / some y / some z (the FUSED_R all-nonempty outcome), RETAIN saves the Ctr operand into H@19, a length marker `false` into lenH@22, and — since both reg.B and reg.C are `some` — the CONST operand into Rc@24 and the STR operand into Rs@25, then advances to COMPUTE_R(139). The register is unchanged (no load); both branches resolve down the `some` path. δ WalkPhase.lean:1328-1341. Mirrors wl_retain_step — shaped families transfer as-is. -/
+theorem wl_r_retain_step (x y z c4 c5 : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (138 : Fin 168), (some x, some y, some z, c4, c5), S⟩ =
+    some ⟨some (139 : Fin 168), (some x, some y, some z, c4, c5), wlRetainStk x y z S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (x :: S 19))
+          (22 : Fin 27) (false :: S 22))
+        (24 : Fin 27) (y :: S 24))
+      (25 : Fin 27) (z :: S 25) k = wlRetainStk x y z S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlRetainStk, Function.update]
+    · by_cases h22 : k = (22 : Fin 27)
+      · subst h22; simp [wlRetainStk, Function.update]
+      · by_cases h24 : k = (24 : Fin 27)
+        · subst h24; simp [wlRetainStk, Function.update]
+        · by_cases h25 : k = (25 : Fin 27)
+          · subst h25; simp [wlRetainStk, Function.update]
+          · simp [wlRetainStk, Function.update, h19, h22, h24, h25]
+  have hfg : Function.update
+      (Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (x :: S 19))
+          (22 : Fin 27) (false :: S 22))
+        (24 : Fin 27) (y :: S 24))
+      (25 : Fin 27) (z :: S 25) = wlRetainStk x y z S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (138 : Fin 168), (some x, some y, some z, c4, c5), S⟩ =
+      some ⟨some (139 : Fin 168), (some x, some y, some z, c4, c5),
+        Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (x :: S 19))
+              (22 : Fin 27) (false :: S 22))
+            (24 : Fin 27) (y :: S 24))
+          (25 : Fin 27) (z :: S 25)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (139 : Fin 168), (some x, some y, some z, c4, c5), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **R COMPUTE (label 139).** The arithmetic body of the rDrain compute loop: push the symmetric sum digit `faSumO` into SumS@20, a length marker `false` into lenS@23, the advance sum digit `faSumO` into SumC@21, then `load` the two carry-out bits `faCarryO` back into reg slots D/E (A/B/C pass through), and self-loop to FUSED_R(137). No branching — a single deterministic transition. δ WalkPhase.lean:1342-1351. Mirrors wl_compute_step — shaped families transfer as-is. -/
+theorem wl_r_compute_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (139 : Fin 168), v, S⟩ =
+    some ⟨some (137 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+      wlComputeStk v S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) k = wlComputeStk v S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlComputeStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlComputeStk, Function.update]
+      · by_cases h21 : k = (21 : Fin 27)
+        · subst h21; simp [wlComputeStk, Function.update]
+        · simp [wlComputeStk, Function.update, h20, h23, h21]
+  have hfg : Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) = wlComputeStk v S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (139 : Fin 168), v, S⟩ =
+      some ⟨some (137 : Fin 168),
+        (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+            (23 : Fin 27) (false :: S 23))
+          (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (137 : Fin 168),
+          (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **R FIN carry-out set (label 140, D = true).** From label 140 with reg slot D = s.2.2.2.1 = true, FIN_R pushes a true sum digit into SumS@20 and a false length marker into lenS@23, then advances to FIN_C_R(141). Register unchanged (no load). δ WalkPhase.lean:1352-1358. Mirrors wl_fin_true — shaped families transfer as-is. -/
+theorem wl_r_fin_true (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (140 : Fin 168), (A, B, C, true, E), S⟩ =
+    some ⟨some (141 : Fin 168), (A, B, C, true, E), wlFinStk S⟩ := by
+  have hpt : ∀ k, Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) k = wlFinStk S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlFinStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlFinStk, Function.update]
+      · simp [wlFinStk, Function.update, h20, h23]
+  have hfg : Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) = wlFinStk S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (140 : Fin 168), (A, B, C, true, E), S⟩ =
+      some ⟨some (141 : Fin 168), (A, B, C, true, E),
+        Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+          (23 : Fin 27) (false :: S 23)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (141 : Fin 168), (A, B, C, true, E), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R FIN carry-out clear (label 140, D = false).** With reg slot D = false the branch takes the goto path: no push, register and stack unchanged, advance to FIN_C_R(141). δ WalkPhase.lean:1352-1358. Mirrors wl_fin_false — shaped families transfer as-is. -/
+theorem wl_r_fin_false (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (140 : Fin 168), (A, B, C, false, E), S⟩ =
+    some ⟨some (141 : Fin 168), (A, B, C, false, E), S⟩ := by rfl
+
+/-- **R FIN_C carry-out set (label 141, E = true).** From label 141 with reg slot E = s.2.2.2.2 = true, FIN_C_R pushes a true digit into SumC@21, then advances to RESTORE_C_R(142). Register unchanged. δ WalkPhase.lean:1359-1364. Mirrors wl_fin_c_true — shaped families transfer as-is. -/
+theorem wl_r_fin_c_true (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (141 : Fin 168), (A, B, C, D, true), S⟩ =
+    some ⟨some (142 : Fin 168), (A, B, C, D, true),
+      Function.update S (21 : Fin 27) (true :: S 21)⟩ := by rfl
+
+/-- **R FIN_C carry-out clear (label 141, E = false).** With reg slot E = false the branch takes the goto path: no push, register and stack unchanged, advance to RESTORE_C_R(142). δ WalkPhase.lean:1359-1364. Mirrors wl_fin_c_false — shaped families transfer as-is. -/
+theorem wl_r_fin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (141 : Fin 168), (A, B, C, D, false), S⟩ =
+    some ⟨some (142 : Fin 168), (A, B, C, D, false), S⟩ := by rfl
+
+/-- **R E1 -> R E2** (label 145): cell-and tag [f,t,f] onto O@18, advance to E2(146). Storage = reverse of source = [f,t,f] (palindromic). Registers untouched. δ WalkPhase.lean:1393-1398. Mirrors wl_e1_step — shaped families transfer as-is. -/
+theorem wl_r_e1_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (145 : Fin 168), v, S⟩ =
+    some ⟨some (146 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (145 : Fin 168), v, S⟩ =
+      some ⟨some (146 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (146 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+/-- **R E2 -> R E3** (label 146): sym var tag [f,f,f] onto O@18, advance to E3(147). Registers untouched. δ WalkPhase.lean:1399-1404. Mirrors wl_e2_step — shaped families transfer as-is. -/
+theorem wl_r_e2_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (146 : Fin 168), v, S⟩ =
+    some ⟨some (147 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (146 : Fin 168), v, S⟩ =
+      some ⟨some (147 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (147 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+/-- **R E4 -> R E5** (label 148): push the lenPref terminator `true` onto O@18, advance to E5(149). Single push — plain rfl. Registers untouched. δ WalkPhase.lean:1412-1415. Mirrors wl_e4_step — shaped families transfer as-is. -/
+theorem wl_r_e4_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (148 : Fin 168), v, S⟩ =
+    some ⟨some (149 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+
+/-- **R E6 -> R E7** (label 150): not tag, δ source [f,f,t] → storage [t,f,f] onto O@18, advance to E7(151). Registers untouched. δ WalkPhase.lean:1424-1429. Mirrors wl_e6_step — shaped families transfer as-is. -/
+theorem wl_r_e6_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (150 : Fin 168), v, S⟩ =
+    some ⟨some (151 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (150 : Fin 168), v, S⟩ =
+      some ⟨some (151 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (151 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (true :: false :: false :: S (18 : Fin 27))))
+
+/-- **R E7 -> R E8** (label 151): head var tag [f,f,f] onto O@18, advance to E8(152). Registers untouched. δ WalkPhase.lean:1430-1435. Mirrors wl_e7_step — shaped families transfer as-is. -/
+theorem wl_r_e7_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (151 : Fin 168), v, S⟩ =
+    some ⟨some (152 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (151 : Fin 168), v, S⟩ =
+      some ⟨some (152 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (152 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+/-- **R E9 -> R E10** (label 153): push the head lenPref terminator `true` onto O@18, advance to E10(154). Single push — plain rfl. Registers untouched. δ WalkPhase.lean:1443-1446. Mirrors wl_e9_step — shaped families transfer as-is. -/
+theorem wl_r_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (153 : Fin 168), v, S⟩ =
+    some ⟨some (154 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+
+#print axioms wl_r_retain_step
+#print axioms wl_r_compute_step
+#print axioms wl_r_fin_true
+#print axioms wl_r_fin_false
+#print axioms wl_r_fin_c_true
+#print axioms wl_r_fin_c_false
+#print axioms wl_r_e1_step
+#print axioms wl_r_e2_step
+#print axioms wl_r_e4_step
+#print axioms wl_r_e6_step
+#print axioms wl_r_e7_step
+#print axioms wl_r_e9_step
