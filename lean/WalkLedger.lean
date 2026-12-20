@@ -10614,3 +10614,647 @@ theorem wl_brun_inv_skeleton {cfg cfg' : walkPhaseTM.Cfg} (h131 : cfg.l = some (
 #print axioms wl_brun_inv_e8
 #print axioms wl_brun_inv_e10
 #print axioms wl_brun_inv_skeleton
+
+-- ================= B.2 inc 8b — rDrain TMARK2@4 fuel-slot invariance battery (Spec 1, item 4 second leg) =================
+-- **What this increment lands.** The rDrain side of Spec 1 item 4 (fuel-slot invariance batteries),
+-- mirror of inc 8a's BRUN@7 battery over the rDrain cell path: `wl_tmark2_inv_*` × 19 — per-step
+-- TMARK2@4 invariance for EVERY rDrain cell-path label: compute cluster (FUSED_R 137, RETAIN_R 138,
+-- COMPUTE_R 139), chain advance (FIN_R 140, FIN_C_R 141, E1 145, E2 146, E4 148, E6 150, E7 151,
+-- E9 153), chain drain (RESTORE_C_R 142, RESTORE_S_R 143, NEWCTR_R 144, E3 147, E5 149, E8 152,
+-- E10_R 154), SKEL_R 157. Each: any step from a label-N config preserves slot 4 — the fuel slot is
+-- written ONLY by R_DRIVER(155)'s pop (δ audit: the other slot-4 ops live at labels 26/28/130 —
+-- regions A/prelude/B-boundary, outside the rDrain cell path). With this battery, every cell-cycle
+-- step except the driver pop leaves TMARK2@4 untouched — the prerequisite for per-region fuel
+-- iteration (item 5): cells(R) = |TMARK2| visits, one marker consumed per cycle. The generalized
+-- driver pops already landed (wl_rdriver_some_gen / wl_rdriver_none_step, inc 6b).
+--
+-- **Ride-don't-reconstruct.** FUSED_R rides the inc 5d shaped battery facts (wl_r_fused_allnone/
+-- str_only/const_only/const_str/passthrough_ctr/ctr_str/ctr_const/some) via mirror-shape rewrite +
+-- generalize ×3 + rcases emptiness; RETAIN_R uses fresh rfl step equations with the eight branch
+-- towers copied verbatim from wl_r_retain_routes_compute; COMPUTE_R rides a single rfl with the
+-- wl_r_compute_routes_fused witness; FIN_R/FIN_C_R ride wl_r_fin_true/false and wl_r_fin_c_true/
+-- false on register branches; E1/E2/E4/E6/E7/E9/SKEL_R ride the inc 5e arbitrary-stack step facts;
+-- the seven drain labels ride the inc 5c shaped facts via eta bridges + generalize/cases-src.
+--
+-- **No phantom-operand complication (the structural difference vs B).** B's FUSED_B battery needed
+-- reg.B side-branches because allNone reads a register region B never pops into; rDrain's FUSED_R
+-- δ pops all three operands (Ctr@17/CONST@16/STR@14) into the positions allNone reads before
+-- branching, so the eight emptiness patterns land gate-free with no register side-branches.
+--
+-- **Evidence gates respected (U-7 / §7).** Step-tie + invariance facts only — no reachability, no
+-- termination claim, no step bound. Existence-only per AC-5d.
+
+/-- **TMARK2@4 invariance — FUSED_R(137).** Any step from a label-137 config preserves slot 4 (TMARK2): δ at 137 is pop/pop/pop/branch/goto with NO push combinator — every successor stack is a wlFusedStk form (slots 17/16/14 only) or S itself. GATE-FREE and phantom-free (unlike B's FUSED_B): rDrain's δ pops all three operands into the positions allNone reads before branching (δ audit, inc 7d header), so the eight emptiness patterns ride the inc 5d battery facts directly — no reg.B side-branches. Proof: mirror-shape rewrite + plain-binder key lemma + defeq transport (inc 8a K-domain trap), generalize ×3 + rcases emptiness, facts via Option.some.inj; slot 4 by rfl (4 ∉ {17,16,14}). -/
+
+theorem wl_tmark2_inv_fused {cfg cfg' : walkPhaseTM.Cfg} (h137 : cfg.l = some (137 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (137 : Fin 168) := by simpa using h137
+  subst hl0
+  -- mirror-shape rewrite (wl_r_fused_step_cases mechanics): shape at actual slot values = S.
+  -- Plain-binder key lemma + defeq transport: rcased S lives at walkPhaseTM.K, where simp cannot
+  -- discharge the def-unfolded slot ifs (inc 8a K-domain trap).
+  have hshape : S = wlFusedStk (S (17 : Fin 27)) (S (16 : Fin 27)) (S (14 : Fin 27)) S := by
+    have key : ∀ (T : Fin 27 → List Bool),
+        T = wlFusedStk (T (17 : Fin 27)) (T (16 : Fin 27)) (T (14 : Fin 27)) T := by
+      intro T
+      funext k
+      by_cases h17 : k = (17 : Fin 27)
+      · subst h17; simp [wlFusedStk]
+      · by_cases h16 : k = (16 : Fin 27)
+        · subst h16; simp [wlFusedStk, h17]
+        · by_cases h14 : k = (14 : Fin 27)
+          · subst h14; simp [wlFusedStk, h17, h16]
+          · simp [wlFusedStk, h17, h16, h14]
+    exact key S
+  rw [hshape] at hstep
+  generalize ha17 : S (17 : Fin 27) = A17 at hstep
+  generalize ha16 : S (16 : Fin 27) = A16 at hstep
+  generalize ha14 : S (14 : Fin 27) = A14 at hstep
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil, nil): allNone → FIN_R(140); stack wlFusedStk [] [] [] S — slot 4 by rfl
+    have hf := wl_r_fused_allnone v S
+    have hc' : cfg' = (⟨some (140 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] [] [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (nil, nil, z::c): STR only → RETAIN_R(138)
+    have hf := wl_r_fused_str_only v z c S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] [] c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (nil, y::b, nil): CONST only → RETAIN_R(138)
+    have hf := wl_r_fused_const_only v y b S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] b [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (nil, y::b, z::c): CONST+STR → RETAIN_R(138)
+    have hf := wl_r_fused_const_str v y z b c S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk [] b c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (x::a, nil, nil): Ctr only → RETAIN_R(138); inc 5d gap-fix fact
+    have hf := wl_r_fused_passthrough_ctr v x a S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a [] [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (x::a, nil, z::c): Ctr+STR → RETAIN_R(138)
+    have hf := wl_r_fused_ctr_str v x z a c S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a [] c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (x::a, y::b, nil): Ctr+CONST → RETAIN_R(138)
+    have hf := wl_r_fused_ctr_const v x y a b S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a b [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (x::a, y::b, z::c): all nonempty → RETAIN_R(138)
+    have hf := wl_r_fused_some v x y z a b c S
+    have hc' : cfg' = (⟨some (138 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        wlFusedStk a b c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — RETAIN_R(138).** Any step from a label-138 config preserves slot 4: pushes at 19/22 always, plus 24 when reg.B is some, plus 25 when reg.C is some; registers preserved; → COMPUTE_R(139). Proof: 8-way register split (rcases on the A/B/C Option components), per-branch successor tower by rfl (same towers as wl_r_retain_routes_compute's branches), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_retain {cfg cfg' : walkPhaseTM.Cfg} (h138 : cfg.l = some (138 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (138 : Fin 168) := by simpa using h138
+  subst hl0
+  rcases v with ⟨oa, ob, oc, cS, cC⟩
+  rcases oa with _ | x <;> rcases ob with _ | y <;> rcases oc with _ | z
+  · -- (none, none, none): H ← false, lenH ← false; no Rc/Rs push → COMPUTE_R(139)
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (none, none, none, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (none, none, none, cS, cC),
+          Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (none, none, none, cS, cC),
+        Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (none, none, some z): + Rs@25 ← z push
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (none, none, some z, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (none, none, some z, cS, cC),
+          Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (25 : Fin 27) (z :: S (25 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (none, none, some z, cS, cC),
+        Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (none, some y, none): + Rc@24 ← y push
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (none, some y, none, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (none, some y, none, cS, cC),
+          Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (none, some y, none, cS, cC),
+        Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (none, some y, some z): + Rc@24 ← y, Rs@25 ← z
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (none, some y, some z, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (none, some y, some z, cS, cC),
+          Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+              (24 : Fin 27) (y :: S (24 : Fin 27)))
+            (25 : Fin 27) (z :: S (25 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (none, some y, some z, cS, cC),
+        Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (some x, none, none): H ← x; no Rc/Rs push
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (some x, none, none, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (some x, none, none, cS, cC),
+          Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (some x, none, none, cS, cC),
+        Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (some x, none, some z): H ← x; + Rs@25 ← z
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (some x, none, some z, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (some x, none, some z, cS, cC),
+          Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (25 : Fin 27) (z :: S (25 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (some x, none, some z, cS, cC),
+        Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (some x, some y, none): H ← x; + Rc@24 ← y
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (some x, some y, none, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (some x, some y, none, cS, cC),
+          Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (some x, some y, none, cS, cC),
+        Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+  · -- (some x, some y, some z): H ← x; Rc@24 ← y; Rs@25 ← z
+    have hred : walkPhaseTM.step (⟨some (138 : Fin 168), (some x, some y, some z, cS, cC), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (139 : Fin 168), (some x, some y, some z, cS, cC),
+          Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+              (24 : Fin 27) (y :: S (24 : Fin 27)))
+            (25 : Fin 27) (z :: S (25 : Fin 27))⟩ := rfl
+    have hc' : cfg' = (⟨some (139 : Fin 168), (some x, some y, some z, cS, cC),
+        Function.update (Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hred)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — COMPUTE_R(139).** Any step from a label-139 config preserves slot 4: the pushes touch SumS@20/lenS@23/SumC@21 only; D/E loaded from the carry-out bits; → FUSED_R(137). No register branch in δ, so the step equation is a single rfl on symbolic v with the wl_r_compute_routes_fused witness copied verbatim. -/
+
+theorem wl_tmark2_inv_compute {cfg cfg' : walkPhaseTM.Cfg} (h139 : cfg.l = some (139 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (139 : Fin 168) := by simpa using h139
+  subst hl0
+  -- no register branch in δ; witness copied verbatim from wl_r_compute_routes_fused
+  have hred : walkPhaseTM.step (⟨some (139 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some ⟨some (137 : Fin 168),
+        (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+        Function.update (Function.update (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S (20 : Fin 27)))
+            (23 : Fin 27) (false :: S (23 : Fin 27)))
+          (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S (21 : Fin 27))⟩ := rfl
+  have hc' : cfg' = (⟨some (137 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+      Function.update (Function.update (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S (20 : Fin 27)))
+          (23 : Fin 27) (false :: S (23 : Fin 27)))
+        (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S (21 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hred)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — FIN_R(140).** Any step from a label-140 config preserves slot 4: the D-branch pushes true→SumS@20 + false→lenS@23 (wlFinStk) at most; → FIN_C_R(141). Proof: rcases + cases on the D carry, ride wl_r_fin_true/false (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_fin_r {cfg cfg' : walkPhaseTM.Cfg} (h140 : cfg.l = some (140 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (140 : Fin 168) := by simpa using h140
+  subst hl0
+  rcases v with ⟨A, B, C, D4, E⟩
+  cases D4 with
+  | false =>
+    -- no push → FIN_C_R(141), stack unchanged
+    have hf := wl_r_fin_false A B C E S
+    have hc' : cfg' = (⟨some (141 : Fin 168), (A, B, C, false, E), S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | true =>
+    -- push SumS@20 + lenS@23 (wlFinStk) → FIN_C_R(141); slot 4 untouched by the shape
+    have hf := wl_r_fin_true A B C E S
+    have hc' : cfg' = (⟨some (141 : Fin 168), (A, B, C, true, E), wlFinStk S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — FIN_C_R(141).** Any step from a label-141 config preserves slot 4: the E-branch pushes true→SumC@21 at most; → RESTORE_C_R(142). Proof: rcases + cases on the E carry, ride wl_r_fin_c_true/false (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_fin_c_r {cfg cfg' : walkPhaseTM.Cfg} (h141 : cfg.l = some (141 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (141 : Fin 168) := by simpa using h141
+  subst hl0
+  rcases v with ⟨A, B, C, D4, E⟩
+  cases E with
+  | false =>
+    -- no push → RESTORE_C_R(142), stack unchanged
+    have hf := wl_r_fin_c_false A B C D4 S
+    have hc' : cfg' = (⟨some (142 : Fin 168), (A, B, C, D4, false), S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | true =>
+    -- push SumC@21 → RESTORE_C_R(142); slot 4 untouched
+    have hf := wl_r_fin_c_true A B C D4 S
+    have hc' : cfg' = (⟨some (142 : Fin 168), (A, B, C, D4, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — E1(145).** Cell-and tag [f,t,f] → O@18; goto E2(146). Unconditional constant push — rides wl_r_e1_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e1 {cfg cfg' : walkPhaseTM.Cfg} (h145 : cfg.l = some (145 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (145 : Fin 168) := by simpa using h145
+  subst hl0
+  have hf := wl_r_e1_step v S
+  have hc' : cfg' = (⟨some (146 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ :
+      walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — E2(146).** tt literal [f,f,f] → O@18; goto E3(147). Unconditional constant push — rides wl_r_e2_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e2 {cfg cfg' : walkPhaseTM.Cfg} (h146 : cfg.l = some (146 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (146 : Fin 168) := by simpa using h146
+  subst hl0
+  have hf := wl_r_e2_step v S
+  have hc' : cfg' = (⟨some (147 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ :
+      walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — E4(148).** → O@18; goto E5(149). Unconditional constant push — rides wl_r_e4_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e4 {cfg cfg' : walkPhaseTM.Cfg} (h148 : cfg.l = some (148 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (148 : Fin 168) := by simpa using h148
+  subst hl0
+  have hf := wl_r_e4_step v S
+  have hc' : cfg' = (⟨some (149 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — E6(150).** Not tag → O@18; goto E7(151). Unconditional constant push — rides wl_r_e6_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e6 {cfg cfg' : walkPhaseTM.Cfg} (h150 : cfg.l = some (150 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (150 : Fin 168) := by simpa using h150
+  subst hl0
+  have hf := wl_r_e6_step v S
+  have hc' : cfg' = (⟨some (151 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ :
+      walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — E7(151).** Head var tag → O@18; goto E8(152). Unconditional constant push — rides wl_r_e7_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e7 {cfg cfg' : walkPhaseTM.Cfg} (h151 : cfg.l = some (151 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (151 : Fin 168) := by simpa using h151
+  subst hl0
+  have hf := wl_r_e7_step v S
+  have hc' : cfg' = (⟨some (152 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ :
+      walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — E9(153).** lenPref terminator t → O@18; goto E10_R(154). Unconditional constant push — rides wl_r_e9_step (inc 5e), slot 4 by rfl. -/
+
+theorem wl_tmark2_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h153 : cfg.l = some (153 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (153 : Fin 168) := by simpa using h153
+  subst hl0
+  have hf := wl_r_e9_step v S
+  have hc' : cfg' = (⟨some (154 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+/-- **TMARK2@4 invariance — RESTORE_C_R(142).** Drain pops Rc@24 → pushes b onto CONST@16 (self-loop) or advances to RESTORE_S(143); slot 4 untouched. Rides the inc 5c shaped facts via wlRCStk_eta + generalize/cases-src (inc 4s chunk-2 mechanics). -/
+
+theorem wl_tmark2_inv_restore_c {cfg cfg' : walkPhaseTM.Cfg} (h142 : cfg.l = some (142 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (142 : Fin 168) := by simpa using h142
+  subst hl0
+  have heta : wlRCStk (S (24 : Fin 27)) (S (16 : Fin 27)) S = S := wlRCStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (24 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → RESTORE_S(143), reg.1 := none, stack wlRCStk [] o S
+    have hf := wl_r_restore_c_none v (S (16 : Fin 27)) S
+    have hc' : cfg' = (⟨some (143 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk [] (S (16 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at RESTORE_C(142): Rc shrinks, b → CONST@16
+    have hf := wl_r_restore_c_some v b rest (S (16 : Fin 27)) S
+    have hc' : cfg' = (⟨some (142 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest (b :: S (16 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — RESTORE_S_R(143).** Drain pops Rs@25 → pushes b onto STR@14 (self-loop) or advances to NEWCTR(144); slot 4 untouched. Rides the inc 5c shaped facts via wlRSStk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_restore_s {cfg cfg' : walkPhaseTM.Cfg} (h143 : cfg.l = some (143 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (143 : Fin 168) := by simpa using h143
+  subst hl0
+  have heta : wlRSStk (S (25 : Fin 27)) (S (14 : Fin 27)) S = S := wlRSStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (25 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → NEWCTR(144), reg.1 := none, stack wlRSStk [] o S
+    have hf := wl_r_restore_s_none v (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (144 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk [] (S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at RESTORE_S(143): Rs shrinks, b → STR@14
+    have hf := wl_r_restore_s_some v b rest (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (143 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — NEWCTR_R(144).** Drain pops SumC@21 → pushes b onto Ctr@17 (self-loop, carry reset on exhaustion) or advances to E1(145); slot 4 untouched. Rides the inc 5c shaped facts via wlNCStk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_newctr {cfg cfg' : walkPhaseTM.Cfg} (h144 : cfg.l = some (144 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (144 : Fin 168) := by simpa using h144
+  subst hl0
+  have heta : wlNCStk (S (21 : Fin 27)) (S (17 : Fin 27)) S = S := wlNCStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (21 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → E1(145), carries reset false/false, stack wlNCStk [] o S
+    have hf := wl_r_newctr_none v (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (145 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        wlNCStk [] (S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at NEWCTR(144): SumC shrinks, b → Ctr@17
+    have hf := wl_r_newctr_some v b rest (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (144 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — E3(147).** Drain pops lenS@23 → pushes constant false onto O@18 (self-loop) or advances to E4(148); slot 4 untouched. Rides the inc 5c shaped facts via wlE3Stk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_e3 {cfg cfg' : walkPhaseTM.Cfg} (h147 : cfg.l = some (147 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (147 : Fin 168) := by simpa using h147
+  subst hl0
+  have heta : wlE3Stk (S (23 : Fin 27)) (S (18 : Fin 27)) S = S := wlE3Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (23 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → E4(148), stack wlE3Stk [] o S
+    have hf := wl_r_e3_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (148 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at E3(147): lenS shrinks, constant false → O@18
+    have hf := wl_r_e3_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (147 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — E5(149).** Drain pops SumS@20 → pushes popped digit onto O@18 (self-loop) or advances to E6(150); slot 4 untouched. Rides the inc 5c shaped facts via wlE5Stk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_e5 {cfg cfg' : walkPhaseTM.Cfg} (h149 : cfg.l = some (149 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (149 : Fin 168) := by simpa using h149
+  subst hl0
+  have heta : wlE5Stk (S (20 : Fin 27)) (S (18 : Fin 27)) S = S := wlE5Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (20 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → E6(150), stack wlE5Stk [] o S
+    have hf := wl_r_e5_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (150 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at E5(149): SumS shrinks, popped digit → O@18
+    have hf := wl_r_e5_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (149 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — E8(152).** Drain pops lenH@22 → pushes constant false onto O@18 (self-loop) or advances to E9(153); slot 4 untouched. Rides the inc 5c shaped facts via wlE8Stk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_e8 {cfg cfg' : walkPhaseTM.Cfg} (h152 : cfg.l = some (152 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (152 : Fin 168) := by simpa using h152
+  subst hl0
+  have heta : wlE8Stk (S (22 : Fin 27)) (S (18 : Fin 27)) S = S := wlE8Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (22 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → E9(153), stack wlE8Stk [] o S
+    have hf := wl_r_e8_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (153 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at E8(152): lenH shrinks, constant false → O@18
+    have hf := wl_r_e8_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (152 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — E10_R(154).** Drain pops head@19 → pushes popped digit onto O@18 (self-loop) or EXITS to R_DRIVER(155) on exhaustion; slot 4 untouched either way. Rides the inc 5c shaped facts via wlE10Stk_eta + generalize/cases-src. -/
+
+theorem wl_tmark2_inv_e10 {cfg cfg' : walkPhaseTM.Cfg} (h154 : cfg.l = some (154 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (154 : Fin 168) := by simpa using h154
+  subst hl0
+  have heta : wlE10Stk (S (19 : Fin 27)) (S (18 : Fin 27)) S = S := wlE10Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (19 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    -- exhaust → R_DRIVER(155) — the region exit; slot 4 still preserved
+    have hf := wl_r_e10_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    -- self-loop at E10_R(154): head shrinks, popped digit → O@18
+    have hf := wl_r_e10_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (154 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+
+/-- **TMARK2@4 invariance — SKEL_R(157).** Any step from a label-157 config preserves slot 4: folds the [f,t,f] and-tag onto O@18; → FUSED_R(137). Arbitrary-stack fact — rides wl_skel_r_step (inc 5a), slot 4 by rfl. With this lemma, EVERY rDrain cell-path label (137–154, 157) has per-step TMARK2@4 invariance — the battery's coverage goal; the orbit-level lift is the follow-up leg (item 4 close, inc 8c). -/
+
+theorem wl_tmark2_inv_skel_r {cfg cfg' : walkPhaseTM.Cfg} (h157 : cfg.l = some (157 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (157 : Fin 168) := by simpa using h157
+  subst hl0
+  have hf := wl_skel_r_step v S
+  have hc' : cfg' = (⟨some (137 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ :
+      walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+
+#print axioms wl_tmark2_inv_fused
+#print axioms wl_tmark2_inv_retain
+#print axioms wl_tmark2_inv_compute
+#print axioms wl_tmark2_inv_fin_r
+#print axioms wl_tmark2_inv_fin_c_r
+#print axioms wl_tmark2_inv_e1
+#print axioms wl_tmark2_inv_e2
+#print axioms wl_tmark2_inv_e4
+#print axioms wl_tmark2_inv_e6
+#print axioms wl_tmark2_inv_e7
+#print axioms wl_tmark2_inv_e9
+#print axioms wl_tmark2_inv_restore_c
+#print axioms wl_tmark2_inv_restore_s
+#print axioms wl_tmark2_inv_newctr
+#print axioms wl_tmark2_inv_e3
+#print axioms wl_tmark2_inv_e5
+#print axioms wl_tmark2_inv_e8
+#print axioms wl_tmark2_inv_e10
+#print axioms wl_tmark2_inv_skel_r

@@ -615,3 +615,25 @@ profile on all 16 declarations. Item 4 remaining: rDrain battery @4 TMARK2 (8b),
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
 Numerical threshold vs information-theoretic guarantee distinction confirmed at instance level.
+**inc 8b (2026-12-20, Spec 1 item 4 second leg):** rDrain TMARK2@4 fuel-slot invariance battery —
+mirror of inc 8a's BRUN@7 battery over the rDrain cell path. 19 declarations `wl_tmark2_inv_*`:
+compute cluster (FUSED_R 137, RETAIN_R 138, COMPUTE_R 139), chain advance (FIN_R 140, FIN_C_R 141,
+E1 145, E2 146, E4 148, E6 150, E7 151, E9 153), chain drain (RESTORE_C_R 142, RESTORE_S_R 143,
+NEWCTR_R 144, E3 147, E5 149, E8 152, E10_R 154), SKEL_R 157 — every step from a wlRCellPathLabel
+config preserves slot 4. δ audit: within the rDrain cell path slot 4 is written ONLY by R_DRIVER(155)'s
+pop (the other slot-4 ops live at labels 26/28/130 — regions A/prelude/B-boundary, out of scope).
+Generalized driver pops already existed (wl_rdriver_some_gen / wl_rdriver_none_step, inc 6b), so the
+increment is battery-only. **No phantom-operand complication** — the structural difference vs B:
+rDrain's FUSED_R δ pops all three operands (Ctr@17/CONST@16/STR@14) into the positions allNone reads
+before branching, so the eight emptiness patterns ride the inc 5d shaped facts gate-free with no
+reg.B side-branches (B's wl_brun_inv_fused needed two ob-split inline-rfl branches). RETAIN_R took
+the full 8-way register split (δ branches on reg.B → Rc@24 and reg.C → Rs@25, plus unconditional
+H@19/lenH@22) with branch towers copied verbatim from wl_r_retain_routes_compute; COMPUTE_R a single
+rfl with the wl_r_compute_routes_fused witness; FIN_R/FIN_C_R register-branch rides of
+wl_r_fin_true/false + wl_r_fin_c_true/false; E-chain/SKEL_R arbitrary-stack rides of the inc 5e step
+facts; the seven drain labels eta-bridge rides (wlRCStk/wlRSStk/wlNCStk/wlE3Stk/wlE5Stk/wlE8Stk/
+wlE10Stk_eta + generalize/cases-src). Probe green FIRST TRY (0 errors, 0 fix rounds — the twin-
+derivation discipline from inc 8a's templates paying off); post-splice build green (6685 jobs, ~18s);
+baseline axiom profile on all 19 declarations. Item 4 remaining: orbit-level lift (8c) — the
+wlRCellPathLabel/wlBCellPathLabel analog of wl_orbit_tmark_const + range closure, then item 5 fuel
+iteration rides.
