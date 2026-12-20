@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4s-2)
+## 9. Status checkpoint (2026-12-20, post inc 4s-3)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4s-2; zero sorries; 274
+**Landed since §8** (`lake build WalkLedger` green post inc 4s-3; zero sorries; 279
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -235,6 +235,16 @@ declarations per extract_decls):
   some/none facts per branch via Eq.trans + Option.some.inj, read slot 5 by rfl. With chunks 1–2,
   every cell-path label except the compute cluster (41/42/43) and SKELETON(60) is covered.
   Axiom-clean.
+- **inc 4s-3** — slot-5 (TMARK) invariance battery, chunk 3: `wlFusedStk_eta` (the 8th shape-eta
+  bridge, completing the E3/RC/RS/NC/E5/E8/E10 family), `wl_tmark_inv_fused` (41),
+  `wl_tmark_inv_retain` (42), `wl_tmark_inv_compute` (43), `wl_tmark_inv_skeleton` (60).
+  **Battery coverage complete: every cell-path label (41–58, 60) now has per-step TMARK@5
+  invariance.** Cluster mechanics landed in-file: FUSED's inline funext shape bridge does not
+  survive the dependent-stack boundary (by_cases hypotheses fail to rewrite the unfolded ite for a
+  rcased dependent stack) — `wlFusedStk_eta` + the chunk-2 reverse eta bridge replaces it; RETAIN's
+  non-all-some register patterns have no landed explicit facts, so the 8-way register split lands
+  fresh rfl step equations with towers copied from `wl_retain_routes_compute` (nested updates must
+  be parenthesized — unparenthesized towers mis-parse as over-application). Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -244,9 +254,9 @@ descent.
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
 `wlWalkTerminates` — statement shape exists (inc 4q), mode-boundary composition landed (4q-B),
 cell-core segment closed (4q-C), per-visit loop body landed (4r), and the slot-5 invariance battery
-is underway (4s-1 push-only + 4s-2 drain labels done). Battery sequence: (3) compute cluster 41
-FUSED / 42 RETAIN / 43 COMPUTE + SKELETON(60); (4) unified `wl_step_tmark_inv` over the cell range
-+ orbit-level lift → WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
+is COMPLETE (4s-1 push-only + 4s-2 drain + 4s-3 compute cluster & skeleton: every cell-path label
+41–58/60 covered). Remaining battery step: (4) unified `wl_step_tmark_inv` over the cell range +
+orbit-level lift → WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
 step facts, A-section dual-fuel workstream, and region transitions as machine facts (blocker items
 1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract
 functions, fuel-pop law / W decomposition, and start@2 consumption audit remain gated.
