@@ -5549,3 +5549,150 @@ theorem wl_ldriver_visit_consume (v : CCReg) (marker : Bool) (tRest : List Bool)
 
 #print axioms wl_orbit_least_label
 #print axioms wl_ldriver_visit_consume
+
+-- ================= B.2 inc 4s-5c — the fuel-iteration induction: cells(L) markers all consumed =================
+-- **What this increment lands.** The L-region fuel iteration proper — four declarations:
+--   * `wl_ldriver_some_gen` — driver pop generalized to ARBITRARY stacks (the landed
+--     `wl_ldriver_some` is wlLDrvStk-shaped; the induction needs opaque reached configs).
+--   * `wl_ldriver_visit_consume_gen` — visit-consume (4s-5b) generalized the same way.
+--   * `wl_L_fuel_iterate_aux` / `wl_L_fuel_iterate` — **from any DRIVER(59) config, some orbit
+--     reaches a DRIVER config with TMARK@5 = []**: plain structural induction on the marker list,
+--     one visit per cons cell. With `wl_ldriver_none`, the reached empty-TMARK config steps to
+--     A-ENTRY(161) — the L-region exit condition.
+--
+-- **Induction structure.** `tmark = []`: k = 0, the config itself. `tmark = marker :: tRest`: one
+-- visit (`wl_ldriver_visit_consume_gen`) reaches a config at label 59 with slot 5 = `tRest`; the IH
+-- applies there (label 59 ✓, slot 5 = tRest ✓); orbits compose via `Function.iterate_add`.
+--
+-- **Transparency trap documented in-file.** rcases leaves the stack at the abstract
+-- walkPhaseTM.K/Γ type; rewriting with a hypothesis whose LHS carries `some (59 : Fin 168)` against
+-- such a target hits the Λ/Fin 168 implicit-transparency boundary (same family as inc 4s-1's
+-- rw-at-hstep failure). The composition therefore goes through type-directed Eq.trans/congrArg —
+-- defeq checks at default transparency — with rw only on generic patterns (iterate_add, comp_apply).
+--
+-- **Evidence gates respected (U-7 / §7).** Existence-only: "some orbit reaches empty TMARK" — no
+-- numeric step bound, no termination claim beyond the orbit existence; the B.4 ledger bound is a
+-- separate statement (AC-5c/5d), never conflated.
+
+/-- **Driver pop, generalized to arbitrary stacks.** From label DRIVER(59) with slot 5 =
+    `marker :: tRest`, one step goes to SKELETON(60) with slot 5 := `tRest` (update tower), marker
+    into register.1. Proof: rewrite the goal's stack into update-tower form (the slot-5 read then
+    reduces to the cons form) and evaluate δ by rfl. Note: rewriting INTO a hypothesis hits the
+    Λ/Fin 168 implicit-transparency boundary, so the rewrite goes goal-side only. -/
+theorem wl_ldriver_some_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (stk : Fin 27 → List Bool) (h5 : stk (5 : Fin 27) = marker :: tRest) :
+    walkPhaseTM.step ⟨some (59 : Fin 168), v, stk⟩ =
+    some ⟨some (60 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (5 : Fin 27) tRest⟩ := by
+  -- Rewrite the goal's stack into update-tower form (slot-5 read reduces to the cons form),
+  -- then δ evaluates by rfl. Rewriting INTO a hypothesis hits the Λ/Fin 168 implicit-transparency
+  -- boundary, so the rewrite goes goal-side only.
+  have hupd : Function.update stk (5 : Fin 27) (marker :: tRest) = stk := by
+    funext k
+    by_cases hk : k = (5 : Fin 27) <;> simp [Function.update, hk, h5]
+  rw [← hupd]
+  rfl
+
+/-- **Visit-consume, generalized to arbitrary stacks** (`wl_ldriver_visit_consume`'s stack was
+    `wlLDrvStk`-shaped; the fuel iteration needs the opaque reached configs). Same composition:
+    driver pop (`wl_ldriver_some_gen`) + first reach from SKELETON (`wl_skeleton_reaches_driver` +
+    `wl_orbit_least_label`) + range closure (`wl_orbit_cell_upto_first_driver`) discharging the
+    lift's hypothesis + orbit lift (`wl_orbit_tmark_const`) carrying slot 5 across the cell path +
+    `wl_orbit_succ` re-indexing. One visit consumes exactly one TMARK: slot 5 goes `marker :: tRest`
+    → `tRest`. -/
+theorem wl_ldriver_visit_consume_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (stk : Fin 27 → List Bool) (h5 : stk (5 : Fin 27) = marker :: tRest) :
+    ∃ (N : ℕ) (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit N.succ ⟨some (59 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (59 : Fin 168) ∧
+      cfg₂.stk (5 : Fin 27) = tRest := by
+  have hstep₀ := wl_ldriver_some_gen v marker tRest stk h5
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (60 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), Function.update stk (5 : Fin 27) tRest⟩
+  have hcell₁ : wlCellPathLabel cfg₁ := Or.inr (Or.inr rfl)
+  have hreach : wlReachesLabel (59 : Fin 168) cfg₁ := wl_skeleton_reaches_driver rfl
+  obtain ⟨N, hreach_N, hmin_N⟩ := wl_orbit_least_label hreach
+  have hrangecfg₁ : ∀ j < N, ∃ c, wlOrbit j cfg₁ = some c ∧ wlCellPathLabel c := by
+    intro j hj
+    obtain ⟨c, horbit_j, hrange_j⟩ := wl_orbit_cell_upto_first_driver hcell₁ hmin_N j (by omega)
+    rcases hrange_j with hcell_c | h59_c
+    · exact ⟨c, horbit_j, hcell_c⟩
+    · exfalso
+      have hlabel : wlOrbitLabel j cfg₁ = some (59 : Fin 168) := by
+        show (wlOrbit j cfg₁).bind (fun x => x.l) = some (59 : Fin 168)
+        rw [horbit_j]
+        exact h59_c
+      exact hmin_N j hj hlabel
+  obtain ⟨c₂, horbit_N, hc₂l⟩ := wl_orbit_label_eq_some hreach_N
+  have htmark : c₂.stk (5 : Fin 27) = cfg₁.stk (5 : Fin 27) :=
+    wl_orbit_tmark_const N hrangecfg₁ c₂ horbit_N
+  have hc₁stk5 : cfg₁.stk (5 : Fin 27) = tRest := rfl
+  refine ⟨N, c₂, ?_, hc₂l, htmark.trans hc₁stk5⟩
+  have hcomp := wl_orbit_succ hstep₀ N
+  rw [hcomp]
+  exact horbit_N
+
+/-- **Fuel iteration, marker-list induction.** For every TMARK list `tmark`, any DRIVER(59) config
+    with slot 5 = `tmark` has an orbit reaching a DRIVER config whose slot 5 is `[]`. Plain
+    structural induction on `tmark`: nil case is the config itself (k = 0); cons case runs one
+    visit (`wl_ldriver_visit_consume_gen`, marker consumed, slot 5 = `tRest`) and applies the IH at
+    the reached config. Orbit composition uses `Function.iterate_add` + `comp_apply` — NO rw on the
+    visit equation, because rcases leaves the stack at the abstract walkPhaseTM.K/Γ type and
+    rewriting against `some (59 : Fin 168)` there hits the Λ/Fin 168 implicit-transparency boundary;
+    the chain goes through type-directed `Eq.trans`/`congrArg` instead. -/
+theorem wl_L_fuel_iterate_aux : ∀ (tmark : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (59 : Fin 168) → cfg.stk (5 : Fin 27) = tmark →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (59 : Fin 168) ∧
+        cfg'.stk (5 : Fin 27) = [] := by
+  intro tmark
+  induction tmark with
+  | nil =>
+    intro cfg h59 hstk
+    refine ⟨0, cfg, ?_, h59, hstk⟩
+    show wlOrbit 0 cfg = some cfg
+    rfl
+  | cons marker tRest ih =>
+    intro cfg h59 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (59 : Fin 168) := by simpa using h59
+    subst hl0
+    obtain ⟨N, cfg₂, horbit, hc₂l, hc₂stk⟩ := wl_ldriver_visit_consume_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    -- Orbit composition WITHOUT rw on horbit: rcases left S at the abstract walkPhaseTM.K/Γ type,
+    -- and rewriting with a hypothesis whose LHS carries `some (59 : Fin 168)` against that target
+    -- hits the Λ/Fin 168 implicit-transparency boundary. Type-directed Eq.trans/congrArg chain
+    -- instead (defeq checks at default transparency); the iterate_add + comp_apply rws are safe
+    -- because their patterns are generic.
+    have hcomp : wlOrbit (k' + N.succ) ⟨some (59 : Fin 168), v, S⟩ = some c'' := by
+      have h2 : (flip bind walkPhaseTM.step)^[N.succ]
+          (some ⟨some (59 : Fin 168), v, S⟩) = some cfg₂ := horbit
+      have h3 : (flip bind walkPhaseTM.step)^[k'] (some cfg₂) = some c'' := horbit'
+      have h4 : (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (59 : Fin 168), v, S⟩)) = some c'' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k' + N.succ]
+          (some ⟨some (59 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (59 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k' + N.succ, c'', hcomp, hc''l, hc''stk⟩
+
+/-- **Fuel iteration (config form).** From any DRIVER(59) config, some orbit reaches a DRIVER
+    config with TMARK@5 = [] — all markers consumed after finitely many visits. The L-region exit
+    condition: from the reached config, `wl_ldriver_none` steps to A-ENTRY(161). This is the
+    existence-only core of `cells(L) = T`; no numeric step bound (the B.4 ledger bound remains a
+    separate statement, AC-5c/5d). -/
+theorem wl_L_fuel_iterate {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (59 : Fin 168) ∧
+      cfg'.stk (5 : Fin 27) = [] :=
+  wl_L_fuel_iterate_aux (cfg.stk (5 : Fin 27)) cfg h59 rfl
+
+#print axioms wl_ldriver_some_gen
+#print axioms wl_ldriver_visit_consume_gen
+#print axioms wl_L_fuel_iterate_aux
+#print axioms wl_L_fuel_iterate
