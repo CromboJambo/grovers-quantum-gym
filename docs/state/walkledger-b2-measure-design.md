@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4s-1)
+## 9. Status checkpoint (2026-12-20, post inc 4s-2)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4s-1; zero sorries; 267
+**Landed since §8** (`lake build WalkLedger` green post inc 4s-2; zero sorries; 274
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -226,6 +226,15 @@ declarations per extract_decls):
   after subst close by plain rfl, not simp/rw on Function.update. Remaining battery: drain labels
   (4s-2), compute cluster + SKELETON (4s-3), unified `wl_step_tmark_inv` + orbit lift (4s-4).
   Axiom-clean.
+- **inc 4s-2** — slot-5 (TMARK) invariance battery, chunk 2: `wl_tmark_inv_restore_c`,
+  `wl_tmark_inv_restore_s`, `wl_tmark_inv_newctr`, `wl_tmark_inv_e3/e5/e8/e10` — seven per-step
+  TMARK@5 preservation lemmas for the drain labels (RESTORE_C 46, RESTORE_S 47, NEWCTR 48, E3 51,
+  E5 53, E8 56, E10 58). Drain mechanics landed in-file (verified on E3 first, templated ×7):
+  eta-bridge the stack into shape form inside hstep (`rw [← heta] at hstep`), `generalize` the
+  drained slot + `cases src` to split cons/nil structure inside the hypothesis, ride the shaped
+  some/none facts per branch via Eq.trans + Option.some.inj, read slot 5 by rfl. With chunks 1–2,
+  every cell-path label except the compute cluster (41/42/43) and SKELETON(60) is covered.
+  Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -235,15 +244,14 @@ descent.
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
 `wlWalkTerminates` — statement shape exists (inc 4q), mode-boundary composition landed (4q-B),
 cell-core segment closed (4q-C), per-visit loop body landed (4r), and the slot-5 invariance battery
-is underway (4s-1: push-only labels done). Battery sequence: (2) drain labels 46/47/48/51/53/56/58
-(cons/nil case splits; eta bridges `wlRCStk_eta` etc. already exist); (3) compute cluster 41 FUSED /
-42 RETAIN / 43 COMPUTE + SKELETON(60); (4) unified `wl_step_tmark_inv` over the cell range + orbit-
-level lift → WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle step
-facts, A-section dual-fuel workstream, and region transitions as machine facts (blocker items 1–4).
-Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,
-fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
-(WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
-transitions is still deferred in-file ("rides a later increment").
+is underway (4s-1 push-only + 4s-2 drain labels done). Battery sequence: (3) compute cluster 41
+FUSED / 42 RETAIN / 43 COMPUTE + SKELETON(60); (4) unified `wl_step_tmark_inv` over the cell range
++ orbit-level lift → WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
+step facts, A-section dual-fuel workstream, and region transitions as machine facts (blocker items
+1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract
+functions, fuel-pop law / W decomposition, and start@2 consumption audit remain gated.
+`wlPhasesRemaining` (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed;
+regionOf's tie to step transitions is still deferred in-file ("rides a later increment").
 
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,

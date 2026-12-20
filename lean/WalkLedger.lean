@@ -4580,3 +4580,245 @@ theorem wl_tmark_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h57 : cfg.l = some (57 : F
 #print axioms wl_tmark_inv_e6
 #print axioms wl_tmark_inv_e7
 #print axioms wl_tmark_inv_e9
+
+-- ================= B.2 inc 4s-2 — slot-5 (TMARK) invariance battery, chunk 2: drain labels =================
+-- **What this increment lands.** Seven per-step TMARK@5 invariance lemmas for the drain labels:
+-- RESTORE_C(46), RESTORE_S(47), NEWCTR(48), E3(51), E5(53), E8(56), E10(58). Each: given a step
+-- equation from a config at the label, the successor's TMARK@5 equals the source's. Chunk 2 of the
+-- battery gating L-region fuel iteration (cells(L) = T); with chunk 1 (push-only labels), every
+-- cell-path label except the compute cluster (41 FUSED / 42 RETAIN / 43 COMPUTE) and SKELETON(60)
+-- is covered.
+--
+-- **Drain mechanics (reusable, verified on E3 first then templated ×7).** Each drain label pops a
+-- source slot and pushes to a target slot (self-loop while nonempty, advance on exhaustion). The
+-- opaque-cfg proof route:
+--   1. eta-bridge: `have heta : wlXStk (S drain) (S target) S = S := wlXStk_eta S`, then
+--      `rw [← heta] at hstep` puts the step equation's stack into shape form;
+--   2. `generalize hs : S (drain : Fin 27) = src at hstep` + `cases src` splits the drained slot's
+--      cons/nil structure INSIDE hstep (no auxiliary disjunction needed);
+--   3. per branch: ride the shaped `wl_*_some`/`wl_*_none` fact via
+--      `Option.some.inj (Eq.trans hstep.symm hf)`, subst, and read slot 5 by plain `rfl`
+--      (the shape defs pin only drain/target slots — slot 5 is inherited from S).
+--   The house's arbitrary-stack descent wrappers (inc 4n) use the same eta-bridge direction; this
+--   increment adds the reverse rewrite + generalize-at-hypothesis mechanics for opaque cfgs.
+--
+-- **What is deliberately NOT landed.** Compute cluster 41/42/43 + SKELETON(60) (chunk 4s-3),
+-- unified `wl_step_tmark_inv` over the cell range + orbit-level lift (4s-4).
+--
+-- **Evidence gates respected (U-7 / §7).** Per-step stack-slot facts only — no termination claim,
+-- no step-count bound.
+
+-- ===== RESTORE_C (46): drain slot 24 → target 16 =====
+
+/-- **TMARK@5 invariance — RESTORE_C(46).** Any step from a label-46 config preserves slot 5: the
+    drain pops Rc@24 and pushes to CONST@16 (self-loop) or advances to RESTORE_S(47) on exhaustion;
+    neither writes slot 5. Proof: eta-bridge into `wlRCStk` shape, generalize + cases-split the
+    drained slot, ride `wl_restore_c_some/none`, read slot 5 by rfl. -/
+theorem wl_tmark_inv_restore_c {cfg cfg' : walkPhaseTM.Cfg} (h46 : cfg.l = some (46 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (46 : Fin 168) := by simpa using h46
+  subst hl0
+  have heta : wlRCStk (S (24 : Fin 27)) (S (16 : Fin 27)) S = S := wlRCStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (24 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_restore_c_none v (S (16 : Fin 27)) S
+    have hc' : cfg' = (⟨some (47 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk [] (S (16 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_restore_c_some v b rest (S (16 : Fin 27)) S
+    have hc' : cfg' = (⟨some (46 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest (b :: S (16 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== RESTORE_S (47): drain slot 25 → target 14 =====
+
+/-- **TMARK@5 invariance — RESTORE_S(47).** Drain pops Rs@25 → STR@14 (self-loop) or advances to
+    NEWCTR(48); slot 5 untouched. Same mechanics as `wl_tmark_inv_restore_c`. -/
+theorem wl_tmark_inv_restore_s {cfg cfg' : walkPhaseTM.Cfg} (h47 : cfg.l = some (47 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (47 : Fin 168) := by simpa using h47
+  subst hl0
+  have heta : wlRSStk (S (25 : Fin 27)) (S (14 : Fin 27)) S = S := wlRSStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (25 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_restore_s_none v (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (48 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk [] (S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_restore_s_some v b rest (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (47 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== NEWCTR (48): drain slot 21 → target 17 =====
+
+/-- **TMARK@5 invariance — NEWCTR(48).** Drain pops SumC@21 → Ctr@17 (self-loop) or advances to
+    E1(49) with the cell-entry carry reset (register slots 4/5 := false); slot 5 untouched. -/
+theorem wl_tmark_inv_newctr {cfg cfg' : walkPhaseTM.Cfg} (h48 : cfg.l = some (48 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (48 : Fin 168) := by simpa using h48
+  subst hl0
+  have heta : wlNCStk (S (21 : Fin 27)) (S (17 : Fin 27)) S = S := wlNCStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (21 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_newctr_none v (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (49 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        wlNCStk [] (S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_newctr_some v b rest (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (48 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== E3 (51): drain slot 23 → target 18 =====
+
+/-- **TMARK@5 invariance — E3(51).** Drain pops lenS@23 → pushes false onto O@18 (self-loop) or
+    advances to E4(52); slot 5 untouched. First drain label proved — the mechanics template for
+    chunk 2. -/
+theorem wl_tmark_inv_e3 {cfg cfg' : walkPhaseTM.Cfg} (h51 : cfg.l = some (51 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (51 : Fin 168) := by simpa using h51
+  subst hl0
+  have heta : wlE3Stk (S (23 : Fin 27)) (S (18 : Fin 27)) S = S := wlE3Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (23 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_e3_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (52 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_e3_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (51 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== E5 (53): drain slot 20 → target 18 =====
+
+/-- **TMARK@5 invariance — E5(53).** Drain pops SumS@20 → pushes popped digit onto O@18 (self-loop)
+    or advances to E6(54); slot 5 untouched. -/
+theorem wl_tmark_inv_e5 {cfg cfg' : walkPhaseTM.Cfg} (h53 : cfg.l = some (53 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (53 : Fin 168) := by simpa using h53
+  subst hl0
+  have heta : wlE5Stk (S (20 : Fin 27)) (S (18 : Fin 27)) S = S := wlE5Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (20 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_e5_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (54 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_e5_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (53 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== E8 (56): drain slot 22 → target 18 =====
+
+/-- **TMARK@5 invariance — E8(56).** Drain pops lenH@22 → pushes false onto O@18 (self-loop) or
+    advances to E9(57); slot 5 untouched. -/
+theorem wl_tmark_inv_e8 {cfg cfg' : walkPhaseTM.Cfg} (h56 : cfg.l = some (56 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (56 : Fin 168) := by simpa using h56
+  subst hl0
+  have heta : wlE8Stk (S (22 : Fin 27)) (S (18 : Fin 27)) S = S := wlE8Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (22 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_e8_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (57 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_e8_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (56 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== E10 (58): drain slot 19 → target 18 =====
+
+/-- **TMARK@5 invariance — E10(58).** Drain pops H@19 → pushes popped digit onto O@18 (self-loop)
+    or advances to DRIVER(59); slot 5 untouched. The E-chain's final drain — with chunk 1 and this
+    chunk, every cell-path label except the compute cluster (41/42/43) and SKELETON(60) is covered. -/
+theorem wl_tmark_inv_e10 {cfg cfg' : walkPhaseTM.Cfg} (h58 : cfg.l = some (58 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (58 : Fin 168) := by simpa using h58
+  subst hl0
+  have heta : wlE10Stk (S (19 : Fin 27)) (S (18 : Fin 27)) S = S := wlE10Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (19 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_e10_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (59 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_e10_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (58 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+#print axioms wl_tmark_inv_restore_c
+#print axioms wl_tmark_inv_restore_s
+#print axioms wl_tmark_inv_newctr
+#print axioms wl_tmark_inv_e3
+#print axioms wl_tmark_inv_e5
+#print axioms wl_tmark_inv_e8
+#print axioms wl_tmark_inv_e10
