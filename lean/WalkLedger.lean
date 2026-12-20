@@ -5465,3 +5465,87 @@ theorem wl_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlCell
 
 #print axioms wl_cell_succ_exists
 #print axioms wl_orbit_cell_upto_first_driver
+
+-- ================= B.2 inc 4s-5b — first-reach extraction + the visit-consume lemma =================
+-- **What this increment lands.** Two declarations closing the L-region fuel-iteration loop body:
+--   * `wl_orbit_least_label` — any reached label has a LEAST orbit index carrying it, with no
+--     earlier index doing so (least-number principle over `wlReachesLabel`: `Nat.find` +
+--     `find_spec`/`find_min`). Generic over the label; instantiated at DRIVER(59).
+--   * `wl_ldriver_visit_consume` — one full L-cell visit consumes exactly one TMARK: from
+--     DRIVER(59) with `marker :: tRest` at slot 5, the orbit reaches a config at label 59 whose
+--     slot 5 is `tRest`.
+--
+-- **Visit-consume composition** (all pieces pre-landed; this increment is pure assembly):
+--   1. driver pop — `wl_ldriver_some`: cfg₀ → SKELETON(60) with slot 5 = `tRest`, marker into
+--      register.1;
+--   2. first reach from SKELETON — `wl_skeleton_reaches_driver` + `wl_orbit_least_label` give the
+--      least visit index N with minimality;
+--   3. range closure (4s-5a) — every j ≤ N has an orbit config in cell range ∪ {59}; below N the
+--      59-case contradicts minimality → cell configs everywhere below N = the lift's hypothesis;
+--   4. orbit lift (4s-4) — slot 5 constant from cfg₁ to index N: c₂.stk 5 = cfg₁.stk 5 = `tRest`;
+--   5. re-indexing — `wl_orbit_succ` on the driver-pop equation: orbit (N+1) cfg₀ = orbit N cfg₁.
+--
+-- **What is deliberately NOT landed.** The fuel-iteration induction itself (marker-list recursion →
+-- TMARK empty → driver-none exit) and its tie to `cells(L) = T`. That is inc 4s-5c.
+--
+-- **Evidence gates respected (U-7 / §7).** Existence-only visit facts — no numeric step bound, no
+-- termination claim; the B.4 ledger bound remains a separate statement (AC-5c/5d).
+
+/-- **Least reach index.** Any reached label has a LEAST orbit index carrying it, with no earlier
+    index doing so — the least-number principle (`Nat.find` + `find_spec`/`find_min`) wrapped over
+    `wlReachesLabel`. Fuel iteration uses it to pick the first DRIVER(59) visit index, which is what
+    makes the range-closure hypothesis (cell configs below N) and the orbit lift applicable. -/
+theorem wl_orbit_least_label {l : Fin 168} {cfg : walkPhaseTM.Cfg}
+    (hreach : wlReachesLabel l cfg) :
+    ∃ N, wlOrbitLabel N cfg = some l ∧ ∀ m < N, wlOrbitLabel m cfg ≠ some l := by
+  refine ⟨Nat.find hreach, Nat.find_spec hreach, ?_⟩
+  intro m hm hpm
+  exact Nat.find_min hreach hm hpm
+
+/-- **One L-cell visit consumes exactly one TMARK.** From DRIVER(59) with `marker :: tRest` at
+    slot 5, the orbit reaches a config at label 59 whose slot 5 is `tRest`. Composition: driver pop
+    (`wl_ldriver_some` → SKELETON(60) with slot 5 = `tRest`, marker into register.1) + first reach
+    from SKELETON (`wl_skeleton_reaches_driver` + `wl_orbit_least_label`) + range closure
+    (`wl_orbit_cell_upto_first_driver`, 4s-5a) discharging the lift's hypothesis + orbit lift
+    (`wl_orbit_tmark_const`, 4s-4) carrying slot 5 across the cell path + `wl_orbit_succ`
+    re-indexing back to the driver config. The visit index is N.succ (driver pop + N cell-path
+    steps). This is the loop body of the L-region fuel iteration (cells(L) = T). -/
+theorem wl_ldriver_visit_consume (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (S : Fin 27 → List Bool) :
+    ∃ (N : ℕ) (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit N.succ ⟨some (59 : Fin 168), v, wlLDrvStk (marker :: tRest) S⟩ = some cfg₂ ∧
+      cfg₂.l = some (59 : Fin 168) ∧
+      cfg₂.stk (5 : Fin 27) = tRest := by
+  -- Step 1: driver pop — cfg₀ steps to the SKELETON config cfg₁ with slot 5 = tRest
+  have hstep₀ := wl_ldriver_some v tRest marker S
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (60 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), wlLDrvStk tRest S⟩
+  have hcell₁ : wlCellPathLabel cfg₁ := Or.inr (Or.inr rfl)
+  -- Step 2: first reach of DRIVER(59) from cfg₁, with minimality
+  have hreach : wlReachesLabel (59 : Fin 168) cfg₁ := wl_skeleton_reaches_driver rfl
+  obtain ⟨N, hreach_N, hmin_N⟩ := wl_orbit_least_label hreach
+  -- Step 3: range closure at cfg₁ → the lift's hypothesis (cell configs below N)
+  have hrangecfg₁ : ∀ j < N, ∃ c, wlOrbit j cfg₁ = some c ∧ wlCellPathLabel c := by
+    intro j hj
+    obtain ⟨c, horbit_j, hrange_j⟩ := wl_orbit_cell_upto_first_driver hcell₁ hmin_N j (by omega)
+    rcases hrange_j with hcell_c | h59_c
+    · exact ⟨c, horbit_j, hcell_c⟩
+    · exfalso
+      have hlabel : wlOrbitLabel j cfg₁ = some (59 : Fin 168) := by
+        show (wlOrbit j cfg₁).bind (fun x => x.l) = some (59 : Fin 168)
+        rw [horbit_j]
+        exact h59_c
+      exact hmin_N j hj hlabel
+  -- Step 4: orbit lift at cfg₁ — the config at index N has slot 5 = cfg₁.stk 5 = tRest
+  obtain ⟨c₂, horbit_N, hc₂l⟩ := wl_orbit_label_eq_some hreach_N
+  have htmark : c₂.stk (5 : Fin 27) = cfg₁.stk (5 : Fin 27) :=
+    wl_orbit_tmark_const N hrangecfg₁ c₂ horbit_N
+  have hc₁stk5 : cfg₁.stk (5 : Fin 27) = tRest := rfl
+  -- Step 5: compose with the driver pop — orbit (N+1) cfg₀ = orbit N cfg₁
+  refine ⟨N, c₂, ?_, hc₂l, htmark.trans hc₁stk5⟩
+  have hcomp := wl_orbit_succ hstep₀ N
+  rw [hcomp]
+  exact horbit_N
+
+#print axioms wl_orbit_least_label
+#print axioms wl_ldriver_visit_consume
