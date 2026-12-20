@@ -3641,3 +3641,444 @@ theorem wl_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel cfg 
 #print axioms wl_chain_label_cases_all
 #print axioms wl_chain_step_descent
 #print axioms wl_chain_reaches_driver
+
+-- ================= B.2 inc 4p-C — compute-phase nested-depletion WF assembly (sub-inc C) =================
+-- **What this increment lands.** The §5.1 compute-loop termination argument, sorryAx-free:
+--   1. `wl_reaches_of_exit` — generalized one-step exit bridge (inc 4o's DRIVER-only bridge, label
+--      generalized): a step into an `l`-labelled config reaches `l` in one orbit step.
+--   2. μ-routing ties: `wl_retain_routes_compute` (every RETAIN(42) step lands at COMPUTE(43); all four
+--      δ branches end in goto 43) and `wl_compute_routes_fused` (COMPUTE(43) self-loops to FUSED(41),
+--      riding inc 4p's `wl_compute_neutral`). Neither routing label touches a wlDepletionL operand:
+--      depletion is invariant — μ-neutral.
+--   3. `wl_fused_step_cases` — eight-pattern FUSED(41) step-case lemma over arbitrary stacks:
+--      mirror-shape rewrite + emptiness case-split routes each pattern to its inc 4p-A tie; conclusion
+--      exposes successor components and disjoins exit-to-FIN(44) vs RETAIN(42)-with-strict-drop.
+--   4. `wl_fused_reaches_fin` — the nested WF assembly: strong induction on a bound above wlDepletionL;
+--      each FUSED step either exits or drops the measure and routes back through the μ-neutral pair to
+--      a FUSED config with strictly smaller measure — the IH re-applies at the original bound.
+--   5. `wl_compute_reaches_fin` — headline: every compute-phase config (wlComputeLabel: 41/42/43)
+--      reaches FIN(44).
+--
+-- **Architecture note.** Component lemmas are stated over explicit `(v : CCReg) (S : Fin 27 → List Bool)`
+-- with successor components EXPOSED (reg'/stk'), so routing chains without opacity; opaque-cfg consumers
+-- bridge by defeq (K ≡ Fin 27, Γ ≡ Bool), exactly as inc 4o's `wl_chain_step_descent` does. RETAIN's
+-- proof case-splits reg A/B/C into eight concrete shapes — δ's dependent push-match resolves only when
+-- the register is concrete (the stuck-match form does not unify with a plain match under rfl).
+--
+-- **Evidence gates respected (U-7 / §5.1).** This lands REACHABILITY of FIN(44) from compute-phase
+-- configs — NOT a termination claim and NOT a step-count bound. The Ctr/register pushes in the tie
+-- equations remain disposition, never witnesses — the witness is the wlDepletionL drop at each FUSED
+-- pop. Still outstanding for `walk_terminates`: `iterateWalk`/`halted` definitions (§4 shape) and the
+-- B.4 ledger bound; B.2/B.3/B.3′/B.4 remain separate claims (line-4640 discipline).
+
+/-- **Generalized one-step exit bridge** (inc 4o's `wl_reaches_driver_of_exit` with the label
+    generalized): a step into a config carrying label `l` reaches `l` in one orbit step. Orbit-composition
+    glue for the compute-phase assembly; mirrors the inc 4o peel-law proof verbatim. -/
+theorem wl_reaches_of_exit {cfg cfg' : walkPhaseTM.Cfg} {l : Fin 168}
+    (hstep : walkPhaseTM.step cfg = some cfg') (hl : cfg'.l = some l) :
+    wlReachesLabel l cfg := by
+  refine ⟨1, ?_⟩
+  simp only [wlOrbitLabel]
+  have h1 : wlOrbit 1 cfg = some cfg' := by
+    have hp := wl_orbit_succ hstep 0
+    simpa [wlOrbit] using hp
+  rw [h1]
+  exact hl
+
+/-- **RETAIN μ-routing tie (label 42).** Every RETAIN step lands at COMPUTE(43) and leaves
+    `wlDepletionL` invariant. δ WalkPhase.lean: the four branch outcomes (reg B/C emptiness) all end in
+    goto 43; the pushes touch H@19 / lenH@22 / Rc@24 / Rs@25 — none is a wlDepletionL operand
+    (Ctr@17 / CONST@16 / STR@14). Proof case-splits reg A/B/C into eight concrete shapes: δ's dependent
+    push-match resolves only on a concrete register, so each branch carries its explicit Function.update
+    tower (nesting = execution order, inc 4m template) and pointwise invariance readings at 14/16/17. -/
+theorem wl_retain_routes_compute (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (42 : Fin 168), v, S⟩ =
+        some ⟨some (43 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionL stk' = wlDepletionL S := by
+  rcases v with ⟨oa, ob, oc, c4, c5⟩
+  rcases oa with _ | t <;> rcases ob with _ | y <;> rcases oc with _ | z
+  · -- A=none, B=none, C=none: pushes 19, 22
+    refine ⟨(none, none, none, c4, c5),
+      Function.update
+        (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=none, B=none, C=some z: pushes 19, 22, 25
+    refine ⟨(none, none, some z, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=none, B=some y, C=none: pushes 19, 22, 24
+    refine ⟨(none, some y, none, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (24 : Fin 27) (y :: S (24 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=none, lockstep B=some y, C=some z: pushes 19, 22, 24, 25
+    refine ⟨(none, some y, some z, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=some t, B=none, C=none: pushes 19, 22
+    refine ⟨(some t, none, none, c4, c5),
+      Function.update
+        (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=some t, B=none, C=some z: pushes 19, 22, 25
+    refine ⟨(some t, none, some z, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=some t, B=some y, C=none: pushes 19, 22, 24
+    refine ⟨(some t, some y, none, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (24 : Fin 27) (y :: S (24 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+  · -- A=some t, lockstep B=some y, C=some z: pushes 19, 22, 24, 25
+    refine ⟨(some t, some y, some z, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update
+            (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+            (22 : Fin 27) (false :: S (22 : Fin 27)))
+          (24 : Fin 27) (y :: S (24 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)),
+      ?_, ?_⟩
+    · exact rfl
+    · have r14 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (14 : Fin 27) = S (14 : Fin 27) := by
+        simp [Function.update]
+      have r16 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (16 : Fin 27) = S (16 : Fin 27) := by
+        simp [Function.update]
+      have r17 : (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (19 : Fin 27) (t :: S (19 : Fin 27)))
+              (22 : Fin 27) (false :: S (22 : Fin 27)))
+            (24 : Fin 27) (y :: S (24 : Fin 27)))
+          (25 : Fin 27) (z :: S (25 : Fin 27))) (17 : Fin 27) = S (17 : Fin 27) := by
+        simp [Function.update]
+      simp only [wlDepletionL, r14, r16, r17]
+
+/-- **COMPUTE μ-routing tie (label 43).** COMPUTE self-loops to FUSED(41) with `wlDepletionL` invariant
+    — rides inc 4p's `wl_compute_neutral` directly (pushes SumS@20 / lenS@23 / SumC@21, loads the
+    carry-outs into reg D/E; no operand slot touched). -/
+theorem wl_compute_routes_fused (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (43 : Fin 168), v, S⟩ =
+        some ⟨some (41 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionL stk' = wlDepletionL S := by
+  have ht := wl_compute_neutral v S
+  exact ⟨(v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1,
+      faCarryO v.1 v.2.2.1 v.2.2.2.2),
+    wlComputeStk v S, ht.1, ht.2⟩
+
+/-- **FUSED step-case lemma (label 41, eight-pattern coverage).** From ANY FUSED config — arbitrary
+    stack, no lockstep assumption — the step either exits to FIN(44) (all operands empty) or advances to
+    RETAIN(42) with `wlDepletionL` strictly dropped. Mirror-shape rewrite (`S = wlFusedStk (S 17)
+    (S 16) (S 14) S`) + emptiness case-split routes each pattern to its inc 4p-A tie; successor
+    components are EXPOSED so the μ-routing ties chain without opacity. Decrease facts: exact drops
+    ride the landed `_step_tie` conjunctions where available, else `wlDepletionL_fusedStk` + arithmetic. -/
+theorem wl_fused_step_cases (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (l' : Fin 168) (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (41 : Fin 168), v, S⟩ = some ⟨some l', reg', stk'⟩ ∧
+      (l' = (44 : Fin 168) ∨
+       (l' = (42 : Fin 168) ∧ wlDepletionL stk' < wlDepletionL S)) := by
+  have hshape : S = wlFusedStk (S 17) (S 16) (S 14) S := by
+    funext k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, h17]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, h17, h16]
+        · simp [wlFusedStk, h17, h16, h14]
+  rw [hshape]
+  generalize ha17 : S (17 : Fin 27) = A17
+  generalize ha16 : S (16 : Fin 27) = A16
+  generalize ha14 : S (14 : Fin 27) = A14
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil, nil): all-none → FIN(44)
+    refine ⟨(44 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] [] S, ?_, Or.inl rfl⟩
+    exact wl_fused_allnone v S
+  · -- (nil, nil, z::c): STR only → RETAIN(42)
+    refine ⟨(42 : Fin 168), (none, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_str_only v z c S
+    · simp [wlDepletionL_fusedStk]
+  · -- (nil, y::b, nil): CONST only → RETAIN(42)
+    refine ⟨(42 : Fin 168), (none, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_const_only v y b S
+    · simp [wlDepletionL_fusedStk]
+  · -- (nil, y::b, z::c): CONST+STR → RETAIN(42)
+    refine ⟨(42 : Fin 168), (none, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] b c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_const_str v y z b c S
+    · simp [wlDepletionL_fusedStk]; omega
+  · -- (x::a, nil, nil): Ctr only → RETAIN(42)
+    refine ⟨(42 : Fin 168), (some x, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_passthrough_ctr v x a S
+    · exact (wl_fused_passthrough_ctr_step_tie v x a S).2
+  · -- (x::a, nil, z::c): Ctr+STR → RETAIN(42)
+    refine ⟨(42 : Fin 168), (some x, none, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a [] c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_ctr_str v x z a c S
+    · simp [wlDepletionL_fusedStk]; omega
+  · -- (x::a, y::b, nil): Ctr+CONST → RETAIN(42)
+    refine ⟨(42 : Fin 168), (some x, some y, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b [] S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_ctr_const v x y a b S
+    · simp [wlDepletionL_fusedStk]; omega
+  · -- (x::a, y::b, z::c): all nonempty → RETAIN(42)
+    refine ⟨(42 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b c S, ?_, Or.inr ⟨rfl, ?_⟩⟩
+    · exact wl_fused_some v x y z a b c S
+    · exact (wl_fused_some_step_tie v x y z a b c S).2
+
+/-- **Compute-phase nested depletion — the §5.1 WF argument.** Every FUSED(41) config reaches FIN(44).
+    Strong induction on a bound `d` above `wlDepletionL`: each FUSED step either exits (one-step bridge)
+    or drops the measure and routes back through the μ-neutral RETAIN→COMPUTE pair to a FUSED config
+    with strictly smaller depletion. The IH re-applies at the ORIGINAL bound `wlDepletionL S` — the drop
+    is strict, so `wlDepletionL S < d` discharges the side condition and the recursion is well-founded
+    on ℕ. This is the nested-depletion witness §5.1 demanded: NOT a flat stage⊕drain chain, and the Ctr
+    pushes remain disposition — the witness is the operand-stack drop at each FUSED pop. -/
+theorem wl_fused_reaches_fin {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (41 : Fin 168)) :
+    wlReachesLabel (44 : Fin 168) cfg := by
+  have key : ∀ (d : ℕ), ∀ (cfg' : walkPhaseTM.Cfg), cfg'.l = some (41 : Fin 168) →
+      wlDepletionL cfg'.stk < d → wlReachesLabel (44 : Fin 168) cfg' := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro cfg' h41' hdep'
+      rcases cfg' with ⟨l0, v, S⟩
+      have hl0 : l0 = some (41 : Fin 168) := by simpa using h41'
+      subst hl0
+      obtain ⟨l', reg', stk', hstep, hdesc⟩ := wl_fused_step_cases v S
+      cases hdesc with
+      | inl hexit =>
+        subst hexit
+        exact wl_reaches_of_exit hstep rfl
+      | inr hcont =>
+        obtain ⟨h42', hdec⟩ := hcont
+        subst h42'
+        obtain ⟨reg₂, stk₂, hr1, hdep1⟩ := wl_retain_routes_compute reg' stk'
+        obtain ⟨reg₃, stk₃, hr2, hdep2⟩ := wl_compute_routes_fused reg₂ stk₂
+        have hlt : wlDepletionL stk₃ < wlDepletionL S := by
+          rw [hdep2, hdep1]; exact hdec
+        have hreach : wlReachesLabel (44 : Fin 168)
+            ⟨some (41 : Fin 168), reg₃, stk₃⟩ :=
+          ih (wlDepletionL S) hdep' ⟨some (41 : Fin 168), reg₃, stk₃⟩ rfl hlt
+        exact wl_reaches_of_step hstep
+          (wl_reaches_of_step hr1 (wl_reaches_of_step hr2 hreach))
+  exact key (wlDepletionL cfg.stk + 1) cfg h41 (Nat.lt_succ_self _)
+
+/-- Compute-phase label membership (FUSED 41 / RETAIN 42 / COMPUTE 43) — the §5.1 region outside the
+    chain range 44..58, riding `wlDepletionL` rather than the chain lex order. -/
+def wlComputeLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ (l.val = 41 ∨ l.val = 42 ∨ l.val = 43)
+
+/-- **Sub-inc C headline.** Every compute-phase config reaches FIN(44). RETAIN/COMPUTE entry routes
+    first (defeq-bridged application of the μ-routing ties, inc 4o pattern), then the FUSED nested-depletion
+    assembly applies. REACHABILITY only — not a termination claim, not a step-count bound; `walk_terminates`
+    still needs the `iterateWalk`/`halted` definitions (§4 shape) and the B.4 ledger bound. -/
+theorem wl_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabel cfg) :
+    wlReachesLabel (44 : Fin 168) cfg := by
+  obtain ⟨l, hl, hrng⟩ := hcomp
+  have hcases : l = (41 : Fin 168) ∨ l = (42 : Fin 168) ∨ l = (43 : Fin 168) := by
+    rcases hrng with h | h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr (by omega))
+  rcases hcases with rfl | rfl | rfl
+  · -- FUSED(41)
+    exact wl_fused_reaches_fin hl
+  · -- RETAIN(42): route ×2 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (42 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₂, stk₂, hr1, _⟩ := wl_retain_routes_compute v S
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_compute_routes_fused reg₂ stk₂
+    exact wl_reaches_of_step hr1
+      (wl_reaches_of_step hr2
+        (wl_fused_reaches_fin (cfg := ⟨some (41 : Fin 168), reg₃, stk₃⟩) rfl))
+  · -- COMPUTE(43): route ×1 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (43 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_compute_routes_fused v S
+    exact wl_reaches_of_step hr2
+      (wl_fused_reaches_fin (cfg := ⟨some (41 : Fin 168), reg₃, stk₃⟩) rfl)
+
+#print axioms wl_reaches_of_exit
+#print axioms wl_retain_routes_compute
+#print axioms wl_compute_routes_fused
+#print axioms wl_fused_step_cases
+#print axioms wl_fused_reaches_fin
+#print axioms wl_compute_reaches_fin

@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-19, post inc 4p-A)
+## 9. Status checkpoint (2026-12-20, post inc 4p-C)
 
-**Landed since §8** (`lake build WalkLedger` green at HEAD `68869db`; zero sorries; 236
+**Landed since §8** (`lake build WalkLedger` green post inc 4p-C; zero sorries; 243
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -180,6 +180,14 @@ declarations per extract_decls):
 - **inc 4p-A** (68869db) — FUSED mirror-shape operand patterns: eight-pattern coverage of
   FUSED(41)'s operand emptiness across Ctr@17/CONST@16/STR@14, assumption-free ∀-coverage
   (owner ruling 12-19); grounds the compute-loop nested-depletion WF induction (sub-inc C).
+- **inc 4p-C** — compute-phase nested-depletion WF assembly (sub-inc C): `wl_fused_step_cases`
+  (eight-pattern FUSED step-case over arbitrary stacks, successor components exposed), μ-routing
+  ties `wl_retain_routes_compute` / `wl_compute_routes_fused` (RETAIN(42)/COMPUTE(43) never touch
+  a wlDepletionL operand — depletion invariant), and the strong-induction assembly
+  `wl_fused_reaches_fin` → headline `wl_compute_reaches_fin`: every compute-phase config
+  (labels 41/42/43) reaches FIN(44). The §5.1 nested witness: each FUSED pop strictly drops
+  wlDepletionL and the μ-neutral pair routes back — IH re-applies at the original bound.
+  Axiom-clean `[propext, Classical.choice, Quot.sound]`.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -187,9 +195,11 @@ remains evidence of progress; the lexicographic measure must independently estab
 descent.
 
 **Next (per §6 sequence + the in-file blocker inventory):** `iterateWalk`/`halted` definitions —
-the walk_terminates statement shape does not exist yet (blocker item 5) — plus compute-phase
-nested depletion (sub-inc C), then B.4 ledger bound (AC-5c). Boundary-contract functions,
-fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
+the walk_terminates statement shape does not exist yet (blocker item 5) — then B.4 ledger bound
+(AC-5c). Both phase assemblies now land: chain configs reach DRIVER(59) (inc 4o) and compute-phase
+configs reach FIN(44) (inc 4p-C); what remains is composing them into the walk_terminates statement
+shape plus the ledger bound. Boundary-contract functions, fuel-pop law / W decomposition, and
+start@2 consumption audit remain gated. `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 
