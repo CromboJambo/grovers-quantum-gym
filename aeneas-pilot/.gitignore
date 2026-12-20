@@ -1,0 +1,7 @@
+# Heavy vendored dirs and build products — never commit these here.
+# If the pilot working tree is rsync'd into this directory, keep it out:
+aeneas/
+charon/
+output/
+target/
+*.orig
