@@ -2,8 +2,7 @@
 
 **Status:** draft — low-risk addition to the established aeneas route. Grounded against repo
 state (`aeneas-pilot/` vendored at repo root, `scripts/lean-audit/nanoda-check.py`,
-`crates/positional-core`). Orthogonal to the active WalkLedger B.2 work (`lean/WalkLedger.lean`,
-`lean/walkledger-6h-probe.lean`) — do not touch those files.
+`crates/positional-core`). Orthogonal to the active WalkLedger B.2 work (`lean/WalkLedger.lean`) — do not touch that file.
 
 Skill reference: `references/mir-lean-extraction.md` (load before touching extracted-code
 theorems or versioning policy around extraction).
@@ -90,7 +89,7 @@ repo-root `aeneas-pilot/` vendored copy. The cache must write into
 
 ## Handoff note
 
-This spec is orthogonal to the active WalkLedger B.2 increments (`lean/WalkLedger.lean`
-modified, `lean/walkledger-6h-probe.lean` untracked). Do not touch those files. The aeneas
+This spec is orthogonal to the active WalkLedger B.2 increments (`lean/WalkLedger.lean`, actively
+modified). Do not touch that file. The aeneas
 pipeline lives at `~/tools/aeneas-pilot` (working tree) and is vendored at repo root
 `aeneas-pilot/`. Load `references/mir-lean-extraction.md` before any extracted-code work.
