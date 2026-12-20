@@ -6219,3 +6219,359 @@ theorem wl_b_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
 #print axioms wl_b_e8_none
 #print axioms wl_b_e10_some
 #print axioms wl_b_e10_none
+
+-- ================= B.2 inc 5c — rDrain drain-loop step facts (blocker item 2, third leg) =================
+-- **What this increment lands.** The seven rDrain drain-loop labels with some/none cases:
+-- RESTORE_C(142) Rc@24→CONST@16, RESTORE_S(143) Rs@25→STR@14, NEWCTR(144) SumC@21→Ctr@17
+-- (exhaustion = carry-reset load → E1), E3(147) lenS@23→O@18 constant-false, E5(149) SumS@20→O@18
+-- popped-value, E8(152) lenH@22→O@18 constant-false, E10(154) head@19→O@18 popped-value →
+-- R_DRIVER(155). All seven are δ-structurally identical to their L twins (46/47/48/51/53/56/58);
+-- the shaped stack families (wlRCStk/wlRSStk/wlNCStk/wlE3Stk/wlE5Stk/wlE8Stk/wlE10Stk) are
+-- label-independent slot assignments and transfer as-is. Bodies derived mechanically from the landed
+-- L lemmas by label-token swap ((l : Fin 168) tokens only — Fin 27 slot indices untouched),
+-- re-verified against the rDrain δ code (WalkPhase.lean :1365-1455). Green first-try.
+--
+-- **What is deliberately NOT landed.** The rDrain compute cluster (FUSED_R 137, RETAIN_R 138,
+-- COMPUTE_R 139 — dual-fuel), R_DRIVER(155) TMARK2@4 fuel structure, all of rMat (132–136), and the
+-- B branch/pop labels. Descent lemmas still ride the per-region chain WF assemblies once every label
+-- has raw facts.
+--
+-- **Evidence gates respected (U-7 / §7).** Raw δ transition facts only — no reachability, no
+-- termination claim, no step bound.
+
+/-- **R RESTORE_C (some).** label 142, Rc@24 = `b :: rest`: pop `b` → reg.1, push `b` → CONST@16 (self-maintaining; region R's CONST is constant), self-loop 142. δ WalkPhase.lean:1365-1373. Mirrors wl_restore_c_some — shaped family transfers as-is. -/
+theorem wl_r_restore_c_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk (b :: rest) o S⟩ =
+    some ⟨some (142 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRCStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlRCStk (b :: rest) o S) (24 : Fin 27) rest)
+      (16 : Fin 27) (b :: o) k = wlRCStk rest (b :: o) S k := by
+    intro k
+    by_cases h24 : k = (24 : Fin 27)
+    · subst h24; simp [wlRCStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlRCStk, Function.update]
+      · simp [wlRCStk, Function.update, h24, h16]
+  have hfg : Function.update
+      (Function.update (wlRCStk (b :: rest) o S) (24 : Fin 27) rest)
+      (16 : Fin 27) (b :: o) = wlRCStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk (b :: rest) o S⟩ =
+      some ⟨some (142 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlRCStk (b :: rest) o S) (24 : Fin 27) rest)
+          (16 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (142 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R RESTORE_C (none).** label 142, Rc@24 empty: exhaust → RESTORE_S(143), reg.1 := none, stack unchanged. δ WalkPhase.lean:1365-1373. Mirrors wl_restore_c_none — shaped family transfers as-is. -/
+theorem wl_r_restore_c_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk [] o S⟩ =
+    some ⟨some (143 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRCStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlRCStk [] o S) (24 : Fin 27) [] k = wlRCStk [] o S k := by
+    intro k
+    by_cases hk : k = (24 : Fin 27)
+    · subst hk; simp [wlRCStk, Function.update]
+    · simp [wlRCStk, Function.update, hk]
+  have hfg : Function.update (wlRCStk [] o S) (24 : Fin 27) [] = wlRCStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk [] o S⟩ =
+      some ⟨some (143 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRCStk [] o S) (24 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (143 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R RESTORE_S (some).** label 143, Rs@25 = `b :: rest`: pop `b` → reg.1, push `b` → STR@14, self-loop 143. δ WalkPhase.lean:1374-1381. Mirrors wl_restore_s_some — shaped family transfers as-is. -/
+theorem wl_r_restore_s_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+    some ⟨some (143 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) k = wlRSStk rest (b :: o) S k := by
+    intro k
+    by_cases h25 : k = (25 : Fin 27)
+    · subst h25; simp [wlRSStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlRSStk, Function.update]
+      · simp [wlRSStk, Function.update, h25, h14]
+  have hfg : Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) = wlRSStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+      some ⟨some (143 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+          (14 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (143 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R RESTORE_S (none).** label 143, Rs@25 empty: exhaust → NEWCTR(144), reg.1 := none, stack unchanged. δ WalkPhase.lean:1374-1381. Mirrors wl_restore_s_none — shaped family transfers as-is. -/
+theorem wl_r_restore_s_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk [] o S⟩ =
+    some ⟨some (144 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlRSStk [] o S) (25 : Fin 27) [] k = wlRSStk [] o S k := by
+    intro k
+    by_cases hk : k = (25 : Fin 27)
+    · subst hk; simp [wlRSStk, Function.update]
+    · simp [wlRSStk, Function.update, hk]
+  have hfg : Function.update (wlRSStk [] o S) (25 : Fin 27) [] = wlRSStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk [] o S⟩ =
+      some ⟨some (144 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRSStk [] o S) (25 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (144 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R NEWCTR (some).** label 144, SumC@21 = `b :: rest`: pop `b` → reg.1, push `b` → Ctr@17, self-loop 144. δ WalkPhase.lean:1382-1392. Mirrors wl_newctr_some — shaped family transfers as-is. -/
+theorem wl_r_newctr_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+    some ⟨some (144 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlNCStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) k = wlNCStk rest (b :: o) S k := by
+    intro k
+    by_cases h21 : k = (21 : Fin 27)
+    · subst h21; simp [wlNCStk, Function.update]
+    · by_cases h17 : k = (17 : Fin 27)
+      · subst h17; simp [wlNCStk, Function.update]
+      · simp [wlNCStk, Function.update, h21, h17]
+  have hfg : Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) = wlNCStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+      some ⟨some (144 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+          (17 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (144 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R NEWCTR (none).** label 144, SumC@21 empty: reset carries (`load`) → E1(145), reg = (none,·,·,false,false), stack unchanged — the cell-entry carry discipline. δ WalkPhase.lean:1382-1392. Mirrors wl_newctr_none — shaped family transfers as-is. -/
+theorem wl_r_newctr_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk [] o S⟩ =
+    some ⟨some (145 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+      wlNCStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlNCStk [] o S) (21 : Fin 27) [] k = wlNCStk [] o S k := by
+    intro k
+    by_cases hk : k = (21 : Fin 27)
+    · subst hk; simp [wlNCStk, Function.update]
+    · simp [wlNCStk, Function.update, hk]
+  have hfg : Function.update (wlNCStk [] o S) (21 : Fin 27) [] = wlNCStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk [] o S⟩ =
+      some ⟨some (145 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        Function.update (wlNCStk [] o S) (21 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (145 : Fin 168),
+          (none, v.2.1, v.2.2.1, false, false), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E3 drain (some).** label 147, lenS@23 = `b :: rest`: pop `b` → reg.1, push constant `false` → O@18 (lenS falses), self-loop 147. δ WalkPhase.lean:1405-1411. Mirrors wl_e3_some — shaped family transfers as-is. -/
+theorem wl_r_e3_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+    some ⟨some (147 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk rest (false :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) k = wlE3Stk rest (false :: o) S k := by
+    intro k
+    by_cases h23 : k = (23 : Fin 27)
+    · subst h23; simp [wlE3Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE3Stk, Function.update]
+      · simp [wlE3Stk, Function.update, h23, h18]
+  have hfg : Function.update
+      (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) = wlE3Stk rest (false :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+      some ⟨some (147 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+          (18 : Fin 27) (false :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (147 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E3 drain (none).** label 147, lenS@23 empty: exhaust → E4(148), reg.1 := none, stack unchanged. δ WalkPhase.lean:1405-1411. Mirrors wl_e3_none — shaped family transfers as-is. -/
+theorem wl_r_e3_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk [] o S⟩ =
+    some ⟨some (148 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE3Stk [] o S) (23 : Fin 27) [] k = wlE3Stk [] o S k := by
+    intro k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, Function.update]
+    · simp [wlE3Stk, Function.update, hk]
+  have hfg : Function.update (wlE3Stk [] o S) (23 : Fin 27) [] = wlE3Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk [] o S⟩ =
+      some ⟨some (148 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE3Stk [] o S) (23 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (148 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E5 drain (some).** label 149, SumS@20 = `b :: rest`: pop `b` → reg.1, push popped value `b` → O@18, self-loop 149. δ WalkPhase.lean:1416-1423. Mirrors wl_e5_some — shaped family transfers as-is. -/
+theorem wl_r_e5_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+    some ⟨some (149 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) k = wlE5Stk rest (b :: o) S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlE5Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE5Stk, Function.update]
+      · simp [wlE5Stk, Function.update, h20, h18]
+  have hfg : Function.update
+      (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) = wlE5Stk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+      some ⟨some (149 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+          (18 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (149 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E5 drain (none).** label 149, SumS@20 empty: exhaust → E6(150), reg.1 := none, stack unchanged. δ WalkPhase.lean:1416-1423. Mirrors wl_e5_none — shaped family transfers as-is. -/
+theorem wl_r_e5_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk [] o S⟩ =
+    some ⟨some (150 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE5Stk [] o S) (20 : Fin 27) [] k = wlE5Stk [] o S k := by
+    intro k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, Function.update]
+    · simp [wlE5Stk, Function.update, hk]
+  have hfg : Function.update (wlE5Stk [] o S) (20 : Fin 27) [] = wlE5Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk [] o S⟩ =
+      some ⟨some (150 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE5Stk [] o S) (20 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (150 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E8 drain (some).** label 152, lenH@22 = `b :: rest`: pop `b` → reg.1, push constant `false` → O@18 (lenH falses), self-loop 152. δ WalkPhase.lean:1436-1442. Mirrors wl_e8_some — shaped family transfers as-is. -/
+theorem wl_r_e8_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+    some ⟨some (152 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk rest (false :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) k = wlE8Stk rest (false :: o) S k := by
+    intro k
+    by_cases h22 : k = (22 : Fin 27)
+    · subst h22; simp [wlE8Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE8Stk, Function.update]
+      · simp [wlE8Stk, Function.update, h22, h18]
+  have hfg : Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) = wlE8Stk rest (false :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+      some ⟨some (152 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+          (18 : Fin 27) (false :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (152 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E8 drain (none).** label 152, lenH@22 empty: exhaust → E9(153), reg.1 := none, stack unchanged. δ WalkPhase.lean:1436-1442. Mirrors wl_e8_none — shaped family transfers as-is. -/
+theorem wl_r_e8_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk [] o S⟩ =
+    some ⟨some (153 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE8Stk [] o S) (22 : Fin 27) [] k = wlE8Stk [] o S k := by
+    intro k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, Function.update]
+    · simp [wlE8Stk, Function.update, hk]
+  have hfg : Function.update (wlE8Stk [] o S) (22 : Fin 27) [] = wlE8Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk [] o S⟩ =
+      some ⟨some (153 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE8Stk [] o S) (22 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (153 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E10 drain (some).** label 154, head@19 = `b :: rest`: pop `b` → reg.1, push popped value `b` → O@18, self-loop 154. δ WalkPhase.lean:1447-1455. Mirrors wl_e10_some — shaped family transfers as-is. -/
+theorem wl_r_e10_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+    some ⟨some (154 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) k = wlE10Stk rest (b :: o) S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlE10Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE10Stk, Function.update]
+      · simp [wlE10Stk, Function.update, h19, h18]
+  have hfg : Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) = wlE10Stk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+      some ⟨some (154 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+          (18 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (154 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **R E10 drain (none).** label 154, head@19 empty: exhaust → R_DRIVER(155), reg.1 := none, stack unchanged. δ WalkPhase.lean:1447-1455. Mirrors wl_e10_none — shaped family transfers as-is. -/
+theorem wl_r_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk [] o S⟩ =
+    some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE10Stk [] o S) (19 : Fin 27) [] k = wlE10Stk [] o S k := by
+    intro k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, Function.update]
+    · simp [wlE10Stk, Function.update, hk]
+  have hfg : Function.update (wlE10Stk [] o S) (19 : Fin 27) [] = wlE10Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk [] o S⟩ =
+      some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE10Stk [] o S) (19 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (155 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_r_restore_c_some
+#print axioms wl_r_restore_c_none
+#print axioms wl_r_restore_s_some
+#print axioms wl_r_restore_s_none
+#print axioms wl_r_newctr_some
+#print axioms wl_r_newctr_none
+#print axioms wl_r_e3_some
+#print axioms wl_r_e3_none
+#print axioms wl_r_e5_some
+#print axioms wl_r_e5_none
+#print axioms wl_r_e8_some
+#print axioms wl_r_e8_none
+#print axioms wl_r_e10_some
+#print axioms wl_r_e10_none
