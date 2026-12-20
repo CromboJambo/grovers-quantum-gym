@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 5a)
+## 9. Status checkpoint (2026-12-20, post inc 5b)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 5a; zero sorries; 303
+**Landed since §8** (`lake build WalkLedger` green post inc 5b; zero sorries; 311
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -313,6 +313,17 @@ declarations per extract_decls):
   item 2): drain-loop labels (RESTORE_S 121, NEWCTR 122, E8 127, E10 129), branch/pop labels
   (FUSED_B 117, RETAIN_B 118, COMPUTE_B 119, FIN_C 120, DRIVER 130), all of rMat (132–136), and the
   rest of rDrain (137–155). Axiom-clean.
+- **inc 5b** — **B drain-loop step facts (blocker item 2, second leg)**. Four labels × some/none:
+  RESTORE_S(121) Rs@25→stride@14 (`wl_b_restore_s_some/none`), NEWCTR(122) SumC@21→Ctr@17 with
+  exhaustion = carry-reset load → B1 (`wl_b_newctr_some/none`), E8(127) lenH@22→O@18 constant-false
+  emission (`wl_b_e8_some/none`), E10(129) head@19→O@18 popped-value emission → DRIVER(130)
+  (`wl_b_e10_some/none`). All four are δ-structurally identical to their L twins (47/48/56/58); the
+  shaped stack families (wlRSStk/wlNCStk/wlE8Stk/wlE10Stk) are label-independent slot assignments and
+  transfer as-is. Bodies derived mechanically from the landed L lemmas by label-token swap
+  ((l : Fin 168) tokens only — Fin 27 slots untouched), re-verified against the B δ code
+  (WalkPhase.lean :1187-1194, :1195-1211, :1237-1243, :1248-1256). Green first-try. Not landed: B
+  branch/pop labels, rMat, rDrain drain battery (same twin pattern — next), descent lemmas (ride the
+  B chain WF assembly once every B label has raw facts). Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -330,11 +341,12 @@ fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-
 TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161), and the
 descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
 only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream has STARTED
-(5a: push-only step facts for B + rDrain); remaining within blocker item 2: drain-loop labels
-(RESTORE_S/NEWCTR/E8/E10 in both regions), branch/pop labels (FUSED/RETAIN/COMPUTE/FIN_C/DRIVER),
-all of rMat (selection-branch + PF/PT materialization handoff, exits retargeted to R_DRIVER 155),
-and the rDrain dual-fuel cell cycle (137–154) + R_DRIVER fuel structure (TMARK2@4 — seeded by B's
-DRIVER exhaustion push, consumed one per R cell; empty → BASE_TT → DRAIN → halt). Then A-section
+(5a: push-only step facts for B + rDrain; 5b: B drain-loop battery); remaining within blocker item 2:
+B branch/pop labels (FUSED/RETAIN/COMPUTE/FIN_C/DRIVER), the rDrain drain battery (RESTORE_C/
+RESTORE_S/NEWCTR/E3/E5/E8/E10 — same twin-lemma pattern), all of rMat (selection-branch + PF/PT
+materialization handoff, exits retargeted to R_DRIVER 155), and the rDrain dual-fuel cell cycle
+(137–154) + R_DRIVER fuel structure (TMARK2@4 — seeded by B's DRIVER exhaustion push, consumed one
+per R cell; empty → BASE_TT → DRAIN → halt). Then A-section
 dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
 `wlWalkTerminates`'s full assembly.
 Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,

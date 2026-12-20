@@ -6007,3 +6007,215 @@ theorem wl_skel_r_step (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_skel_b_step
 #print axioms wl_base_tt_step
 #print axioms wl_skel_r_step
+
+-- ================= B.2 inc 5b — B drain-loop step facts (blocker item 2, second leg) =================
+-- **What this increment lands.** The four B-section drain-loop labels with some/none cases:
+-- RESTORE_S(121) Rs@25→stride@14, NEWCTR(122) SumC@21→Ctr@17 (exhaustion = carry-reset load →
+-- B1), E8(127) lenH@22→O@18 constant-false emission, E10(129) head@19→O@18 popped-value emission.
+-- All four are δ-structurally identical to their L twins (47/48/56/58); the shaped stack families
+-- (wlRSStk/wlNCStk/wlE8Stk/wlE10Stk) are label-independent slot assignments and transfer as-is.
+-- Bodies derived mechanically from the landed L lemmas by label-token swap ((l : Fin 168) tokens
+-- only — Fin 27 slot indices untouched), then re-verified against the B δ code (WalkPhase.lean
+-- :1187-1194, :1195-1211, :1237-1243, :1248-1256).
+--
+-- **What is deliberately NOT landed.** The B branch/pop labels (FUSED_B 117, RETAIN_B 118,
+-- COMPUTE_B 119, FIN_C 120, DRIVER 130), all of rMat (132–136), and the rDrain drain battery
+-- (RESTORE_C 142, RESTORE_S 143, NEWCTR 144, E3 147, E5 149, E8 152, E10 154 — same twin-lemma
+-- pattern, next increment). No descent lemmas yet: those ride the B chain WF assembly once every
+-- B label has raw facts.
+--
+-- **Evidence gates respected (U-7 / §7).** Raw δ transition facts only — no reachability, no
+-- termination claim, no step bound.
+
+/-- **B RESTORE_S (some).** label 121, Rs@25 = `b :: rest`: pop `b` → reg.1, push `b` → stride@14, self-loop 121. δ WalkPhase.lean:1187-1194. Mirrors wl_restore_s_some (L 47) — identical δ structure, shaped family wlRSStk transfers as-is. -/
+theorem wl_b_restore_s_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (121 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+    some ⟨some (121 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) k = wlRSStk rest (b :: o) S k := by
+    intro k
+    by_cases h25 : k = (25 : Fin 27)
+    · subst h25; simp [wlRSStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlRSStk, Function.update]
+      · simp [wlRSStk, Function.update, h25, h14]
+  have hfg : Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) = wlRSStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (121 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+      some ⟨some (121 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+          (14 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (121 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B RESTORE_S (none).** label 121, Rs@25 empty: exhaust → NEWCTR(122), reg.1 := none, stack unchanged. δ WalkPhase.lean:1187-1194. -/
+theorem wl_b_restore_s_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (121 : Fin 168), v, wlRSStk [] o S⟩ =
+    some ⟨some (122 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlRSStk [] o S) (25 : Fin 27) [] k = wlRSStk [] o S k := by
+    intro k
+    by_cases hk : k = (25 : Fin 27)
+    · subst hk; simp [wlRSStk, Function.update]
+    · simp [wlRSStk, Function.update, hk]
+  have hfg : Function.update (wlRSStk [] o S) (25 : Fin 27) [] = wlRSStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (121 : Fin 168), v, wlRSStk [] o S⟩ =
+      some ⟨some (122 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRSStk [] o S) (25 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (122 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B NEWCTR (some).** label 122, SumC@21 = `b :: rest`: pop `b` → reg.1, push `b` → Ctr@17, self-loop 122. δ WalkPhase.lean:1195-1211. Mirrors wl_newctr_some (L 48) — shaped family wlNCStk transfers as-is. -/
+theorem wl_b_newctr_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (122 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+    some ⟨some (122 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlNCStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) k = wlNCStk rest (b :: o) S k := by
+    intro k
+    by_cases h21 : k = (21 : Fin 27)
+    · subst h21; simp [wlNCStk, Function.update]
+    · by_cases h17 : k = (17 : Fin 27)
+      · subst h17; simp [wlNCStk, Function.update]
+      · simp [wlNCStk, Function.update, h21, h17]
+  have hfg : Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) = wlNCStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (122 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+      some ⟨some (122 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+          (17 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (122 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B NEWCTR (none).** label 122, SumC@21 empty: reset carries (`load`) → B1(123), reg = (none,·,·,false,false), stack unchanged — the cell-entry carry discipline. δ WalkPhase.lean:1195-1211. -/
+theorem wl_b_newctr_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (122 : Fin 168), v, wlNCStk [] o S⟩ =
+    some ⟨some (123 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+      wlNCStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlNCStk [] o S) (21 : Fin 27) [] k = wlNCStk [] o S k := by
+    intro k
+    by_cases hk : k = (21 : Fin 27)
+    · subst hk; simp [wlNCStk, Function.update]
+    · simp [wlNCStk, Function.update, hk]
+  have hfg : Function.update (wlNCStk [] o S) (21 : Fin 27) [] = wlNCStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (122 : Fin 168), v, wlNCStk [] o S⟩ =
+      some ⟨some (123 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        Function.update (wlNCStk [] o S) (21 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (123 : Fin 168),
+          (none, v.2.1, v.2.2.1, false, false), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B E8 drain (some).** label 127, lenH@22 = `b :: rest`: pop `b` → reg.1, push constant `false` → O@18 (lenH falses), self-loop 127. δ WalkPhase.lean:1237-1243. Mirrors wl_e8_some (L 56) — shaped family wlE8Stk transfers as-is. -/
+theorem wl_b_e8_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (127 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+    some ⟨some (127 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk rest (false :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) k = wlE8Stk rest (false :: o) S k := by
+    intro k
+    by_cases h22 : k = (22 : Fin 27)
+    · subst h22; simp [wlE8Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE8Stk, Function.update]
+      · simp [wlE8Stk, Function.update, h22, h18]
+  have hfg : Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) = wlE8Stk rest (false :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (127 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+      some ⟨some (127 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+          (18 : Fin 27) (false :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (127 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B E8 drain (none).** label 127, lenH@22 empty: exhaust → E9(128), reg.1 := none, stack unchanged. δ WalkPhase.lean:1237-1243. -/
+theorem wl_b_e8_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (127 : Fin 168), v, wlE8Stk [] o S⟩ =
+    some ⟨some (128 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE8Stk [] o S) (22 : Fin 27) [] k = wlE8Stk [] o S k := by
+    intro k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, Function.update]
+    · simp [wlE8Stk, Function.update, hk]
+  have hfg : Function.update (wlE8Stk [] o S) (22 : Fin 27) [] = wlE8Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (127 : Fin 168), v, wlE8Stk [] o S⟩ =
+      some ⟨some (128 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE8Stk [] o S) (22 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (128 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B E10 drain (some).** label 129, head@19 = `b :: rest`: pop `b` → reg.1, push popped value `b` → O@18, self-loop 129. δ WalkPhase.lean:1248-1256. Mirrors wl_e10_some (L 58) — shaped family wlE10Stk transfers as-is. -/
+theorem wl_b_e10_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (129 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+    some ⟨some (129 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) k = wlE10Stk rest (b :: o) S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlE10Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE10Stk, Function.update]
+      · simp [wlE10Stk, Function.update, h19, h18]
+  have hfg : Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) = wlE10Stk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (129 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+      some ⟨some (129 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+          (18 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (129 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **B E10 drain (none).** label 129, head@19 empty: exhaust → DRIVER(130), reg.1 := none, stack unchanged. δ WalkPhase.lean:1248-1256. -/
+theorem wl_b_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (129 : Fin 168), v, wlE10Stk [] o S⟩ =
+    some ⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE10Stk [] o S) (19 : Fin 27) [] k = wlE10Stk [] o S k := by
+    intro k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, Function.update]
+    · simp [wlE10Stk, Function.update, hk]
+  have hfg : Function.update (wlE10Stk [] o S) (19 : Fin 27) [] = wlE10Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (129 : Fin 168), v, wlE10Stk [] o S⟩ =
+      some ⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE10Stk [] o S) (19 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (130 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_b_restore_s_some
+#print axioms wl_b_restore_s_none
+#print axioms wl_b_newctr_some
+#print axioms wl_b_newctr_none
+#print axioms wl_b_e8_some
+#print axioms wl_b_e8_none
+#print axioms wl_b_e10_some
+#print axioms wl_b_e10_none
