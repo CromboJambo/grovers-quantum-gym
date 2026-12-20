@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4q-B)
+## 9. Status checkpoint (2026-12-20, post inc 4q-C)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4q-B; zero sorries; 257
+**Landed since §8** (`lake build WalkLedger` green post inc 4q-C; zero sorries; 258
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -205,6 +205,11 @@ declarations per extract_decls):
   composition ACROSS a mode boundary — the compute witness (wlDepletionL drop) and the chain
   witness (stages⊕drain lex drop) chain through FIN(44). Cycle-return proper (SKELETON entry,
   B/rMat/rDrain facts, region transitions) remains gated. Axiom-clean.
+- **inc 4q-C** — `wl_skeleton_reaches_driver`: every SKELETON(60) config reaches DRIVER(59). One
+  step into FUSED(41) via the landed `wl_skeleton_step` (dependent-stack defeq bridge), then inc
+  4q-B's compute-class assembly. Completes the SKELETON→core→DRIVER segment of cycle return —
+  blocker item 1's entry-to-exit leg. Per-region fuel iteration (N cell visits via DRIVER TMARK
+  pops) remains. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -212,13 +217,14 @@ remains evidence of progress; the lexicographic measure must independently estab
 descent.
 
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
-`wlWalkTerminates` — the statement shape exists (inc 4q, blocker item 5 discharged) and the first
-mode-boundary composition landed (inc 4q-B: compute phase → DRIVER(59) through FIN(44)). What
-remains: cycle-return proper (SKELETON(60) entry into the core), B/rMat/rDrain cell-cycle step
-facts, A-section dual-fuel workstream, and the remaining region transitions as machine facts
-(blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated).
-Boundary-contract functions, fuel-pop law / W decomposition, and start@2 consumption audit remain
-gated. `wlPhasesRemaining`
+`wlWalkTerminates` — the statement shape exists (inc 4q, blocker item 5 discharged), the first
+mode-boundary composition landed (inc 4q-B: compute phase → DRIVER(59) through FIN(44)), and the
+cell-core segment closes (inc 4q-C: SKELETON(60) → DRIVER(59)). What remains: per-region fuel
+iteration (N cell visits composed via DRIVER TMARK pops — inc 2's driver ties ground the pop),
+B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and the remaining region
+transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate
+statement, never conflated). Boundary-contract functions, fuel-pop law / W decomposition, and
+start@2 consumption audit remain gated. `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 

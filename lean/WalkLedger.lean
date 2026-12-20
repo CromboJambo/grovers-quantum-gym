@@ -4326,3 +4326,33 @@ theorem wl_compute_reaches_driver {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabe
 #print axioms wl_orbit_add
 #print axioms wl_orbit_label_eq_some
 #print axioms wl_compute_reaches_driver
+
+-- ================= B.2 inc 4q-C — SKELETON(60) reaches DRIVER(59): the cell-core segment closes =================
+-- **What this increment lands.** `wl_skeleton_reaches_driver` — every SKELETON(60) config reaches
+-- DRIVER(59). The stitch: one step into the compute phase (`wl_skeleton_step`, already landed:
+-- foldr and-tag [f,t,f] → O@18, goto FUSED(41)) composed with inc 4q-B's mode-boundary assembly
+-- (compute class → FIN(44) → chain WF → DRIVER(59)). This completes the SKELETON→core→DRIVER
+-- segment of the cycle-return path — blocker inventory item 1's entry-to-exit leg.
+--
+-- **What is deliberately NOT landed.** The per-region fuel iteration (each DRIVER visit pops one
+-- TMARK marker — inc 2's driver ties ground it, but composing N cell visits into a per-region bound
+-- is the remaining cycle-return work); B/rMat/rDrain cell-cycle step facts; region transitions.
+--
+-- **Evidence gates respected (U-7 / §7).** REACHABILITY only — not a termination claim, not a
+-- step-count bound. The skeleton push to O@18 is disposition; the witnesses remain the wlDepletionL
+-- drop (compute phase) and the stages⊕drain lex drop (chain phase).
+
+/-- **SKELETON → DRIVER** (label 60 configs reach 59). One step into FUSED(41) via the landed
+    `wl_skeleton_step` (dependent-stack defeq bridge, inc 4o pattern), then the compute class
+    reaches DRIVER(59) via inc 4q-B. The cell-core segment of cycle return: entry-to-exit. -/
+theorem wl_skeleton_reaches_driver {cfg : walkPhaseTM.Cfg}
+    (h60 : cfg.l = some (60 : Fin 168)) :
+    wlReachesLabel (59 : Fin 168) cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (60 : Fin 168) := by simpa using h60
+  subst hl0
+  have hstep := wl_skeleton_step v S
+  exact wl_reaches_of_step hstep
+    (wl_compute_reaches_driver ⟨(41 : Fin 168), rfl, Or.inl rfl⟩)
+
+#print axioms wl_skeleton_reaches_driver
