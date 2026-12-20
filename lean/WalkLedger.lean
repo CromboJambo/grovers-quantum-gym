@@ -4391,3 +4391,192 @@ theorem wl_ldriver_visit_return
   exact wl_reaches_of_step hstep (wl_skeleton_reaches_driver rfl)
 
 #print axioms wl_ldriver_visit_return
+
+-- ================= B.2 inc 4s-1 — slot-5 (TMARK) invariance battery, chunk 1: push-only labels =================
+-- **What this increment lands.** Eight per-step TMARK@5 invariance lemmas for the push-only
+-- cell-path labels: FIN(44), FIN_C(45), E1(49), E2(50), E4(52), E6(54), E7(55), E9(57). Each says:
+-- given a step equation from a config at the label, the successor's TMARK@5 equals the source's.
+-- This is chunk 1 of the invariance battery that gates L-region fuel iteration (cells(L) = T):
+-- the reached config's stack is opaque to the reachability results, so slot-5 preservation along
+-- the cell path must be proved per-label before the orbit-level lift and WF induction can ride.
+-- δ audit: no case for labels 41–58/60 writes slot 5 — only DRIVER(59) pops TMARK@5 (WalkPhase.lean:623).
+--
+-- **Proof-engineering notes (reusable).**
+--   * `rw [fact] at hstep` FAILS across the Λ/Fin 168 and K/Fin 27 definitional boundaries — rw
+--     matches at implicit transparency, where the substituted hypothesis's literals are not
+--     syntactically identical to the fact's. Use `Eq.trans hstep.symm hf` + `Option.some.inj`
+--     instead: unification runs at default transparency and the defeq bridges close.
+--   * After substituting the successor config, slot reads like `(update S 18 tower) 5 = S 5` close
+--     by plain `rfl` (default transparency unfolds Function.update's ite + decides 5 ≠ 18); simp/
+--     rw get stuck on the unreduced tuple-literal projections instead.
+--   * FIN/FIN_C branch on register slots D/E: rcases the CCReg nested 5-product, then `cases` the
+--     Bool slot — two branches per lemma, each riding the matching wl_fin_*/wl_fin_c_* fact.
+--
+-- **What is deliberately NOT landed.** The drain labels (46/47/48/51/53/56/58 — cons/nil case
+-- splits + eta bridges), the compute cluster (41 FUSED / 42 RETAIN / 43 COMPUTE), SKELETON(60),
+-- the unified `wl_step_tmark_inv` over the whole cell range, and the orbit-level lift. Those are
+-- chunks 4s-2/4s-3/4s-4.
+--
+-- **Evidence gates respected (U-7 / §7).** Per-step stack-slot facts only — no termination claim,
+-- no step-count bound.
+
+-- ===== FIN (44): branches on register slot D; pushes 20/23 when set =====
+
+/-- **TMARK@5 invariance — FIN(44).** Any step from a label-44 config preserves slot 5 (TMARK):
+    the D-branch pushes true→SumS@20 / false→lenS@23 at most, register and all other slots untouched.
+    Proof: rcases + register destructuring (`CCReg` = nested 5-product), case-split on the D carry
+    slot, then combine the step equation with `wl_fin_true`/`wl_fin_false` via Eq.trans +
+    Option.some.inj (NOT rw-at-hstep — see inc 4s-1 header). Slot-5 read closes by rfl. -/
+theorem wl_tmark_inv_fin {cfg cfg' : walkPhaseTM.Cfg} (h44 : cfg.l = some (44 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (44 : Fin 168) := by simpa using h44
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  cases D with
+  | true =>
+    have hf := wl_fin_true A B C E S
+    have hc' : cfg' = (⟨some (45 : Fin 168), (A, B, C, true, E), wlFinStk S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | false =>
+    have hf := wl_fin_false A B C E S
+    have hc' : cfg' = (⟨some (45 : Fin 168), (A, B, C, false, E), S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== FIN_C (45): branches on register slot E; pushes 21 when set =====
+
+/-- **TMARK@5 invariance — FIN_C(45).** Any step from a label-45 config preserves slot 5: the
+    E-branch pushes true→SumC@21 at most. Same proof shape as `wl_tmark_inv_fin`. -/
+theorem wl_tmark_inv_fin_c {cfg cfg' : walkPhaseTM.Cfg} (h45 : cfg.l = some (45 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (45 : Fin 168) := by simpa using h45
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  cases E with
+  | true =>
+    have hf := wl_fin_c_true A B C D S
+    have hc' : cfg' = (⟨some (46 : Fin 168), (A, B, C, D, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | false =>
+    have hf := wl_fin_c_false A B C D S
+    have hc' : cfg' = (⟨some (46 : Fin 168), (A, B, C, D, false), S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== E1 (49) =====
+
+/-- **TMARK@5 invariance — E1(49).** Triple push [f,t,f] → O@18; slot 5 untouched (update at 18,
+    5 ≠ 18). Arbitrary stack and register — no case split. -/
+theorem wl_tmark_inv_e1 {cfg cfg' : walkPhaseTM.Cfg} (h49 : cfg.l = some (49 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (49 : Fin 168) := by simpa using h49
+  subst hl0
+  have hf := wl_e1_step v S
+  have hc' : cfg' = (⟨some (50 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+-- ===== E2 (50) =====
+
+/-- **TMARK@5 invariance — E2(50).** Triple push [f,f,f] → O@18; slot 5 untouched. -/
+theorem wl_tmark_inv_e2 {cfg cfg' : walkPhaseTM.Cfg} (h50 : cfg.l = some (50 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (50 : Fin 168) := by simpa using h50
+  subst hl0
+  have hf := wl_e2_step v S
+  have hc' : cfg' = (⟨some (51 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+-- ===== E4 (52) =====
+
+/-- **TMARK@5 invariance — E4(52).** Single push t → O@18; slot 5 untouched. -/
+theorem wl_tmark_inv_e4 {cfg cfg' : walkPhaseTM.Cfg} (h52 : cfg.l = some (52 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (52 : Fin 168) := by simpa using h52
+  subst hl0
+  have hf := wl_e4_step v S
+  have hc' : cfg' = (⟨some (53 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+-- ===== E6 (54) =====
+
+/-- **TMARK@5 invariance — E6(54).** Triple push [f,f,t] → O@18 (tower order per `wl_e6_step`:
+    true :: false :: false); slot 5 untouched. -/
+theorem wl_tmark_inv_e6 {cfg cfg' : walkPhaseTM.Cfg} (h54 : cfg.l = some (54 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (54 : Fin 168) := by simpa using h54
+  subst hl0
+  have hf := wl_e6_step v S
+  have hc' : cfg' = (⟨some (55 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+-- ===== E7 (55) =====
+
+/-- **TMARK@5 invariance — E7(55).** Triple push [f,f,f] → O@18; slot 5 untouched. -/
+theorem wl_tmark_inv_e7 {cfg cfg' : walkPhaseTM.Cfg} (h55 : cfg.l = some (55 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (55 : Fin 168) := by simpa using h55
+  subst hl0
+  have hf := wl_e7_step v S
+  have hc' : cfg' = (⟨some (56 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+-- ===== E9 (57) =====
+
+/-- **TMARK@5 invariance — E9(57).** Single push t → O@18; slot 5 untouched. -/
+theorem wl_tmark_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h57 : cfg.l = some (57 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (57 : Fin 168) := by simpa using h57
+  subst hl0
+  have hf := wl_e9_step v S
+  have hc' : cfg' = (⟨some (58 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ : walkPhaseTM.Cfg) :=
+    Option.some.inj (Eq.trans hstep.symm hf)
+  subst hc'
+  rfl
+
+#print axioms wl_tmark_inv_fin
+#print axioms wl_tmark_inv_fin_c
+#print axioms wl_tmark_inv_e1
+#print axioms wl_tmark_inv_e2
+#print axioms wl_tmark_inv_e4
+#print axioms wl_tmark_inv_e6
+#print axioms wl_tmark_inv_e7
+#print axioms wl_tmark_inv_e9
