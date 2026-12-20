@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4q)
+## 9. Status checkpoint (2026-12-20, post inc 4q-B)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4q; zero sorries; 254
+**Landed since §8** (`lake build WalkLedger` green post inc 4q-B; zero sorries; 257
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -198,20 +198,27 @@ declarations per extract_decls):
   first machine-level halt fact. The theorem itself is NOT landed: its descent obligation
   rides blocker items 1–4 (cycle-return composition, B/rMat/rDrain step facts, region
   transitions). Axiom-clean `[propext, Classical.choice, Quot.sound]`.
+- **inc 4q-B** — mode-boundary composition: `wl_compute_reaches_driver` — every compute-phase
+  config reaches DRIVER(59). Route: inc 4p-C → FIN(44); intermediate extracted via
+  `wl_orbit_label_eq_some`; FIN(44) ∈ chain range; inc 4o's chain WF assembly → DRIVER(59);
+  orbits compose by `wl_orbit_add` (`Function.iterate_add_apply` + `Nat.add_comm`). First
+  composition ACROSS a mode boundary — the compute witness (wlDepletionL drop) and the chain
+  witness (stages⊕drain lex drop) chain through FIN(44). Cycle-return proper (SKELETON entry,
+  B/rMat/rDrain facts, region transitions) remains gated. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
 remains evidence of progress; the lexicographic measure must independently establish well-founded
 descent.
 
-**Next (per §6 sequence + the in-file blocker inventory):** compose the landed phase assemblies
-into `wlWalkTerminates` — the statement shape now exists (inc 4q, blocker item 5 discharged), so
-what remains are its descent obligations: cycle-return composition (SKELETON→core→E10→DRIVER as one
-finite cell path), B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and the
-remaining region transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d —
-separate statement, never conflated). Both phase assemblies land: chain configs reach DRIVER(59)
-(inc 4o), compute-phase configs reach FIN(44) (inc 4p-C). Boundary-contract functions, fuel-pop law /
-W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
+**Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
+`wlWalkTerminates` — the statement shape exists (inc 4q, blocker item 5 discharged) and the first
+mode-boundary composition landed (inc 4q-B: compute phase → DRIVER(59) through FIN(44)). What
+remains: cycle-return proper (SKELETON(60) entry into the core), B/rMat/rDrain cell-cycle step
+facts, A-section dual-fuel workstream, and the remaining region transitions as machine facts
+(blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated).
+Boundary-contract functions, fuel-pop law / W decomposition, and start@2 consumption audit remain
+gated. `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 

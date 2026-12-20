@@ -4248,3 +4248,81 @@ theorem wl_drain_none_halted (v : CCReg) (scr : List Bool) (S : Fin 27 → List 
 #print axioms wl_orbit_none_iff
 #print axioms wl_walk_terminates_iff_orbit_none
 #print axioms wl_drain_none_halted
+
+-- ================= B.2 inc 4q-B — mode-boundary composition: compute phase reaches DRIVER(59) =================
+-- **What this increment lands.** The first composition ACROSS a mode boundary, stitching the two
+-- landed phase assemblies through FIN(44):
+--   1. `wl_orbit_add` — orbit additivity (`Function.iterate_add_apply` + `Nat.add_comm`): the first
+--      N steps landing at `c` let any M-step continuation from `c` compose onto the original orbit.
+--   2. `wl_orbit_label_eq_some` — an orbit-label equation unpacks to an intermediate config (the
+--      orbit cannot short-circuit when its bind carries a label).
+--   3. `wl_compute_reaches_driver` — headline: every compute-phase config (41/42/43) reaches
+--      DRIVER(59). Route: inc 4p-C → FIN(44); extract the intermediate; FIN(44) ∈ chain range
+--      44..58; inc 4o's chain WF assembly → DRIVER(59); orbits compose by `wl_orbit_add`. The
+--      compute witness (wlDepletionL drop) and the chain witness (stages⊕drain lex drop) chain
+--      through the mode boundary at FIN(44).
+--
+-- **What is deliberately NOT landed.** Cycle-return composition proper (SKELETON(60) entry into the
+-- core, B/rMat/rDrain cell-cycle step facts, region transitions as machine facts — blocker inventory
+-- items 1–4); any termination claim; any step-count bound.
+--
+-- **Evidence gates respected (U-7 / §7).** REACHABILITY of DRIVER(59) only. The Ctr/register pushes
+-- in the underlying ties remain disposition, never witnesses — the witnesses are the wlDepletionL
+-- drop (compute phase) and the stages⊕drain lex drop (chain phase).
+
+/-- **Orbit additivity.** `wlOrbit (N + M) cfg = wlOrbit M c` whenever the first N steps land at `c`
+    — iterate-additivity (`Function.iterate_add_apply` + `Nat.add_comm`) through the orbit monad. The
+    composition glue for chaining reachability results across phase boundaries. -/
+theorem wl_orbit_add {cfg : walkPhaseTM.Cfg} {N M : ℕ} {c : walkPhaseTM.Cfg}
+    (h : wlOrbit N cfg = some c) : wlOrbit (N + M) cfg = wlOrbit M c := by
+  have hinner : (flip bind walkPhaseTM.step)^[N] (some cfg) = some c := h
+  simp only [wlOrbit]
+  rw [Nat.add_comm, Function.iterate_add_apply, hinner]
+
+/-- **Label extraction.** An orbit-label equation `wlOrbitLabel N cfg = some l` unpacks to an
+    intermediate config: `∃ c, wlOrbit N cfg = some c ∧ c.l = some l`. (The orbit cannot be `none` —
+    its bind would be `none`, not `some l`.) Note: `Option.ne_none_iff_exists` yields the equation in
+    `some c = o` orientation in this toolchain — `.symm` it. -/
+theorem wl_orbit_label_eq_some {cfg : walkPhaseTM.Cfg} {N : ℕ} {l : Fin 168}
+    (h : wlOrbitLabel N cfg = some l) :
+    ∃ c, wlOrbit N cfg = some c ∧ c.l = some l := by
+  have hne : wlOrbit N cfg ≠ none := by
+    intro hn
+    have h2 : wlOrbitLabel N cfg = none := by
+      show (wlOrbit N cfg).bind (fun x => x.l) = none
+      rw [hn]
+      rfl
+    rw [h2] at h
+    cases h
+  rcases Option.ne_none_iff_exists.mp hne with ⟨c, hc⟩
+  refine ⟨c, hc.symm, ?_⟩
+  have h' : (wlOrbit N cfg).bind (fun x => x.l) = some l := h
+  rw [hc.symm] at h'
+  simpa using h'
+
+/-- **Mode-boundary composition — headline.** Every compute-phase config (labels 41/42/43) reaches
+    DRIVER(59): inc 4p-C routes to FIN(44), the intermediate config is extracted, FIN(44) sits in the
+    chain range 44..58, and inc 4o's chain WF assembly carries it to DRIVER(59); the orbits compose by
+    `wl_orbit_add`. First composition ACROSS a mode boundary — the compute witness (wlDepletionL drop)
+    and the chain witness (stages⊕drain lex drop) chain through FIN(44). REACHABILITY only: not
+    `walk_terminates`, not a step-count bound; cycle-return composition (SKELETON entry + region
+    transitions) remains gated. -/
+theorem wl_compute_reaches_driver {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabel cfg) :
+    wlReachesLabel (59 : Fin 168) cfg := by
+  -- 1. compute phase reaches FIN(44) (inc 4p-C)
+  obtain ⟨N, hN⟩ := wl_compute_reaches_fin hcomp
+  -- 2. extract the intermediate config at step N
+  obtain ⟨c, hc, hl⟩ := wl_orbit_label_eq_some hN
+  -- 3. c sits at a chain label (44 ∈ 44..58)
+  have hchain : wlChainLabel c := ⟨(44 : Fin 168), hl, by decide, by decide⟩
+  -- 4. chain configs reach DRIVER(59) (inc 4o)
+  obtain ⟨M, hM⟩ := wl_chain_reaches_driver c hchain
+  -- 5. compose the orbits: N steps to c, then M steps from c
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (59 : Fin 168)
+  rw [wl_orbit_add hc]
+  exact hM
+
+#print axioms wl_orbit_add
+#print axioms wl_orbit_label_eq_some
+#print axioms wl_compute_reaches_driver
