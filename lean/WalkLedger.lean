@@ -5777,3 +5777,57 @@ theorem wl_L_exit_reaches_161 {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : 
 
 #print axioms wl_ldriver_none_step
 #print axioms wl_L_exit_reaches_161
+
+-- ================= B.2 inc 4u — descent-tree lift: every cell-path config exits to CONST_DRAIN_A(161) =================
+-- **What this increment lands.** The L-region narrative closed at the config level — two
+-- declarations, both pure assembly:
+--   * `wl_cell_reaches_driver` — every wlCellPathLabel config (compute 41–43 ∨ chain 44–58 ∨
+--     SKELETON 60) reaches DRIVER(59). Case analysis over the three pre-landed reachability
+--     lemmas: wl_compute_reaches_driver (via FIN 44), wl_chain_reaches_driver (inc 4o: WF fix over
+--     wlChainMeasure), wl_skeleton_reaches_driver.
+--   * `wl_cell_exit_reaches_161` — every cell-path config eventually reaches CONST_DRAIN_A(161):
+--     reach DRIVER(59), consume all TMARK markers (fuel iteration, 4s-5c), one driver-none step to
+--     161 (inc 4t). Two-phase composition through wl_orbit_add.
+--
+-- **Why this is assembly, not new machinery.** The descent tree was already standing: inc 4o's WF
+-- fix over the chain lex measure, inc 4p-C's compute→FIN route, inc 4q-C's SKELETON step, and
+-- wl_orbit_add's iterate-additivity glue. This increment connects them at the wlCellPathLabel level
+-- and composes with the 4t exit.
+--
+-- **Evidence gates respected (U-7 / §7).** Existence-only: "some orbit reaches 161" — no numeric
+-- step bound, no termination claim beyond orbit existence. `wlWalkTerminates`'s full assembly still
+-- rides blocker items 1–4 (cycle-return composition for the other regions, region transitions as
+-- machine facts).
+
+/-- **Descent-tree lift: every cell-path config reaches DRIVER(59).** Case analysis on
+    `wlCellPathLabel`: the compute phase (41–43) rides `wl_compute_reaches_driver` (via FIN(44),
+    inc 4p-C), the chain cycle (44–58) rides `wl_chain_reaches_driver` (inc 4o: WF fix over
+    `wlChainMeasure` = lex(stagesRemaining, activeDrainRemainder), with `wl_chain_step_descent` as
+    the step relation and `wl_reaches_driver_of_exit` for the exit branch), and SKELETON(60) rides
+    `wl_skeleton_reaches_driver`. Pure assembly — no new descent machinery. -/
+theorem wl_cell_reaches_driver {cfg : walkPhaseTM.Cfg} (hcell : wlCellPathLabel cfg) :
+    wlReachesLabel (59 : Fin 168) cfg := by
+  rcases hcell with hcomp | hchain | h60
+  · exact wl_compute_reaches_driver hcomp
+  · exact wl_chain_reaches_driver cfg hchain
+  · exact wl_skeleton_reaches_driver h60
+
+/-- **Every cell-path config exits to CONST_DRAIN_A(161).** The full L-region narrative in
+    existence-only form: from any compute/chain/SKELETON config, the orbit first reaches DRIVER(59)
+    (`wl_cell_reaches_driver`), then the fuel iteration consumes all TMARK markers and one
+    driver-none step exits to 161 (`wl_L_exit_reaches_161`, inc 4t). Two-phase composition through
+    `wl_orbit_add` (iterate-additivity). This is the config-level statement that the L region drains
+    — a component of `wlWalkTerminates`'s L obligation; existence-only per AC-5d, no numeric step
+    bound (the B.4 ledger bound remains a separate statement). -/
+theorem wl_cell_exit_reaches_161 {cfg : walkPhaseTM.Cfg} (hcell : wlCellPathLabel cfg) :
+    ∃ N, wlOrbitLabel N cfg = some (161 : Fin 168) := by
+  obtain ⟨N, hN⟩ := wl_cell_reaches_driver hcell
+  obtain ⟨cN, horbitN, hcNl⟩ := wl_orbit_label_eq_some hN
+  obtain ⟨M, hM⟩ := wl_L_exit_reaches_161 hcNl
+  refine ⟨N + M, ?_⟩
+  show (wlOrbit (N + M) cfg).bind (fun x => x.l) = some (161 : Fin 168)
+  rw [wl_orbit_add horbitN]
+  exact hM
+
+#print axioms wl_cell_reaches_driver
+#print axioms wl_cell_exit_reaches_161

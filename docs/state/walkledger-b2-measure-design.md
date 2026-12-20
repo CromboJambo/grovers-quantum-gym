@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4t)
+## 9. Status checkpoint (2026-12-20, post inc 4u)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4t; zero sorries; 293
+**Landed since §8** (`lake build WalkLedger` green post inc 4u; zero sorries; 295
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -293,6 +293,15 @@ declarations per extract_decls):
   congrArg's function argument needs an explicit lambda (the `_` placeholder mis-elaborates); rw is
   safe in the exit composition because the fuel-iteration orbit equation's LHS carries a bare cfg
   variable. Axiom-clean.
+- **inc 4u** — **descent-tree lift: every cell-path config exits to CONST_DRAIN_A(161)**. Two
+  declarations, both pure assembly: `wl_cell_reaches_driver` (every wlCellPathLabel config — compute
+  41–43 ∨ chain 44–58 ∨ SKELETON 60 — reaches DRIVER(59), by case analysis over the three
+  pre-landed reachability lemmas: `wl_compute_reaches_driver` via FIN 44, `wl_chain_reaches_driver`
+  (inc 4o WF fix over wlChainMeasure), `wl_skeleton_reaches_driver`) and `wl_cell_exit_reaches_161`
+  (**every cell-path config eventually reaches 161**: reach DRIVER, consume all TMARK markers via
+  fuel iteration, one driver-none step to 161; two-phase composition through `wl_orbit_add`). The
+  L-region narrative is now closed at the config level in existence-only form — a component of
+  `wlWalkTerminates`'s L obligation; full assembly still rides blocker items 1–4. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -307,16 +316,15 @@ unified invariance + cell-path closure + orbit-level TMARK preservation), and th
 prerequisites landed (4s-5a: successor existence + range closure up to first DRIVER), the
 visit-consume loop body landed (4s-5b: least-reach extraction + one-TMARK-per-visit), and the
 fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-list recursion →
-TMARK empty), and the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161 — the exit
-half of cells(L) = T, existence-only). Remaining for the L-region story: lift the exit from DRIVER
-configs to arbitrary L-region configs (the descent tree assembly — every cell-path config reaches
-DRIVER(59), riding the existing advance/drain descents + lex measures), then tie into the region-
-level statement. Then B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and
-region transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate
-statement, never conflated). Boundary-contract functions, fuel-pop law / W decomposition, and
-start@2 consumption audit remain gated. `wlPhasesRemaining` (WalkRegion → ℕ = 6 − phase) and
-`wlFuelRemaining` exist config-indexed; regionOf's tie to step transitions is still deferred in-file
-("rides a later increment").
+TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161), and the
+descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
+only). The L-region story is COMPLETE at the config level. Next workstreams: B/rMat/rDrain
+cell-cycle step facts (other regions' analogues of 4q-C), A-section dual-fuel workstream, and region
+transitions as machine facts (blocker items 1–4) — these gate `wlWalkTerminates`'s full assembly.
+Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,
+fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
+(WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
+transitions is still deferred in-file ("rides a later increment").
 
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
