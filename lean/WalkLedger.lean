@@ -8755,6 +8755,86 @@ theorem wl_b_e10_descent (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_b_e8_descent
 #print axioms wl_b_e10_descent
 
+-- ================= B.2 inc 6h — B chain dispatch + WF fix (Spec 1, item 1 third leg) =================
+-- Mirror of the L pair (wl_chain_step_descent + wl_chain_reaches_driver): dispatch over the ten
+-- B chain labels (120..129) routing advance cases to wl_b_chain_advance_descent (inc 6f) and
+-- drain cases to the inc 6g arbitrary wrappers; then WellFounded.fix assembly over the lex order
+-- on wlChainMeasure — every B chain config reaches DRIVER_B(130) in finitely many orbit steps.
+-- Exit bridge: wl_reaches_of_exit (label-generalized, landed inc 4p-C) fires at some 130.
+
+set_option maxRecDepth 40000 in
+/-- Exhaustive case split over the ten B chain labels (FIN_C..E10). Kernel decide + maxRecDepth
+bump — sanctioned pattern (mirrors wl_chain_label_cases_all). -/
+theorem wl_b_chain_label_cases_all : ∀ (l : Fin 168), 120 ≤ l.val → l.val ≤ 129 →
+    l = (120 : Fin 168) ∨ l = 121 ∨ l = 122 ∨ l = 123 ∨ l = 124 ∨ l = 125 ∨
+    l = 126 ∨ l = 127 ∨ l = 128 ∨ l = 129 := by
+  decide
+
+/-- **B chain step-descent dispatch.** Every B chain config (wlBChainLabel: 120..129) either steps
+    into DRIVER_B(130) or steps into another B chain config with strictly smaller wlChainMeasure.
+    Advance labels (120/123/124/125/126/128) route to inc 6f; drain labels (121/122/127/129) route
+    to the inc 6g arbitrary wrappers. Mirror of wl_chain_step_descent. -/
+theorem wl_b_chain_step_descent (cfg : walkPhaseTM.Cfg) (hchain : wlBChainLabel cfg) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step cfg = some cfg' ∧
+      (cfg'.l = some (130 : Fin 168) ∨
+       (wlBChainLabel cfg' ∧ Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg') (wlChainMeasure cfg))) := by
+  rcases cfg with ⟨l0, v, S⟩
+  obtain ⟨l, hl, hlo, hhi⟩ := hchain
+  have hl' : l0 = some l := by simpa using hl
+  subst hl'
+  have hcases := wl_b_chain_label_cases_all l hlo hhi
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 120 FIN_C (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (120 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 121 RESTORE_S (drain)
+    exact wl_b_restore_s_descent v S
+  · -- 122 NEWCTR (drain)
+    exact wl_b_newctr_descent v S
+  · -- 123 B1 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (123 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 124 B2 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (124 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 125 E6 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (125 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 126 E7 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (126 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 127 E8 (drain)
+    exact wl_b_e8_descent v S
+  · -- 128 E9 (advance)
+    obtain ⟨cfg', hstep, hc, hlex⟩ := wl_b_chain_advance_descent (128 : Fin 168) v S (by decide)
+    exact ⟨cfg', hstep, Or.inr ⟨hc, hlex⟩⟩
+  · -- 129 E10 (drain; none-case exits to DRIVER_B 130)
+    exact wl_b_e10_descent v S
+
+/-- **B chain reachability (WF assembly).** Every B chain config reaches DRIVER_B(130) in finitely
+    many orbit steps. WellFounded.fix over the lex order on wlChainMeasure: each step either exits
+    to 130 (one-step bridge) or descends and stays in the chain (IH re-applies). Mirror of
+    wl_chain_reaches_driver — the B region's E-chain leg of item 1. -/
+theorem wl_b_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlBChainLabel cfg →
+    wlReachesLabel (130 : Fin 168) cfg := by
+  intro cfg
+  have hwf : WellFounded (fun c1 c2 : walkPhaseTM.Cfg =>
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure c1) (wlChainMeasure c2)) := by infer_instance
+  exact hwf.fix (C := fun cfg => wlBChainLabel cfg → wlReachesLabel (130 : Fin 168) cfg)
+    (fun cfg ih hchain => by
+      obtain ⟨cfg', hstep, hdesc⟩ := wl_b_chain_step_descent cfg hchain
+      cases hdesc with
+      | inl hexit => exact wl_reaches_of_exit hstep hexit
+      | inr hdesc' =>
+        obtain ⟨hchain', hlex⟩ := hdesc'
+        exact wl_reaches_of_step hstep (ih cfg' hlex hchain'))
+    cfg
+
+#print axioms wl_b_chain_label_cases_all
+#print axioms wl_b_chain_step_descent
+#print axioms wl_b_chain_reaches_driver
+
 -- Note: no wlDrainSlot extension was needed — the unified map already carries the B entries
 -- (:1087-1090), and the L shape defs (wlRSStk/wlNCStk/wlE8Stk/wlE10Stk) + eta bridges transfer
 -- as-is because both regions drain the same slots (Rs@25→STR@14, SumC@21→Ctr@17, lenH@22→O@18,

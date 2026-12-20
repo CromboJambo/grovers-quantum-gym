@@ -488,6 +488,15 @@ bridges transfer as-is — both regions drain the same slots (Rs@25→STR@14, Su
 lenH@22→O@18, H@19→O@18). Exit disjunct some 130 (DRIVER_B) for all four; only E10_B fires it
 (exhaustion → walk loop). Green first-try; baseline axiom profile.
 
+**inc 6h (2026-12-20, Spec 1 item 1 third leg):** B chain dispatch + WF fix — the E-chain leg is
+complete. `wl_b_chain_label_cases_all` (10-way split over 120..129; kernel decide + maxRecDepth
+40000 bump — sanctioned pattern; docstring must follow `set_option ... in`, not precede it),
+`wl_b_chain_step_descent` (advance → inc 6f, drain → inc 6g wrappers), and
+`wl_b_chain_reaches_driver`: every B chain config reaches DRIVER_B(130) via WellFounded.fix over
+the lex order on wlChainMeasure. Exact mirror of the L pair; exit bridge is the label-generalized
+wl_reaches_of_exit (inc 4p-C). Item 1 remainder: compute leg (FUSED_B battery → FIN_C via
+wlDepletionB) + wl_b_cell_reaches_driver case analysis.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
