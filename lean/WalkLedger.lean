@@ -640,11 +640,15 @@ visit and branches on exhaustion — the "one fuel marker per L cell" mechanism 
 cells(L) = T (walkledger-cell-count-derivation.md §1).
 
 **Evidence level: Proven invariant (level 3)** for the driver-step operation, on fully symbolic
-parameters (v, tRest, marker, S) — not derived, not instance-regression. What is NOT yet proved:
-composing T `wl_ldriver_some` visits into cells(L) = T additionally requires the cycle-return
-lemma (SKELETON → core → E10 → DRIVER(59)); that composition rides the B.2 measure work. The exit
-half (`wl_ldriver_none`) plus `wl_entry_tmark` (TMARK@5 = replicate T false at entry) already fix
-the fuel side of the count: after T some-visits TMARK is empty and the driver exits to 161.
+parameters (v, tRest, marker, S) — not derived, not instance-regression. The cycle-return leg is
+landed: `wl_skeleton_reaches_driver` (inc 4q-C: SKELETON(60) → DRIVER(59)) and
+`wl_ldriver_visit_return` (inc 4r: one full cell visit from a marker-present driver config returns
+to DRIVER(59)). What remains for composing T visits into cells(L) = T: (a) slot-5 invariance along
+the cell path — the reached config's stack is opaque to the reachability results, so TMARK@5 = tRest
+at each returned-to DRIVER config must be proved first (per-label battery over the landed explicit
+step facts; no δ case for labels 41–58/60 writes slot 5); (b) WF induction over the marker count.
+The exit half (`wl_ldriver_none`) plus `wl_entry_tmark` (TMARK@5 = replicate T false at entry)
+already fix the fuel side of the count: after T some-visits TMARK is empty and the driver exits to 161.
 -/
 
 /-- L-region driver stack shape: only TMARK@5 is pinned, all other slots abstract (the driver
@@ -4356,3 +4360,34 @@ theorem wl_skeleton_reaches_driver {cfg : walkPhaseTM.Cfg}
     (wl_compute_reaches_driver ⟨(41 : Fin 168), rfl, Or.inl rfl⟩)
 
 #print axioms wl_skeleton_reaches_driver
+
+-- ================= B.2 inc 4r — L-region per-visit loop body: one cell visit returns to DRIVER(59) =================
+-- **What this increment lands.** `wl_ldriver_visit_return` — from a DRIVER(59) config with a
+-- TMARK@5 marker present, one full cell visit (driver pop → SKELETON(60) → compute phase
+-- → FIN(44) → chain WF → E10 exhaustion) returns to DRIVER(59). Composes the landed driver fuel
+-- tie (`wl_ldriver_some`, inc 2) with the cycle-return stitch (`wl_skeleton_reaches_driver`,
+-- inc 4q-C) through `wl_reaches_of_step`. The per-visit loop body of L-region fuel iteration.
+--
+-- **What is deliberately NOT landed.** T-visit composition (cells(L) = T): the reached config's
+-- stack is opaque to the reachability results, so slot-5 invariance along the cell path must be
+-- proved first — no δ case for labels 41–58/60 writes slot 5 (verified: SKELETON updates 18;
+-- FUSED pops 14/16/17; RETAIN pushes 19/22/24/25; COMPUTE pushes 20/21/23; FIN pushes 20/23;
+-- FIN_C pushes 21; RESTORE 24→16 / 25→14; NEWCTR 21→17; E-chain drains 23/20/22/19 → O@18) —
+-- then WF induction over the marker count. See the driver-tie docstring above.
+--
+-- **Evidence gates respected (U-7 / §7).** REACHABILITY only — not a termination claim, not a
+-- step-count bound.
+
+/-- **One L cell visit returns to the driver.** From label 59 with TMARK@5 = marker :: tRest:
+    one step pops the marker into register.1 and advances to SKELETON(60) (`wl_ldriver_some`),
+    whose config reaches DRIVER(59) via the compute phase and chain WF assembly (inc 4q-C).
+    The loop body of the fuel iteration; iterating it T times is cells(L) = T, gated on slot-5
+    invariance + WF induction. -/
+theorem wl_ldriver_visit_return
+    (v : CCReg) (tRest : List Bool) (marker : Bool) (S : Fin 27 → List Bool) :
+    wlReachesLabel (59 : Fin 168)
+      ⟨some (59 : Fin 168), v, wlLDrvStk (marker :: tRest) S⟩ := by
+  have hstep := wl_ldriver_some v tRest marker S
+  exact wl_reaches_of_step hstep (wl_skeleton_reaches_driver rfl)
+
+#print axioms wl_ldriver_visit_return

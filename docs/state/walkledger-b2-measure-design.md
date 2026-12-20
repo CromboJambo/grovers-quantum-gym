@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4q-C)
+## 9. Status checkpoint (2026-12-20, post inc 4r)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4q-C; zero sorries; 258
+**Landed since §8** (`lake build WalkLedger` green post inc 4r; zero sorries; 259
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -210,6 +210,13 @@ declarations per extract_decls):
   4q-B's compute-class assembly. Completes the SKELETON→core→DRIVER segment of cycle return —
   blocker item 1's entry-to-exit leg. Per-region fuel iteration (N cell visits via DRIVER TMARK
   pops) remains. Axiom-clean.
+- **inc 4r** — `wl_ldriver_visit_return`: one full L cell visit from a marker-present DRIVER(59)
+  config returns to DRIVER(59). Composes the driver fuel tie (`wl_ldriver_some`, inc 2) with the
+  cycle-return stitch (inc 4q-C) through `wl_reaches_of_step` — the per-visit loop body of fuel
+  iteration. T-visit composition (cells(L) = T) gated on: (a) slot-5 invariance along the cell path
+  (no δ case for labels 41–58/60 writes slot 5 — verified across the landed step facts; the reached
+  config's stack is opaque to reachability, so the battery must land first); (b) WF induction over
+  the marker count. Driver-tie docstring + design doc updated same pass. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -218,10 +225,12 @@ descent.
 
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
 `wlWalkTerminates` — the statement shape exists (inc 4q, blocker item 5 discharged), the first
-mode-boundary composition landed (inc 4q-B: compute phase → DRIVER(59) through FIN(44)), and the
-cell-core segment closes (inc 4q-C: SKELETON(60) → DRIVER(59)). What remains: per-region fuel
-iteration (N cell visits composed via DRIVER TMARK pops — inc 2's driver ties ground the pop),
-B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and the remaining region
+mode-boundary composition landed (inc 4q-B: compute phase → DRIVER(59) through FIN(44)), the
+cell-core segment closes (inc 4q-C: SKELETON(60) → DRIVER(59)), and the per-visit loop body lands
+(inc 4r: one cell visit returns to DRIVER). Next up, in order: (1) **slot-5 invariance battery** —
+per-label TMARK@5 preservation over the landed explicit step facts for labels 41–58/60 (no δ case
+writes slot 5; verified), prerequisite for fuel iteration; (2) WF induction over the marker count →
+cells(L) = T; (3) B/rMat/rDrain cell-cycle step facts, A-section dual-fuel workstream, and region
 transitions as machine facts (blocker items 1–4). Then B.4 ledger bound (AC-5c/5d — separate
 statement, never conflated). Boundary-contract functions, fuel-pop law / W decomposition, and
 start@2 consumption audit remain gated. `wlPhasesRemaining`
