@@ -9261,3 +9261,334 @@ theorem wl_r_chain_advance_descent (l : Fin 168) (v : CCReg) (S : Fin 27 → Lis
 #print axioms wlRChainLabel
 #print axioms wl_r_chain_advance_descent
 
+
+-- ================= B.2 inc 7b probe — rDrain drain-label descent battery (Spec 1, item 2 second leg) =================
+-- The seven rDrain chain DRAIN labels: RESTORE_C(142, Rc@24→CONST@16), RESTORE_S(143, Rs@25→STR@14),
+-- NEWCTR(144, SumC@21→Ctr@17 + carry reset on exhaustion), E3(147, lenS@23→O@18 falses),
+-- E5(149, SumS@20→O@18 head digits), E8(152, lenH@22→O@18 falses), E10_R(154, H@19→O@18 head
+-- digits; exhaustion EXITS to R_DRIVER(155)). Mirror of the B drain battery (inc 6g) and the L
+-- drain battery it mirrors: raw δ facts already landed for rDrain (wl_r_*_some/none, inc 5c);
+-- shape defs (wlRCStk/wlRSStk/wlNCStk/wlE3Stk/wlE5Stk/wlE8Stk/wlE10Stk) and eta bridges transfer
+-- as-is — same slots in both regions. wlDrainSlot already carries the rDrain entries (:1063-1069),
+-- so wlChainMeasure resolves rDrain drain components natively. Exit disjunct for all seven: some 155
+-- (uniform shape; only E10_R actually exits).
+
+-- ---------- rDrain drain some-case step-ties ----------
+
+theorem wl_r_restore_c_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk (b :: rest) o S⟩ =
+      some ⟨some (142 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨142, by decide⟩ (wlRCStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨142, by decide⟩ (wlRCStk (b :: rest) o S)) :=
+  ⟨wl_r_restore_c_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlRCStk]⟩
+
+theorem wl_r_restore_s_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+      some ⟨some (143 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨143, by decide⟩ (wlRSStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨143, by decide⟩ (wlRSStk (b :: rest) o S)) :=
+  ⟨wl_r_restore_s_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlRSStk]⟩
+
+theorem wl_r_newctr_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+      some ⟨some (144 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨144, by decide⟩ (wlNCStk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨144, by decide⟩ (wlNCStk (b :: rest) o S)) :=
+  ⟨wl_r_newctr_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlNCStk]⟩
+
+theorem wl_r_e3_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+      some ⟨some (147 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨147, by decide⟩ (wlE3Stk rest (false :: o) S)
+      < wlActiveDrainRemainder ⟨147, by decide⟩ (wlE3Stk (b :: rest) o S)) :=
+  ⟨wl_r_e3_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE3Stk]⟩
+
+theorem wl_r_e5_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+      some ⟨some (149 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨149, by decide⟩ (wlE5Stk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨149, by decide⟩ (wlE5Stk (b :: rest) o S)) :=
+  ⟨wl_r_e5_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE5Stk]⟩
+
+theorem wl_r_e8_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+      some ⟨some (152 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨152, by decide⟩ (wlE8Stk rest (false :: o) S)
+      < wlActiveDrainRemainder ⟨152, by decide⟩ (wlE8Stk (b :: rest) o S)) :=
+  ⟨wl_r_e8_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE8Stk]⟩
+
+theorem wl_r_e10_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    (walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+      some ⟨some (154 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: o) S⟩) ∧
+    (wlActiveDrainRemainder ⟨154, by decide⟩ (wlE10Stk rest (b :: o) S)
+      < wlActiveDrainRemainder ⟨154, by decide⟩ (wlE10Stk (b :: rest) o S)) :=
+  ⟨wl_r_e10_some v b rest o S, by
+    simp [wlActiveDrainRemainder, wlDrainSlot, wlDrainSlotAux, wlE10Stk]⟩
+
+-- ---------- rDrain drain shaped descents ----------
+
+theorem wl_r_restore_c_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (142 : Fin 168), v, wlRCStk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (142 : Fin 168), v, wlRCStk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → RESTORE_S(143), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_restore_c_none v dst S, Or.inr ⟨⟨143, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_restore_c_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨142, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_restore_s_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (143 : Fin 168), v, wlRSStk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (143 : Fin 168), v, wlRSStk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → NEWCTR(144), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_restore_s_none v dst S, Or.inr ⟨⟨144, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_restore_s_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨143, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_newctr_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (144 : Fin 168), v, wlNCStk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (144 : Fin 168), v, wlNCStk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → carry reset + E1(145), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_newctr_none v dst S, Or.inr ⟨⟨145, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_newctr_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨144, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_e3_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (147 : Fin 168), v, wlE3Stk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (147 : Fin 168), v, wlE3Stk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → E4(148), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_e3_none v dst S, Or.inr ⟨⟨148, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_e3_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨147, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_e5_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (149 : Fin 168), v, wlE5Stk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (149 : Fin 168), v, wlE5Stk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → E6(150), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_e5_none v dst S, Or.inr ⟨⟨150, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_e5_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨149, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_e8_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (152 : Fin 168), v, wlE8Stk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (152 : Fin 168), v, wlE8Stk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → E9(153), still an rDrain chain label; first-component drop.
+    refine ⟨_, wl_r_e8_none v dst S, Or.inr ⟨⟨153, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inl (by decide)
+  | cons b rest =>
+    have htie := wl_r_e8_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨152, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+theorem wl_r_e10_descent_shaped (v : CCReg) (src dst : List Bool) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (154 : Fin 168), v, wlE10Stk src dst S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (154 : Fin 168), v, wlE10Stk src dst S⟩))) := by
+  cases src with
+  | nil =>
+    -- source empty → EXITS the chain to R_DRIVER(155). Mode transition, no lex descent.
+    refine ⟨_, wl_r_e10_none v dst S, Or.inl rfl⟩
+  | cons b rest =>
+    have htie := wl_r_e10_some_step_tie v b rest dst S
+    refine ⟨_, htie.1, Or.inr ⟨⟨154, rfl, by decide, by decide⟩, ?_⟩⟩
+    simp only [wlChainMeasure, Prod.lex_iff]
+    exact Or.inr ⟨trivial, htie.2⟩
+
+-- ---------- rDrain drain arbitrary-stack wrappers (eta bridges transfer as-is) ----------
+
+theorem wl_r_restore_c_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (142 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (142 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_restore_c_descent_shaped v (S 24) (S 16) S
+  have heta : wlRCStk (S 24) (S 16) S = S := wlRCStk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_restore_s_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (143 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (143 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_restore_s_descent_shaped v (S 25) (S 14) S
+  have heta : wlRSStk (S 25) (S 14) S = S := wlRSStk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_newctr_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (144 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (144 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_newctr_descent_shaped v (S 21) (S 17) S
+  have heta : wlNCStk (S 21) (S 17) S = S := wlNCStk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_e3_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (147 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (147 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_e3_descent_shaped v (S 23) (S 18) S
+  have heta : wlE3Stk (S 23) (S 18) S = S := wlE3Stk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_e5_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (149 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (149 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_e5_descent_shaped v (S 20) (S 18) S
+  have heta : wlE5Stk (S 20) (S 18) S = S := wlE5Stk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_e8_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (152 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (152 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_e8_descent_shaped v (S 22) (S 18) S
+  have heta : wlE8Stk (S 22) (S 18) S = S := wlE8Stk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+theorem wl_r_e10_descent (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ cfg' : walkPhaseTM.Cfg,
+      walkPhaseTM.step ⟨some (154 : Fin 168), v, S⟩ = some cfg' ∧
+      (cfg'.l = some (155 : Fin 168) ∨
+       (wlRChainLabel cfg' ∧
+        Prod.Lex (· < ·) (· < ·) (wlChainMeasure cfg')
+          (wlChainMeasure ⟨some (154 : Fin 168), v, S⟩))) := by
+  have hshaped := wl_r_e10_descent_shaped v (S 19) (S 18) S
+  have heta : wlE10Stk (S 19) (S 18) S = S := wlE10Stk_eta S
+  obtain ⟨cfg', hstep, hdesc⟩ := hshaped
+  refine ⟨cfg', ?_, ?_⟩
+  · rw [heta] at hstep; exact hstep
+  · rw [heta] at hdesc; exact hdesc
+
+#print axioms wl_r_restore_c_some_step_tie
+#print axioms wl_r_restore_s_some_step_tie
+#print axioms wl_r_newctr_some_step_tie
+#print axioms wl_r_e3_some_step_tie
+#print axioms wl_r_e5_some_step_tie
+#print axioms wl_r_e8_some_step_tie
+#print axioms wl_r_e10_some_step_tie
+#print axioms wl_r_restore_c_descent_shaped
+#print axioms wl_r_restore_s_descent_shaped
+#print axioms wl_r_newctr_descent_shaped
+#print axioms wl_r_e3_descent_shaped
+#print axioms wl_r_e5_descent_shaped
+#print axioms wl_r_e8_descent_shaped
+#print axioms wl_r_e10_descent_shaped
+#print axioms wl_r_restore_c_descent
+#print axioms wl_r_restore_s_descent
+#print axioms wl_r_newctr_descent
+#print axioms wl_r_e3_descent
+#print axioms wl_r_e5_descent
+#print axioms wl_r_e8_descent
+#print axioms wl_r_e10_descent

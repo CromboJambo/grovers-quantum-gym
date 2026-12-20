@@ -535,6 +535,19 @@ NO phantom-operand gate: all three register positions are pop-written, unlike B)
 Spec size estimate "2–3 inc" revised to ~4–5 (B took 5 with fewer labels; rDrain has 7 drain labels
 vs B's 4).
 
+**inc 7b (2026-12-20, Spec 1 item 2 second leg):** rDrain drain-label descent battery — mirror of
+inc 6g over ALL SEVEN rDrain chain drain labels: RESTORE_C(142, Rc@24→CONST@16), RESTORE_S(143,
+Rs@25→STR@14), NEWCTR(144, SumC@21→Ctr@17 + carry reset on exhaustion), E3(147, lenS@23→O@18
+falses), E5(149, SumS@20→O@18 head digits), E8(152, lenH@22→O@18 falses), E10_R(154, H@19→O@18 head
+digits; exhaustion EXITS to R_DRIVER(155)). 21 declarations — per label: some-case step-tie (raw
+fact + wlActiveDrainRemainder drop), shaped descent (cases src; nil → advance with first-component
+drop / E10_R → exit disjunct; cons → self-loop with second-component drop), arbitrary-stack wrapper
+(eta bridge). Twin derivation from inc 6g/L: shape defs (wlRCStk/wlRSStk/wlNCStk/wlE3Stk/wlE5Stk/
+wlE8Stk/wlE10Stk) + eta bridges transfer as-is — same slots in both regions; wlDrainSlot already
+carries the rDrain entries (:1063–1069), so wlChainMeasure resolves R drain components natively.
+Green first-try; baseline axiom profile on all 21. Item 2 remaining: dispatch + WF fix (7c) →
+compute leg wlDepletionR (7d, three-operand, no phantom gate) → cell case analysis (7e).
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
