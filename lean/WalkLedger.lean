@@ -7835,3 +7835,214 @@ theorem wl_rmat_pt2_b_none (v : CCReg) (c pt : List Bool) (S : Fin 27 → List B
 #print axioms wl_rmat_pt2_a_none
 #print axioms wl_rmat_pt2_b_some
 #print axioms wl_rmat_pt2_b_none
+
+-- ================= B.2 inc 6a — TMARK2 slot-4 invariance over rMat (Spec 2, item 1) =================
+-- **What this increment lands.** First phase of the owner weave (2 → 4 → partial 1 → 3 → rest of 1;
+-- see docs/state/walkledger-spec-tmark2.md): the TMARK2@4 fuel survives the rMat pass-through.
+--   1. Five eta bridges for the rMat shaped families (wlRMatSelStk_eta etc.) — any stack is
+--      shape-shaped at its pinned slots, the wlE3Stk_eta idiom.
+--   2. Five slot-4 invariance batteries (labels 132–136): step cfg = some cfg' → cfg'.stk 4 =
+--      cfg.stk 4, mirroring wl_tmark_inv_restore_c mechanics exactly: rcases → subst label →
+--      eta bridge into hstep → generalize pinned slot → cases → ride shaped fact via
+--      Option.some.inj (Eq.trans hstep.symm hf) → subst → rfl.
+-- **δ audit (verified against code, not family defs):** WalkPhase.lean:1271–1318 writes
+-- @11/@12/@13/@16/@26 only — no rMat label touches @4.
+-- **Successor labels verified against the landed 5g facts:** all four A/B "some" cases are
+-- SELF-LOOPS (drain iterations: pf2_a_some → 133, pf2_b_some → 134, pt2_a_some → 135,
+-- pt2_b_some → 136); only the none cases advance (branch_none → halt, branch_false → 133,
+-- branch_true → 135, pf2_a_none → 134, pf2_b_none → 155, pt2_a_none → 136, pt2_b_none → 155).
+-- **What is gated:** the unified rMat dispatch + orbit-level TMARK2 preservation ride the fuel
+-- iteration (Spec 2 item 3) together with the descent spec's rDrain cycle-return composition.
+
+-- ===== eta bridges =====
+
+theorem wlRMatSelStk_eta (S : Fin 27 → List Bool) : wlRMatSelStk (S 26) S = S := by
+  funext k
+  simp only [wlRMatSelStk]
+  by_cases h26 : k = (26 : Fin 27) <;> simp [h26]
+
+theorem wlRMatPfAStk_eta (S : Fin 27 → List Bool) : wlRMatPfAStk (S 12) (S 11) S = S := by
+  funext k
+  simp only [wlRMatPfAStk]
+  by_cases h12 : k = (12 : Fin 27) <;> by_cases h11 : k = (11 : Fin 27) <;> simp [h12, h11]
+
+theorem wlRMatPfBStk_eta (S : Fin 27 → List Bool) :
+    wlRMatPfBStk (S 11) (S 16) (S 12) S = S := by
+  funext k
+  simp only [wlRMatPfBStk]
+  by_cases h11 : k = (11 : Fin 27) <;> by_cases h16 : k = (16 : Fin 27) <;>
+    by_cases h12 : k = (12 : Fin 27) <;> simp [h11, h16, h12]
+
+theorem wlRMatPtAStk_eta (S : Fin 27 → List Bool) : wlRMatPtAStk (S 13) (S 11) S = S := by
+  funext k
+  simp only [wlRMatPtAStk]
+  by_cases h13 : k = (13 : Fin 27) <;> by_cases h11 : k = (11 : Fin 27) <;> simp [h13, h11]
+
+theorem wlRMatPtBStk_eta (S : Fin 27 → List Bool) :
+    wlRMatPtBStk (S 11) (S 16) (S 13) S = S := by
+  funext k
+  simp only [wlRMatPtBStk]
+  by_cases h11 : k = (11 : Fin 27) <;> by_cases h16 : k = (16 : Fin 27) <;>
+    by_cases h13 : k = (13 : Fin 27) <;> simp [h11, h16, h13]
+
+-- ===== MAT_R_BRANCH (132): pop @26 → reg.1, three-way split; @4 untouched =====
+
+theorem wl_tmark2_inv_rmat_branch {cfg cfg' : walkPhaseTM.Cfg}
+    (h132 : cfg.l = some (132 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (132 : Fin 168) := by simpa using h132
+  subst hl0
+  have heta : wlRMatSelStk (S (26 : Fin 27)) S = S := wlRMatSelStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (26 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_rmat_branch_none v S
+    have hc' : cfg' = (⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatSelStk [] S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    cases b with
+    | false =>
+      have hf := wl_rmat_branch_false v rest S
+      have hc' : cfg' = (⟨some (133 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          wlRMatSelStk (false :: rest) S⟩ : walkPhaseTM.Cfg) :=
+        Option.some.inj (Eq.trans hstep.symm hf)
+      subst hc'
+      rfl
+    | true =>
+      have hf := wl_rmat_branch_true v rest S
+      have hc' : cfg' = (⟨some (135 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          wlRMatSelStk (true :: rest) S⟩ : walkPhaseTM.Cfg) :=
+        Option.some.inj (Eq.trans hstep.symm hf)
+      subst hc'
+      rfl
+
+-- ===== PF2_A (133): pop @12 → reg.1 + push to @11; some → self-loop @133, nil → 134 =====
+
+theorem wl_tmark2_inv_rmat_pf2_a {cfg cfg' : walkPhaseTM.Cfg}
+    (h133 : cfg.l = some (133 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (133 : Fin 168) := by simpa using h133
+  subst hl0
+  have heta : wlRMatPfAStk (S (12 : Fin 27)) (S (11 : Fin 27)) S = S := wlRMatPfAStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (12 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_rmat_pf2_a_none v (S (11 : Fin 27)) S
+    have hc' : cfg' = (⟨some (134 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPfAStk [] (S (11 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_rmat_pf2_a_some v b rest (S (11 : Fin 27)) S
+    have hc' : cfg' = (⟨some (133 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPfAStk rest (b :: S (11 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== PF2_B (134): pop @11 → reg.1, push back to @16/@12; some → self-loop @134, nil → 155 =====
+
+theorem wl_tmark2_inv_rmat_pf2_b {cfg cfg' : walkPhaseTM.Cfg}
+    (h134 : cfg.l = some (134 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (134 : Fin 168) := by simpa using h134
+  subst hl0
+  have heta : wlRMatPfBStk (S (11 : Fin 27)) (S (16 : Fin 27)) (S (12 : Fin 27)) S = S :=
+    wlRMatPfBStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (11 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_rmat_pf2_b_none v (S (16 : Fin 27)) (S (12 : Fin 27)) S
+    have hc' : cfg' = (⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPfBStk [] (S (16 : Fin 27)) (S (12 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_rmat_pf2_b_some v b rest (S (16 : Fin 27)) (S (12 : Fin 27)) S
+    have hc' : cfg' = (⟨some (134 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPfBStk rest (b :: S (16 : Fin 27)) (b :: S (12 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== PT2_A (135): pop @13 → reg.1 + push to @11; some → self-loop @135, nil → 136 =====
+
+theorem wl_tmark2_inv_rmat_pt2_a {cfg cfg' : walkPhaseTM.Cfg}
+    (h135 : cfg.l = some (135 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (135 : Fin 168) := by simpa using h135
+  subst hl0
+  have heta : wlRMatPtAStk (S (13 : Fin 27)) (S (11 : Fin 27)) S = S := wlRMatPtAStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (13 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_rmat_pt2_a_none v (S (11 : Fin 27)) S
+    have hc' : cfg' = (⟨some (136 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPtAStk [] (S (11 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_rmat_pt2_a_some v b rest (S (11 : Fin 27)) S
+    have hc' : cfg' = (⟨some (135 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPtAStk rest (b :: S (11 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ===== PT2_B (136): pop @11 → reg.1, push back to @16/@13; some → self-loop @136, nil → 155 =====
+
+theorem wl_tmark2_inv_rmat_pt2_b {cfg cfg' : walkPhaseTM.Cfg}
+    (h136 : cfg.l = some (136 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (136 : Fin 168) := by simpa using h136
+  subst hl0
+  have heta : wlRMatPtBStk (S (11 : Fin 27)) (S (16 : Fin 27)) (S (13 : Fin 27)) S = S :=
+    wlRMatPtBStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (11 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_rmat_pt2_b_none v (S (16 : Fin 27)) (S (13 : Fin 27)) S
+    have hc' : cfg' = (⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPtBStk [] (S (16 : Fin 27)) (S (13 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_rmat_pt2_b_some v b rest (S (16 : Fin 27)) (S (13 : Fin 27)) S
+    have hc' : cfg' = (⟨some (136 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRMatPtBStk rest (b :: S (16 : Fin 27)) (b :: S (13 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+#print axioms wlRMatSelStk_eta
+#print axioms wlRMatPfAStk_eta
+#print axioms wlRMatPfBStk_eta
+#print axioms wlRMatPtAStk_eta
+#print axioms wlRMatPtBStk_eta
+#print axioms wl_tmark2_inv_rmat_branch
+#print axioms wl_tmark2_inv_rmat_pf2_a
+#print axioms wl_tmark2_inv_rmat_pf2_b
+#print axioms wl_tmark2_inv_rmat_pt2_a
+#print axioms wl_tmark2_inv_rmat_pt2_b

@@ -422,6 +422,17 @@ fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlP
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 
+**inc 6a (2026-12-20, first phase of the owner weave — Spec 2 item 1):** TMARK2 slot-4 invariance
+over rMat. Five eta bridges for the rMat shaped families + five per-label invariance batteries
+(labels 132–136: `step cfg = some cfg' → cfg'.stk 4 = cfg.stk 4`), mirroring the wl_tmark_inv_*
+mechanics. δ audit against code (WalkPhase.lean:1271–1318): no rMat label writes @4. Successor
+labels verified against the landed 5g facts — all four A/B "some" cases are SELF-LOOPS (drain
+iterations); only none advances. The weave order is owner-picked: **2 → 4 → partial 1 → 3 → rest of
+1** (specs: `docs/state/walkledger-spec-{tmark2,region-transitions,descent-wf,a-dual-fuel}.md`,
+committed in 31a708b). Next in the TMARK2 track: generalized R-driver pop (opaque stacks),
+BASE_TT→DRAIN→halt exit-chain attachment, seeding accounting pin; fuel iteration rides the descent
+spec's rDrain cycle-return.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
