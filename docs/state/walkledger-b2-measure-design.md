@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 4s-3)
+## 9. Status checkpoint (2026-12-20, post inc 4s-4)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 4s-3; zero sorries; 279
+**Landed since §8** (`lake build WalkLedger` green post inc 4s-4; zero sorries; 283
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -245,6 +245,16 @@ declarations per extract_decls):
   non-all-some register patterns have no landed explicit facts, so the 8-way register split lands
   fresh rfl step equations with towers copied from `wl_retain_routes_compute` (nested updates must
   be parenthesized — unparenthesized towers mis-parse as over-application). Axiom-clean.
+- **inc 4s-4** — orbit assembly: `wlCellPathLabel` (compute 41–43 ∨ chain 44–58 ∨ SKELETON 60 —
+  exactly the labels whose δ cases write no slot 5), `wl_step_tmark_inv` (unified per-step TMARK@5
+  invariance over the whole cell range — one case-split on the predicate + the 20 battery lemmas),
+  `wl_cell_succ_label` (cell-path closure: successors stay in range or exit to DRIVER(59); only
+  exit is E10(58) exhaustion — assembled from the routing facts, `wl_chain_advance_descent`, and
+  the seven drain descents), and `wl_orbit_tmark_const` (orbit-level slot-5 preservation: TMARK@5
+  is constant from an orbit's start to any index whose predecessors are all cell configs —
+  including the step INTO DRIVER(59), since the battery's hypothesis sits on the SOURCE label).
+  The lift's range hypothesis covers indices < N only; the IH carries the slot-5 equality and the
+  hypothesis supplies the cell config at index k for the battery step. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -253,10 +263,11 @@ descent.
 
 **Next (per §6 sequence + the in-file blocker inventory):** complete the descent obligations for
 `wlWalkTerminates` — statement shape exists (inc 4q), mode-boundary composition landed (4q-B),
-cell-core segment closed (4q-C), per-visit loop body landed (4r), and the slot-5 invariance battery
-is COMPLETE (4s-1 push-only + 4s-2 drain + 4s-3 compute cluster & skeleton: every cell-path label
-41–58/60 covered). Remaining battery step: (4) unified `wl_step_tmark_inv` over the cell range +
-orbit-level lift → WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
+cell-core segment closed (4q-C), per-visit loop body landed (4r), the slot-5 invariance battery is
+COMPLETE (4s-1/2/3: every cell-path label 41–58/60 covered), and the orbit assembly landed (4s-4:
+unified invariance + cell-path closure + orbit-level TMARK preservation). Remaining for fuel
+iteration (inc 4s-5): discharge the lift's range hypothesis (Lemma A + first-reach minimality) and
+the visit-count WF induction over marker count → cells(L) = T. Then B/rMat/rDrain cell-cycle
 step facts, A-section dual-fuel workstream, and region transitions as machine facts (blocker items
 1–4). Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract
 functions, fuel-pop law / W decomposition, and start@2 consumption audit remain gated.

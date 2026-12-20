@@ -5062,3 +5062,262 @@ theorem wl_tmark_inv_skeleton {cfg cfg' : walkPhaseTM.Cfg} (h60 : cfg.l = some (
 #print axioms wl_tmark_inv_retain
 #print axioms wl_tmark_inv_compute
 #print axioms wl_tmark_inv_skeleton
+
+-- ================= B.2 inc 4s-4 — orbit assembly: unified invariance + cell-path closure + orbit lift =================
+-- **What this increment lands.** Four declarations assembling the slot-5 battery (4s-1/2/3) into
+-- the machinery fuel iteration needs:
+--   * `wlCellPathLabel` — the cell-path label predicate: compute phase (41–43) ∨ chain cycle
+--     (44–58) ∨ SKELETON(60). Exactly the labels whose δ cases write no stack slot 5.
+--   * `wl_step_tmark_inv` — unified per-step TMARK@5 invariance over the whole cell range: one
+--     case-split on the predicate, label resolution via Fin.eq_of_val_eq / wl_chain_label_cases_all,
+--     and the 20 per-label battery lemmas. The battery's coverage goal, packaged.
+--   * `wl_cell_succ_label` (Lemma A) — cell-path closure: successors of cell configs stay in range
+--     or exit to DRIVER(59); the only exit is E10(58)'s exhaustion branch. Assembled from the
+--     fused/retain/compute routing facts, wl_chain_advance_descent (8 non-branching chain labels),
+--     and the seven arbitrary-stack drain descents.
+--   * `wl_orbit_tmark_const` — orbit-level slot-5 preservation under a cell-range hypothesis:
+--     TMARK@5 is constant from an orbit's start to any index whose predecessors are all cell
+--     configs — INCLUDING the step into DRIVER(59), because the battery's hypothesis sits on the
+--     SOURCE label (only steps FROM 59 pop TMARK). Induction on N via wl_orbit_succ_bind +
+--     Option-bind reduction.
+--
+-- **Design notes landed in-file.**
+--   * The lift's range hypothesis covers indices < N only; the target index N may carry label 59.
+--     The IH carries the slot-5 equality (not a cell-label conclusion at N), and the range
+--     hypothesis supplies the cell config at index k for the battery step.
+--   * `rw [term]` on a structure-projection goal leaves the iota-reduction open — an explicit `rfl`
+--     line is required after it (Lean 4's rw closer runs at reduced transparency).
+--   * Membership arguments to multi-arg lemmas must be parenthesized when generated: application
+--     is left-associative, so `f x Or.inl rfl` mis-parses as `(f x Or.inl) rfl`.
+--
+-- **What is deliberately NOT landed.** Fuel iteration proper (WF induction over marker count →
+-- cells(L) = T): the range discharge (Lemma A + first-reach minimality → the lift's hypothesis) and
+-- the visit-count loop. That is inc 4s-5.
+--
+-- **Evidence gates respected (U-7 / §7).** Per-step and orbit-level stack-slot facts only — no
+-- termination claim, no step-count bound.
+
+/-- **Cell-path label predicate.** Compute phase (FUSED/RETAIN/COMPUTE = 41–43), chain cycle
+    (FIN..E10 = 44–58), or SKELETON(60) — exactly the labels whose δ cases write no stack slot 5
+    (TMARK). Only DRIVER(59) pops TMARK@5. -/
+def wlCellPathLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  wlComputeLabel cfg ∨ wlChainLabel cfg ∨ cfg.l = some (60 : Fin 168)
+
+theorem wl_step_tmark_inv {cfg cfg' : walkPhaseTM.Cfg}
+    (hcell : wlCellPathLabel cfg) (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  rcases hcell with hcomp | hchain | h60
+  · obtain ⟨l, hl, hlo⟩ := hcomp
+    have hcases : l = (41 : Fin 168) ∨ l = 42 ∨ l = 43 := by
+      rcases hlo with h | h | h
+      · exact Or.inl (Fin.eq_of_val_eq h)
+      · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+      · exact Or.inr (Or.inr (Fin.eq_of_val_eq h))
+    rcases hcases with rfl | rfl | rfl
+    · exact wl_tmark_inv_fused hl hstep
+    · exact wl_tmark_inv_retain hl hstep
+    · exact wl_tmark_inv_compute hl hstep
+  · obtain ⟨l, hl, hlo, hhi⟩ := hchain
+    have hcases := wl_chain_label_cases_all l hlo hhi
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact wl_tmark_inv_fin hl hstep
+    · exact wl_tmark_inv_fin_c hl hstep
+    · exact wl_tmark_inv_restore_c hl hstep
+    · exact wl_tmark_inv_restore_s hl hstep
+    · exact wl_tmark_inv_newctr hl hstep
+    · exact wl_tmark_inv_e1 hl hstep
+    · exact wl_tmark_inv_e2 hl hstep
+    · exact wl_tmark_inv_e3 hl hstep
+    · exact wl_tmark_inv_e4 hl hstep
+    · exact wl_tmark_inv_e5 hl hstep
+    · exact wl_tmark_inv_e6 hl hstep
+    · exact wl_tmark_inv_e7 hl hstep
+    · exact wl_tmark_inv_e8 hl hstep
+    · exact wl_tmark_inv_e9 hl hstep
+    · exact wl_tmark_inv_e10 hl hstep
+  · exact wl_tmark_inv_skeleton h60 hstep
+
+/-- **Cell-path closure (Lemma A).** Any step from a cell-path config lands in the cell range
+    again or exits to DRIVER(59) — the only exit is E10(58)'s exhaustion branch. Assembled from:
+    `wl_fused_step_cases` / `wl_retain_routes_compute` / `wl_compute_step` (compute phase),
+    `wl_chain_advance_descent` (the eight non-branching chain labels 44/45/49/50/52/54/55/57),
+    the seven arbitrary-stack drain descents (46/47/48/51/53/56/58), and `wl_skeleton_step`.
+    This is the fact that lets fuel iteration prove "the orbit stays in cell labels until the
+    first DRIVER visit". -/
+theorem wl_cell_succ_label {cfg cfg' : walkPhaseTM.Cfg}
+    (hcell : wlCellPathLabel cfg) (hstep : walkPhaseTM.step cfg = some cfg') :
+    wlCellPathLabel cfg' ∨ cfg'.l = some (59 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  rcases hcell with hcomp | hchain | h60
+  · obtain ⟨l, hl, hlo⟩ := hcomp
+    have hl' : l0 = some l := by simpa using hl
+    subst hl'
+    have hcases : l = (41 : Fin 168) ∨ l = 42 ∨ l = 43 := by
+      rcases hlo with h | h | h
+      · exact Or.inl (Fin.eq_of_val_eq h)
+      · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+      · exact Or.inr (Or.inr (Fin.eq_of_val_eq h))
+    rcases hcases with rfl | rfl | rfl
+    · -- FUSED(41): successor is FIN(44) or RETAIN(42)
+      obtain ⟨l', reg', stk', hseq, hlcases⟩ := wl_fused_step_cases v S
+      have hc'l : cfg'.l = some l' := by
+        rw [Option.some.inj (Eq.trans hstep.symm hseq)]
+        rfl
+      rcases hlcases with h44 | ⟨h42, _⟩
+      · exact Or.inl (Or.inr (Or.inl ⟨(44 : Fin 168), by rw [hc'l, h44], by decide, by decide⟩))
+      · exact Or.inl (Or.inl ⟨(42 : Fin 168), by rw [hc'l, h42], Or.inr (Or.inl rfl)⟩)
+    · -- RETAIN(42): successor is COMPUTE(43)
+      obtain ⟨reg', stk', hseq, _⟩ := wl_retain_routes_compute v S
+      have hc'l : cfg'.l = some (43 : Fin 168) := by
+        rw [Option.some.inj (Eq.trans hstep.symm hseq)]
+        rfl
+      exact Or.inl (Or.inl ⟨(43 : Fin 168), hc'l, Or.inr (Or.inr rfl)⟩)
+    · -- COMPUTE(43): successor is FUSED(41)
+      have hc'l : cfg'.l = some (41 : Fin 168) := by
+        rw [Option.some.inj (Eq.trans hstep.symm (wl_compute_step v S))]
+        rfl
+      exact Or.inl (Or.inl ⟨(41 : Fin 168), hc'l, Or.inl rfl⟩)
+  · obtain ⟨l, hl, hlo, hhi⟩ := hchain
+    have hl' : l0 = some l := by simpa using hl
+    subst hl'
+    have hcases := wl_chain_label_cases_all l hlo hhi
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · -- FIN(44): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (44 : Fin 168) v S (Or.inl rfl)
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- FIN_C(45): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (45 : Fin 168) v S (Or.inr (Or.inl rfl))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- RESTORE_C(46): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_restore_c_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- RESTORE_S(47): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_restore_s_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- NEWCTR(48): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_newctr_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E1(49): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (49 : Fin 168) v S (Or.inr (Or.inr (Or.inl rfl)))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E2(50): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (50 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E3(51): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_e3_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E4(52): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (52 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E5(53): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_e5_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E6(54): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (54 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E7(55): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (55 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E8(56): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_e8_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E9(57): advance-descent (successor stays in chain)
+      obtain ⟨c', hseq, hchain_c', _⟩ := wl_chain_advance_descent (57 : Fin 168) v S (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      exact Or.inl (Or.inr (Or.inl hchain_c'))
+    · -- E10(58): drain descent (successor is 59 or still in chain)
+      obtain ⟨c', hseq, hlcases⟩ := wl_e10_descent v S
+      have hc' : cfg' = c' := Option.some.inj (Eq.trans hstep.symm hseq)
+      subst hc'
+      rcases hlcases with h59 | ⟨hchain_c', _⟩
+      · exact Or.inr h59
+      · exact Or.inl (Or.inr (Or.inl hchain_c'))
+  · -- SKELETON(60): successor is FUSED(41)
+    have hl' : l0 = some (60 : Fin 168) := by simpa using h60
+    subst hl'
+    have hc'l : cfg'.l = some (41 : Fin 168) := by
+      rw [Option.some.inj (Eq.trans hstep.symm (wl_skeleton_step v S))]
+      rfl
+    exact Or.inl (Or.inl ⟨(41 : Fin 168), hc'l, Or.inl rfl⟩)
+
+/-- **Orbit-level TMARK@5 preservation.** Along any orbit whose predecessors (indices < N) are all
+    cell-path configs, the config at index N has the same slot 5 as the orbit's start — including
+    the step INTO DRIVER(59), because the battery's hypothesis is on the SOURCE label (steps from
+    41–58/60 write no slot 5; only steps FROM 59 pop TMARK). Induction on N: the range hypothesis
+    supplies the cell config at index k, `wl_orbit_succ_bind` + Option-bind reduction relate the
+    step to `wl_step_tmark_inv`, and the IH carries the slot-5 equality. Fuel iteration discharges
+    the range hypothesis via `wl_cell_succ_label` + first-reach minimality. -/
+theorem wl_orbit_tmark_const {cfg : walkPhaseTM.Cfg} :
+    ∀ N, (∀ j < N, ∃ c, wlOrbit j cfg = some c ∧ wlCellPathLabel c) →
+      ∀ cN, wlOrbit N cfg = some cN → cN.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  intro N
+  induction N with
+  | zero =>
+    intro _ cN horbit
+    have h0 : wlOrbit 0 cfg = some cfg := rfl
+    rw [h0] at horbit
+    have hcN : cN = cfg := Option.some.inj horbit.symm
+    subst hcN
+    rfl
+  | succ k ih =>
+    intro hrange cN horbit
+    obtain ⟨c, horbit_k, hcell_c⟩ := hrange k (Nat.lt_succ_self k)
+    have htmark_k : c.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) :=
+      ih (fun j hj => hrange j (by omega)) c horbit_k
+    have hseq : walkPhaseTM.step c = some cN := by
+      have h1 := wl_orbit_succ_bind k cfg
+      rw [horbit_k] at h1
+      have h2 : (some c) >>= walkPhaseTM.step = walkPhaseTM.step c := rfl
+      rw [h2] at h1
+      rw [horbit] at h1
+      exact h1.symm
+    have htmark := wl_step_tmark_inv hcell_c hseq
+    exact htmark.trans htmark_k
+
+#print axioms wl_step_tmark_inv
+#print axioms wl_cell_succ_label
+#print axioms wl_orbit_tmark_const
+
+#print axioms wlCellPathLabel
+#print axioms wl_step_tmark_inv
+#print axioms wl_cell_succ_label
+#print axioms wl_orbit_tmark_const
