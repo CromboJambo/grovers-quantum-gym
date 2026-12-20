@@ -7451,6 +7451,367 @@ theorem wl_bfin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bo
     walkPhaseTM.step ⟨some (120 : Fin 168), (A, B, C, D, false), S⟩ =
     some ⟨some (121 : Fin 168), (A, B, C, D, false), S⟩ := by rfl
 
+-- ============================================================================
+-- inc 5g — rMat step facts (blocker item 2, seventh leg: the LAST region)
+-- ============================================================================
+-- Five labels, eleven lemmas + five shaped families. δ WalkPhase.lean :1271-1318.
+-- Hand-crafted (no L twin has raw step facts — MAT_L_BRANCH(36) is uncovered too):
+--   MAT_R_BRANCH(132): halt / false→PF(133) / true→PT(135) dispatch on BLANK @26
+--     (pop/push-back idiom; raw tower is the double update at 26).
+--   PF2_A(133) / PT2_A(135): drain buffers PF@12 / PT@13 into SCR@11, self-loop.
+--   PF2_B(134) / PT2_B(136): dual-push materialization CONST@16 + PF@12 / PT@13,
+--     exhaustion → R_DRIVER(155) (§E retarget; P6 had halt here).
+-- Halt fact follows wl_drain_none's shape (mathlib `halt` yields label `none`).
+-- All eleven green first-try; axiom-clean [propext, Classical.choice, Quot.sound].
+
+-- ============ rMat shaped families (label-independent slot assignments) ============
+
+/-- **rMat SEL stack shape**: BLANK selector @26 (MAT_R_BRANCH pop/push-back idiom). -/
+def wlRMatSelStk (sel : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (26 : Fin 27) then sel else S k
+
+/-- **rMat PF2_A stack shape**: PF@12 (drain source) + SCR@11 (drain target). -/
+def wlRMatPfAStk (pf scr : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (12 : Fin 27) then pf else if k = (11 : Fin 27) then scr else S k
+
+/-- **rMat PF2_B stack shape**: SCR@11 (drain source) + CONST@16 + PF@12 (dual-push targets). -/
+def wlRMatPfBStk (scr c pf : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (11 : Fin 27) then scr else if k = (16 : Fin 27) then c
+           else if k = (12 : Fin 27) then pf else S k
+
+/-- **rMat PT2_A stack shape**: PT@13 (drain source) + SCR@11 (drain target). -/
+def wlRMatPtAStk (pt scr : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (13 : Fin 27) then pt else if k = (11 : Fin 27) then scr else S k
+
+/-- **rMat PT2_B stack shape**: SCR@11 (drain source) + CONST@16 + PT@13 (dual-push targets). -/
+def wlRMatPtBStk (scr c pt : List Bool) (S : Fin 27 → List Bool) : Fin 27 → List Bool :=
+  fun k => if k = (11 : Fin 27) then scr else if k = (16 : Fin 27) then c
+           else if k = (13 : Fin 27) then pt else S k
+
+/-- **rMat MAT_R_BRANCH (none → halt).** Label 132 with SEL@26 = []: the pop returns none, the branch takes its `halt` arm — the step result is a HALTED config (`some ⟨none, ...⟩`; mathlib `halt` yields label `none`, never a Fin index). First rMat fact; mirrors wl_drain_none. δ WalkPhase.lean:1271-1280. -/
+theorem wl_rmat_branch_none (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk [] S⟩ =
+    some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatSelStk [] S⟩ := by
+  have hpt : ∀ k, Function.update
+        (wlRMatSelStk [] S)
+        (26 : Fin 27) [] k = wlRMatSelStk [] S k := by
+    intro k
+    by_cases h26 : k = (26 : Fin 27)
+    · subst h26; simp [wlRMatSelStk, Function.update]
+    · simp [wlRMatSelStk, Function.update, h26]
+  have hfg : Function.update
+        (wlRMatSelStk [] S)
+        (26 : Fin 27) [] = wlRMatSelStk [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk [] S⟩ =
+      some ⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (wlRMatSelStk [] S)
+          (26 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨none, (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat MAT_R_BRANCH (false → PF drain).** Label 132 with SEL@26 = `false :: rest`: pop returns some false into reg.1, the push-back restores @26 (net stack identity; raw tower is the double update), and the value branch takes its false arm → MAT_PF2_A(133). The BLANK bit survives for R-MAT's re-read (SKEL_G idiom). δ WalkPhase.lean:1271-1280. -/
+theorem wl_rmat_branch_false (v : CCReg) (rest : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk (false :: rest) S⟩ =
+    some ⟨some (133 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatSelStk (false :: rest) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (wlRMatSelStk (false :: rest) S)
+          (26 : Fin 27) rest)
+        (26 : Fin 27) (false :: rest) k = wlRMatSelStk (false :: rest) S k := by
+    intro k
+    by_cases h26 : k = (26 : Fin 27)
+    · subst h26; simp [wlRMatSelStk, Function.update]
+    · simp [wlRMatSelStk, Function.update, h26]
+  have hfg : Function.update
+        (Function.update
+          (wlRMatSelStk (false :: rest) S)
+          (26 : Fin 27) rest)
+        (26 : Fin 27) (false :: rest) = wlRMatSelStk (false :: rest) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk (false :: rest) S⟩ =
+      some ⟨some (133 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (wlRMatSelStk (false :: rest) S)
+            (26 : Fin 27) rest)
+          (26 : Fin 27) (false :: rest)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (133 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat MAT_R_BRANCH (true → PT drain).** Label 132 with SEL@26 = `true :: rest`: pop returns some true into reg.1, the push-back restores @26, and the value branch takes its true arm → MAT_PT2_A(135). δ WalkPhase.lean:1271-1280. -/
+theorem wl_rmat_branch_true (v : CCReg) (rest : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk (true :: rest) S⟩ =
+    some ⟨some (135 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatSelStk (true :: rest) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (wlRMatSelStk (true :: rest) S)
+          (26 : Fin 27) rest)
+        (26 : Fin 27) (true :: rest) k = wlRMatSelStk (true :: rest) S k := by
+    intro k
+    by_cases h26 : k = (26 : Fin 27)
+    · subst h26; simp [wlRMatSelStk, Function.update]
+    · simp [wlRMatSelStk, Function.update, h26]
+  have hfg : Function.update
+        (Function.update
+          (wlRMatSelStk (true :: rest) S)
+          (26 : Fin 27) rest)
+        (26 : Fin 27) (true :: rest) = wlRMatSelStk (true :: rest) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (132 : Fin 168), v, wlRMatSelStk (true :: rest) S⟩ =
+      some ⟨some (135 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (wlRMatSelStk (true :: rest) S)
+            (26 : Fin 27) rest)
+          (26 : Fin 27) (true :: rest)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (135 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PF2_A (some).** Label 133, PF@12 = `b :: rest`: pop `b` → reg.1, push `b` → SCR@11, self-loop 133. Drain of the PF materialization buffer into the scratch slot. δ WalkPhase.lean:1281-1288. Mirrors wl_r_restore_s_some — two-slot drain family. -/
+theorem wl_rmat_pf2_a_some (v : CCReg) (b : Bool) (rest scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (133 : Fin 168), v, wlRMatPfAStk (b :: rest) scr S⟩ =
+    some ⟨some (133 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPfAStk rest (b :: scr) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (wlRMatPfAStk (b :: rest) scr S)
+          (12 : Fin 27) rest)
+        (11 : Fin 27) (b :: scr) k = wlRMatPfAStk rest (b :: scr) S k := by
+    intro k
+    by_cases h12 : k = (12 : Fin 27)
+    · subst h12; simp [wlRMatPfAStk, Function.update]
+    · by_cases h11 : k = (11 : Fin 27)
+      · subst h11; simp [wlRMatPfAStk, Function.update]
+      · simp [wlRMatPfAStk, Function.update, h12, h11]
+  have hfg : Function.update
+        (Function.update
+          (wlRMatPfAStk (b :: rest) scr S)
+          (12 : Fin 27) rest)
+        (11 : Fin 27) (b :: scr) = wlRMatPfAStk rest (b :: scr) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (133 : Fin 168), v, wlRMatPfAStk (b :: rest) scr S⟩ =
+      some ⟨some (133 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (wlRMatPfAStk (b :: rest) scr S)
+            (12 : Fin 27) rest)
+          (11 : Fin 27) (b :: scr)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (133 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PF2_A (none).** Label 133, PF@12 empty: exhaust → MAT_PF2_B(134), reg.1 := none, stack unchanged. δ WalkPhase.lean:1281-1288. -/
+theorem wl_rmat_pf2_a_none (v : CCReg) (scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (133 : Fin 168), v, wlRMatPfAStk [] scr S⟩ =
+    some ⟨some (134 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPfAStk [] scr S⟩ := by
+  have hpt : ∀ k, Function.update
+        (wlRMatPfAStk [] scr S)
+        (12 : Fin 27) [] k = wlRMatPfAStk [] scr S k := by
+    intro k
+    by_cases h12 : k = (12 : Fin 27)
+    · subst h12; simp [wlRMatPfAStk, Function.update]
+    · simp [wlRMatPfAStk, Function.update, h12]
+  have hfg : Function.update
+        (wlRMatPfAStk [] scr S)
+        (12 : Fin 27) [] = wlRMatPfAStk [] scr S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (133 : Fin 168), v, wlRMatPfAStk [] scr S⟩ =
+      some ⟨some (134 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (wlRMatPfAStk [] scr S)
+          (12 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (134 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PF2_B (some).** Label 134, SCR@11 = `b :: rest`: pop `b` → reg.1, DUAL-push `b` → CONST@16 and PF@12 (the materialization handoff: the drained bit is re-materialized into both the constant and PF slots), self-loop 134. δ WalkPhase.lean:1289-1299. -/
+theorem wl_rmat_pf2_b_some (v : CCReg) (b : Bool) (rest c pf : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (134 : Fin 168), v, wlRMatPfBStk (b :: rest) c pf S⟩ =
+    some ⟨some (134 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPfBStk rest (b :: c) (b :: pf) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (Function.update
+            (wlRMatPfBStk (b :: rest) c pf S)
+            (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: c))
+        (12 : Fin 27) (b :: pf) k = wlRMatPfBStk rest (b :: c) (b :: pf) S k := by
+    intro k
+    by_cases h11 : k = (11 : Fin 27)
+    · subst h11; simp [wlRMatPfBStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlRMatPfBStk, Function.update]
+      · by_cases h12 : k = (12 : Fin 27)
+        · subst h12; simp [wlRMatPfBStk, Function.update]
+        · simp [wlRMatPfBStk, Function.update, h11, h16, h12]
+  have hfg : Function.update
+        (Function.update
+          (Function.update
+            (wlRMatPfBStk (b :: rest) c pf S)
+            (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: c))
+        (12 : Fin 27) (b :: pf) = wlRMatPfBStk rest (b :: c) (b :: pf) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (134 : Fin 168), v, wlRMatPfBStk (b :: rest) c pf S⟩ =
+      some ⟨some (134 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update
+              (wlRMatPfBStk (b :: rest) c pf S)
+              (11 : Fin 27) rest)
+            (16 : Fin 27) (b :: c))
+          (12 : Fin 27) (b :: pf)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (134 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PF2_B (none → R_DRIVER).** Label 134, SCR@11 empty: exhaust → R_DRIVER(155) (§E retarget; P6 had halt here), reg.1 := none, stack unchanged. δ WalkPhase.lean:1289-1299. -/
+theorem wl_rmat_pf2_b_none (v : CCReg) (c pf : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (134 : Fin 168), v, wlRMatPfBStk [] c pf S⟩ =
+    some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPfBStk [] c pf S⟩ := by
+  have hpt : ∀ k, Function.update
+        (wlRMatPfBStk [] c pf S)
+        (11 : Fin 27) [] k = wlRMatPfBStk [] c pf S k := by
+    intro k
+    by_cases h11 : k = (11 : Fin 27)
+    · subst h11; simp [wlRMatPfBStk, Function.update]
+    · simp [wlRMatPfBStk, Function.update, h11]
+  have hfg : Function.update
+        (wlRMatPfBStk [] c pf S)
+        (11 : Fin 27) [] = wlRMatPfBStk [] c pf S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (134 : Fin 168), v, wlRMatPfBStk [] c pf S⟩ =
+      some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (wlRMatPfBStk [] c pf S)
+          (11 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PT2_A (some).** Label 135, PT@13 = `b :: rest`: pop `b` → reg.1, push `b` → SCR@11, self-loop 135. δ WalkPhase.lean:1300-1307. -/
+theorem wl_rmat_pt2_a_some (v : CCReg) (b : Bool) (rest scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (135 : Fin 168), v, wlRMatPtAStk (b :: rest) scr S⟩ =
+    some ⟨some (135 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPtAStk rest (b :: scr) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (wlRMatPtAStk (b :: rest) scr S)
+          (13 : Fin 27) rest)
+        (11 : Fin 27) (b :: scr) k = wlRMatPtAStk rest (b :: scr) S k := by
+    intro k
+    by_cases h13 : k = (13 : Fin 27)
+    · subst h13; simp [wlRMatPtAStk, Function.update]
+    · by_cases h11 : k = (11 : Fin 27)
+      · subst h11; simp [wlRMatPtAStk, Function.update]
+      · simp [wlRMatPtAStk, Function.update, h13, h11]
+  have hfg : Function.update
+        (Function.update
+          (wlRMatPtAStk (b :: rest) scr S)
+          (13 : Fin 27) rest)
+        (11 : Fin 27) (b :: scr) = wlRMatPtAStk rest (b :: scr) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (135 : Fin 168), v, wlRMatPtAStk (b :: rest) scr S⟩ =
+      some ⟨some (135 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (wlRMatPtAStk (b :: rest) scr S)
+            (13 : Fin 27) rest)
+          (11 : Fin 27) (b :: scr)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (135 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PT2_A (none).** Label 135, PT@13 empty: exhaust → MAT_PT2_B(136), reg.1 := none, stack unchanged. δ WalkPhase.lean:1300-1307. -/
+theorem wl_rmat_pt2_a_none (v : CCReg) (scr : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (135 : Fin 168), v, wlRMatPtAStk [] scr S⟩ =
+    some ⟨some (136 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPtAStk [] scr S⟩ := by
+  have hpt : ∀ k, Function.update
+        (wlRMatPtAStk [] scr S)
+        (13 : Fin 27) [] k = wlRMatPtAStk [] scr S k := by
+    intro k
+    by_cases h13 : k = (13 : Fin 27)
+    · subst h13; simp [wlRMatPtAStk, Function.update]
+    · simp [wlRMatPtAStk, Function.update, h13]
+  have hfg : Function.update
+        (wlRMatPtAStk [] scr S)
+        (13 : Fin 27) [] = wlRMatPtAStk [] scr S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (135 : Fin 168), v, wlRMatPtAStk [] scr S⟩ =
+      some ⟨some (136 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (wlRMatPtAStk [] scr S)
+          (13 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (136 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PT2_B (some).** Label 136, SCR@11 = `b :: rest`: pop `b` → reg.1, DUAL-push `b` → CONST@16 and PT@13, self-loop 136. δ WalkPhase.lean:1308-1318. -/
+theorem wl_rmat_pt2_b_some (v : CCReg) (b : Bool) (rest c pt : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (136 : Fin 168), v, wlRMatPtBStk (b :: rest) c pt S⟩ =
+    some ⟨some (136 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPtBStk rest (b :: c) (b :: pt) S⟩ := by
+  have hpt : ∀ k, Function.update
+        (Function.update
+          (Function.update
+            (wlRMatPtBStk (b :: rest) c pt S)
+            (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: c))
+        (13 : Fin 27) (b :: pt) k = wlRMatPtBStk rest (b :: c) (b :: pt) S k := by
+    intro k
+    by_cases h11 : k = (11 : Fin 27)
+    · subst h11; simp [wlRMatPtBStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlRMatPtBStk, Function.update]
+      · by_cases h13 : k = (13 : Fin 27)
+        · subst h13; simp [wlRMatPtBStk, Function.update]
+        · simp [wlRMatPtBStk, Function.update, h11, h16, h13]
+  have hfg : Function.update
+        (Function.update
+          (Function.update
+            (wlRMatPtBStk (b :: rest) c pt S)
+            (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: c))
+        (13 : Fin 27) (b :: pt) = wlRMatPtBStk rest (b :: c) (b :: pt) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (136 : Fin 168), v, wlRMatPtBStk (b :: rest) c pt S⟩ =
+      some ⟨some (136 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update
+              (wlRMatPtBStk (b :: rest) c pt S)
+              (11 : Fin 27) rest)
+            (16 : Fin 27) (b :: c))
+          (13 : Fin 27) (b :: pt)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (136 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **rMat PT2_B (none → R_DRIVER).** Label 136, SCR@11 empty: exhaust → R_DRIVER(155) (§E retarget; P6 had halt here), reg.1 := none, stack unchanged. δ WalkPhase.lean:1308-1318. -/
+theorem wl_rmat_pt2_b_none (v : CCReg) (c pt : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (136 : Fin 168), v, wlRMatPtBStk [] c pt S⟩ =
+    some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRMatPtBStk [] c pt S⟩ := by
+  have hpt : ∀ k, Function.update
+        (wlRMatPtBStk [] c pt S)
+        (11 : Fin 27) [] k = wlRMatPtBStk [] c pt S k := by
+    intro k
+    by_cases h11 : k = (11 : Fin 27)
+    · subst h11; simp [wlRMatPtBStk, Function.update]
+    · simp [wlRMatPtBStk, Function.update, h11]
+  have hfg : Function.update
+        (wlRMatPtBStk [] c pt S)
+        (11 : Fin 27) [] = wlRMatPtBStk [] c pt S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (136 : Fin 168), v, wlRMatPtBStk [] c pt S⟩ =
+      some ⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (wlRMatPtBStk [] c pt S)
+          (11 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (155 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
 #print axioms wl_bfused_allnone
 #print axioms wl_bfused_bsome
 #print axioms wl_bfused_ctr_only
@@ -7463,3 +7824,14 @@ theorem wl_bfin_c_false (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bo
 #print axioms wl_bcompute_step
 #print axioms wl_bfin_c_true
 #print axioms wl_bfin_c_false
+#print axioms wl_rmat_branch_none
+#print axioms wl_rmat_branch_false
+#print axioms wl_rmat_branch_true
+#print axioms wl_rmat_pf2_a_some
+#print axioms wl_rmat_pf2_a_none
+#print axioms wl_rmat_pf2_b_some
+#print axioms wl_rmat_pf2_b_none
+#print axioms wl_rmat_pt2_a_some
+#print axioms wl_rmat_pt2_a_none
+#print axioms wl_rmat_pt2_b_some
+#print axioms wl_rmat_pt2_b_none

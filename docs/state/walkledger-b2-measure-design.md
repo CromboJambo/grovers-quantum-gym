@@ -146,9 +146,9 @@ roles are region-dependent: fuel drives the L/B transitions, but rDrain→halt i
 not fuel. The "region transition fires when component 2 hits 0" shorthand (§4) holds for single-fuel
 regions only.
 
-## 9. Status checkpoint (2026-12-20, post inc 5f)
+## 9. Status checkpoint (2026-12-20, post inc 5g)
 
-**Landed since §8** (`lake build WalkLedger` green post inc 5f; zero sorries; 359
+**Landed since §8** (`lake build WalkLedger` green post inc 5g; zero sorries; 375
 declarations per extract_decls):
 
 - **conversion region** (6a8abed) — first step past the peels: `wl_step3_cons` (QLOOP with a
@@ -375,6 +375,21 @@ declarations per extract_decls):
   push true digit when set, goto RESTORE_S(121) either way; bare rfl. **B region now covered at the
   raw δ level end-to-end**: drivers (pre-existing) + push-only (5a) + drain battery (5b) + compute
   cluster (this). Not landed: rMat (new shaped families), all descent lemmas. Axiom-clean.
+- **inc 5g** — **rMat step facts (blocker item 2, seventh leg — the LAST region); rMat raw-fact
+  coverage COMPLETE, and with it ALL of blocker item 2**. Eleven lemmas + five shaped families
+  (wlRMatSelStk/PfAStk/PfBStk/PtAStk/PtBStk), δ WalkPhase.lean :1271-1318, hand-crafted (no L twin
+  has raw step facts — MAT_L_BRANCH(36) is uncovered too). MAT_R_BRANCH(132) three-way dispatch on
+  the BLANK selector @26 (`wl_rmat_branch_none`/`false`/`true`): pop/push-back idiom (raw tower =
+  double update at 26, net stack identity), none → halt (mathlib `halt` yields label `none` — HALTED
+  config, mirrors wl_drain_none's shape), false → PF drain(133), true → PT drain(135). PF2_A(133)/
+  PT2_A(135) (`wl_rmat_pf2_a_some/none`, `wl_rmat_pt2_a_some/none`): drain buffers PF@12 / PT@13
+  into SCR@11, self-loop; exhaustion → the B-stage. PF2_B(134)/PT2_B(136) (`wl_rmat_pf2_b_some/
+  none`, `wl_rmat_pt2_b_some/none`): DUAL-push materialization — drained bit re-pushed into CONST@16
+  AND PF@12 / PT@13 (three-slot tower, by_cases cascade at @11/@16/@12 or @11/@16/@13); exhaustion →
+  R_DRIVER(155) (§E retarget; P6 had halt here). Green first-try. **All four post-L regions now
+  covered at the raw δ level end-to-end**: L (pre-existing) + B (5a/5b/5f) + rDrain (5a/5c/5d/5e) +
+  rMat (this). Not landed: all descent lemmas, TMARK2@4 story, A-section dual-fuel, region
+  transitions as machine facts. Axiom-clean.
 
 **What this is NOT** (evidence gates §7 + U-7 standing constraint): inc 4o lands REACHABILITY of
 DRIVER(59) from chain configs — not `walk_terminates`, not a step-count bound. The Ctr ledger
@@ -391,11 +406,13 @@ visit-consume loop body landed (4s-5b: least-reach extraction + one-TMARK-per-vi
 fuel-iteration induction landed (4s-5c: arbitrary-stack generalization + marker-list recursion →
 TMARK empty), the L-region exit landed (4t: DRIVER configs reach CONST_DRAIN_A 161), and the
 descent-tree lift landed (4u: every cell-path config reaches 161 — the L region drains, existence-
-only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream has STARTED
-(5a: push-only step facts for B + rDrain; 5b: B drain-loop battery; 5c: rDrain drain battery; 5d:
-rDrain FUSED_R battery; 5e: rDrain front-end + E-chain — rDrain COMPLETE; 5f: B compute cluster —
-B COMPLETE); remaining within blocker item 2: all of rMat (selection-branch + PF/PT materialization
-handoff, exits retargeted to R_DRIVER 155 — needs new shaped families at @11/@12/@13/@26). TMARK2@4 —
+only). The L-region story is COMPLETE at the config level. The B/rMat/rDrain workstream is COMPLETE
+at the raw δ level (5a: push-only step facts for B + rDrain; 5b: B drain-loop battery; 5c: rDrain
+drain battery; 5d: rDrain FUSED_R battery; 5e: rDrain front-end + E-chain — rDrain COMPLETE; 5f: B
+compute cluster — B COMPLETE; 5g: rMat selection-branch + PF/PT materialization handoff with exits
+retargeted to R_DRIVER 155, new shaped families at @11/@12/@13/@16/@26 — rMat COMPLETE). **Blocker
+item 2 (raw step facts for every post-L label) is now fully landed.** Remaining: all descent
+lemmas, TMARK2@4 —
 seeded by B's DRIVER exhaustion push, consumed one per R cell; empty → BASE_TT → DRAIN → halt. Then
 A-section
 dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
