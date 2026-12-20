@@ -8839,3 +8839,226 @@ theorem wl_b_chain_reaches_driver : ∀ (cfg : walkPhaseTM.Cfg), wlBChainLabel c
 -- (:1087-1090), and the L shape defs (wlRSStk/wlNCStk/wlE8Stk/wlE10Stk) + eta bridges transfer
 -- as-is because both regions drain the same slots (Rs@25→STR@14, SumC@21→Ctr@17, lenH@22→O@18,
 -- H@19→O@18). The B exit disjunct is some 130 (DRIVER_B); only E10_B actually fires it.
+
+open Turing StateTransition TM2 Stmt
+
+-- ================= inc 6i probe — B compute leg: wlDepletionB + nested WF (Spec 1, item 1 fourth leg) =================
+-- The §5.1 compute-loop argument for region B, mirror of inc 4p-C over the reduced pop set.
+-- FUSED_B(117) pops Ctr@17 → d? and STR@14 → s? (two operands — region B has no CONST); each
+-- visit either exits to FIN_C(120) (all-none) or routes RETAIN_B(118) → COMPUTE_B(119) → back to
+-- FUSED_B(117) with strictly smaller |STR@14| + |Ctr@17|.
+--
+-- PHANTOM-OPERAND CAVEAT (the one structural difference vs L): allNone reads THREE register
+-- positions (s.1, s.2.1, s.2.2.1 — WalkPhase.lean:36), but region B pops only two stacks into
+-- reg.A/reg.C; reg.B is never written in B (δ audit: 5f battery comment). With reg.B ≠ none and
+-- both operand stacks empty, FUSED_B routes to RETAIN_B with NO depletion drop — a genuine
+-- divergence pattern. The region invariant says reg.B ≡ none in B (nothing writes it before 117;
+-- L's compute exit overwrites all three positions with none), so the compute-leg lemmas carry an
+-- explicit `var.2.1 = none` precondition; closing it at region entry is global-assembly work
+-- (item 6/7, §7 honest gating — mirrors the A-fork option (iii) discipline).
+--
+-- Battery transfer note: δ erases reg.A/reg.C at label 117 (the pop continuations overwrite both
+-- positions before allNone branches), so the concrete-register battery facts (wl_bfused_allnone,
+-- wl_bfused_str_only) apply to arbitrary-register goals by defeq — no inline re-derivation needed.
+
+/-- **B compute-loop depletion witness**: |STR@14| + |Ctr@17| — two operands (region B has no
+CONST; FUSED_B pops Ctr@17 and STR@14 each visit). Mirror of wlDepletionL over the reduced pop set. -/
+def wlDepletionB (S : Fin 27 → List Bool) : ℕ :=
+  (S (14 : Fin 27)).length + (S (17 : Fin 27)).length
+
+/-- Depletion is 0 on empty working stacks (base of the nested well-founded argument). -/
+theorem wlDepletionB_empty : wlDepletionB (fun _ => []) = 0 := rfl
+
+/-- Shaped depletion: wlBFusedStk a b S depletes to b.length + a.length (@14 := b, @17 := a). -/
+theorem wlDepletionB_fusedStk (a b : List Bool) (S : Fin 27 → List Bool) :
+    wlDepletionB (wlBFusedStk a b S) = b.length + a.length := by
+  simp [wlDepletionB, wlBFusedStk]
+
+-- ---------- μ-routing ties (RETAIN_B → COMPUTE_B → FUSED_B; depletion- and reg.B-invariant) ----------
+
+/-- **RETAIN_B routing tie** (118 → 119): every RETAIN_B step lands at COMPUTE_B with wlDepletionB
+invariant (pushes touch H@19/lenH@22/Rs@25 — no operands) and reg.B preserved (no register writes).
+μ-neutral pair member, mirror of wl_retain_routes_compute. -/
+theorem wl_b_retain_routes_compute (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (118 : Fin 168), v, S⟩ = some ⟨some (119 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionB stk' = wlDepletionB S ∧
+      reg'.2.1 = v.2.1 := by
+  rcases v with ⟨oa, ob, oc, cS, cC⟩
+  rcases oa with _ | x <;> rcases oc with _ | z
+  · -- A=none, C=none: pushes @19 ← false, @22 ← false; no Rs push
+    refine ⟨(none, ob, none, cS, cC),
+      Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), ?_, ?_, rfl⟩
+    · rfl
+    · simp [wlDepletionB, Function.update]
+  · -- A=none, C=some z: + Rs@25 ← z push
+    refine ⟨(none, ob, some z, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_, rfl⟩
+    · rfl
+    · simp [wlDepletionB, Function.update]
+  · -- A=some x, C=none: H ← x
+    refine ⟨(some x, ob, none, cS, cC),
+      Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), ?_, ?_, rfl⟩
+    · rfl
+    · simp [wlDepletionB, Function.update]
+  · -- A=some x, C=some z: H ← x, Rs@25 ← z
+    refine ⟨(some x, ob, some z, cS, cC),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (x :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (z :: S (25 : Fin 27)), ?_, ?_, rfl⟩
+    · rfl
+    · simp [wlDepletionB, Function.update]
+
+/-- **COMPUTE_B routing tie** (119 → 117): every COMPUTE_B step self-loops to FUSED_B with
+wlDepletionB invariant (push touches SumC@21 — no operand) and reg.B preserved (load writes c4/c5
+only). No register branch in δ, so the step equation is a single rfl on symbolic v. Mirror of
+wl_compute_routes_fused. -/
+theorem wl_b_compute_routes_fused (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (119 : Fin 168), v, S⟩ = some ⟨some (117 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionB stk' = wlDepletionB S ∧
+      reg'.2.1 = v.2.1 := by
+  refine ⟨(v.1, v.2.1, v.2.2.1, false, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+    Function.update S (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S (21 : Fin 27)), ?_, ?_, rfl⟩
+  · rfl
+  · simp [wlDepletionB, Function.update]
+
+-- ---------- FUSED_B step-case lemma (four-pattern coverage over the two-operand pop set) ----------
+
+/-- **FUSED_B step-case lemma (label 117, four-pattern coverage, reg.B = none precondition).** From
+ANY FUSED_B config with reg.B = none — arbitrary stacks via mirror-shape rewrite + emptiness
+case-split: both operands empty → exit to FIN_C(120); otherwise RETAIN_B(118) with strict
+wlDepletionB drop and reg.B preserved. Mirror of wl_fused_step_cases over the reduced pop set;
+the hb precondition discharges the phantom-operand caveat (allNone reads reg.B, which region B
+never writes). Case order follows rcases: (nil,nil), (nil,cons), (cons,nil), (cons,cons). -/
+theorem wl_b_fused_step_cases (v : CCReg) (S : Fin 27 → List Bool) (hb : v.2.1 = none) :
+    ∃ (l' : Fin 168) (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (117 : Fin 168), v, S⟩ = some ⟨some l', reg', stk'⟩ ∧
+      (l' = (120 : Fin 168) ∨
+       (l' = (118 : Fin 168) ∧ reg'.2.1 = v.2.1 ∧ wlDepletionB stk' < wlDepletionB S)) := by
+  rcases v with ⟨oa, ob, oc, cS, cC⟩
+  simp at hb       -- hb : ob = none (projection reduces)
+  subst hb         -- ob eliminated; δ can now reduce allNone
+  have hshape : S = wlBFusedStk (S (17 : Fin 27)) (S (14 : Fin 27)) S := by
+    funext k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlBFusedStk]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlBFusedStk, h17]
+      · simp [wlBFusedStk, h17, h14]
+  rw [hshape]
+  generalize ha17 : S (17 : Fin 27) = A17
+  generalize ha14 : S (14 : Fin 27) = A14
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil): all-none (reg.B = none via hb) → FIN_C(120). δ erases reg.A/reg.C on empty pops,
+    -- so the concrete-register battery fact applies by defeq.
+    refine ⟨(120 : Fin 168), (none, none, none, cS, cC), wlBFusedStk [] [] S, ?_, Or.inl rfl⟩
+    exact wl_bfused_allnone cS cC S
+  · -- (nil, z::c): STR only → RETAIN_B(118), strict drop. Battery str_only is concrete-register;
+    -- δ erases reg.A/reg.C so it applies by defeq to the arbitrary oa/oc goal.
+    refine ⟨(118 : Fin 168), (none, none, some z, cS, cC), wlBFusedStk [] c S, ?_,
+      Or.inr ⟨rfl, rfl, ?_⟩⟩
+    · exact wl_bfused_str_only cS cC z c S
+    · simp [wlDepletionB_fusedStk]
+  · -- (x::a, nil): Ctr only → RETAIN_B(118), strict drop (battery fact, arbitrary registers)
+    refine ⟨(118 : Fin 168), (some x, none, none, cS, cC), wlBFusedStk a [] S, ?_,
+      Or.inr ⟨rfl, rfl, ?_⟩⟩
+    · exact wl_bfused_ctr_only (oa, none, oc, cS, cC) x a S
+    · simp [wlDepletionB_fusedStk]
+  · -- (x::a, z::c): both nonempty → RETAIN_B(118), strict drop (battery fact, arbitrary registers)
+    refine ⟨(118 : Fin 168), (some x, none, some z, cS, cC), wlBFusedStk a c S, ?_,
+      Or.inr ⟨rfl, rfl, ?_⟩⟩
+    · exact wl_bfused_ctr_str (oa, none, oc, cS, cC) x z a c S
+    · simp [wlDepletionB_fusedStk]; omega
+
+-- ---------- nested depletion WF assembly ----------
+
+/-- **FUSED_B nested-depletion WF** — the §5.1 argument for region B. Every FUSED_B config with
+reg.B = none reaches FIN_C(120). Strong induction on a bound above wlDepletionB: each FUSED step
+either exits (one-step bridge) or drops the measure and routes back through the μ-neutral
+RETAIN_B→COMPUTE_B pair to a FUSED config with strictly smaller depletion and reg.B still none —
+the IH re-applies at the bound tied to the original stack. Mirror of wl_fused_reaches_fin with the
+reg.B precondition threaded through the routing ties' preservation conjuncts. -/
+theorem wl_b_fused_reaches_fin {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (117 : Fin 168)) (hb : cfg.var.2.1 = none) :
+    wlReachesLabel (120 : Fin 168) cfg := by
+  have key : ∀ (d : ℕ), ∀ (cfg' : walkPhaseTM.Cfg), cfg'.l = some (117 : Fin 168) →
+      cfg'.var.2.1 = none → wlDepletionB cfg'.stk < d → wlReachesLabel (120 : Fin 168) cfg' := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro cfg' h41' hb' hdep'
+      rcases cfg' with ⟨l0, v, S⟩
+      have hl0 : l0 = some (117 : Fin 168) := by simpa using h41'
+      subst hl0
+      obtain ⟨l', reg', stk', hstep, hdesc⟩ := wl_b_fused_step_cases v S hb'
+      cases hdesc with
+      | inl hexit =>
+        subst hexit
+        exact wl_reaches_of_exit hstep rfl
+      | inr hcont =>
+        obtain ⟨h42', hbpres, hdec⟩ := hcont
+        subst h42'
+        obtain ⟨reg₂, stk₂, hr1, hdep1, hb2'⟩ := wl_b_retain_routes_compute reg' stk'
+        obtain ⟨reg₃, stk₃, hr2, hdep2, hb3'⟩ := wl_b_compute_routes_fused reg₂ stk₂
+        have hlt : wlDepletionB stk₃ < wlDepletionB S := by rw [hdep2, hdep1]; exact hdec
+        have hbnone : reg₃.2.1 = none := by rw [hb3', hb2', hbpres, hb']
+        have hreach : wlReachesLabel (120 : Fin 168) ⟨some (117 : Fin 168), reg₃, stk₃⟩ :=
+          ih (wlDepletionB S) hdep' ⟨some (117 : Fin 168), reg₃, stk₃⟩ rfl hbnone hlt
+        exact wl_reaches_of_step hstep
+          (wl_reaches_of_step hr1 (wl_reaches_of_step hr2 hreach))
+  exact key (wlDepletionB cfg.stk + 1) cfg h41 hb (Nat.lt_succ_self _)
+
+-- ---------- compute-phase headline ----------
+
+/-- Compute-phase label membership for region B (FUSED_B 117 / RETAIN_B 118 / COMPUTE_B 119) —
+rides wlDepletionB rather than the chain lex order. Mirror of wlComputeLabel. -/
+def wlBComputeLabel (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ l : Fin 168, cfg.l = some l ∧ (l.val = 117 ∨ l.val = 118 ∨ l.val = 119)
+
+/-- **B compute-phase headline.** Every B compute-phase config with reg.B = none reaches FIN_C(120).
+RETAIN_B/COMPUTE_B entry routes first (defeq-bridged application of the μ-routing ties), then the
+FUSED_B nested-depletion assembly applies. REACHABILITY only — not a termination claim, not a
+step-count bound; the reg.B = none precondition is the phantom-operand gate (see inc 6i header). -/
+theorem wl_b_compute_reaches_fin {cfg : walkPhaseTM.Cfg} (hcomp : wlBComputeLabel cfg)
+    (hb : cfg.var.2.1 = none) : wlReachesLabel (120 : Fin 168) cfg := by
+  obtain ⟨l, hl, hrng⟩ := hcomp
+  have hcases : l = (117 : Fin 168) ∨ l = (118 : Fin 168) ∨ l = (119 : Fin 168) := by
+    rcases hrng with h | h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr (by omega))
+  rcases hcases with rfl | rfl | rfl
+  · -- FUSED_B(117)
+    exact wl_b_fused_reaches_fin hl hb
+  · -- RETAIN_B(118): route ×2 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (118 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₂, stk₂, hr1, _, hbp1⟩ := wl_b_retain_routes_compute v S
+    obtain ⟨reg₃, stk₃, hr2, _, hbp2⟩ := wl_b_compute_routes_fused reg₂ stk₂
+    have hbnone : reg₃.2.1 = none := by rw [hbp2, hbp1, hb]
+    exact wl_reaches_of_step hr1
+      (wl_reaches_of_step hr2
+        (wl_b_fused_reaches_fin (cfg := ⟨some (117 : Fin 168), reg₃, stk₃⟩) rfl hbnone))
+  · -- COMPUTE_B(119): route ×1 then FUSED assembly
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (119 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₃, stk₃, hr2, _, hbp2⟩ := wl_b_compute_routes_fused v S
+    have hbnone : reg₃.2.1 = none := by rw [hbp2, hb]
+    exact wl_reaches_of_step hr2
+      (wl_b_fused_reaches_fin (cfg := ⟨some (117 : Fin 168), reg₃, stk₃⟩) rfl hbnone)
+
+#print axioms wlDepletionB_empty
+#print axioms wlDepletionB_fusedStk
+#print axioms wl_b_retain_routes_compute
+#print axioms wl_b_compute_routes_fused
+#print axioms wl_b_fused_step_cases
+#print axioms wl_b_fused_reaches_fin
+#print axioms wl_b_compute_reaches_fin
+

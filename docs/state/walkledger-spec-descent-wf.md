@@ -71,7 +71,7 @@ nested-WF precedent and keeps the A workstream's owner fork isolated.
 
 | # | Increment | Depends on | Size |
 |---|-----------|------------|------|
-| 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | 🔄 in progress — 6f advance + 6g drain + 6h dispatch/WF-fix landed (`wl_b_chain_reaches_driver`: chain → DRIVER_B(130)); remaining: compute leg (`wlDepletionB`) + cell case analysis |
+| 1 | B cycle-return composition + `wlDepletionB` | raw facts (done) | 🔄 in progress — 6f advance + 6g drain + 6h dispatch/WF-fix + 6i compute leg landed (`wl_b_compute_reaches_fin`: B compute phase → FIN_C(120), reg.B = none precondition); remaining: cell case analysis (`wl_b_cell_reaches_driver`) |
 | 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | 2–3 inc |
 | 3 | rMat pass-through tie (short path) | 5g facts (done) | 1 inc |
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | 2 inc |

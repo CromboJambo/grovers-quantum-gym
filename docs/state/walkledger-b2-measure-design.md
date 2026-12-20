@@ -497,6 +497,21 @@ the lex order on wlChainMeasure. Exact mirror of the L pair; exit bridge is the 
 wl_reaches_of_exit (inc 4p-C). Item 1 remainder: compute leg (FUSED_B battery → FIN_C via
 wlDepletionB) + wl_b_cell_reaches_driver case analysis.
 
+**inc 6i (2026-12-20, Spec 1 item 1 fourth leg):** B compute leg — `wlDepletionB` (= |STR@14| +
+|Ctr@17|, two operands; region B has no CONST) + nested WF assembly. μ-neutral routing pair
+`wl_b_retain_routes_compute` / `wl_b_compute_routes_fused` (118→119→117), depletion- and reg.B-
+invariant — preservation conjuncts thread the phantom operand through the IH.
+`wl_b_fused_step_cases`: four-pattern coverage over arbitrary stacks (mirror-shape rewrite +
+emptiness split) with explicit `var.2.1 = none` precondition — the phantom-operand gate: allNone
+reads reg.B, which region B never writes; with reg.B ≠ none and both operands empty, FUSED_B would
+route to RETAIN_B with NO depletion drop (genuine divergence pattern). Battery transfer: δ erases
+reg.A/reg.C at 117 (pop continuations overwrite both positions before allNone branches), so the
+concrete-register battery facts (wl_bfused_allnone / wl_bfused_str_only) apply to arbitrary-register
+goals by defeq — no inline re-derivation. `wl_b_fused_reaches_fin` + headline
+`wl_b_compute_reaches_fin` (with wlBComputeLabel): every B compute-phase config with reg.B = none
+reaches FIN_C(120). REACHABILITY only — no numeric bound (AC-5d); closing reg.B ≡ none at region
+entry is global-assembly work (items 6/7). Item 1 remainder: cell case analysis.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.
