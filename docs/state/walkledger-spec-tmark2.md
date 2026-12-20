@@ -52,21 +52,28 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    `wl_R_exit_reaches_halt` (mirror of `wl_L_exit_reaches_161`). BASE_TT step facts landed (5a);
    needs the composition + DRAIN-entry shape bridge. Standalone — no descent-spec dependency.
 5. **Seeding accounting pin** — WREV@4 entry census + repair drain + DUP loading + bdriver seed ⇒
-   TMARK2 count before the R phase = T+1, existence-only form (the `cells(R) = T+1` docstring claim
-   gets its proof skeleton here; full arithmetic stays disposition-level per AC-5d).
+   TMARK2 count before the R phase = T+1, existence-only form. **Re-scoped after survey (inc 6d):**
+   the full accounting needs prelude-region facts that do not exist yet — repair(26)/DUP_A(27)/
+   DUP_B(28) have zero step facts landed, and a complete "nothing writes @4 between DUP and B
+   seeding" claim needs a slot-4 invariance battery across the mid-walk span (labels 29–130). That
+   is B.4-track work (ledger arithmetic), not a standalone pin: item 5 moves to the B.4 prelude-facts
+   workstream with an explicit gate. Provenance links already landed: entry census (`wl_entry_wrev`),
+   the +1 seed (`wl_bdriver_none`), R consumption (`wl_rdriver_some/none`). The gap named in the
+   WalkLedger header (:739 "the DUP-loading step is the remaining provenance gap for cells(R)=T+1")
+   stays open, now with a scoped owner.
 
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
   invariance/iteration claim must be phase-scoped; the R2 discipline (`wlFuelRemaining` reads only
   the current phase's slot) is the guardrail — do not re-introduce global slot reasoning.
-- **Mid-walk loading path**: the DUP/repair loading of @4 may need prelude-region facts that don't
-  exist yet (survey first — item 5's scope depends on what's already pinned). The WalkLedger header
-  (:252) says "TMARK2@4's mid-walk loading are NOT here" — i.e., the census defs deliberately stop
-  short; whether item 5 needs new prelude facts or can ride existing pins is a survey outcome.
+- **Mid-walk loading path**: surveyed (inc 6d) — repair(26)/DUP_A(27)/DUP_B(28) carry no step
+  facts, and the full accounting needs a slot-4 invariance battery across labels 29–130. Item 5
+  re-scoped to the B.4 track (see item 5 above). Also noted: the DUP_B comment (:330 "exhaustion →
+  halt") is stale — code pushes false @15 → goto 29 (PSV derivation); fix when prelude facts land.
 - **Item 3 coupling**: fuel iteration without cycle-return composition risks proving the wrong
   statement (orbits that leave the R-cell path). Prefer landing it with the descent spec's rDrain
-  leg; items 1/2/4/5 are standalone.
+  leg; items 1/2/4 are standalone (item 5 re-scoped to B.4).
 
 ## Size
 

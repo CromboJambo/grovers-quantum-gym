@@ -447,6 +447,18 @@ R_DRIVER(155) with TMARK2@4 = [], some orbit reaches a halted config — 2 steps
 Conditional exit only: the unconditional version rides the fuel iteration (Spec 2 item 3, deferred to
 partial 1 per the weave). All four green first-try; baseline axiom profile.
 
+**inc 6d (2026-12-20, Spec 4 survey + TMARK2 item-5 re-scope):** correction-cluster δ trace pins the
+execution order: prelude materialization (38/40) → CTR_SEED(159→160, seeds Ctr@17 from STR@14,
+resets c4/c5) → L-DRIVER(59) none → CONST_DRAIN_A(161, discards CONST@16) → A-ENTRY(79, RUNW@1 mode
+branch) → [A per-cell loop] → MAT_SEL(116): bit false→GEN_MF_A(162) / true→GEN_MT_A(164) (GEN chain,
+correction #8) → GEN_SKEL(166) → FUSED(61); **bit none → B DRIVER(130) = the A→B edge**. Two stale
+WalkPhase comments fixed in place (:623 L-DRIVER target, MAT_SEL "halt" claim); a third (DUP_B :330)
+noted for the B.4 prelude work. Bonus landing: `wl_mat_sel_exit_bdriver_gen` + `_gen_mt_gen` +
+`_gen_mf_gen` — full δ coverage of MAT_SEL(116), previously fact-less; all green first-try, baseline
+axioms. TMARK2 item 5 (seeding accounting) re-scoped to the B.4 track: repair(26)/DUP_A(27)/DUP_B(28)
+carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance battery across labels
+29–130 — ledger-arithmetic work, not a standalone pin.
+
 **Rust-side mirror:** `src/label_parity.rs` (c63ead8, 16 tests) mirrors the region partition and
 pins owner-descent label counts against the ceil(n/2) threshold rule — odd regions (L: 27,
 B: 15, rMat: 5) strictly above 50%, even regions (prelude: 36, A: 62, rDrain: 22) exactly at it.

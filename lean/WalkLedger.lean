@@ -8283,3 +8283,59 @@ theorem wl_R_exit_reaches_halt {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155
 #print axioms wl_drain_none_step
 #print axioms wl_drain_reaches_halt
 #print axioms wl_R_exit_reaches_halt
+
+-- ================= B.2 inc 6d — MAT_SEL(116) δ coverage: A→B edge + GEN-chain entries (Spec 4 survey follow-through) =================
+-- The Spec 4 survey pinned the execution order: ... → L-DRIVER(59) none → CONST_DRAIN_A(161) →
+-- A-ENTRY(79) → [A per-cell loop] → MAT_SEL(116): bit some → GEN chain (false→GEN_MT_A 164,
+-- true→GEN_MF_A 162) → GEN_SKEL(166) → FUSED(61); bit none → B DRIVER(130) = the A→B edge.
+-- MAT_SEL had NO landed step facts (grep-verified at survey time); these three generalized facts
+-- give it full δ coverage. Mirror of the 6b/6c generalized pattern: update-tower rewrite
+-- goal-side only, δ evaluates by rfl. The two stale WalkPhase comments the survey resolved
+-- (:623 L-DRIVER none target, :1085 MAT_SEL "halt" claim) were fixed in the same pass.
+
+/-- **MAT_SEL none → B DRIVER(130)** — the A→B edge as a machine fact. From any stack with
+    GENFUEL@10 = [], one step at MAT_SEL(116) routes to B DRIVER(130); reg.1 := none, @10 written
+    back empty. This is the region-A exit edge that Spec 1 (descent WF) and Spec 3 (A dual-fuel)
+    consume. -/
+theorem wl_mat_sel_exit_bdriver_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h10 : stk (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **MAT_SEL bit=true → GEN_MT_A(164)** — generic-context PT materialization entry. From any
+    stack with GENFUEL@10 = true :: rest, one step routes to GEN_MT_A(164); reg.1 := some true,
+    @10 := rest (the consumed bit). -/
+theorem wl_mat_sel_gen_mt_gen (v : CCReg) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h10 : stk (10 : Fin 27) = true :: rest) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (164 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) (true :: rest) = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **MAT_SEL bit=false → GEN_MF_A(162)** — generic-context PF materialization entry. From any
+    stack with GENFUEL@10 = false :: rest, one step routes to GEN_MF_A(162); reg.1 := some false,
+    @10 := rest (the consumed bit). -/
+theorem wl_mat_sel_gen_mf_gen (v : CCReg) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h10 : stk (10 : Fin 27) = false :: rest) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (162 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) (false :: rest) = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+#print axioms wl_mat_sel_exit_bdriver_gen
+#print axioms wl_mat_sel_gen_mt_gen
+#print axioms wl_mat_sel_gen_mf_gen

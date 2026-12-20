@@ -620,7 +620,7 @@ def walkPhaseTM : FinTM2 where
                 (fun s => match s.1 with | some b => b | none => false)
               (goto (fun _ => (58 : Fin 168)))))
     | 59 =>
-        -- DRIVER: pop TMARK; some → SKELETON; none → A-ENTRY(79), pass-3 frontier
+        -- DRIVER: pop TMARK; some → SKELETON; none → CONST_DRAIN_A(161) (→ A-ENTRY(79) after the residue drain)
         pop (5 : Fin 27) (fun s h => (h, s.2))
           (branch (fun s => match s.1 with | none => true | _ => false)
             (goto (fun _ => (161 : Fin 168)))
@@ -1083,8 +1083,8 @@ def walkPhaseTM : FinTM2 where
               (goto (fun _ => (115 : Fin 168)))))
     | 116 =>
         -- MAT_SEL: per-cell CONST selection — pop one GENFUEL bit (driver +
-        -- source in one pop, §9.33.C); none → halt (region A end; region-B stub
-        -- in this probe); some → branch on the bit: false → PF, true → PT.
+        -- source in one pop, §9.33.C); none → B DRIVER(130) (region A end);
+        -- some → branch on the bit: false → PF, true → PT.
         pop (10 : Fin 27) (fun s h => (h, s.2))
           (branch (fun s => match s.1 with | none => true | _ => false)
             (goto (fun _ => (130 : Fin 168)))
