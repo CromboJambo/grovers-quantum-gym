@@ -20940,3 +20940,61 @@ theorem wl_bf_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
 #print axioms wl_bf_b_step
 #print axioms wl_bf_a_some_gen
 #print axioms wl_bf_a_none_gen
+
+-- ============================================================================
+-- A-3c-ii remainder: ENTRY(79) + POST_S(89) step facts.
+-- Probes validated GREEN with funext/by_cases pattern (see scratch).
+-- ============================================================================
+
+theorem wl_entry_some_gen (b : Bool) (rest : List Bool) (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (1 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (79 : Fin 168), v, S⟩ =
+    some ⟨some (80 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (1 : Fin 27) rest) (10 : Fin 27)
+        (false :: Function.update S (1 : Fin 27) rest (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (1 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (1 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]; rfl
+
+theorem wl_entry_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (1 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (79 : Fin 168), v, S⟩ =
+    some ⟨some (82 : Fin 168),
+      (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (1 : Fin 27) []) (10 : Fin 27)
+        (true :: Function.update S (1 : Fin 27) [] (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (1 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (1 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]; rfl
+
+-- POST_S(89): pop mode@10, branch to halt(130)/AW_A(87).
+theorem wl_post_s_true_gen (rest : List Bool) (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (10 : Fin 27) = true :: rest) :
+    walkPhaseTM.step ⟨some (89 : Fin 168), v, S⟩ =
+    some ⟨some (130 : Fin 168),
+      (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (true :: rest) = S := by
+    funext k; by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]; rfl
+
+theorem wl_post_s_false_gen (rest : List Bool) (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (10 : Fin 27) = false :: rest) :
+    walkPhaseTM.step ⟨some (89 : Fin 168), v, S⟩ =
+    some ⟨some (87 : Fin 168),
+      (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (false :: rest) = S := by
+    funext k; by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]; rfl
+
+theorem wl_post_s_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (89 : Fin 168), v, S⟩ =
+    some ⟨some (130 : Fin 168),
+      (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]; rfl
