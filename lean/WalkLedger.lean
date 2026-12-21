@@ -22246,3 +22246,52 @@ theorem wl_A_scr_empty {cfg : walkPhaseTM.Cfg} (h88 : cfg.l = some (88 : Fin 168
 #print axioms wl_aw_b_exhaust_gen
 #print axioms wl_A_scr_empty_aux
 #print axioms wl_A_scr_empty
+
+
+-- ================= B.2 inc A-4d — A-region drain pipeline exit (Item 6 integration) =================
+-- Composes the four phases of the A-region GENFUEL-build drain pipeline into a single orbit-existence
+-- witness: from any AW_A(87) config, some orbit reaches MAT_SEL(116).
+-- Pipeline: AW_A(87) [RFWD@6] →k₁→ AW_B(88) [SCR@11] →k₂→ BF_B(86) →₁→ BF_A(85) [RUNW@1] →k₄→ MAT_SEL(116).
+-- Total orbit length: k₁ + k₂ + 1 + k₄. This is the config-level closure of the dual-fuel drain;
+-- together with wlADualFuelMeasure (A-4a) it gives the well-founded descent argument for region A.
+
+/-- **A-region drain pipeline exit.** From any config at AW_A(87), some orbit reaches MAT_SEL(116).
+    Composes four phases via wl_orbit_add:
+      1. RFWD drain: AW_A(87) →k₁→ AW_B(88) (wl_A_rfwd_empty)
+      2. SCR drain: AW_B(88) →k₂→ BF_B(86) (wl_A_scr_empty)
+      3. BF_B push: BF_B(86) →₁→ BF_A(85) (wl_bf_b_step, single deterministic step)
+      4. RUNW drain: BF_A(85) →k₄→ MAT_SEL(116) (wl_A_runw_empty)
+    Existence-only (AC-5d): no numeric step bound, just orbit existence. -/
+theorem wl_A_drain_pipeline_exit {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) := by
+  -- Phase 1: RFWD drain (AW_A 87 → AW_B 88)
+  obtain ⟨k₁, cfg₁, horb₁, hl₁, _⟩ := wl_A_rfwd_empty h87
+  -- Phase 2: SCR drain (AW_B 88 → BF_B 86)
+  obtain ⟨k₂, cfg₂, horb₂, hl₂, _⟩ := wl_A_scr_empty hl₁
+  -- Phase 3: BF_B single push step (BF_B 86 → BF_A 85)
+  -- Destruct cfg₂ to apply wl_bf_b_step (needs syntactic ⟨some 86, v, S⟩ form)
+  have hcfg₂ : cfg₂ = ⟨some (86 : Fin 168), cfg₂.var, cfg₂.stk⟩ := by
+    cases cfg₂; simp_all
+  subst hcfg₂
+  -- Now cfg₂ is syntactically ⟨some 86, cfg₂.var, cfg₂.stk⟩
+  obtain ⟨cfg₃, hstep₃⟩ := wl_bf_b_step cfg₂.var cfg₂.stk
+  -- Phase 3 orbit: wlOrbit 1 cfg₂ = some cfg₃
+  have horb₃ : wlOrbit 1 cfg₂ = some cfg₃ := by
+    have h1 := wl_orbit_succ hstep₃ 0
+    exact Eq.trans h1 (rfl : wlOrbit 0 cfg₃ = some cfg₃)
+  -- Phase 4: RUNW drain (BF_A 85 → MAT_SEL 116)
+  obtain ⟨k₄, cfg₄, horb₄, hl₄, _⟩ := wl_A_runw_empty hstep₃ ▸ rfl
+  -- Compose all four phases: k₁ + k₂ + 1 + k₄
+  refine ⟨k₁ + k₂ + 1 + k₄, cfg₄, ?_, hl₄⟩
+  -- wlOrbit (k₁+k₂+1+k₄) cfg = wlOrbit (k₂+1+k₄) cfg₁  [phase 1 peel]
+  have h_add1 := wl_orbit_add (M := k₂ + 1 + k₄) horb₁
+  -- wlOrbit (k₂+1+k₄) cfg₁ = wlOrbit (1+k₄) cfg₂  [phase 2 peel]
+  have h_add2 := wl_orbit_add (M := 1 + k₄) horb₂
+  -- wlOrbit (1+k₄) cfg₂ = wlOrbit k₄ cfg₃  [phase 3 peel]
+  have h_add3 := wl_orbit_add (M := k₄) horb₃
+  -- Chain: rw through the three peels, then phase 4 closes
+  rw [h_add1, h_add2, h_add3]
+  exact horb₄
+
+#print axioms wl_A_drain_pipeline_exit
