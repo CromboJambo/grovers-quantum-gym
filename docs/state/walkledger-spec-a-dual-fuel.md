@@ -206,6 +206,18 @@ compute-loop correction is the material change.
    **OWNER DECISION 2026-12-21: Option (i) — sequential phases.** Hard gate verified PASS before
    commitment. Feasibility evidence (transition-graph census, WalkPhase.lean δ source):
 
+   **Measure formalization LANDED 2026-12-21 (inc A-4a, commit db8814d):**
+   - `WlAFuelPhase` inductive + reverse-indexed rank (preFuel=4 > rfwdDrain=3 > intermediate=2 > runwDrain=1 > postFuel=0)
+   - `wlAFuelPhaseOfLabel`: label→phase map (87→rfwdDrain, 85→runwDrain, 88/86→intermediate)
+   - `wlAFuelRemaining`: phase-dependent slot read (@6 RFWD / @1 RUNW; `none` outside drain phases)
+   - `wlADualFuelMeasure`: combined `(phaseRank, fuelRemaining?)` pair for lex descent
+   - Per-loop descent ties: `wl_a_rfwd_drain_descent` (AW_A cons → |RFWD@6|−1),
+     `wl_a_runw_drain_descent` (BF_A cons → |RUNW@1|−1)
+   - Phase transition WF: `wl_a_phase_transition_wf` (rank ordering rfwd > intermediate > runw)
+   - Zero-width guardrail preserved: `wlFuelSlot .A = none` untouched; A measure is a separate component
+   - All axiom-clean `[propext, Classical.choice]` subset of baseline
+   - Integration into global `walk_terminates` is Item 6 (next increment)
+
    - **RUNW@1**: zero push sites in the entire δ; popped only at ENTRY(79) (single mode-determination
      pop) and BF_A(85) (drain loop). Monotonically decreasing; never replenished.
    - **RFWD@6**: one push site — repair label 26 (WREV@4 → RFWD@6), strictly inside the P1 pipeline
