@@ -22295,3 +22295,60 @@ theorem wl_A_drain_pipeline_exit {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87
   exact horb₄
 
 #print axioms wl_A_drain_pipeline_exit
+
+
+-- ================= B.2 inc A-4e — A-region exit theorem (Item 6 OWNER descent obligation) =================
+-- The disjunctive exit theorem for region A: from POST_S(89), either the zero-width branch exits
+-- directly to DRIVER(130) (|w|=0, no dual-fuel consumption), or the mode-bit `false` routes to
+-- AW_A(87) and the drain pipeline reaches MAT_SEL(116). This is the OWNER descent obligation for
+-- region A's internal termination, consuming the established contracts:
+--   • Zero-width branch: wl_post_s_true_gen / wl_post_s_none_gen (Item 5 structural invariant)
+--   • Dual-fuel branch: wl_A_drain_pipeline_exit (A-4d, composing A-4a/b/c)
+--   • Measure backing: wlADualFuelMeasure + per-step descent ties (A-4a)
+-- No new assumptions; every disjunct ties to a landed raw fact.
+
+/-- **A-region exit theorem (disjunctive).** From any config at POST_S(89):
+    - **Zero-width branch** (GENFUEL@10 head = `true` or `[]`): one step to DRIVER(130).
+      No dual-fuel consumption; the |w|=0 path exits before the GENFUEL build chain.
+      Ties to wl_post_s_true_gen / wl_post_s_none_gen (Item 5 structural invariant).
+    - **Dual-fuel branch** (GENFUEL@10 head = `false`): one step to AW_A(87), then by
+      wl_A_drain_pipeline_exit, some orbit reaches MAT_SEL(116). The dual-fuel measure
+      (wlADualFuelMeasure) provides the well-foundedness backing: RFWD@6 decreases during
+      rfwdDrain, SCR@11 during intermediate, RUNW@1 during runwDrain; phase rank strictly
+      drops at transitions (wl_a_phase_transition_wf). No cycle back is possible
+      (transition-graph census: no backward edge from any label ≥ 85 to label 87 or any
+      RFWD push site).
+    This disjunction is the form consumed by the global walk_terminates assembly for region A. -/
+theorem wl_A_region_exit {cfg : walkPhaseTM.Cfg}
+    (h89 : cfg.l = some (89 : Fin 168)) :
+    (∃ cfg', walkPhaseTM.step cfg = some cfg' ∧ cfg'.l = some (130 : Fin 168)) ∨
+    (∃ k cfg', wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168)) := by
+  rcases cfg with ⟨_, v, S⟩
+  -- Case analysis on GENFUEL@10 head
+  by_cases h10 : S (10 : Fin 27) = []
+  · -- Zero-width / exhaustion branch: POST_S none → DRIVER(130)
+    left
+    obtain ⟨cfg', hstep⟩ := wl_post_s_none_gen v S h10
+    exact ⟨cfg', hstep, rfl⟩
+  · -- GENFUEL@10 is cons; case on head value
+    obtain ⟨head, rest⟩ := List.exists_cons_of_ne_nil h10
+    by_cases hh : head = true
+    · -- Zero-width branch: POST_S true → DRIVER(130)
+      left
+      subst hh
+      obtain ⟨cfg', hstep⟩ := wl_post_s_true_gen rest v S (by simpa using h10)
+      exact ⟨cfg', hstep, rfl⟩
+    · -- Dual-fuel branch: head = false → AW_A(87) → drain pipeline → MAT_SEL(116)
+      right
+      have hf : head = false := by
+        rcases head with _ | _ <;> simp_all (config := {decide := true})
+      subst hf
+      -- One step to AW_A(87)
+      obtain ⟨cfg₁, hstep₁⟩ := wl_post_s_false_gen rest v S (by simpa using h10)
+      -- cfg₁.l = some 87, so drain pipeline applies
+      have h87 : cfg₁.l = some (87 : Fin 168) := by
+        rw [hstep₁]; rfl
+      obtain ⟨k, cfg₂, horb, hl⟩ := wl_A_drain_pipeline_exit h87
+      exact ⟨k, cfg₂, horb, hl⟩
+
+#print axioms wl_A_region_exit
