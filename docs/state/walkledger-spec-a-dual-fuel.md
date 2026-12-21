@@ -206,8 +206,11 @@ compute-loop correction is the material change.
    2026-12-21 (§"Item 3 scoping"): route pinned by mechanical twin-diff, not assumption — compute loop
    + generic E-chain (61–78) twin-derive from L's 41–58 (one intentional RESTORE_C divergence); GEN
    chain rides an internal-A twin of CONST materialization; ~38 labels remain hand-crafted. Increment
-   sequencing proposed there (owner-steerable). **A-3a (compute loop 61–68) + A-3b (generic E-chain
-   69–78) + A-3c-i (CONST-materialization core 80–83) LANDED 2026-12-21** — 36 step facts; A-3a = 13 twin-swaps + hand-crafted RESTORE_C(66), A-3b = 14 pure token-swaps (+20 offset) with E10's exit retargeted to MAT_SEL, A-3c-i = 8 `_gen` twins of L's 37–40 (+43 offset, dual-push exits retargeted 159→84); see §"Item 3 scoping". A-3c grounding corrected the "hand-crafted" call a third time (materialization core is a twin). A-3c-ii + A-3d…A-3e remain.
+   sequencing proposed there (owner-steerable). ✅ **ALL INCREMENTS LANDED 2026-12-21** — A-3a (14) +
+   A-3b (14) + A-3c-i (8) + AW_A item-4 (2+helpers) + AW_B (2) + BF_A/B (3) + ENTRY/POST_S (5) +
+   A-3d-i (11) + A-3d-ii-a CC (4) + A-3d-iii SE (20) + A-3d-i-b RETAIN_S (2) + A-3d-iv SV (5) +
+   A-3e MAT_SEL/CONST_DRAIN/GEN (14) = **104 step facts**, 61/62 labels covered. SKEL_G(84) ⏸️ deferred
+   (see §"SKEL_G deferral"). All axiom-clean `[propext, Classical.choice, Quot.sound]`.
 4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
    proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
    (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
