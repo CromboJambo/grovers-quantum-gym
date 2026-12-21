@@ -20,8 +20,10 @@ the conversion battery completed 2026-12-20 (8i–8l ✅ all landed); item-7 sco
 2026-12-21: both gate audits CLOSED (@26 discharges from entry data; reg.B fallback fires — A-slot
 must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pin`,
 `wl_entry_peel_from_cfgWalkPhase`). Inc 9b-1 landed 2026-12-21: `wlATerminates` Prop def (mandatory
-register conjunct) + `wl_B_entry_dispatch`. Next: 9b-2 (`_p26` preservation family — route survey
-pending), then 9c.
+register conjunct) + `wl_B_entry_dispatch`. Inc 9b-2a landed 2026-12-21: `_p26` QLOOP cycle body +
+qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Next: 9b-2a-ii (PSV mirror),
+9b-2b (conv chain + prelude composition), then 9c.
+
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -293,13 +295,17 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   (WITH the mandatory register conjunct; existential-label B disjunct — regionOf takes bare Fin);
   `wl_regionOf_B_range` + `wl_regionB_cell_path` + `wl_B_entry_dispatch` (region-B + reg.B = none →
   reaches 130). WalkLedger.lean +99, build green, baseline axioms. Design §9 inc-9b-1 entry.
-- **9b-2 — `_p26` preservation corollaries**: BLANK@26 rides from peel (label 3) to MAT(36) so the
-  reached config discharges the 8h gate (`stk 26 = M.blank :: rest`). Route decision pending a
-  survey of the three prelude legs' induction structure: (a) re-run wl_qloop_reaches_7 /
-  wl_conv_chain_reaches_32 / wl_psv_loop_reaches_36 with a slot-26 conjunct (the _p8 template — but
-  no re-seed in 3–35, so the conjunct may thread by pure read-through), or (b) unified per-step
-  invariance over [3,35] + orbit lift. Survey before choosing; do not guess. (An L-dispatch lemma is
-  optional generality — the minimal chain needs no ∀-L-config claim.)
+- **9b-2a — `_p26` QLOOP cycle body + qloop leg ✅ DONE (2026-12-21)**: route (a) chosen by survey
+  (orbit-lift route has an unresolved MAT(36)-continuation boundary; re-runs ride landed `_p8`
+  proofs). `wl_flip_c_reaches_3_p26` / `wl_adv_c_reaches_5_p26` / `wl_fin_flip_c_reaches_3_p26` /
+  `wl_qloop_reaches_7_p26` — @26 conjunct threaded by rfl tower-reads (cycle towers write only
+  slots 8–11). WalkLedger.lean +301, build green, baseline axioms. Design §9 inc-9b-2a entry.
+- **9b-2a-ii — `_p26` PSV mirror**: `wl_adv_psv/flip_psv/fin_flip_psv_reaches_*_p26` +
+  `wl_psv_loop_reaches_36_p26` (structurally identical to the QLOOP side; slots 15/9/10).
+- **9b-2b — `_p26` conv-chain segment family**: ~16 segment lemmas (adv_1/2/3, fin_flip_1/2/3,
+  park_pf/pt/str a/b, acc_drain, repair, dup_a/b, cp_a/b) + `wl_conv_chain_reaches_32_p26`, then
+  `wl_prelude_reaches_mat_p26` composition discharging the 8h BLANK@26 gate for 9c. (An L-dispatch
+  lemma is optional generality — the minimal chain needs no ∀-L-config claim.)
 - **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
   (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
   WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.
