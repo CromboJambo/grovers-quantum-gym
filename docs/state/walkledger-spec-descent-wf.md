@@ -15,7 +15,8 @@ slot; `walk_terminates` lands conditional on it. Inc 8h landed the prelude exit 
 CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope survey: labels 4–35
 (conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
 entry→59 assembly. Remaining: item-7 assembly (A-slot predicate + conditional `walk_terminates`) —
-the conversion battery completed 2026-12-20 (8i–8l ✅ all landed; see Conversion battery scope section).
+the conversion battery completed 2026-12-20 (8i–8l ✅ all landed); item-7 scoped 2026-12-21
+(~3 inc, architecture fork recorded — see Item-7 assembly scope section).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -131,7 +132,7 @@ compute-loop precedent. Inc 8h is this path's first leg (prelude exit, gated).
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | ✅ CLOSED — batteries 8a B (`wl_brun_inv_*` × 14) + 8b rDrain (`wl_tmark2_inv_*` × 19); lift & range closure 8c (rDrain full stack; B gate-free lift + gated closure; B range closure deferred to register battery, items 6/7) |
 | 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | ✅ CLOSED — R side 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit`, exit-to-halt); B side 8f+8g (reg.B battery × 14 + gated range closure; `wl_B_fuel_iterate` + `wl_B_handoff_to_rmat`, exit-to-rMat(132)); all existence-only AC-5d |
 | 6 | A-coverage decision + whatever it requires | owner steer / A spec | ✅ DECIDED post-8g — (iii)+(ii): item 7 with explicit A-slot now; A nested dual-fuel WF arg composed at region boundary when the A spec lands |
-| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); battery ✅ COMPLETE 8i–8l (2026-12-20 — see scope section); A-slot assembly next |
+| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); battery ✅ COMPLETE 8i–8l (2026-12-20); assembly scoped 2026-12-21 (~3 inc, R/D fork — see Item-7 assembly scope section) |
 
 **Total: ~8–12 increments. Largest workstream; the critical path to `wlWalkTerminates`.**
 
@@ -197,6 +198,101 @@ Flags:
   it landed as a proper WF fact on the third component, including the compute-loop nesting.
 - **Decide-dispatch cost**: the 168-label Or-chain lemma is one-time ~50 s at `maxRecDepth 40000`;
   applications are free. Validate reduction once in a probe before splicing.
+
+## Item-7 assembly scope (scoped 2026-12-21)
+
+**Target**: `walk_terminates (h : WalkInstanceValid n w) (hA : A-slot) : wlWalkTerminates M T n w
+residue` — existence only (AC-5d). Statement shape landed: `wlWalkTerminates` Prop def (:4214) +
+both readings' iff (`wl_walk_terminates_iff_orbit_none`, :4219); entry config `cfgWalkPhase`
+(WalkPhase.lean:1562), validity = `2*|w|+1 ≤ n` (:86).
+
+### Architecture fork (owner decision)
+
+Two survey findings frame it:
+
+1. **Flat per-step μ descent cannot cover the prelude loops.** Labels 0–35 are `.idle` mode with
+   `wlFuelSlot .prelude = none` → μ is CONSTANT along the QLOOP(3)/PSV LOOP(32) cycles (flag b).
+   The compute loops (FUSED/RETAIN/COMPUTE, all regions) are likewise per-step μ-neutral — landed
+   precedent composes full iterations before IH (`wl_depletion_descent_wf` nested-WF pattern).
+2. **Every region exit has landed as an existence lemma.** Termination composes from them with no
+   new μ machinery: existence chains through `wl_orbit_add`, and the result IS wlWalkTerminates'
+   config-level reading.
+
+- **(R) Reachability chain** — compose the landed hops + A-slot + gate discharges (~3 inc). Fastest
+  honest path to conditional `walk_terminates`. The per-step descent theorem (obligation item 6)
+  stays open — it is B.4 ledger-bound substrate, a separate claim (AC-5d never conflates).
+- **(D) Dispatch + fix** — the spec's stated route: global Or-chain decide-routed dispatch over all
+  168 labels routing each class to its tie / nested WF, then `WellFounded.fix` assembly. Delivers
+  BOTH `walk_terminates` and the per-step descent theorem; materially more work (one-time ~50 s
+  `maxRecDepth 40000` kernel pass + prelude-loop nested WF + compute-loop iteration composition).
+
+**Recommendation: R now, D deferred until B.4 actually needs the per-step theorem.** If the owner
+picks D, the increment plan below extends with a dispatch increment (costs above).
+
+### Chain inventory (the landed legs)
+
+| Hop | Lemma | Gate |
+|---|---|---|
+| entry → 3 | `wl_entry_peel` (j+3 steps; seeds BLANK@26 = [b]) | none |
+| 3 → 36 | `wl_prelude_reaches_mat` (8l: QLOOP cycle + chain + PSV LOOP) | none |
+| 36–40, 159–160 → 59 | `wl_mat_ctr_seed_reaches_driver` (8h) | BLANK@26 = b :: rest |
+| L cells → 59 | `wl_cell_reaches_driver` | none |
+| 59 → 161 | `wl_L_exit_reaches_161` (fuel iteration + none-step) | none |
+| A: 161/any .A → B entry | **hA slot** (item-6 decision (iii)) | hypothesis |
+| B cells → 130 | `wl_b_cell_reaches_driver` | reg.B = none |
+| 130 → 132 | `wl_B_handoff_to_rmat` | reg.B = none |
+| 132–136 → 155 | `wl_rmat_reaches_driver` | SEL@26 ≠ [] at 132 |
+| rDrain cells → 155 | `wl_r_cell_reaches_driver` | none |
+| 155 → halt | `wl_R_unconditional_exit` | none |
+
+### Gate discharges (9a verification items)
+
+1. **Entry instantiation pin** — `cfgWalkPhase` ↔ peel family: identify j/b/t from (M, q, w,
+   residue); verify `encLenUnary M.q ++ [true, M.blank] ++ residue` matches the peel shape
+   `replicate j false ++ [true, true, b] ++ t` (incl. the residue = [] edge — flag for 9a); wpStk
+   slot map (which slots receive T fuel / bCount fuel).
+2. **BLANK@26 audit** — δ-trace @26 writes/consumes across labels 3–136: peel seeds [b]; MAT_L_BRANCH(36)
+   pops/pushes back (net restore); the 8i–8l battery slots (8/9/10/11/15/2/4/5 + PUSH_ONE@8) contain
+   no @26 write — re-verify against landed step facts. The "census-native blank-selection
+   materialization" (8d docstring) suggests @26 may be regenerated mid-flow; the audit decides whether
+   the 8h and rMat gates discharge from entry data or become recorded hypotheses.
+3. **reg.B audit** — δ-trace `var.2.1` writes across 0–116 / 161–166. `cfgWalkPhase` starts all-none;
+   if nothing pre-B writes reg.B, the B gate discharges trivially from entry data. Fallback: carry a
+   `c'.var.2.1 = none` conjunct in the A-slot exit state.
+4. **A-slot shape (proposal)** — Prop def `wlATerminates cfg := ∃ N c', wlOrbit N cfg = some c' ∧
+   (wlHalted c' ∨ regionOf c'.l = .B)` (zero-sorry shape policy: stated, unproved until the A spec
+   lands) + hypothesis `(hA : ∀ cfg, regionOf cfg.l = .A → wlATerminates cfg)`. Register conjunct
+   added only if audit 3 demands it. The future A nested dual-fuel WF argument (item-6 decision (ii))
+   fills hA at the region boundary.
+
+### Increment plan (~3 inc, architecture R)
+
+- **9a — gate audits + entry pin** (docs-heavy): δ-traces for @26/reg.B; cfgWalkPhase ↔ peel-family
+  instantiation pin (j/b/t identification lemma); wpStk slot-map verification. Audit notes → design §9.
+- **9b — A-slot predicate + B-entry dispatch**: `wlATerminates` Prop def; case-split of hA's output
+  label (117–131, decide-routed) → `wl_b_cell_reaches_driver` → 130. (An L-dispatch lemma is optional
+  generality — the minimal chain needs no ∀-L-config claim.)
+- **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
+  (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
+  WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.
+  Zero-sorry except hA (hypothesis by design).
+- **(Deferred) D track**: dispatch increment only if the owner picks D or B.4 needs per-step descent.
+
+### Risks / known traps
+
+- **PUSH_ONE @8 re-seed** (new finding): label 31 pushes true@8 — a single |@8| prelude fuel
+  component CANNOT decrease monotonically across the whole prelude (QLOOP consumes → empty → chain →
+  PUSH_ONE re-seeds → PSV LOOP consumes). Do NOT "fix" the measure by extending wlFuelSlot .prelude
+  to some 8; prelude termination rides per-cycle nested WF (D) or existence lemmas (R).
+- **A-slot honesty**: walk_terminates stays conditional until the A spec lands (§7 discipline); the
+  Prop def is statement shape, not evidence.
+- **Gate fallbacks**: if audit 2 shows @26 consumption between peel and rMat, record which gates
+  become hypotheses — never silently restate lemmas (U-7).
+- **B coverage check**: verify `wlBCellPathLabel` spans all of 117–131 (hA's output can land on any
+  .B label); the Fin routing case-split catches gaps.
+- **Label-79 variant**: `wl_L_exit_reaches_79` (deeper exit via GEN chain / embedded L-cycle copy)
+  coexists with `wl_L_exit_reaches_161` (the region-boundary edge per the regionOf owner calls);
+  assembly uses the 161 edge — note 79, don't chase it.
 
 ## Standing constraints (all specs)
 

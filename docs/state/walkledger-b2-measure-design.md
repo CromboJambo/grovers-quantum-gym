@@ -873,3 +873,19 @@ slot-15-first; names were transposed), (ii) three `simpa [wlOrbit]` blocks repla
 isDefEq does. Post-splice build green (6685 jobs); baseline axioms 14/14 (fresh-import olean check;
 zero sorryAx in the build log). All existence-only per AC-5d. **Conversion battery complete:
 8i–8l all landed.** Next: item-7 assembly (A-slot predicate + conditional `walk_terminates`).
+
+**inc 9-scope (2026-12-21, item-7 assembly scoped — docs-only):** Full survey of the assembly
+obligations against the landed inventory; scope recorded in spec §"Item-7 assembly scope". Two
+findings shape it: (1) flat per-step μ descent cannot cover the prelude loops — labels 0–35 are
+`.idle` with `wlFuelSlot .prelude = none`, so μ is constant along QLOOP(3)/PSV LOOP(32), and the
+compute loops are per-step μ-neutral everywhere (nested-WF precedent); (2) every region exit has
+landed as an existence lemma, so termination composes through `wl_orbit_add` with no new μ machinery.
+Architecture fork recorded for the owner: **(R)** reachability chain (~3 inc: 9a gate audits + entry
+pin, 9b A-slot predicate + B-entry dispatch, 9c global chain assembly → conditional
+`walk_terminates`) vs **(D)** the spec's stated per-step dispatch + `WellFounded.fix` route (also
+delivers obligation item 6, materially more work). Recommendation: R now, D deferred until B.4 needs
+the per-step theorem. New trap recorded: **PUSH_ONE(31) re-seeds true@8** — a single |@8| prelude
+fuel component cannot decrease monotonically across the whole prelude (QLOOP consumes → empty →
+chain → re-seed → PSV LOOP consumes); do not extend wlFuelSlot .prelude to some 8. Gate discharges
+deferred to 9a: BLANK@26 audit (peel seed → rMat SEL@26), reg.B audit (var.2.1 writes pre-B),
+cfgWalkPhase ↔ peel-family instantiation pin (incl. residue = [] edge).
