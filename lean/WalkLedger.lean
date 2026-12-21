@@ -19920,3 +19920,83 @@ theorem orbit_26_nonempty {cfg : walkPhaseTM.Cfg} (hne : cfg.stk (26 : Fin 27) �
 #print axioms m_touches_26_false
 #print axioms step_26_nonempty
 #print axioms orbit_26_nonempty
+
+-- ================= inc 9c-3 — full chain composition → conditional walk_terminates (Spec 1, item 7 assembly leg 3) =================
+/- Full-chain composition over cfgWalkPhase M T n w residue:
+   (Spec 1, item 7 assembly leg 3; descent spec increment plan 9c-3).
+
+   Chain over cfgWalkPhase M T n w residue:
+     entry --pin--> prelude_p26 (peel+QLOOP+conv+PSV) --> MAT(36), @26 = blank :: S₀ 26
+     --> wl_mat_ctr_seed_reaches_driver (8h gate discharged by leg 1's @26 shape) --> L-DRIVER(59)
+     --> wl_L_exit_reaches_161 (fuel iteration + driver-none) --> CONST_DRAIN_A(161), regionOf = .A
+     --> hA hypothesis slot (wlATerminates) --> { HALTED | B-entry with reg.B = none }
+     --> wl_B_entry_dispatch_cfg (9c-2) --> DRIVER_B(130)
+     --> wl_B_handoff_to_rmat --> rMat(132)
+     --> @26 ≠ [] gate via orbit_26_nonempty lifted from the post-prelude config (9c-1)
+     --> wl_rmat_reaches_driver --> R-DRIVER(155)
+     --> wl_R_unconditional_exit --> HALTED.
+
+   Zero new machinery: pure orbit-additivity composition (term-mode Eq.trans chains riding
+   wl_orbit_add, inferred types — no entry-literal transcription) over landed legs + the hA
+   slot. The single hypothesis is the A-region termination slot (item-6 decision (iii));
+   WalkInstanceValid turned out NOT to gate any leg — termination mechanics are
+   instance-shape-independent (it remains a B.4 ledger-bound concern). -/
+
+theorem wl_walk_terminates_of_A (M : SimpleTM) (T n : ℕ) (w residue : List Bool)
+    (hA : ∀ cfg, (∃ l : Fin 168, cfg.l = some l ∧ regionOf l = .A) → wlATerminates cfg) :
+    wlWalkTerminates M T n w residue := by
+  show ∃ N c, wlOrbit N (cfgWalkPhase M T n w residue) = some c ∧ wlHalted c
+  have hpin := wl_cfgWalkPhase_peel_pin M T n w residue
+  -- Leg 1: prelude → MAT(36), config-level with the @26 seed shape
+  obtain ⟨n₁, c₁, hor1, hc₁l, hc₁₂₆⟩ :=
+    wl_prelude_reaches_mat_p26 M.q M.blank residue [] (none, none, none, false, false)
+      (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+        (List.replicate w.length false) (List.replicate M.start.val false) []
+        (List.reverse w) (List.replicate T false)
+        (List.replicate (n - (2 * w.length + 1)) false))
+  -- Leg 2: MAT cluster + CTR_SEED → L-DRIVER(59); gate = leg 1's @26 shape
+  obtain ⟨n₂, c₂, hor2, hc₂l⟩ := wl_mat_ctr_seed_reaches_driver hc₁l M.blank _ hc₁₂₆
+  -- Leg 3: L fuel iteration + driver-none → CONST_DRAIN_A(161) ∈ region A
+  obtain ⟨n₃, hlab3⟩ := wl_L_exit_reaches_161 hc₂l
+  obtain ⟨c₃, hor3, hc₃l⟩ := wl_orbit_label_eq_some hlab3
+  -- Leg 4: A handoff via the hypothesis slot (regionOf 161 = .A)
+  obtain ⟨N', cA, horA, hdisj, hbA⟩ := hA c₃ ⟨(161 : Fin 168), hc₃l, by decide⟩
+  -- Orbit-additivity composition chains (term-mode Eq.trans; inferred types ride the entry literal)
+  have hor12 := (wl_orbit_add (M := n₂) hor1).trans hor2
+  have hor123 := (wl_orbit_add (M := n₃) hor12).trans hor3
+  have hor123A := (wl_orbit_add (M := N') hor123).trans horA
+  rcases hdisj with hhaltA | ⟨lB, hcAl, hregB⟩
+  · -- A terminates at HALTED
+    refine ⟨n₁ + n₂ + n₃ + N', cA, ?_, hhaltA⟩
+    rw [hpin]
+    exact hor123A
+  · -- B branch: dispatch → handoff → rMat gate → R exit
+    obtain ⟨n₄, c₁₃₀, hor4, hc₁₃₀l, hc₁₃₀b⟩ :=
+      wl_B_entry_dispatch_cfg (cfg := cA) ⟨lB, hcAl, hregB⟩ hbA
+    obtain ⟨n₅, c₁₃₂, hor5, hc₁₃₂l⟩ := wl_B_handoff_to_rmat hc₁₃₀l hc₁₃₀b
+    -- rMat gate: @26 seeded by the prelude, preserved along the whole sub-orbit (9c-1 lift)
+    have hne1 : c₁.stk (26 : Fin 27) ≠ [] := by
+      rw [hc₁₂₆]
+      intro h
+      cases h
+    have g23 := (wl_orbit_add (M := n₃) hor2).trans hor3
+    have g23A := (wl_orbit_add (M := N') g23).trans horA
+    have g23AB := (wl_orbit_add (M := n₄) g23A).trans hor4
+    have gateOrbit := (wl_orbit_add (M := n₅) g23AB).trans hor5
+    have hgate : c₁₃₂.stk (26 : Fin 27) ≠ [] := orbit_26_nonempty hne1 gateOrbit
+    -- Leg 8: rMat → R-DRIVER(155); wlRMatLabel at 132 by range
+    obtain ⟨n₆, hlab6⟩ :=
+      wl_rmat_reaches_driver (cfg := c₁₃₂)
+        ⟨(132 : Fin 168), hc₁₃₂l, by decide, by decide⟩ (fun _ => hgate)
+    obtain ⟨c₁₅₅, hor6, hc₁₅₅l⟩ := wl_orbit_label_eq_some hlab6
+    -- Leg 9: R unconditional exit → HALTED
+    obtain ⟨n₇, cH, hor7, hhalt⟩ := wl_R_unconditional_exit hc₁₅₅l
+    have hor123AB := (wl_orbit_add (M := n₄) hor123A).trans hor4
+    have hor123ABC := (wl_orbit_add (M := n₅) hor123AB).trans hor5
+    have horFull := (wl_orbit_add (M := n₆) hor123ABC).trans hor6
+    have horEnd := (wl_orbit_add (M := n₇) horFull).trans hor7
+    refine ⟨n₁ + n₂ + n₃ + N' + n₄ + n₅ + n₆ + n₇, cH, ?_, hhalt⟩
+    rw [hpin]
+    exact horEnd
+
+#print axioms wl_walk_terminates_of_A

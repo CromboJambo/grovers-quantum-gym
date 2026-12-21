@@ -1119,3 +1119,20 @@ sorryAx).
   rides them).
 
 Next: 9c-3 (full chain composition → conditional `walk_terminates`).
+
+### inc 9c-3 — full chain composition → conditional `walk_terminates` (Spec 1, item 7 assembly leg 3) (2026-12-21) ✅
+
+`wl_walk_terminates_of_A` — assembles the entire walk chain from cfgWalkPhase into a proof of
+`wlWalkTerminates`, conditional on the A hypothesis slot alone. WalkLedger.lean +80 → 20,002 lines;
+probe green against cached olean (exit 0, zero errors), full build green (6685 jobs); fresh-import
+axiom check baseline (propext, Classical.choice, Quot.sound — zero sorryAx).
+
+- **Statement**: `theorem wl_walk_terminates_of_A (M T n w residue) (hA : ∀ cfg, (∃ l, cfg.l = some l ∧ regionOf l = .A) → wlATerminates cfg) : wlWalkTerminates M T n w residue`. The hA domain is the existential-label form mirroring `wlATerminates`'s own B disjunct; the L exit lands at CONST_DRAIN_A(161), and `regionOf 161 = .A` (landed rfl example in the region-tie block) fires the slot there.
+- **Zero new machinery**: pure orbit-additivity composition — term-mode `Eq.trans` chains riding `wl_orbit_add` with inferred types (no entry-literal transcription anywhere; each stitch's type rides the prelude instantiation's entry literal automatically). Chain: pin → prelude_p26 → MAT(36) → 8h leg → L-DRIVER(59) → L exit → 161 ∈ .A → hA → {HALTED | B-entry} → dispatch_cfg (9c-2) → DRIVER_B(130) → handoff → rMat(132) → R-DRIVER(155) → R exit → HALTED. Labels-only conclusions (L exit, rMat) unpack via `wl_orbit_label_eq_some` before the next hop applies; the entry bridge is one `rw [wl_cfgWalkPhase_peel_pin]` at each branch's final goal.
+- **rMat gate discharge** (the last open gate): `orbit_26_nonempty` (9c-1) lifted from the post-prelude config c₁ — where `c₁.stk 26 = M.blank :: S₀ 26` by prelude_p26's config-level conclusion — along the composed sub-orbit c₁ → … → c₁₃₂. No leg re-runs.
+- **Audit finding (spec gate resolution)**: `WalkInstanceValid` gates NO leg of the chain — termination mechanics are instance-shape-independent (the Brun slot truncates harmlessly at 0; every hop is unconditional given its local facts). The spec's "gated on WalkInstanceValid + hA" resolves to hA only; validity remains a B.4 ledger-bound concern.
+- **Case split**: `wlATerminates`'s conclusion branches — the HALTED branch closes at total = n₁+n₂+n₃+N′; the B branch continues through the remaining five hops (total += n₄+n₅+n₆+n₇).
+- **One probe tactic fix**: `simp` does not close `M.blank :: X ≠ []` in this toolchain (it rewrites the goal but leaves cons≠nil open); resolved with the noConfusion idiom (`rw [hc₁₂₆]; intro h; cases h`).
+
+Next: item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`) — fills hA and makes
+`walk_terminates` unconditional. Item 7 assembly is complete modulo that slot.

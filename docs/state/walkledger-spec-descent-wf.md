@@ -28,8 +28,12 @@ composition — 8h BLANK@26 gate discharged. Inc 9c-1 landed 2026-12-21: per-ste
 preservation + orbit lift (first leg of item-7 assembly; structural `touches26` predicate + landed
 36/132 step facts). Inc 9c-2 landed 2026-12-21: config-level B-entry dispatch strengthening
 (GAP-2 — `wl_B_cell_reaches_driver_cfg` / `wl_B_entry_dispatch_cfg`; reg.B = none at the reached
-DRIVER_B(130) config via first-reach unpack + the 8f range closure). Next: 9c-3 (full chain
-assembly → conditional walk_terminates).
+DRIVER_B(130) config via first-reach unpack + the 8f range closure). Inc 9c-3 landed 2026-12-21:
+full chain composition — `wl_walk_terminates_of_A` proves `wlWalkTerminates` from the A hypothesis
+slot alone (zero new machinery: orbit-additivity Eq.trans chains over the landed legs; rMat gate via
+the 9c-1 lift from the post-prelude config; audit finding — WalkInstanceValid gates no leg). Item-7
+assembly complete modulo hA. Next: item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`)
+fills the slot → unconditional `walk_terminates`.
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -339,8 +343,16 @@ picks D, the increment plan below extends with a dispatch increment (costs above
     DRIVER_B(130) config via first-reach unpack + the 8f range closure, the dance
     `wl_bdriver_visit_consume_gen` runs internally). B-internal; no spec changes needed.
     WalkLedger.lean +58, build green, baseline axioms. Design §9 inc-9c-2 entry.
-  - **9c-3 — full chain composition**: assemble cfgWalkPhase → peel → prelude → L exit → A handoff
-    → B handoff → rMat → R exit → HALTED into the conditional `walk_terminates`.
+  - **9c-3 — full chain composition ✅ DONE (2026-12-21)**:
+    `wl_walk_terminates_of_A` — assembles cfgWalkPhase → pin → prelude → 8h leg → L exit → A handoff
+    → B dispatch/handoff → rMat → R exit → HALTED into `wlWalkTerminates`, conditional on the hA slot
+    alone. Zero new machinery: term-mode Eq.trans chains riding `wl_orbit_add` (inferred types — no
+    entry-literal transcription); labels-only conclusions unpacked via `wl_orbit_label_eq_some`;
+    rMat gate discharged by lifting `orbit_26_nonempty` from the post-prelude config (prelude_p26's
+    @26 shape) along the composed sub-orbit. Audit finding: WalkInstanceValid gates no leg — the
+    spec's "gated on WalkInstanceValid + hA" resolves to hA only (validity remains a B.4 concern).
+    WalkLedger.lean +80, build green, baseline axioms. Design §9 inc-9c-3 entry. Item 7 assembly
+    complete modulo hA; the A nested dual-fuel WF (a-dual-fuel spec) fills the slot.
 - **(Deferred) D track**: dispatch increment only if the owner picks D or B.4 needs per-step descent.
 
 ### Risks / known traps
