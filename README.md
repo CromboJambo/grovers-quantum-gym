@@ -202,9 +202,15 @@ ns3d/                      # NS reference data (CSVs), papers, OpenAI Lean forma
 papers/
 ├── vp_vnp/                 # VP != VNP over every field (Claude/Anthropic)
 ├── riemann_hypothesis/     # Alpöge's proof of RH + GRH (Lean, Claude/Anthropic, 2026-11-20)
+├── ring_lwe_quantum_breakthrough/  # Ring-LWE quantum algorithms breaking NIST PQC assumptions — Anthropic formal-math lattices (Lean, Claude/Anthropic, Nov 2026)
 ├── riemann_anchor_gram_intervals/  # Kapitonets: zeta zero statistics on anchor Gram intervals (arXiv:2612.01871, Dec 2026)
 ├── fermat_pseudoprimes_semiprimes/  # Pineda Montoya et al.: simultaneous Fermat pseudoprimes with two prime factors (arXiv:2611.40082, Nov 2026)
 ├── geodesic_tensor_diffusion/       # Geodesic Tensor Diffusion: local metric from second moments of displacement steps (arXiv:2612.02345, Dec 2026)
+├── kitaoka_universal_quadratic_forms/  # Kitaoka's conjecture on universal quadratic forms is true — Kala–Kominers–Oller–Yatsyna (Dec 2026)
+├── theta_lift_dirichlet_grh/        # Theta-lift approach to Dirichlet GRH: prime sums → Gram determinants — Planat (FEMTO-ST/CNRS, Dec 2026)
+├── abc_conjecture/          # The abc conjecture — OpenAI Math Release family 383, effective abc with explicit K_ε (Dec 2026)
+├── schanuel_conjecture/     # Schanuel's conjecture claimed proof — OpenAI Math Release family 382; four exponentials + Tarski as corollaries (Dec 2026)
+├── int_mult_tapes/          # Integer multiplication on tapes — OpenAI two-paper deterministic TM program, Sept + Nov 2026
 ├── projection_convex_geometry/      # Mahler / Petty / hyperbolicity-cone Lax clusters — OpenAI Math Release families 087/088/095 (Dec 2026)
 ├── euclidean_distance_sets/         # Falconer + Erdős distinct distances + planar pinned/unit distances — families 073/166/167 (Dec 2026)
 ├── triangular_lattice_optimality/   # Triangular-lattice universal optimality, Cohn–Elkies & Sandier–Serfaty certificates — family 090 (Dec 2026)
