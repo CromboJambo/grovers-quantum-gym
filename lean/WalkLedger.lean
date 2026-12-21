@@ -20890,3 +20890,53 @@ theorem wl_aw_b_none_gen (v : CCReg) (S : Fin 27 → List Bool)
 
 #print axioms wl_aw_b_some_gen
 #print axioms wl_aw_b_none_gen
+
+
+-- ============ BF_B(86) + BF_A(85) — GENFUEL-build completion (A-3c-ii hand-crafted leg) ============
+-- BF_B(86) and BF_A(85) complete the region-A GENFUEL build (order AW → BF_B → BF_A; pushes prepend, so the
+-- last push lands at GENFUEL's head = first pop = first generic cell). BF_B(86) is push-only — the exact shape
+-- of the landed `wl_a_e4_step`/`wl_a_e9_step` (register `v` unchanged, proof `rfl`). BF_A(85) pops RUNW@1 but
+-- pushes a CONSTANT `false` (discarding the popped head into reg.1), adapting the `wl_aw_a_*_gen` drain template
+-- with the push value swapped from the popped `b` to constant `false`; exhaustion → MAT_SEL(116). These are
+-- genuinely hand-crafted: no landed fact pops-and-pushes-a-constant, so BF_A is a real adaptation, not a
+-- token-swap. Probe green first elaboration; all three axiom-clean [propext, Classical.choice, Quot.sound].
+/-- **wl_bf_b_step** — BF_B(86) push-only step: machine-constant `true` onto GENFUEL@10
+(x₀[|w|]=true cell, the A_true portion), goto BF_A(85). Register `v` unchanged (no pop).
+Twin shape of the landed `wl_a_e4_step`/`wl_a_e9_step` push-only E-chain steps. -/
+theorem wl_bf_b_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (86 : Fin 168), v, S⟩ =
+    some ⟨some (85 : Fin 168), v, Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ := by
+  rfl
+
+/-- **wl_bf_a_some_gen** — BF_A(85) cons step (A_f portion, |w|−1 cells): pop RUNW@1 = b::rest
+(popped head discarded into reg.1), push CONSTANT `false` onto GENFUEL@10, self-loop 85.
+Adapts the `wl_aw_a_some_gen` drain template with the push value swapped from popped `b` to
+constant `false`. -/
+theorem wl_bf_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h1 : S (1 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (85 : Fin 168), v, S⟩ =
+    some ⟨some (85 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (1 : Fin 27) rest)
+        (10 : Fin 27) (false :: S (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (1 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (1 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]
+  rfl
+
+/-- **wl_bf_a_none_gen** — BF_A(85) exhaustion: RUNW@1 = [] → MAT_SEL(116) (GENFUEL build
+complete), reg.1 := none, @1 written back empty. Adapt of `wl_aw_a_none_gen` (exit 88→116). -/
+theorem wl_bf_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (1 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (85 : Fin 168), v, S⟩ =
+    some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (1 : Fin 27) []⟩ := by
+  have hupd : Function.update S (1 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (1 : Fin 27) <;> simp [Function.update, hk, h1]
+  rw [← hupd]
+  rfl
+
+#print axioms wl_bf_b_step
+#print axioms wl_bf_a_some_gen
+#print axioms wl_bf_a_none_gen
