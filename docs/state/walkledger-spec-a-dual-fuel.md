@@ -216,7 +216,20 @@ compute-loop correction is the material change.
    - Phase transition WF: `wl_a_phase_transition_wf` (rank ordering rfwd > intermediate > runw)
    - Zero-width guardrail preserved: `wlFuelSlot .A = none` untouched; A measure is a separate component
    - All axiom-clean `[propext, Classical.choice]` subset of baseline
-   - Integration into global `walk_terminates` is Item 6 (next increment)
+
+   **Item 6 integration prerequisites LANDED 2026-12-21 (inc A-4b/c/d/e):**
+   - A-4b (`fcacf1c`): RUNW drain termination — `wl_A_runw_empty_aux` / `wl_A_runw_empty`
+     (BF_A 85 → MAT_SEL 116, slot 1 = []; packaged wrappers `wl_bf_a_drain_step_gen` / `wl_bf_a_exhaust_gen`)
+   - A-4c (`d74f7c8`): SCR drain termination — `wl_A_scr_empty_aux` / `wl_A_scr_empty`
+     (AW_B 88 → BF_B 86, slot 11 = []; packaged wrappers `wl_aw_b_drain_step_gen` / `wl_aw_b_exhaust_gen`)
+   - A-4d (`2a4ed0f`): A-region drain pipeline exit — `wl_A_drain_pipeline_exit`
+     (AW_A 87 →k₁→ AW_B 88 →k₂→ BF_B 86 →₁→ BF_A 85 →k₄→ MAT_SEL 116; composed via wl_orbit_add)
+   - A-4e (`4344644`): **A-region exit theorem** — `wl_A_region_exit`
+     Disjunctive form from POST_S(89): zero-width branch (true/[] → DRIVER 130) ∨
+     dual-fuel branch (false → AW_A 87 → drain pipeline → MAT_SEL 116).
+     This is the OWNER descent obligation consumed by global walk_terminates assembly.
+   - Full A-region drain pipeline: AW_A(87)[RFWD@6] → AW_B(88)[SCR@11] → BF_B(86)[push true] → BF_A(85)[RUNW@1] → MAT_SEL(116)
+   - All axiom-clean `[propext, Classical.choice, Quot.sound]` baseline; no new assumptions
 
    - **RUNW@1**: zero push sites in the entire δ; popped only at ENTRY(79) (single mode-determination
      pop) and BF_A(85) (drain loop). Monotonically decreasing; never replenished.
