@@ -22070,3 +22070,91 @@ example : wlFuelSlot .A = none := rfl
 #print axioms wl_a_rfwd_drain_descent
 #print axioms wl_a_runw_drain_descent
 #print axioms wl_a_phase_transition_wf
+
+
+-- ================= B.2 inc A-4b — RUNW drain termination (Item 6 integration prerequisite) =================
+-- Analogous to wl_A_rfwd_empty_aux (RFWD@6 / AW_A 87 → AW_B 88), adapted for the second dual-fuel
+-- phase: BF_A(85) drains RUNW@1, pushing `false` onto GENFUEL@10 per step. Exit target is MAT_SEL(116).
+-- This is the orbit-existence witness for the runwDrain phase; without it, the A-region exit theorem
+-- cannot compose the two sequential drain phases.
+
+/-- **BF_A cons step, packaged.** RUNW@1 = marker :: tRest → self-loop 85, slot 1 := tRest.
+    Mirrors wl_aw_a_drain_step_gen (RFWD pattern) with slot 1 / push-value `false` swapped in. -/
+theorem wl_bf_a_drain_step_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (S : Fin 27 → List Bool) (h1 : S (1 : Fin 27) = marker :: tRest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (85 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (85 : Fin 168) ∧
+      cfg₂.stk (1 : Fin 27) = tRest := by
+  refine ⟨⟨some (85 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (1 : Fin 27) tRest)
+        (10 : Fin 27) (false :: S (10 : Fin 27))⟩, ?_, rfl, ?_⟩
+  · exact wl_bf_a_some_gen v marker tRest S h1
+  · show (Function.update (Function.update S (1 : Fin 27) tRest)
+        (10 : Fin 27) (false :: S (10 : Fin 27))) (1 : Fin 27) = tRest
+    simp [Function.update]
+
+/-- **BF_A exhaustion step, packaged.** RUNW@1 = [] routes to MAT_SEL(116); slot 1 := [].
+    Mirrors wl_aw_a_exhaust_gen (RFWD pattern) with exit 88→116. -/
+theorem wl_bf_a_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h1 : S (1 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (85 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (116 : Fin 168) ∧
+      cfg₂.stk (1 : Fin 27) = [] := by
+  refine ⟨⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (1 : Fin 27) []⟩, ?_, rfl, ?_⟩
+  · exact wl_bf_a_none_gen v S h1
+  · show (Function.update S (1 : Fin 27) []) (1 : Fin 27) = []
+    simp [Function.update]
+
+/-- **RUNW-emptying, list induction.** For every RUNW list `runw`, any BF_A(85) config with slot
+    1 = `runw` has an orbit reaching a config at MAT_SEL(116) whose slot 1 is `[]` — the dual-fuel
+    drain consumes all RUNW markers. Plain structural induction on `runw`: nil case takes the one
+    exhaustion step (k = 1); cons case runs one drain step and applies the IH at the reached config.
+    Orbit composition via wl_orbit_add + type-directed Eq.trans (same discipline as wl_A_rfwd_empty_aux). -/
+theorem wl_A_runw_empty_aux : ∀ (runw : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (85 : Fin 168) → cfg.stk (1 : Fin 27) = runw →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.stk (1 : Fin 27) = [] := by
+  intro runw
+  induction runw with
+  | nil =>
+    intro cfg h85 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_bf_a_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (85 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h85 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_bf_a_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (85 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **RUNW-emptying (config form).** From any BF_A(85) config, some orbit reaches MAT_SEL(116) with
+    RUNW@1 = [] — the region-A dual-fuel drain consumes all RUNW markers. This pins the runwDrain
+    phase termination; together with wl_A_rfwd_empty (rfwdDrain phase), it gives both sequential
+    drain phases orbit-existence witnesses for the A-region exit theorem (Item 6 integration). -/
+theorem wl_A_runw_empty {cfg : walkPhaseTM.Cfg} (h85 : cfg.l = some (85 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+      cfg'.stk (1 : Fin 27) = [] :=
+  wl_A_runw_empty_aux (cfg.stk (1 : Fin 27)) cfg h85 rfl
+
+#print axioms wl_bf_a_drain_step_gen
+#print axioms wl_bf_a_exhaust_gen
+#print axioms wl_A_runw_empty_aux
+#print axioms wl_A_runw_empty
