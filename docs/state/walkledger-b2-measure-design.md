@@ -1097,5 +1097,25 @@ assembly → conditional `walk_terminates`) remains for item 7.
   rw. Same-index tower reads `(update S i v) i = v` are definitional; simp's own closer can leave
   trivial `X = X` goals open under projections (append `rfl`).
 
-Next: 9c-2 (B-leg config-level strengthening threading `var.2.1 = none` through B compute/chain —
-GAP-2) then 9c-3 (full chain composition → conditional `walk_terminates`).
+### inc 9c-2 — B-leg config-level strengthening (GAP-2) (2026-12-21) ✅
+
+`wl_B_cell_reaches_driver_cfg` + `wl_B_entry_dispatch_cfg` — config-level twins of the B dispatch
+legs. WalkLedger.lean +58 → 19,922 lines; probe green against cached olean, full build green
+(6685 jobs); fresh-import axiom check baseline (propext, Classical.choice, Quot.sound — zero
+sorryAx).
+
+- **GAP-2**: `wl_b_cell_reaches_driver` / `wl_B_entry_dispatch` consume `hb : cfg.var.2.1 = none`
+  internally but conclude labels-only (`wlReachesLabel 130`). The B→rMat handoff
+  (`wl_B_handoff_to_rmat`, inc 8g) needs reg.B = none AT THE REACHED config — the config-level
+  conclusion is what lets 9c-3 compose hA → B-entry → handoff without re-deriving the register
+  conjunct.
+- **Mechanism** (ride-don't-reconstruct): first-reach unpack (`wl_orbit_least_label` +
+  `wl_orbit_label_eq_some`) + the inc 8f range closure (`wl_b_orbit_cell_upto_first_driver`) at
+  index N, recovering reg.B = none at the reached config via `Option.some.inj` — the exact dance
+  `wl_bdriver_visit_consume_gen` already runs internally. Dispatch case split rides
+  `wl_regionB_cell_path`; the DRIVER_B(130) branch is orbit 0 (label + reg.B carried directly).
+- **Same-pass correction**: the inc 8a/8b section header's "What is deliberately NOT landed: B's
+  range closure" deferral note marked SUPERSEDED by inc 8f (battery + gated closure landed; 8g
+  rides them).
+
+Next: 9c-3 (full chain composition → conditional `walk_terminates`).

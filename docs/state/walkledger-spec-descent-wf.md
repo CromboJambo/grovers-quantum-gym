@@ -26,8 +26,10 @@ qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Inc 9b
 lemmas re-run with the @26 conjunct. Inc 9b-2b-ii landed 2026-12-21: conv-chain leg + prelude
 composition — 8h BLANK@26 gate discharged. Inc 9c-1 landed 2026-12-21: per-step @26 nonempty
 preservation + orbit lift (first leg of item-7 assembly; structural `touches26` predicate + landed
-36/132 step facts). Next: 9c-2 (B-leg config-level strengthening) then 9c-3 (full chain assembly →
-conditional walk_terminates).
+36/132 step facts). Inc 9c-2 landed 2026-12-21: config-level B-entry dispatch strengthening
+(GAP-2 — `wl_B_cell_reaches_driver_cfg` / `wl_B_entry_dispatch_cfg`; reg.B = none at the reached
+DRIVER_B(130) config via first-reach unpack + the 8f range closure). Next: 9c-3 (full chain
+assembly → conditional walk_terminates).
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -331,9 +333,12 @@ picks D, the increment plan below extends with a dispatch increment (costs above
     special labels {2, 36, 132} via hand rfl reduction (label 2) and landed step facts
     (`wl_mat_l_branch_{false,true}_gen`, `wl_rmat_branch_{false,true}` with wlRMatSelStk shape
     bridge). WalkLedger.lean +227, build green, 5/5 baseline axioms. Design §9 inc-9c-1 entry.
-  - **9c-2 — B-leg config-level strengthening**: thread `var.2.1 = none` through B compute/chain
-    phases (GAP-2: dispatch legs consume hb internally but conclude labels-only). B-internal; no
-    spec changes needed.
+  - **9c-2 — B-leg config-level strengthening ✅ DONE (2026-12-21)**:
+    `wl_B_cell_reaches_driver_cfg` + `wl_B_entry_dispatch_cfg` (GAP-2: dispatch legs consume hb
+    internally but conclude labels-only — the config-level twins carry reg.B = none at the reached
+    DRIVER_B(130) config via first-reach unpack + the 8f range closure, the dance
+    `wl_bdriver_visit_consume_gen` runs internally). B-internal; no spec changes needed.
+    WalkLedger.lean +58, build green, baseline axioms. Design §9 inc-9c-2 entry.
   - **9c-3 — full chain composition**: assemble cfgWalkPhase → peel → prelude → L exit → A handoff
     → B handoff → rMat → R exit → HALTED into the conditional `walk_terminates`.
 - **(Deferred) D track**: dispatch increment only if the owner picks D or B.4 needs per-step descent.

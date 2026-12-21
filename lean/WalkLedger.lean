@@ -11280,6 +11280,9 @@ theorem wl_tmark2_inv_skel_r {cfg cfg' : walkPhaseTM.Cfg} (h157 : cfg.l = some (
 -- register-preservation battery (no cell-path step writes reg.B) that does not exist yet. That is
 -- items 6/7 global-assembly territory (the same deferral inc 6j recorded for the region-entry
 -- gate). rDrain needs no such battery — its cell path is gate-free (δ audit, inc 7d header).
+-- [SUPERSEDED 2026-12-21 by inc 8f: the battery (`wl_b_step_breg_inv` + the `wl_breg_inv_*`
+-- family) and gated `wl_b_orbit_cell_upto_first_driver` landed; see the 8g section below, which
+-- rides the closure for the visit-consume reg.B conjunct.]
 --
 -- **Ride-don't-reconstruct.** Every branch rides landed facts: compute via wl_r_fused_step_cases /
 -- wl_b_fused_step_cases + the routing ties; chain advance via wl_r/wl_b_chain_advance_descent
@@ -17495,6 +17498,61 @@ theorem wl_B_entry_dispatch {cfg : walkPhaseTM.Cfg}
 #print axioms wl_regionOf_B_range
 #print axioms wl_regionB_cell_path
 #print axioms wl_B_entry_dispatch
+
+-- ================= inc 9c-2 — B-leg config-level strengthening (Spec 1, item 7 assembly leg 3.ii) =================
+/-
+# inc 9c-2 — GAP-2: config-level dispatch strengthening
+
+GAP-2: the B dispatch legs (`wl_b_cell_reaches_driver`, `wl_B_entry_dispatch`) consume
+`hb : cfg.var.2.1 = none` internally but conclude labels-only (`wlReachesLabel 130`). Composing
+them with the B→rMat handoff (`wl_B_handoff_to_rmat`, inc 8g) needs reg.B = none AT THE REACHED
+config, not merely at entry. Config-level strengthenings:
+
+- `wl_B_cell_reaches_driver_cfg`: cell-path config + reg.B = none → orbit to a label-130 config
+  whose reg.B is still none. Rides `wl_b_cell_reaches_driver` + first-reach unpack
+  (`wl_orbit_least_label` + `wl_orbit_label_eq_some`) + the inc 8f range closure
+  (`wl_b_orbit_cell_upto_first_driver`) recovering reg.B at the index-N config — the exact dance
+  `wl_bdriver_visit_consume_gen` already runs internally.
+- `wl_B_entry_dispatch_cfg`: config-level B-entry dispatch (region-B label + reg.B = none → orbit
+  to a label-130 config with reg.B = none). Case split on `wl_regionB_cell_path`; cell-path branches
+  ride the helper, DRIVER_B(130) branch is orbit 0.
+
+This lets 9c-3 compose hA → B-entry → handoff without re-deriving the register conjunct.
+-/
+
+/-- **B cell-path reach, config level.** From a cell-path config with reg.B = none, some orbit
+reaches DRIVER_B(130) AND the reached config still carries reg.B = none (GAP-2 strengthening of
+`wl_b_cell_reaches_driver`, which concludes labels-only). -/
+theorem wl_B_cell_reaches_driver_cfg {cfg : walkPhaseTM.Cfg}
+    (hcell : wlBCellPathLabel cfg) (hb : cfg.var.2.1 = none) :
+    ∃ N c'', wlOrbit N cfg = some c'' ∧ c''.l = some (130 : Fin 168) ∧ c''.var.2.1 = none := by
+  have hreach : wlReachesLabel (130 : Fin 168) cfg := wl_b_cell_reaches_driver hcell hb
+  obtain ⟨N, hNlabel, hmin⟩ := wl_orbit_least_label hreach
+  obtain ⟨c₂, horbit, hc₂l⟩ := wl_orbit_label_eq_some hNlabel
+  -- reg.B at the first-reach config: range closure (inc 8f) at index N, gated on hb0 = hb
+  obtain ⟨cN, horbitN', _, hbcN⟩ :=
+    wl_b_orbit_cell_upto_first_driver hcell hb hmin N (by omega)
+  have hcN : c₂ = cN := Option.some.inj (Eq.trans horbit.symm horbitN')
+  exact ⟨N, c₂, horbit, hc₂l, by rw [hcN]; exact hbcN⟩
+
+/-- **B-entry dispatch, config level.** From any config in region B with reg.B = none, some orbit
+reaches DRIVER_B(130) AND the reached config still carries reg.B = none. Config-level twin of
+`wl_B_entry_dispatch`; the reg.B conjunct is what `wl_B_handoff_to_rmat` consumes at the reached
+config. -/
+theorem wl_B_entry_dispatch_cfg {cfg : walkPhaseTM.Cfg}
+    (hreg : ∃ l, cfg.l = some l ∧ regionOf l = .B) (hb : cfg.var.2.1 = none) :
+    ∃ N c'', wlOrbit N cfg = some c'' ∧ c''.l = some (130 : Fin 168) ∧ c''.var.2.1 = none := by
+  rcases wl_regionB_cell_path hreg with hcomp | hchain | h130 | h131
+  · exact wl_B_cell_reaches_driver_cfg (Or.inl hcomp) hb
+  · exact wl_B_cell_reaches_driver_cfg (Or.inr (Or.inl hchain)) hb
+  · -- already at DRIVER_B(130): orbit 0 carries the label and reg.B
+    refine ⟨0, cfg, ?_, h130, hb⟩
+    show wlOrbit 0 cfg = some cfg
+    rfl
+  · exact wl_B_cell_reaches_driver_cfg (Or.inr (Or.inr h131)) hb
+
+#print axioms wl_B_cell_reaches_driver_cfg
+#print axioms wl_B_entry_dispatch_cfg
 
 -- ================= inc 9b-2a — _p26 QLOOP cycle body + qloop leg (Spec 1, item 7 assembly leg 2b-i) =================
 /-
