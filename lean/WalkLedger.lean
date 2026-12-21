@@ -12784,3 +12784,171 @@ theorem wl_b_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlBC
 #print axioms wl_breg_inv_skeleton
 #print axioms wl_b_step_breg_inv
 #print axioms wl_b_orbit_cell_upto_first_driver
+
+-- ================= B.2 inc 8g — B-side fuel iteration + rMat handoff (Spec 1, item 5 close) =================
+
+
+/-!
+# inc 8g probe — B-side fuel iteration + rMat handoff (Spec 1, item 5 close)
+
+The cells(B) story: from any DRIVER_B(130) config with reg.B = none, some orbit consumes ALL
+BRUN@7 markers (one cell visit per marker) and then hands off to R-BRANCH(132) — the D-E boundary
+push + goto, mirroring `wl_R_unconditional_exit`'s exit-to-halt on the rDrain side. Existence-only
+per AC-5d — no numeric step bound.
+
+Verbatim twins of the 8e R-side stack (itself a twin of L's inc 4s-5c) with labels/slots swapped
+(155→130, 157→131, slot 4→slot 7), plus the two B-specific structural additions:
+
+- **The reg.B = none gate.** B's first reach (`wl_b_cell_reaches_driver`) and range closure
+  (inc 8f) are gated on reg.B = none — the phantom-operand fact. The driver pop carries reg.B
+  through verbatim (`wl_bdriver_some_gen`'s successor tuple has `v.2.1` in the B slot), so the gate
+  transfers by iota at SKELETON_B(131). Visit-consume therefore takes `hb : v.2.1 = none` and
+  CARRIES the conjunct `cfg₂.var.2.1 = none` in its conclusion — read off the range closure's
+  index-N config (Option.some.inj against the label-extracted c₂) — which is exactly what the
+  fuel-iteration induction needs to apply the IH at each reached config. The gate is a real
+  precondition discharged by global assembly from the region invariant (nothing writes reg.B in B;
+  cf. inc 8f's battery), same status as rMat's halt gate in inc 8d.
+- **The handoff target.** B's exit is not halt: DRIVER_B(130) with BRUN@7 = [] pushes TMARK2@4 and
+  goes to R-BRANCH(132) (`wl_bdriver_none_step`, inc 6b — the cells(R) = T+1 handoff). The
+  composition lemma `wl_B_handoff_to_rmat` rides fuel iteration + that step.
+
+The Λ/Fin 168 transparency trap is inherited: the cons case composes orbits through the
+type-directed Eq.trans/congrArg chain (no rw on the visit equation against an rcased dependent
+stack), exactly as 8e/L do.
+-/
+
+/-- **B visit-consume, generalized to arbitrary stacks, GATED on reg.B = none.** One cell visit
+consumes exactly one BRUN marker: from DRIVER_B(130) with slot 7 = `marker :: bRest` and reg.B =
+none, some orbit reaches a config at label 130 whose slot 7 is `bRest` AND whose reg.B is still
+none (the conjunct feeds the fuel-iteration IH). Composition mirrors `wl_rdriver_visit_consume_gen`
+(8e): driver pop (`wl_bdriver_some_gen` → SKELETON_B(131), marker into reg.A, reg.B carried) +
+gated first reach (`wl_b_cell_reaches_driver` + `wl_orbit_least_label`) + range closure (inc 8f,
+gated) discharging the lift's hypothesis + orbit lift (`wl_b_orbit_brun_const`, 8c — gate-free
+slot-7 fact) carrying slot 7 across the cell path + `wl_orbit_succ` re-indexing. The reg.B conjunct
+comes from the closure's index-N config, which IS c₂ by Option.some.inj. -/
+theorem wl_bdriver_visit_consume_gen (v : CCReg) (marker : Bool) (bRest : List Bool)
+    (stk : Fin 27 → List Bool) (h7 : stk (7 : Fin 27) = marker :: bRest)
+    (hb : v.2.1 = none) :
+    ∃ (N : ℕ) (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit N.succ ⟨some (130 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (130 : Fin 168) ∧
+      cfg₂.stk (7 : Fin 27) = bRest ∧
+      cfg₂.var.2.1 = none := by
+  have hstep₀ := wl_bdriver_some_gen v marker bRest stk h7
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (131 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), Function.update stk (7 : Fin 27) bRest⟩
+  have hcell₁ : wlBCellPathLabel cfg₁ := Or.inr (Or.inr rfl)
+  have hb₁ : cfg₁.var.2.1 = none := hb
+  have hreach : wlReachesLabel (130 : Fin 168) cfg₁ := wl_b_cell_reaches_driver hcell₁ hb₁
+  obtain ⟨N, hreach_N, hmin_N⟩ := wl_orbit_least_label hreach
+  have hrangecfg₁ : ∀ j < N, ∃ c, wlOrbit j cfg₁ = some c ∧ wlBCellPathLabel c := by
+    intro j hj
+    obtain ⟨c, horbit_j, hrange_j, _⟩ :=
+      wl_b_orbit_cell_upto_first_driver hcell₁ hb₁ hmin_N j (by omega)
+    rcases hrange_j with hcell_c | h130_c
+    · exact ⟨c, horbit_j, hcell_c⟩
+    · exfalso
+      have hlabel : wlOrbitLabel j cfg₁ = some (130 : Fin 168) := by
+        show (wlOrbit j cfg₁).bind (fun x => x.l) = some (130 : Fin 168)
+        rw [horbit_j]
+        exact h130_c
+      exact hmin_N j hj hlabel
+  obtain ⟨c₂, horbit_N, hc₂l⟩ := wl_orbit_label_eq_some hreach_N
+  have htmark : c₂.stk (7 : Fin 27) = cfg₁.stk (7 : Fin 27) :=
+    wl_b_orbit_brun_const N hrangecfg₁ c₂ horbit_N
+  have hc₁stk7 : cfg₁.stk (7 : Fin 27) = bRest := rfl
+  -- reg.B conjunct: the closure's index-N config IS c₂ (same orbit equation), conjunct transfers
+  obtain ⟨cN, horbitN', _, hbcN⟩ :=
+    wl_b_orbit_cell_upto_first_driver hcell₁ hb₁ hmin_N N (by omega)
+  have hcN : c₂ = cN := Option.some.inj (Eq.trans horbit_N.symm horbitN')
+  have hbc₂ : c₂.var.2.1 = none := by rw [hcN]; exact hbcN
+  refine ⟨N, c₂, ?_, hc₂l, htmark.trans hc₁stk7, hbc₂⟩
+  have hcomp := wl_orbit_succ hstep₀ N
+  rw [hcomp]
+  exact horbit_N
+
+/-- **B fuel iteration, marker-list induction, GATED on reg.B = none.** For every BRUN list
+`brest`, any DRIVER_B(130) config with slot 7 = `brest` and reg.B = none has an orbit reaching a
+label-130 config whose slot 7 is `[]` AND whose reg.B is still none. Plain structural induction on
+`brest`: nil case is the config itself (k = 0); cons case runs one visit (`wl_bdriver_visit_consume_gen`,
+marker consumed, slot 7 = `bRest`, reg.B conjunct carried) and applies the IH at the reached config.
+Orbit composition uses `Function.iterate_add` + `comp_apply` — NO rw on the visit equation (Λ/Fin 168
+transparency boundary); the chain goes through type-directed `Eq.trans`/`congrArg`. Verbatim twin of
+`wl_R_fuel_iterate_aux` with the gate + conjunct threaded. -/
+theorem wl_B_fuel_iterate_aux : ∀ (brest : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (130 : Fin 168) → cfg.stk (7 : Fin 27) = brest →
+      cfg.var.2.1 = none →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (130 : Fin 168) ∧
+        cfg'.stk (7 : Fin 27) = [] ∧ cfg'.var.2.1 = none := by
+  intro brest
+  induction brest with
+  | nil =>
+    intro cfg h130 hstk hb
+    refine ⟨0, cfg, ?_, h130, hstk, hb⟩
+    show wlOrbit 0 cfg = some cfg
+    rfl
+  | cons marker bRest ih =>
+    intro cfg h130 hstk hb
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (130 : Fin 168) := by simpa using h130
+    subst hl0
+    obtain ⟨N, cfg₂, horbit, hc₂l, hc₂stk, hc₂b⟩ :=
+      wl_bdriver_visit_consume_gen v marker bRest S hstk hb
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''b⟩ := ih cfg₂ hc₂l hc₂stk hc₂b
+    -- Orbit composition WITHOUT rw on horbit: rcases left S at the abstract walkPhaseTM.K/Γ type,
+    -- and rewriting with a hypothesis whose LHS carries `some (130 : Fin 168)` against that target
+    -- hits the Λ/Fin 168 implicit-transparency boundary. Type-directed Eq.trans/congrArg chain
+    -- instead (defeq checks at default transparency); the iterate_add + comp_apply rws are safe
+    -- because their patterns are generic.
+    have hcomp : wlOrbit (k' + N.succ) ⟨some (130 : Fin 168), v, S⟩ = some c'' := by
+      have h2 : (flip bind walkPhaseTM.step)^[N.succ]
+          (some ⟨some (130 : Fin 168), v, S⟩) = some cfg₂ := horbit
+      have h3 : (flip bind walkPhaseTM.step)^[k'] (some cfg₂) = some c'' := horbit'
+      have h4 : (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (130 : Fin 168), v, S⟩)) = some c'' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k' + N.succ]
+          (some ⟨some (130 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (130 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k' + N.succ, c'', hcomp, hc''l, hc''stk, hc''b⟩
+
+/-- **B fuel iteration (config form), GATED on reg.B = none.** From any DRIVER_B(130) config with
+reg.B = none, some orbit reaches a label-130 config with BRUN@7 = [] — all markers consumed after
+finitely many visits. This is the existence-only core of `cells(B) = |BRUN|`; no numeric step bound
+(AC-5d). Verbatim twin of `wl_R_fuel_iterate`, gated. -/
+theorem wl_B_fuel_iterate {cfg : walkPhaseTM.Cfg} (h130 : cfg.l = some (130 : Fin 168))
+    (hb : cfg.var.2.1 = none) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (130 : Fin 168) ∧
+      cfg'.stk (7 : Fin 27) = [] ∧ cfg'.var.2.1 = none :=
+  wl_B_fuel_iterate_aux (cfg.stk (7 : Fin 27)) cfg h130 rfl hb
+
+/-- **B unconditional handoff to rMat.** From ANY DRIVER_B(130) config with reg.B = none — no BRUN
+hypothesis — some orbit reaches R-BRANCH(132): the fuel iteration consumes all markers down to [] at
+a label-130 config, then `wl_bdriver_none_step` (inc 6b) pushes TMARK2@4 (+1 for cells(R)) and goes
+to 132. This is B's exit condition, mirroring `wl_R_unconditional_exit`'s exit-to-halt; the gate is
+discharged by global assembly from the region invariant (nothing writes reg.B in B — inc 8f battery).
+Existence-only per AC-5d: no numeric bound. -/
+theorem wl_B_handoff_to_rmat {cfg : walkPhaseTM.Cfg} (h130 : cfg.l = some (130 : Fin 168))
+    (hb : cfg.var.2.1 = none) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (132 : Fin 168) := by
+  obtain ⟨k, cfg', horbit, hc'l, hc'7, _⟩ := wl_B_fuel_iterate h130 hb
+  obtain ⟨c'', hseq, hc''l⟩ := wl_bdriver_none_step (cfg := cfg') hc'l hc'7
+  refine ⟨k.succ, c'', ?_, hc''l⟩
+  have h1 := wl_orbit_succ_bind k cfg
+  rw [horbit] at h1
+  have h2 : (some cfg') >>= walkPhaseTM.step = walkPhaseTM.step cfg' := rfl
+  rw [h2, hseq] at h1
+  exact h1
+
+-- Verification: axiom baseline on every landed declaration.
+#print axioms wl_bdriver_visit_consume_gen
+#print axioms wl_B_fuel_iterate_aux
+#print axioms wl_B_fuel_iterate
+#print axioms wl_B_handoff_to_rmat

@@ -728,3 +728,25 @@ Probe: green first run (0 errors). Post-splice build green (6685 jobs); baseline
 (`wl_bdriver_some_gen`) + gated first reach (`wl_b_cell_reaches_driver`) + this closure + the 8c orbit
 lift (`wl_b_orbit_brun_const`) — next increment lands cells(B) = |BRUN| visits, then the A-fork
 decision gates items 6–7.
+
+**inc 8g (2026-12-20, Spec 1 item 5 close):** B-side fuel iteration + rMat handoff — the cells(B)
+story, closing item 5 on both sides. 4 declarations, verbatim twins of the 8e R-side stack with
+labels/slots swapped (155→130, 157→131, slot 4→slot 7), plus two B-specific structural additions:
+
+- `wl_bdriver_visit_consume_gen` — gated on reg.B = none (B's first reach + range closure are
+  phantom-operand-gated; the driver pop carries reg.B through verbatim — `wl_bdriver_some_gen`'s
+  successor tuple has `v.2.1` in the B slot — so the gate transfers by iota at SKELETON_B(131)).
+  Concludes with the reg.B conjunct `cfg₂.var.2.1 = none`, read off the range closure's index-N
+  config (Option.some.inj against the label-extracted c₂) — exactly what the fuel-iteration IH needs
+  at each reached config. The gate is a real precondition discharged by global assembly from the
+  region invariant (inc 8f battery: nothing writes reg.B in B), same status as rMat's halt gate in 8d.
+- `wl_B_fuel_iterate_aux` / `wl_B_fuel_iterate` — marker-list induction; cons case composes orbits
+  through the type-directed Eq.trans/congrArg chain (Λ/Fin 168 transparency trap inherited from L/8e).
+- `wl_B_handoff_to_rmat` — B's exit condition: from ANY label-130 config with reg.B = none, some
+  orbit reaches R-BRANCH(132) (fuel iteration down to BRUN@7 = [] + inc 6b's `wl_bdriver_none_step`
+  D-E boundary push, the cells(R) = T+1 handoff). Mirrors `wl_R_unconditional_exit`'s exit-to-halt.
+
+Probe: one error first run (implicit-cfg positional application of `wl_bdriver_none_step` — third
+occurrence of this family; fixed with `(cfg := cfg')`). Post-splice build green (6685 jobs); baseline
+axiom profile on all 4 declarations. **Item 5 CLOSED** (both sides, existence-only per AC-5d).
+Remaining: the A-fork decision gates items 6–7 (global descent dispatch + `walk_terminates`).
