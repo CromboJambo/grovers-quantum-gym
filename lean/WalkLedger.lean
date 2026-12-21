@@ -22158,3 +22158,91 @@ theorem wl_A_runw_empty {cfg : walkPhaseTM.Cfg} (h85 : cfg.l = some (85 : Fin 16
 #print axioms wl_bf_a_exhaust_gen
 #print axioms wl_A_runw_empty_aux
 #print axioms wl_A_runw_empty
+
+
+-- ================= B.2 inc A-4c — SCR drain termination (Item 6 integration prerequisite) =================
+-- AW_B(88) drains SCR@11 → GENFUEL@10 (order-restoring pass). This is the intermediate phase between
+-- RFWD drain (AW_A 87 → AW_B 88) and RUNW drain (BF_A 85 → MAT_SEL 116). The full A-region drain
+-- pipeline is: AW_A(87) [RFWD@6] → AW_B(88) [SCR@11] → BF_B(86) [push true] → BF_A(85) [RUNW@1] → MAT_SEL(116).
+-- This increment lands the SCR@11 drain termination, completing all three list-draining phases.
+
+/-- **AW_B cons step, packaged.** SCR@11 = marker :: tRest → self-loop 88, slot 11 := tRest.
+    Mirrors wl_aw_a_drain_step_gen (RFWD pattern) with slot 11 / push-value `marker` (order-restoring). -/
+theorem wl_aw_b_drain_step_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (S : Fin 27 → List Bool) (h11 : S (11 : Fin 27) = marker :: tRest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (88 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (88 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = tRest := by
+  refine ⟨⟨some (88 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (11 : Fin 27) tRest)
+        (10 : Fin 27) (marker :: S (10 : Fin 27))⟩, ?_, rfl, ?_⟩
+  · exact wl_aw_b_some_gen v marker tRest S h11
+  · show (Function.update (Function.update S (11 : Fin 27) tRest)
+        (10 : Fin 27) (marker :: S (10 : Fin 27))) (11 : Fin 27) = tRest
+    simp [Function.update]
+
+/-- **AW_B exhaustion step, packaged.** SCR@11 = [] routes to BF_B(86); slot 11 := [].
+    Mirrors wl_aw_a_exhaust_gen (RFWD pattern) with exit 88→86. -/
+theorem wl_aw_b_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h11 : S (11 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (88 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (86 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = [] := by
+  refine ⟨⟨some (86 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (11 : Fin 27) []⟩, ?_, rfl, ?_⟩
+  · exact wl_aw_b_none_gen v S h11
+  · show (Function.update S (11 : Fin 27) []) (11 : Fin 27) = []
+    simp [Function.update]
+
+/-- **SCR-emptying, list induction.** For every SCR list `scr`, any AW_B(88) config with slot
+    11 = `scr` has an orbit reaching a config at BF_B(86) whose slot 11 is `[]` — the order-restoring
+    pass consumes all SCR markers. Plain structural induction on `scr`: nil case takes the one
+    exhaustion step (k = 1); cons case runs one drain step and applies the IH at the reached config.
+    Orbit composition via wl_orbit_add + type-directed Eq.trans (same discipline as wl_A_rfwd_empty_aux). -/
+theorem wl_A_scr_empty_aux : ∀ (scr : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (88 : Fin 168) → cfg.stk (11 : Fin 27) = scr →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (86 : Fin 168) ∧
+        cfg'.stk (11 : Fin 27) = [] := by
+  intro scr
+  induction scr with
+  | nil =>
+    intro cfg h88 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_aw_b_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (88 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h88 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_aw_b_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (88 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **SCR-emptying (config form).** From any AW_B(88) config, some orbit reaches BF_B(86) with
+    SCR@11 = [] — the order-restoring pass consumes all SCR markers. This pins the intermediate
+    phase termination; together with wl_A_rfwd_empty (rfwdDrain) and wl_A_runw_empty (runwDrain),
+    it gives all three list-draining phases orbit-existence witnesses for the A-region exit theorem. -/
+theorem wl_A_scr_empty {cfg : walkPhaseTM.Cfg} (h88 : cfg.l = some (88 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (86 : Fin 168) ∧
+      cfg'.stk (11 : Fin 27) = [] :=
+  wl_A_scr_empty_aux (cfg.stk (11 : Fin 27)) cfg h88 rfl
+
+#print axioms wl_aw_b_drain_step_gen
+#print axioms wl_aw_b_exhaust_gen
+#print axioms wl_A_scr_empty_aux
+#print axioms wl_A_scr_empty
