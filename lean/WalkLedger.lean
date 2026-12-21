@@ -21627,3 +21627,74 @@ theorem wl_a_retain_s_none (d y c4 c5 : Bool) (S : Fin 27 → List Bool) :
 
 #print axioms wl_a_retain_s_some
 #print axioms wl_a_retain_s_none
+
+-- ============================================================================
+-- A-3d-iv: SV pass (region-A labels 99–101) — hand-crafted state-variable accumulator.
+-- FUSED_SV(99): double-pop C0KEEP@5 + PSV@15; both-none → FIN_SV(101), else COMPUTE_SV(100).
+-- COMPUTE_SV(100): single sum faSumO → SumSV@8 + marker@9; load carry (carryC := false); goto 99.
+-- FIN_SV(101): branch on carry-out; push true@8+false@9 when set; reset carries; goto SE1(102).
+-- Coverage: FUSED_SV both-none + lockstep some-some; mixed sub-cases deferred (matching A-3a level).
+-- ============================================================================
+
+/-- **wl_a_fused_sv_both_none** — FUSED_SV(99) both C0KEEP@5=[] and PSV@15=[] → FIN_SV(101),
+    reg.1 := none, reg.2.1 := none, stack unchanged (both write-backs empty). -/
+theorem wl_a_fused_sv_both_none (v : CCReg) (S : Fin 27 → List Bool)
+    (h5 : S (5 : Fin 27) = []) (h15 : S (15 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (99 : Fin 168), v, S⟩ =
+    some ⟨some (101 : Fin 168), (none, none, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) []) (15 : Fin 27) []⟩ := by
+  have hupd : Function.update (Function.update S (5 : Fin 27) []) (15 : Fin 27) [] = S := by
+    funext k
+    by_cases hk5 : k = (5 : Fin 27)
+    · subst hk5; simp [Function.update, h5]
+    · by_cases hk15 : k = (15 : Fin 27)
+      · subst hk15; simp [Function.update, h15]
+      · simp [Function.update, hk5, hk15]
+  rw [← hupd]; rfl
+
+/-- **wl_a_fused_sv_some_gen** — FUSED_SV(99) lockstep cons: C0KEEP@5 = b₅::r₅, PSV@15 = b₁₅::r₁₅
+    → COMPUTE_SV(100), reg = (some b₅, some b₁₅, v.2.2.1, v.2.2.2.1, v.2.2.2.2). -/
+theorem wl_a_fused_sv_some_gen (v : CCReg) (b5 b15 : Bool) (rest5 rest15 : List Bool)
+    (S : Fin 27 → List Bool)
+    (h5 : S (5 : Fin 27) = b5 :: rest5) (h15 : S (15 : Fin 27) = b15 :: rest15) :
+    walkPhaseTM.step ⟨some (99 : Fin 168), v, S⟩ =
+    some ⟨some (100 : Fin 168), (some b5, some b15, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) rest5) (15 : Fin 27) rest15⟩ := by
+  have hupd : Function.update (Function.update S (5 : Fin 27) (b5 :: rest5))
+      (15 : Fin 27) (b15 :: rest15) = S := by
+    funext k
+    by_cases hk5 : k = (5 : Fin 27)
+    · subst hk5; simp [Function.update, h5]
+    · by_cases hk15 : k = (15 : Fin 27)
+      · subst hk15; simp [Function.update, h15]
+      · simp [Function.update, hk5, hk15]
+  rw [← hupd]; rfl
+
+/-- **wl_a_compute_sv_step** — COMPUTE_SV(100): SumSV@8 ← faSumO(reg.1, reg.2.1, carry), marker false@9,
+    load carry (carryS := faCarryO, carryC := false), goto FUSED_SV(99). Single-sum variant of COMPUTE(63). -/
+theorem wl_a_compute_sv_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (100 : Fin 168), v, S⟩ =
+    some ⟨some (99 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, false),
+      Function.update
+        (Function.update S (8 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S (8 : Fin 27)))
+        (9 : Fin 27) (false :: S (9 : Fin 27))⟩ := by rfl
+
+/-- **wl_a_fin_sv_true** — FIN_SV(101) carry-out true: push true@8 + false@9, reset carries → SE1(102). -/
+theorem wl_a_fin_sv_true (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (101 : Fin 168), (A, B, C, true, E), S⟩ =
+    some ⟨some (102 : Fin 168), (A, B, C, false, false),
+      Function.update
+        (Function.update S (8 : Fin 27) (true :: S (8 : Fin 27)))
+        (9 : Fin 27) (false :: S (9 : Fin 27))⟩ := by rfl
+
+/-- **wl_a_fin_sv_false** — FIN_SV(101) carry-out false: no push, reset carries → SE1(102). -/
+theorem wl_a_fin_sv_false (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (101 : Fin 168), (A, B, C, false, E), S⟩ =
+    some ⟨some (102 : Fin 168), (A, B, C, false, false), S⟩ := by rfl
+
+#print axioms wl_a_fused_sv_both_none
+#print axioms wl_a_fused_sv_some_gen
+#print axioms wl_a_compute_sv_step
+#print axioms wl_a_fin_sv_true
+#print axioms wl_a_fin_sv_false
