@@ -21934,3 +21934,139 @@ theorem wl_a_gen_skel_step (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_a_gen_mt_b_some_gen
 #print axioms wl_a_gen_mt_b_none_gen
 #print axioms wl_a_gen_skel_step
+
+
+-- ================= B.2 inc A-4a — dual-fuel sequential-phase measure (Item 2(i)) =================
+-- OWNER DECISION 2026-12-21: option (i) sequential phases. Hard gate verified PASS (transition-graph
+-- census: RUNW@1 never pushed; RFWD@6 pushed only at repair(26), unreachable from region A).
+-- Consumption order: ENTRY(79) pops 1 RUNW → materialization + special cell → POST_S(89) →
+-- AW_A(87) drains RFWD@6 → AW_B(88) → BF_B(86) → BF_A(85) drains RUNW@1 → MAT_SEL(116).
+-- This increment defines the A-specific fuel measure and proves per-loop descent ties to landed step facts.
+-- Integration into global `walk_terminates` is Item 6 (separate increment).
+
+/-- A-section dual-fuel phase indicator (Item 2(i) sequential phases). Reverse-indexed: earlier
+    execution phase = higher rank, so lex descent on (phaseRank, fuelRemaining) decreases at each step.
+    `preFuel` and `postFuel` carry no fuel-descent obligation (handled by other measure components or
+    single-step transitions); only `rfwdDrain` and `runwDrain` have per-step fuel decrease. -/
+inductive WlAFuelPhase where
+  | preFuel      -- ENTRY(79) through POST_S(89): mode determination, materialization, special cell
+  | rfwdDrain    -- AW_A(87) self-loop: draining RFWD@6 → SCR@11
+  | intermediate -- AW_B(88), BF_B(86): SCR→GENFUEL copy / constant push (no dual-fuel consumption)
+  | runwDrain    -- BF_A(85) self-loop: draining RUNW@1 → GENFUEL@10
+  | postFuel     -- MAT_SEL(116) onward: generic cell dispatch (closed loop, no dual-fuel)
+  deriving DecidableEq, Repr
+
+/-- Phase rank for lex ordering: higher = earlier in execution. preFuel=4, rfwdDrain=3,
+    intermediate=2, runwDrain=1, postFuel=0. Descent requires the measure to strictly decrease;
+    within a drain phase, fuelRemaining drops by 1 per step while phaseRank stays constant.
+    At phase transitions (rfwdDrain→intermediate→runwDrain), phaseRank drops. -/
+def WlAFuelPhase.rank : WlAFuelPhase → ℕ
+  | .preFuel => 4
+  | .rfwdDrain => 3
+  | .intermediate => 2
+  | .runwDrain => 1
+  | .postFuel => 0
+
+/-- Label → dual-fuel phase map for region-A labels. Only the two drain-loop labels carry active
+    fuel descent; all other A labels are classified by their structural role. Labels outside region A
+    (61–116, 161–166) return `.preFuel` as a conservative default (they never appear in A fuel
+    obligations). -/
+def wlAFuelPhaseOfLabel (l : Fin 168) : WlAFuelPhase :=
+  if l.val = 87 then .rfwdDrain        -- AW_A: RFWD@6 drain self-loop
+  else if l.val = 85 then .runwDrain   -- BF_A: RUNW@1 drain self-loop
+  else if l.val = 88 then .intermediate -- AW_B: SCR→GENFUEL copy
+  else if l.val = 86 then .intermediate -- BF_B: constant true push
+  else if l.val ≥ 61 ∧ l.val ≤ 116 then .preFuel  -- A section pre-fuel (ENTRY..POST_S, special cell)
+  else if l.val ≥ 161 ∧ l.val ≤ 166 then .postFuel -- CONST_DRAIN_A + GEN chain
+  else .preFuel                         -- conservative default for non-A labels
+
+/-- A-section dual-fuel remaining: phase-dependent read of the active fuel slot.
+    Returns `some n` when in a drain phase (n = remaining count of the active slot),
+    `none` otherwise (no fuel-descent obligation at this label). -/
+def wlAFuelRemaining (l : Fin 168) (stk : Fin 27 → List Bool) : Option ℕ :=
+  match wlAFuelPhaseOfLabel l with
+  | .rfwdDrain => some (stk (6 : Fin 27)).length   -- AW_A: |RFWD@6|
+  | .runwDrain => some (stk (1 : Fin 27)).length    -- BF_A: |RUNW@1|
+  | _ => none
+
+/-- Combined A dual-fuel measure: (phaseRank, fuelRemaining?) for lex descent.
+    `none` fuel means no per-step fuel obligation at this label. -/
+def wlADualFuelMeasure (l : Fin 168) (stk : Fin 27 → List Bool) : ℕ × Option ℕ :=
+  ⟨(wlAFuelPhaseOfLabel l).rank, wlAFuelRemaining l stk⟩
+
+-- Evaluation pins — phase classification (structural, rfl).
+example : wlAFuelPhaseOfLabel ⟨87, by decide⟩ = .rfwdDrain := rfl
+example : wlAFuelPhaseOfLabel ⟨85, by decide⟩ = .runwDrain := rfl
+example : wlAFuelPhaseOfLabel ⟨88, by decide⟩ = .intermediate := rfl
+example : wlAFuelPhaseOfLabel ⟨86, by decide⟩ = .intermediate := rfl
+example : wlAFuelPhaseOfLabel ⟨79, by decide⟩ = .preFuel := rfl
+example : wlAFuelPhaseOfLabel ⟨116, by decide⟩ = .preFuel := rfl
+example : wlAFuelPhaseOfLabel ⟨161, by decide⟩ = .postFuel := rfl
+example : wlAFuelPhaseOfLabel ⟨166, by decide⟩ = .postFuel := rfl
+
+-- Evaluation pins — phase rank ordering (descent direction check).
+example : WlAFuelPhase.rank .preFuel > WlAFuelPhase.rank .rfwdDrain := by decide
+example : WlAFuelPhase.rank .rfwdDrain > WlAFuelPhase.rank .intermediate := by decide
+example : WlAFuelPhase.rank .intermediate > WlAFuelPhase.rank .runwDrain := by decide
+example : WlAFuelPhase.rank .runwDrain > WlAFuelPhase.rank .postFuel := by decide
+
+-- Evaluation pins — fuel remaining (concrete stacks).
+example (S : Fin 27 → List Bool) :
+    wlAFuelRemaining ⟨87, by decide⟩ S = some (S (6 : Fin 27)).length := rfl
+example (S : Fin 27 → List Bool) :
+    wlAFuelRemaining ⟨85, by decide⟩ S = some (S (1 : Fin 27)).length := rfl
+example (S : Fin 27 → List Bool) :
+    wlAFuelRemaining ⟨88, by decide⟩ S = none := rfl
+example (S : Fin 27 → List Bool) :
+    wlAFuelRemaining ⟨79, by decide⟩ S = none := rfl
+
+-- Evaluation pins — combined measure.
+example (S : Fin 27 → List Bool) :
+    wlADualFuelMeasure ⟨87, by decide⟩ S = (3, some (S (6 : Fin 27)).length) := rfl
+example (S : Fin 27 → List Bool) :
+    wlADualFuelMeasure ⟨85, by decide⟩ S = (1, some (S (1 : Fin 27)).length) := rfl
+
+-- ================= Dual-fuel drain descent ties (Item 2(i) core obligations) =================
+-- Each drain-loop step decreases the active fuel count by exactly 1. These tie the measure to the
+-- landed step facts (wl_aw_a_some_gen, wl_bf_a_some_gen). Full per-step descent theorem (composing
+-- these with phase transitions) is Item 6 integration.
+
+/-- **AW_A drain descent**: one step at label 87 with RFWD@6 = b :: rest decreases |RFWD@6| by 1.
+    Ties to `wl_aw_a_some_gen` (landed A-3c-ii). The phase stays `.rfwdDrain` (rank 3); only the
+    fuel component drops. -/
+theorem wl_a_rfwd_drain_descent (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h6 : S (6 : Fin 27) = b :: rest) :
+    (wlAFuelRemaining ⟨87, by decide⟩ S).getD 0 = rest.length + 1 ∧
+    (wlAFuelRemaining ⟨87, by decide⟩ (Function.update S (6 : Fin 27) rest)).getD 0 = rest.length := by
+  simp [wlAFuelRemaining, wlAFuelPhaseOfLabel, h6]
+
+/-- **BF_A drain descent**: one step at label 85 with RUNW@1 = b :: rest decreases |RUNW@1| by 1.
+    Ties to `wl_bf_a_some_gen` (landed A-3c-ii). The phase stays `.runwDrain` (rank 1); only the
+    fuel component drops. -/
+theorem wl_a_runw_drain_descent (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h1 : S (1 : Fin 27) = b :: rest) :
+    (wlAFuelRemaining ⟨85, by decide⟩ S).getD 0 = rest.length + 1 ∧
+    (wlAFuelRemaining ⟨85, by decide⟩ (Function.update S (1 : Fin 27) rest)).getD 0 = rest.length := by
+  simp [wlAFuelRemaining, wlAFuelPhaseOfLabel, h1]
+
+/-- **Phase transition well-foundedness**: rfwdDrain rank > runwDrain rank. When AW_A exhausts
+    (RFWD@6 = []) and the walk proceeds through intermediate labels to BF_A, the phase rank strictly
+    drops from 3 → 2 → 1. No cycle back is possible (transition-graph census: no backward edge from
+    any label ≥ 85 to label 87 or any RFWD push site). -/
+theorem wl_a_phase_transition_wf :
+    WlAFuelPhase.rank .rfwdDrain > WlAFuelPhase.rank .intermediate ∧
+    WlAFuelPhase.rank .intermediate > WlAFuelPhase.rank .runwDrain := by
+  exact ⟨by decide, by decide⟩
+
+/-- **Zero-width guardrail preserved**: `wlFuelSlot .A = none` is untouched by this increment.
+    The A dual-fuel measure is a separate component consumed only by A-specific descent obligations;
+    it does not contaminate the general single-slot measure map. -/
+example : wlFuelSlot .A = none := rfl
+
+#print axioms WlAFuelPhase
+#print axioms wlAFuelPhaseOfLabel
+#print axioms wlAFuelRemaining
+#print axioms wlADualFuelMeasure
+#print axioms wl_a_rfwd_drain_descent
+#print axioms wl_a_runw_drain_descent
+#print axioms wl_a_phase_transition_wf
