@@ -21,8 +21,8 @@ the conversion battery completed 2026-12-20 (8i–8l ✅ all landed); item-7 sco
 must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pin`,
 `wl_entry_peel_from_cfgWalkPhase`). Inc 9b-1 landed 2026-12-21: `wlATerminates` Prop def (mandatory
 register conjunct) + `wl_B_entry_dispatch`. Inc 9b-2a landed 2026-12-21: `_p26` QLOOP cycle body +
-qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Next: 9b-2a-ii (PSV mirror),
-9b-2b (conv chain + prelude composition), then 9c.
+qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Inc 9b-2a-ii landed
+2026-12-21: PSV mirror (same pipeline). Next: 9b-2b (conv chain + prelude composition), then 9c.
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -300,8 +300,10 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   proofs). `wl_flip_c_reaches_3_p26` / `wl_adv_c_reaches_5_p26` / `wl_fin_flip_c_reaches_3_p26` /
   `wl_qloop_reaches_7_p26` — @26 conjunct threaded by rfl tower-reads (cycle towers write only
   slots 8–11). WalkLedger.lean +301, build green, baseline axioms. Design §9 inc-9b-2a entry.
-- **9b-2a-ii — `_p26` PSV mirror**: `wl_adv_psv/flip_psv/fin_flip_psv_reaches_*_p26` +
-  `wl_psv_loop_reaches_36_p26` (structurally identical to the QLOOP side; slots 15/9/10).
+- **9b-2a-ii — `_p26` PSV mirror ✅ DONE (2026-12-21)**: `wl_flip_psv_reaches_32_p26` /
+  `wl_adv_psv_reaches_34_p26` / `wl_fin_flip_psv_reaches_32_p26` / `wl_psv_loop_reaches_36_p26`
+  (same transform pipeline as 9b-2a; PSV towers write only slots {8,9,10,15}). WalkLedger.lean +295,
+  build green, baseline axioms. Design §9 inc-9b-2a-ii entry.
 - **9b-2b — `_p26` conv-chain segment family**: ~16 segment lemmas (adv_1/2/3, fin_flip_1/2/3,
   park_pf/pt/str a/b, acc_drain, repair, dup_a/b, cp_a/b) + `wl_conv_chain_reaches_32_p26`, then
   `wl_prelude_reaches_mat_p26` composition discharging the 8h BLANK@26 gate for 9c. (An L-dispatch

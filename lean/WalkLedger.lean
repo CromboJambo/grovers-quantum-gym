@@ -17797,3 +17797,298 @@ theorem wl_qloop_reaches_7_p26 : ∀ (o : List Bool),
 #print axioms wl_fin_flip_c_reaches_3_p26
 #print axioms wl_qloop_reaches_7_p26
 
+-- ================= inc 9b-2a-ii — _p26 PSV mirror (Spec 1, item 7 assembly leg 2b-ii) =================
+/-
+# inc 9b-2a-ii probe — _p26 PSV mirror (Spec 1, item 7 assembly leg 2b-ii)
+
+PSV-side twin of inc 9b-2a: same mechanical `_p8` → `_p26` transform, slots 15/9/10 instead of
+9/11/10. Every PSV-cycle step tower writes only slots {8, 9, 10, 15} (LOOP consumes @8 → pushes
+true@9; ADV drains @15/@9 into @10; FIN pushes @10 on carry-out; FLIP drains @10 into @9) — slot 26
+(BLANK) untouched, conjunct threads by rfl tower-reads.
+
+Order: flip_psv_p26 (drain 35→32) → adv_psv_p26 (33→34) → fin_flip_psv_p26 (34→32, rides
+flip_psv_p26 + step34 register cases) → psv_loop leg p26 (32→36, fuel induction).
+-/
+
+theorem wl_flip_psv_reaches_32_p26 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (35 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
+        c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_psv_none_gen v S h10'
+    refine ⟨1, ⟨some (32 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl, rfl, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (35 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_psv_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (35 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (15 : Fin 27) (b :: S (15 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (35 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l, hp8, hp26⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (35 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (35 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (35 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
+
+
+theorem wl_adv_psv_reaches_34_p26 : ∀ (oa ob : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (33 : Fin 168) →
+      cfg.stk (15 : Fin 27) = oa → cfg.stk (9 : Fin 27) = ob →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (34 : Fin 168) ∧
+        c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  intro oa
+  induction oa with
+  | nil =>
+    intro ob
+    induction ob with
+    | nil =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = [] := h15
+      have h9' : S (9 : Fin 27) = [] := h9
+      have hstep := wl_adv_psv_both_nil_gen v S h15' h9'
+      refine ⟨1, ⟨some (34 : Fin 168), (none, none, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (15 : Fin 27) []) (9 : Fin 27) []⟩, ?_, rfl, rfl, rfl⟩
+      have hpeel : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (33 : Fin 168), v, S⟩) =
+        walkPhaseTM.step ⟨some (33 : Fin 168), v, S⟩ := rfl
+      show (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (33 : Fin 168), v, S⟩) = _
+      rw [hpeel, hstep]
+    | cons b rb ih =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = [] := h15
+      have h9' : S (9 : Fin 27) = b :: rb := h9
+      have hstep₀ := wl_adv_psv_nil_cons_gen v b rb S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (none, some b, v.2.2.1, faCarry false b v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) [])
+            (9 : Fin 27) rb)
+          (10 : Fin 27) (faSum false b v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = [] := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = rb := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26⟩ := ih cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
+  | cons a ra ih =>
+    intro ob
+    cases ob with
+    | nil =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = a :: ra := h15
+      have h9' : S (9 : Fin 27) = [] := h9
+      have hstep₀ := wl_adv_psv_cons_nil_gen v a ra S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (some a, none, v.2.2.1, faCarry a false v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) ra)
+            (9 : Fin 27) [])
+          (10 : Fin 27) (faSum a false v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = ra := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = [] := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26⟩ := ih [] cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
+    | cons b rb =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = a :: ra := h15
+      have h9' : S (9 : Fin 27) = b :: rb := h9
+      have hstep₀ := wl_adv_psv_cons_cons_gen v a b ra rb S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (some a, some b, v.2.2.1, faCarry a b v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) ra)
+            (9 : Fin 27) rb)
+          (10 : Fin 27) (faSum a b v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = ra := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = rb := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26⟩ := ih rb cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
+
+
+theorem wl_fin_flip_psv_reaches_32_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (34 : Fin 168) →
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
+      c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  intro cfg hL
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (34 : Fin 168) := by simpa using hL
+  subst hl0
+  rcases v with ⟨A, B, C, E, F⟩
+  cases E with
+  | false =>
+    have hstep₀ := wl_step34_false A B C F S
+    obtain ⟨k₂, c₃, h₃, hc₃l, hp₃, hp₂₆⟩ :=
+      wl_flip_psv_reaches_32_p26 (S (10 : Fin 27))
+        ⟨some (35 : Fin 168), (A, B, C, false, F), S⟩ rfl rfl
+    have hcomp : wlOrbit (1 + k₂) ⟨some (34 : Fin 168), (A, B, C, false, F), S⟩ = some c₃ := by
+      have hp : wlOrbit 1 ⟨some (34 : Fin 168), (A, B, C, false, F), S⟩ =
+          some ⟨some (35 : Fin 168), (A, B, C, false, F), S⟩ := by
+        have hp' := wl_orbit_succ hstep₀ 0
+        simpa [wlOrbit] using hp'
+      rw [wl_orbit_add hp, h₃]
+    exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆⟩
+  | true =>
+    have hstep₀ := wl_step34_true A B C F S
+    obtain ⟨k₂, c₃, h₃, hc₃l, hp₃, hp₂₆⟩ :=
+      wl_flip_psv_reaches_32_p26 (true :: S (10 : Fin 27))
+        ⟨some (35 : Fin 168), (A, B, C, true, F),
+          Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ rfl rfl
+    have hcomp : wlOrbit (1 + k₂) ⟨some (34 : Fin 168), (A, B, C, true, F), S⟩ = some c₃ := by
+      have hp : wlOrbit 1 ⟨some (34 : Fin 168), (A, B, C, true, F), S⟩ =
+          some ⟨some (35 : Fin 168), (A, B, C, true, F),
+            Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ := by
+        have hp' := wl_orbit_succ hstep₀ 0
+        simpa [wlOrbit] using hp'
+      rw [wl_orbit_add hp, h₃]
+    exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆⟩
+
+
+theorem wl_psv_loop_reaches_36_p26 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (32 : Fin 168) → cfg.stk (8 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (36 : Fin 168) ∧
+      c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL h8
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (32 : Fin 168) := by simpa using hL
+    subst hl0
+    have hstep := wl_step32_nil v S h8
+    refine ⟨1, ⟨some (36 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (8 : Fin 27) []⟩, ?_, rfl, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (32 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (32 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (32 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL h8
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (32 : Fin 168) := by simpa using hL
+    subst hl0
+    have hstep₀ := wl_step32_cons v b rest S h8
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+      (some b, v.2.1, v.2.2.1, false, v.2.2.2.2),
+      Function.update (Function.update S (8 : Fin 27) rest)
+        (9 : Fin 27) (true :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+    obtain ⟨k₁, c₂, h₂, hc₂l, hp₂, hp₂'⟩ :=
+      wl_adv_psv_reaches_34_p26 (cfg₁.stk (15 : Fin 27)) (cfg₁.stk (9 : Fin 27)) cfg₁ hc₁l rfl rfl
+    obtain ⟨k₃, c₃, h₃, hc₃l, hp₃, hp₃'⟩ := wl_fin_flip_psv_reaches_32_p26 c₂ hc₂l
+    have hp₁ : wlOrbit 1 ⟨some (32 : Fin 168), v, S⟩ = some cfg₁ := by
+      have hp' := wl_orbit_succ hstep₀ 0
+      simpa [wlOrbit] using hp'
+    have hN₂ : wlOrbit (1 + k₁) ⟨some (32 : Fin 168), v, S⟩ = some c₂ := by
+      rw [wl_orbit_add hp₁, h₂]
+    have hN₃ : wlOrbit (1 + k₁ + k₃) ⟨some (32 : Fin 168), v, S⟩ = some c₃ := by
+      rw [wl_orbit_add hN₂, h₃]
+    have hc₁stk8 : cfg₁.stk (8 : Fin 27) = rest := rfl
+    have hc₃stk : c₃.stk (8 : Fin 27) = rest := by rw [hp₃, hp₂, hc₁stk8]
+    obtain ⟨k₄, c₄, h₄, hc₄l, hp₄⟩ := ih c₃ hc₃l hc₃stk
+    have hN₄ : wlOrbit (1 + k₁ + k₃ + k₄) ⟨some (32 : Fin 168), v, S⟩ = some c₄ := by
+      rw [wl_orbit_add hN₃, h₄]
+    have h26 : c₄.stk (26 : Fin 27) = S (26 : Fin 27) := by rw [hp₄, hp₃', hp₂']; rfl
+    exact ⟨1 + k₁ + k₃ + k₄, c₄, hN₄, hc₄l, h26⟩
+
+-- ================= round fin-flips (plain) =================
+
+#print axioms wl_flip_psv_reaches_32_p26
+#print axioms wl_adv_psv_reaches_34_p26
+#print axioms wl_fin_flip_psv_reaches_32_p26
+#print axioms wl_psv_loop_reaches_36_p26
+

@@ -1001,3 +1001,16 @@ olean check (zero sorryAx). Route decision from the 9b-1 scoping note, resolved 
   legs, @26 threaded through the wl_orbit_add gluing) discharging the 8h BLANK@26 gate for 9c.
 
 Next: 9b-2a-ii (PSV mirror), then 9b-2b (conv chain), then 9c.
+
+**inc 9b-2a-ii (2026-12-21, item-7 assembly leg 2b-ii — _p26 PSV mirror LANDED):**
+WalkLedger.lean +295 → 18095 lines, build green, 4/4 new decls baseline-axiom-clean on fresh-import
+olean check (zero sorryAx). Exact twin of inc 9b-2a via the same asserted-unique string-transform
+pipeline (first build green): `wl_flip_psv_reaches_32_p26` (drain 35→32),
+`wl_adv_psv_reaches_34_p26` (33→34, double induction over @15/@9),
+`wl_fin_flip_psv_reaches_32_p26` (34→32, register case-split on the carry bit riding step34 facts +
+flip_psv_p26), `wl_psv_loop_reaches_36_p26` (fuel induction; cons case threads the @26 chain by the
+same rw-chain). PSV-cycle towers write only slots {8, 9, 10, 15} — slot 26 untouched, conjunct
+threads by rfl tower-reads. Both cycle legs of the prelude now carry BLANK@26 preservation; what
+remains before `wl_prelude_reaches_mat_p26` is the conv-chain segment family (9b-2b).
+
+Next: 9b-2b (conv chain + prelude composition), then 9c.
