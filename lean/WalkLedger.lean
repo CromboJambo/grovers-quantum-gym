@@ -12334,3 +12334,453 @@ theorem wl_R_unconditional_exit {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (15
 #print axioms wl_R_fuel_iterate_aux
 #print axioms wl_R_fuel_iterate
 #print axioms wl_R_unconditional_exit
+
+-- ================= B.2 inc 8f — B register-preservation battery + gated range closure (Spec 1, item 5 B-side unblock) =================
+
+
+/-!
+# inc 8f probe — B register-preservation battery + gated range closure (Spec 1, item 5 B-side unblock)
+
+The deferral inc 8c recorded: B's range closure (`wl_b_orbit_cell_upto_first_driver`) needs
+reg.B = none at every orbit index below the first DRIVER_B(130) visit, which needs a battery
+showing no B cell-path step writes reg.B (`var.2.1`). This increment lands it.
+
+**Battery (14 per-label lemmas `wl_breg_inv_*` + unified dispatch).** Verbatim twins of the inc 8a
+BRUN@7 battery with the readout swapped from slot 7 to register component `var.2.1`. δ audit
+(WalkPhase.lean:1156–1269): no B cell-path label writes reg.B to a NEW value — 117 carries it or
+erases to none only when already none (allNone branch), 119/122 loads preserve `s.2.1`, everything
+else is push/pop/branch/goto with registers verbatim. Proof patterns (micro-probed first):
+- Pattern A (inline-rfl labels 120/123/124): underscore-stack hred + congrArg .var extraction;
+- Pattern B (shaped-fact labels 125/126/128/131): ride the inc 5a/5b step facts, registers verbatim;
+- Pattern C (drain labels 121/122/127/129): eta/generalize/cases-src verbatim from the BRUN proofs —
+  the shaped facts' successor tuples carry `v.2.1` in the B slot literally;
+- 118/119 ride `wl_b_retain_routes_compute` / `wl_b_compute_routes_fused`, which ALREADY state
+  `reg'.2.1 = v.2.1` as a conjunct (inc 6 series) — one-liners;
+- 117 mirrors `wl_brun_inv_fused`'s skeleton (hshape/generalize/4-way emptiness rcases/ob splits),
+  reading .2.1 off each branch's successor literal.
+
+**Gated range closure.** `wl_b_orbit_cell_upto_first_driver` — mirror of the rDrain version with the
+reg.B = none entry gate AND a strengthened conclusion carrying `c.var.2.1 = none` at every index
+(the induction threads it forward via the battery; consumers needing only range membership drop the
+conjunct). This is the last prerequisite for item 5's B side (cells(B) = |BRUN| visits): visit-
+consume composes driver pop (`wl_bdriver_some_gen`) + gated first reach (`wl_b_cell_reaches_driver`)
++ this closure + the 8c orbit lift (`wl_b_orbit_brun_const`).
+-/
+
+-- ---------- reg.B preservation battery: compute labels ----------
+
+/-- **reg.B preservation — FUSED_B(117).** Any step from a label-117 config preserves `var.2.1`:
+the all-none branch erases reg.A/reg.C but lands reg.B := none (source ob = none in that branch);
+every other branch carries reg.B through (ctr_only/ctr_str take arbitrary v; str_only/allNone's
+reg.B arm). Verbatim twin of `wl_brun_inv_fused` with the .2.1 readout. -/
+theorem wl_breg_inv_fused {cfg cfg' : walkPhaseTM.Cfg} (h117 : cfg.l = some (117 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (117 : Fin 168) := by simpa using h117
+  subst hl0
+  rcases v with ⟨oa, ob, oc, cS, cC⟩
+  -- mirror-shape rewrite (wl_b_fused_step_cases mechanics): shape at actual slot values = S.
+  have hshape : S = wlBFusedStk (S (17 : Fin 27)) (S (14 : Fin 27)) S := by
+    have key : ∀ (T : Fin 27 → List Bool),
+        T = wlBFusedStk (T (17 : Fin 27)) (T (14 : Fin 27)) T := by
+      intro T
+      funext k
+      by_cases h17 : k = (17 : Fin 27)
+      · subst h17; simp [wlBFusedStk]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlBFusedStk, h17]
+        · simp [wlBFusedStk, h17, h14]
+    exact key S
+  rw [hshape] at hstep
+  generalize ha17 : S (17 : Fin 27) = A17 at hstep
+  generalize ha14 : S (14 : Fin 27) = A14 at hstep
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil): allNone reads reg.B — case-split on ob (the phantom)
+    cases ob with
+    | none =>
+      have hf := wl_bfused_allnone cS cC S
+      have hc' : cfg' = (⟨some (120 : Fin 168), (none, none, none, cS, cC),
+          wlBFusedStk [] [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+      subst hc'
+      rfl
+    | some b =>
+      have hred : walkPhaseTM.step (⟨some (117 : Fin 168), (oa, some b, oc, cS, cC),
+          wlBFusedStk [] [] S⟩ : walkPhaseTM.Cfg) =
+          some ⟨some (118 : Fin 168), (none, some b, none, cS, cC),
+            Function.update (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+              (14 : Fin 27) []⟩ := rfl
+      have hc' : cfg' = (⟨some (118 : Fin 168), (none, some b, none, cS, cC),
+            Function.update (Function.update (wlBFusedStk [] [] S) (17 : Fin 27) [])
+              (14 : Fin 27) []⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hred)
+      subst hc'
+      rfl
+  · -- (nil, cons): STR only → RETAIN_B(118); case-split on ob
+    cases ob with
+    | none =>
+      have hf := wl_bfused_str_only cS cC z c S
+      have hc' : cfg' = (⟨some (118 : Fin 168), (none, none, some z, cS, cC),
+          wlBFusedStk [] c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+      subst hc'
+      rfl
+    | some b =>
+      have hred : walkPhaseTM.step (⟨some (117 : Fin 168), (oa, some b, oc, cS, cC),
+          wlBFusedStk [] (z :: c) S⟩ : walkPhaseTM.Cfg) =
+          some ⟨some (118 : Fin 168), (none, some b, some z, cS, cC),
+            Function.update (Function.update (wlBFusedStk [] (z :: c) S) (17 : Fin 27) [])
+              (14 : Fin 27) c⟩ := rfl
+      have hc' : cfg' = (⟨some (118 : Fin 168), (none, some b, some z, cS, cC),
+            Function.update (Function.update (wlBFusedStk [] (z :: c) S) (17 : Fin 27) [])
+              (14 : Fin 27) c⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hred)
+      subst hc'
+      rfl
+  · -- (cons, nil): Ctr only → RETAIN_B(118); ctr_only takes arbitrary v (reg.B carried through)
+    have hf := wl_bfused_ctr_only (oa, ob, oc, cS, cC) x a S
+    have hc' : cfg' = (⟨some (118 : Fin 168), (some x, ob, none, cS, cC),
+        wlBFusedStk a [] S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  · -- (cons, cons): both nonempty → RETAIN_B(118); ctr_str takes arbitrary v
+    have hf := wl_bfused_ctr_str (oa, ob, oc, cS, cC) x z a c S
+    have hc' : cfg' = (⟨some (118 : Fin 168), (some x, ob, some z, cS, cC),
+        wlBFusedStk a c S⟩ : walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+/-- **reg.B preservation — RETAIN_B(118).** Rides `wl_b_retain_routes_compute` (inc 6 series),
+whose third conjunct IS the register fact: `reg'.2.1 = v.2.1`. -/
+theorem wl_breg_inv_retain {cfg cfg' : walkPhaseTM.Cfg} (h118 : cfg.l = some (118 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (118 : Fin 168) := by simpa using h118
+  subst hl0
+  obtain ⟨reg', stk', hseq, _, hreg⟩ := wl_b_retain_routes_compute v S
+  have hc'l : cfg'.var.2.1 = reg'.2.1 :=
+    congrArg (fun c => c.var.2.1) (Option.some.inj (Eq.trans hstep.symm hseq))
+  rw [hc'l, hreg]
+
+/-- **reg.B preservation — COMPUTE_B(119).** Rides `wl_b_compute_routes_fused` (inc 6 series);
+the load's register tuple preserves `s.2.1` and the fact states it as a conjunct. -/
+theorem wl_breg_inv_compute {cfg cfg' : walkPhaseTM.Cfg} (h119 : cfg.l = some (119 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (119 : Fin 168) := by simpa using h119
+  subst hl0
+  obtain ⟨reg', stk', hseq, _, hreg⟩ := wl_b_compute_routes_fused v S
+  have hc'l : cfg'.var.2.1 = reg'.2.1 :=
+    congrArg (fun c => c.var.2.1) (Option.some.inj (Eq.trans hstep.symm hseq))
+  rw [hc'l, hreg]
+
+-- ---------- reg.B preservation battery: chain labels ----------
+
+/-- **reg.B preservation — FIN_C(120).** Branch on the carry-out digit; both branches carry the
+register tuple verbatim (δ is branch/push/goto). Pattern A per branch. -/
+theorem wl_breg_inv_fin_c {cfg cfg' : walkPhaseTM.Cfg} (h120 : cfg.l = some (120 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (120 : Fin 168) := by simpa using h120
+  subst hl0
+  rcases v with ⟨A, B, C, D4, E⟩
+  cases E with
+  | false =>
+    have hred : walkPhaseTM.step (⟨some (120 : Fin 168), (A, B, C, D4, false), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (121 : Fin 168), (A, B, C, D4, false), _⟩ := rfl
+    have hc' : cfg'.var.2.1 = B :=
+      congrArg (fun c => c.var.2.1) (Option.some.inj (Eq.trans hstep.symm hred))
+    rw [hc']
+  | true =>
+    have hred : walkPhaseTM.step (⟨some (120 : Fin 168), (A, B, C, D4, true), S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (121 : Fin 168), (A, B, C, D4, true), _⟩ := rfl
+    have hc' : cfg'.var.2.1 = B :=
+      congrArg (fun c => c.var.2.1) (Option.some.inj (Eq.trans hstep.symm hred))
+    rw [hc']
+
+/-- **reg.B preservation — RESTORE_S(121).** Drain pops Rs@25 → pushes onto STR@14 (self-loop) or
+advances to NEWCTR(122); the shaped facts' successor tuples carry `v.2.1` in the B slot literally.
+Pattern C verbatim from `wl_brun_inv_restore_s`. -/
+theorem wl_breg_inv_restore_s {cfg cfg' : walkPhaseTM.Cfg} (h121 : cfg.l = some (121 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (121 : Fin 168) := by simpa using h121
+  subst hl0
+  have heta : wlRSStk (S (25 : Fin 27)) (S (14 : Fin 27)) S = S := wlRSStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (25 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_b_restore_s_none v (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (122 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk [] (S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_b_restore_s_some v b rest (S (14 : Fin 27)) S
+    have hc' : cfg' = (⟨some (121 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: S (14 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+/-- **reg.B preservation — NEWCTR(122).** Drain pops SumC@21 → pushes onto Ctr@17 (self-loop) or
+advances to B1(123) with the carry reset load (`(s.1, s.2.1, s.2.2.1, false, false)` — B preserved).
+Pattern C verbatim from `wl_brun_inv_newctr`. -/
+theorem wl_breg_inv_newctr {cfg cfg' : walkPhaseTM.Cfg} (h122 : cfg.l = some (122 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (122 : Fin 168) := by simpa using h122
+  subst hl0
+  have heta : wlNCStk (S (21 : Fin 27)) (S (17 : Fin 27)) S = S := wlNCStk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (21 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_b_newctr_none v (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (123 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        wlNCStk [] (S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_b_newctr_some v b rest (S (17 : Fin 27)) S
+    have hc' : cfg' = (⟨some (122 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: S (17 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+/-- **reg.B preservation — E6(125).** not tag → O@18; goto E7(126). Rides wl_b_e6_step (inc 5b),
+registers verbatim. Pattern B. -/
+theorem wl_breg_inv_e6 {cfg cfg' : walkPhaseTM.Cfg} (h125 : cfg.l = some (125 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (125 : Fin 168) := by simpa using h125
+  subst hl0
+  have hf := wl_b_e6_step v S
+  have hc' : cfg'.var = v :=
+    congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hf))
+  rw [hc']
+
+/-- **reg.B preservation — E7(126).** head var tag → O@18; goto E8(127). Rides wl_b_e7_step. -/
+theorem wl_breg_inv_e7 {cfg cfg' : walkPhaseTM.Cfg} (h126 : cfg.l = some (126 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (126 : Fin 168) := by simpa using h126
+  subst hl0
+  have hf := wl_b_e7_step v S
+  have hc' : cfg'.var = v :=
+    congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hf))
+  rw [hc']
+
+/-- **reg.B preservation — E8(127).** Drain pops lenH@22 → pushes false onto O@18 (self-loop) or
+advances to E9(128). Pattern C verbatim from `wl_brun_inv_e8`. -/
+theorem wl_breg_inv_e8 {cfg cfg' : walkPhaseTM.Cfg} (h127 : cfg.l = some (127 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (127 : Fin 168) := by simpa using h127
+  subst hl0
+  have heta : wlE8Stk (S (22 : Fin 27)) (S (18 : Fin 27)) S = S := wlE8Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (22 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_b_e8_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (128 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_b_e8_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (127 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+/-- **reg.B preservation — B1(123).** Cell-and tag → O@18; goto B2(124). Pattern A. -/
+theorem wl_breg_inv_b1 {cfg cfg' : walkPhaseTM.Cfg} (h123 : cfg.l = some (123 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (123 : Fin 168) := by simpa using h123
+  subst hl0
+  have hc' : cfg'.var = v := by
+    have hred : walkPhaseTM.step (⟨some (123 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (124 : Fin 168), v, _⟩ := rfl
+    exact congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hred))
+  rw [hc']
+
+/-- **reg.B preservation — B2(124).** tt literal → O@18; goto E6(125). Pattern A. -/
+theorem wl_breg_inv_b2 {cfg cfg' : walkPhaseTM.Cfg} (h124 : cfg.l = some (124 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (124 : Fin 168) := by simpa using h124
+  subst hl0
+  have hc' : cfg'.var = v := by
+    have hred : walkPhaseTM.step (⟨some (124 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+        some ⟨some (125 : Fin 168), v, _⟩ := rfl
+    exact congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hred))
+  rw [hc']
+
+/-- **reg.B preservation — E9(128).** lenPref terminator t → O@18; goto E10(129). Rides wl_b_e9_step. -/
+theorem wl_breg_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h128 : cfg.l = some (128 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (128 : Fin 168) := by simpa using h128
+  subst hl0
+  have hf := wl_b_e9_step v S
+  have hc' : cfg'.var = v :=
+    congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hf))
+  rw [hc']
+
+/-- **reg.B preservation — E10(129).** Drain pops head@19 → pushes digit onto O@18 (self-loop) or
+EXITS to DRIVER_B(130); registers preserved either way. Pattern C verbatim from `wl_brun_inv_e10`. -/
+theorem wl_breg_inv_e10 {cfg cfg' : walkPhaseTM.Cfg} (h129 : cfg.l = some (129 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (129 : Fin 168) := by simpa using h129
+  subst hl0
+  have heta : wlE10Stk (S (19 : Fin 27)) (S (18 : Fin 27)) S = S := wlE10Stk_eta S
+  rw [← heta] at hstep
+  generalize hs : S (19 : Fin 27) = src at hstep
+  cases src with
+  | nil =>
+    have hf := wl_b_e10_none v (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] (S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+  | cons b rest =>
+    have hf := wl_b_e10_some v b rest (S (18 : Fin 27)) S
+    have hc' : cfg' = (⟨some (129 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: S (18 : Fin 27)) S⟩ : walkPhaseTM.Cfg) :=
+      Option.some.inj (Eq.trans hstep.symm hf)
+    subst hc'
+    rfl
+
+-- ---------- reg.B preservation battery: skeleton ----------
+
+/-- **reg.B preservation — SKELETON_B(131).** Folds the [f,t,f] and-tag onto O@18; → FUSED_B(117).
+Rides wl_skel_b_step (inc 5a), registers verbatim. With this lemma, EVERY B cell-path label
+(117–129, 131) has per-step reg.B preservation — the battery's coverage goal. -/
+theorem wl_breg_inv_skeleton {cfg cfg' : walkPhaseTM.Cfg} (h131 : cfg.l = some (131 : Fin 168))
+    (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (131 : Fin 168) := by simpa using h131
+  subst hl0
+  have hf := wl_skel_b_step v S
+  have hc' : cfg'.var = v :=
+    congrArg (fun c => c.var) (Option.some.inj (Eq.trans hstep.symm hf))
+  rw [hc']
+
+-- ---------- unified per-step reg.B invariance ----------
+
+/-- **Unified per-step reg.B invariance over the B cell path.** One case-split on `wlBCellPathLabel`
+(compute 117–119 via Fin.eq_of_val_eq, chain 120–129 via wl_b_chain_label_cases_all, SKELETON_B 131)
+dispatching to the 14 inc 8f battery lemmas. Gate-free: no cell-path step writes reg.B to a new
+value (δ audit WalkPhase.lean:1156–1269). Mirror of `wl_b_step_brun_inv`. -/
+theorem wl_b_step_breg_inv {cfg cfg' : walkPhaseTM.Cfg}
+    (hcell : wlBCellPathLabel cfg) (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases hcell with hcomp | hchain | h131
+  · obtain ⟨l, hl, hlo⟩ := hcomp
+    have hcases : l = (117 : Fin 168) ∨ l = 118 ∨ l = 119 := by
+      rcases hlo with h | h | h
+      · exact Or.inl (Fin.eq_of_val_eq h)
+      · exact Or.inr (Or.inl (Fin.eq_of_val_eq h))
+      · exact Or.inr (Or.inr (Fin.eq_of_val_eq h))
+    rcases hcases with rfl | rfl | rfl
+    · exact wl_breg_inv_fused hl hstep
+    · exact wl_breg_inv_retain hl hstep
+    · exact wl_breg_inv_compute hl hstep
+  · obtain ⟨l, hl, hlo, hhi⟩ := hchain
+    have hcases := wl_b_chain_label_cases_all l hlo hhi
+    rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact wl_breg_inv_fin_c hl hstep
+    · exact wl_breg_inv_restore_s hl hstep
+    · exact wl_breg_inv_newctr hl hstep
+    · exact wl_breg_inv_b1 hl hstep
+    · exact wl_breg_inv_b2 hl hstep
+    · exact wl_breg_inv_e6 hl hstep
+    · exact wl_breg_inv_e7 hl hstep
+    · exact wl_breg_inv_e8 hl hstep
+    · exact wl_breg_inv_e9 hl hstep
+    · exact wl_breg_inv_e10 hl hstep
+  · exact wl_breg_inv_skeleton h131 hstep
+
+-- ---------- gated B range closure (the inc 8c deferral, discharged) ----------
+
+/-- **B range closure, GATED on reg.B = none.** Mirror of `wl_r_orbit_cell_upto_first_driver` with
+two additions: the entry gate `hb0 : cfg.var.2.1 = none` (feeds gated Lemma A at every step), and a
+strengthened conclusion carrying `c.var.2.1 = none` at every index — the induction threads it
+forward via the inc 8f battery (`wl_b_step_breg_inv`). Consumers needing only range membership
+(for the orbit lift / visit-consume composition) drop the conjunct. This discharges the deferral
+recorded in inc 8c's "deliberately NOT landed" note; it is the last prerequisite for item 5's B side. -/
+theorem wl_b_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlBCellPathLabel cfg)
+    (hb0 : cfg.var.2.1 = none)
+    {N : ℕ} (hmin : ∀ m < N, wlOrbitLabel m cfg ≠ some (130 : Fin 168)) :
+    ∀ j ≤ N, ∃ c, wlOrbit j cfg = some c ∧
+      (wlBCellPathLabel c ∨ c.l = some (130 : Fin 168)) ∧ c.var.2.1 = none := by
+  intro j
+  induction j with
+  | zero =>
+    intro _
+    exact ⟨cfg, rfl, Or.inl hcell0, hb0⟩
+  | succ k ih =>
+    intro hk1
+    obtain ⟨c, horbit_k, hrange_k, hbc_k⟩ := ih (by omega)
+    rcases hrange_k with hcell_c | h130_c
+    · -- c is a cell config with reg.B = none: gated Lemma A keeps the successor in range;
+      -- the battery carries reg.B = none forward
+      obtain ⟨c', hseq⟩ := wl_b_cell_succ_exists hcell_c hbc_k
+      have horbit_k1 : wlOrbit k.succ cfg = some c' := by
+        have h1 := wl_orbit_succ_bind k cfg
+        rw [horbit_k] at h1
+        have h2 : (some c) >>= walkPhaseTM.step = walkPhaseTM.step c := rfl
+        rw [h2, hseq] at h1
+        exact h1
+      have hrange' := wl_b_cell_succ_label hcell_c hbc_k hseq
+      have hbreg' : c'.var.2.1 = none := by
+        have hinv := wl_b_step_breg_inv hcell_c hseq
+        rw [hinv]
+        exact hbc_k
+      exact ⟨c', horbit_k1, hrange', hbreg'⟩
+    · -- c.l = some 130 with k < N contradicts first-reach minimality
+      exfalso
+      have hlabel : wlOrbitLabel k cfg = some (130 : Fin 168) := by
+        show (wlOrbit k cfg).bind (fun x => x.l) = some (130 : Fin 168)
+        rw [horbit_k]
+        exact h130_c
+      exact hmin k (by omega) hlabel
+
+-- Verification: axiom baseline on every landed declaration.
+#print axioms wl_breg_inv_fused
+#print axioms wl_breg_inv_retain
+#print axioms wl_breg_inv_compute
+#print axioms wl_breg_inv_fin_c
+#print axioms wl_breg_inv_restore_s
+#print axioms wl_breg_inv_newctr
+#print axioms wl_breg_inv_e6
+#print axioms wl_breg_inv_e7
+#print axioms wl_breg_inv_e8
+#print axioms wl_breg_inv_b1
+#print axioms wl_breg_inv_b2
+#print axioms wl_breg_inv_e9
+#print axioms wl_breg_inv_e10
+#print axioms wl_breg_inv_skeleton
+#print axioms wl_b_step_breg_inv
+#print axioms wl_b_orbit_cell_upto_first_driver

@@ -701,3 +701,30 @@ error first run (implicit-cfg positional application of `wl_R_exit_reaches_halt`
 inc 8d's composition-lemma errors); fixed with `(cfg := cfg')`. Post-splice build green (6685 jobs);
 baseline axiom profile on all 4 declarations. Item 5 R side CLOSED; B side still gated on the reg.B
 register-preservation battery (items 6/7 territory), then the A-fork decision gates global assembly.
+
+**inc 8f (2026-12-20, Spec 1 item 5 B-side unblock):** B register-preservation battery + gated range
+closure — discharges the deferral inc 8c recorded ("deliberately NOT landed: B's range closure").
+16 declarations:
+
+- **Battery (14 per-label `wl_breg_inv_*` + unified `wl_b_step_breg_inv`)**: verbatim twins of the
+  inc 8a BRUN@7 battery with the readout swapped from slot 7 to register component `var.2.1`. δ audit
+  (WalkPhase.lean:1156–1269): no B cell-path label writes reg.B to a NEW value — 117 carries it or
+  erases to none only when already none (allNone branch); 119/122 loads preserve `s.2.1`; everything
+  else is push/pop/branch/goto with registers verbatim. Four proof patterns, micro-probed first:
+  Pattern A (inline-rfl labels 120/123/124 — underscore-stack hred + congrArg `.var` extraction);
+  Pattern B (shaped-fact labels 125/126/128/131 — ride the inc 5a/5b step facts, registers verbatim);
+  Pattern C (drain labels 121/122/127/129 — eta/generalize/cases-src verbatim from the BRUN proofs;
+  the shaped facts' successor tuples carry `v.2.1` in the B slot literally); 118/119 ride
+  `wl_b_retain_routes_compute` / `wl_b_compute_routes_fused`, which ALREADY state `reg'.2.1 = v.2.1`
+  as a conjunct (inc 6 series) — one-liners; 117 mirrors `wl_brun_inv_fused`'s skeleton (hshape/
+  generalize/4-way emptiness rcases/ob splits), reading `.2.1` off each branch's successor literal.
+- **Gated range closure `wl_b_orbit_cell_upto_first_driver`**: mirror of the rDrain version with the
+  reg.B = none entry gate AND a strengthened conclusion carrying `c.var.2.1 = none` at every index —
+  the induction threads it forward via the battery; consumers needing only range membership (orbit
+  lift / visit-consume composition) drop the conjunct.
+
+Probe: green first run (0 errors). Post-splice build green (6685 jobs); baseline axiom profile on all
+16 declarations. Item 5's B side now has its last prerequisite: visit-consume composes driver pop
+(`wl_bdriver_some_gen`) + gated first reach (`wl_b_cell_reaches_driver`) + this closure + the 8c orbit
+lift (`wl_b_orbit_brun_const`) — next increment lands cells(B) = |BRUN| visits, then the A-fork
+decision gates items 6–7.
