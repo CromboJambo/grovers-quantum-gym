@@ -804,3 +804,17 @@ templates transferred verbatim). Post-splice build green (6685 jobs); baseline a
 check 30/30; build-log axiom lines 411 → 441). All existence-only per AC-5d. Remaining battery: 8j
 (P1 single-source drains), 8k (P3 adder passes + P4 LOOP), 8l (cycles + chain stitch →
 `wl_prelude_reaches_mat`).
+
+**inc 8j (2026-12-20, conversion battery leg 2):** P1 single-source drains — the twelve labels
+FLIP_c(6)/FLIP_1(10)/FLIP_2(16)/FLIP_3(22)/FLIP_psv(35), PARK_PF_A(11)/PARK_PT_A(17)/
+PARK_STR_A(23), ACC_DRAIN(25), repair(26), DUP_A(27), CP_A(29).
+
+36 declarations, WalkLedger.lean +1005 lines: per label a `_gen` step-fact pair (cons/exhaustion,
+update-tower rewrite + rfl) + drain induction (8h template twin, fully general over stack content).
+Variants from the P2 family: single push target (one-level tower), and ACC_DRAIN's discard shape
+(pop with NO push on the cons branch — both arms gotos; `wl_acc_drain_some_gen`). FLIP_c/FLIP_psv
+exhaustions route to CYCLE HEADS (3 / 32) — the 8l cycle compositions consume those inductions as
+return segments, so the QLOOP and PSV LOOP cycles now have all their pieces except the P3 adder
+passes. Probe: **36/36 green on first run** — zero fix rounds. Post-splice build green (6685 jobs);
+baseline axioms on all 36 (olean check 36/36; build-log axiom lines 441 → 477). All existence-only
+per AC-5d. Remaining battery: 8k (P3 adder passes + P4 LOOP), 8l (cycles + chain stitch).

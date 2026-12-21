@@ -14213,3 +14213,1008 @@ theorem wl_cp_b_reaches_31 : ∀ (o : List Bool),
 #print axioms wl_park_str_b_reaches_25
 #print axioms wl_dup_b_reaches_29
 #print axioms wl_cp_b_reaches_31
+
+-- ================= B.2 inc 8j — conversion battery leg 2: P1 single-source drains =================
+-- Second leg of the conversion battery (spec "Conversion battery scope"). The twelve single-source
+-- drain labels: FLIP_c(6)/FLIP_1(10)/FLIP_2(16)/FLIP_3(22)/FLIP_psv(35), PARK_PF_A(11)/
+-- PARK_PT_A(17)/PARK_STR_A(23), ACC_DRAIN(25), repair(26), DUP_A(27), CP_A(29) — each with a `_gen`
+-- step-fact pair + drain induction (8h template twin, fully general over stack content). Variants:
+-- single push target (one-level tower instead of two), and ACC_DRAIN's discard shape (pop with NO
+-- push on the cons branch — both arms gotos). FLIP_c/FLIP_psv exhaustions route to CYCLE HEADS
+-- (3 / 32) — the 8l cycle compositions consume those inductions as return segments. All
+-- existence-only per AC-5d; raw transition facts feeding the future item-6 descent ties.
+-- ================= FLIP drains (R@10 → target; exhaustion → exit) =================
+
+/-- **FLIP_c cons step, generalized.** From any stack with R@10 = b :: rest, one step at label 6
+    pops b (reg.1 := some b), pushes it onto ACC@9, self-loops (reverse-of-reverse: the drain
+    restores the addition result into ACC). -/
+theorem wl_flip_c_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (6 : Fin 168), v, S⟩ =
+    some ⟨some (6 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_c exhaustion step, generalized.** R@10 = [] routes to QLOOP(3) — the CYCLE HEAD (the
+    QLOOP cycle composition in 8l consumes this as its return segment); reg.1 := none, @10 written
+    back empty. -/
+theorem wl_flip_c_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (6 : Fin 168), v, S⟩ =
+    some ⟨some (3 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_1 cons step, generalized.** Twin of wl_flip_c_some_gen at label 10. -/
+theorem wl_flip_1_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (10 : Fin 168), v, S⟩ =
+    some ⟨some (10 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_1 exhaustion step, generalized.** R@10 = [] routes to PARK_PF_A(11). -/
+theorem wl_flip_1_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (10 : Fin 168), v, S⟩ =
+    some ⟨some (11 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_2 cons step, generalized.** Twin of wl_flip_c_some_gen at label 16. -/
+theorem wl_flip_2_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (16 : Fin 168), v, S⟩ =
+    some ⟨some (16 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_2 exhaustion step, generalized.** R@10 = [] routes to PARK_PT_A(17). -/
+theorem wl_flip_2_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (16 : Fin 168), v, S⟩ =
+    some ⟨some (17 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_3 cons step, generalized.** Twin of wl_flip_c_some_gen at label 22. -/
+theorem wl_flip_3_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (22 : Fin 168), v, S⟩ =
+    some ⟨some (22 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_3 exhaustion step, generalized.** R@10 = [] routes to PARK_STR_A(23). -/
+theorem wl_flip_3_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (22 : Fin 168), v, S⟩ =
+    some ⟨some (23 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_psv cons step, generalized.** Twin of wl_flip_c_some_gen at label 35 with the push
+    target P_sv@15 (PSV derivation's double-reversal restores LSB-first). -/
+theorem wl_flip_psv_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (35 : Fin 168), v, S⟩ =
+    some ⟨some (35 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (15 : Fin 27) (b :: S (15 : Fin 27))⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **FLIP_psv exhaustion step, generalized.** R@10 = [] routes to LOOP(32) — the PSV CYCLE HEAD
+    (the PSV-cycle composition in 8l consumes this as its return segment). -/
+theorem wl_flip_psv_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (35 : Fin 168), v, S⟩ =
+    some ⟨some (32 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+-- ================= PARK_A drains (ACC@9 → SCR@10) =================
+
+/-- **PARK_PF_A cons step, generalized.** From any stack with ACC@9 = b :: rest, one step at label
+    11 pops b (reg.1 := some b), pushes it onto SCR@10, self-loops (copy-park idiom pass 1). -/
+theorem wl_park_pf_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h9 : S (9 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (11 : Fin 168), v, S⟩ =
+    some ⟨some (11 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (9 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **PARK_PF_A exhaustion step, generalized.** ACC@9 = [] routes to PARK_PF_B(12). -/
+theorem wl_park_pf_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h9 : S (9 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (11 : Fin 168), v, S⟩ =
+    some ⟨some (12 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩ := by
+  have hupd : Function.update S (9 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **PARK_PT_A cons step, generalized.** Twin of wl_park_pf_a_some_gen at label 17. -/
+theorem wl_park_pt_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h9 : S (9 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (17 : Fin 168), v, S⟩ =
+    some ⟨some (17 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (9 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **PARK_PT_A exhaustion step, generalized.** ACC@9 = [] routes to PARK_PT_B(18). -/
+theorem wl_park_pt_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h9 : S (9 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (17 : Fin 168), v, S⟩ =
+    some ⟨some (18 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩ := by
+  have hupd : Function.update S (9 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **PARK_STR_A cons step, generalized.** Twin of wl_park_pf_a_some_gen at label 23. -/
+theorem wl_park_str_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h9 : S (9 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (23 : Fin 168), v, S⟩ =
+    some ⟨some (23 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (9 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **PARK_STR_A exhaustion step, generalized.** ACC@9 = [] routes to PARK_STR_B(24). -/
+theorem wl_park_str_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h9 : S (9 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (23 : Fin 168), v, S⟩ =
+    some ⟨some (24 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩ := by
+  have hupd : Function.update S (9 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+-- ================= ACC_DRAIN / repair / DUP_A / CP_A =================
+
+/-- **ACC_DRAIN cons step, generalized (DISCARD shape).** From any stack with residue@9 = b ::
+    rest, one step at label 25 pops b and DISCARDS it (reg.1 := some b; NO push — both branch
+    arms are gotos). The dead conversion residue bin(q+3)@9 collides with dup-SCR@9, PSV-S@9,
+    and region-A lenSV@9 downstream (WalkPhase.lean :303–309 comment). -/
+theorem wl_acc_drain_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h9 : S (9 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (25 : Fin 168), v, S⟩ =
+    some ⟨some (25 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) rest⟩ := by
+  have hupd : Function.update S (9 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **ACC_DRAIN exhaustion step, generalized.** Residue@9 = [] routes to repair(26). -/
+theorem wl_acc_drain_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h9 : S (9 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (25 : Fin 168), v, S⟩ =
+    some ⟨some (26 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩ := by
+  have hupd : Function.update S (9 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]
+  rfl
+
+/-- **repair cons step, generalized.** From any stack with WREV@4 = b :: rest, one step at label
+    26 pops b (reg.1 := some b), pushes it onto RFWD@6, self-loops (WREV → RFWD repair,
+    correction #5). -/
+theorem wl_repair_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h4 : S (4 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (26 : Fin 168), v, S⟩ =
+    some ⟨some (26 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (4 : Fin 27) rest)
+        (6 : Fin 27) (b :: S (6 : Fin 27))⟩ := by
+  have hupd : Function.update S (4 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (4 : Fin 27) <;> simp [Function.update, hk, h4]
+  rw [← hupd]
+  rfl
+
+/-- **repair exhaustion step, generalized.** WREV@4 = [] routes to DUP_A(27). -/
+theorem wl_repair_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h4 : S (4 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (26 : Fin 168), v, S⟩ =
+    some ⟨some (27 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (4 : Fin 27) []⟩ := by
+  have hupd : Function.update S (4 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (4 : Fin 27) <;> simp [Function.update, hk, h4]
+  rw [← hupd]
+  rfl
+
+/-- **DUP_A cons step, generalized.** From any stack with TMARK@5 = b :: rest, one step at label
+    27 pops b (reg.1 := some b), pushes it onto SCR@9, self-loops (dup pass 1). -/
+theorem wl_dup_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h5 : S (5 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (27 : Fin 168), v, S⟩ =
+    some ⟨some (27 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩ := by
+  have hupd : Function.update S (5 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (5 : Fin 27) <;> simp [Function.update, hk, h5]
+  rw [← hupd]
+  rfl
+
+/-- **DUP_A exhaustion step, generalized.** TMARK@5 = [] routes to DUP_B(28). -/
+theorem wl_dup_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h5 : S (5 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (27 : Fin 168), v, S⟩ =
+    some ⟨some (28 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (5 : Fin 27) []⟩ := by
+  have hupd : Function.update S (5 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (5 : Fin 27) <;> simp [Function.update, hk, h5]
+  rw [← hupd]
+  rfl
+
+/-- **CP_A cons step, generalized.** From any stack with START@2 = b :: rest, one step at label
+    29 pops b (reg.1 := some b), pushes it onto TMP@11, self-loops (preserving-copy pass 1 of the
+    PSV derivation). -/
+theorem wl_cp_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h2 : S (2 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (29 : Fin 168), v, S⟩ =
+    some ⟨some (29 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (2 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))⟩ := by
+  have hupd : Function.update S (2 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (2 : Fin 27) <;> simp [Function.update, hk, h2]
+  rw [← hupd]
+  rfl
+
+/-- **CP_A exhaustion step, generalized.** START@2 = [] routes to CP_B(30). -/
+theorem wl_cp_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h2 : S (2 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (29 : Fin 168), v, S⟩ =
+    some ⟨some (30 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (2 : Fin 27) []⟩ := by
+  have hupd : Function.update S (2 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (2 : Fin 27) <;> simp [Function.update, hk, h2]
+  rw [← hupd]
+  rfl
+
+-- ================= P1 drain inductions (8h template twins) =================
+
+/-- **FLIP_c drain-to-3 iteration.** From any config at label 6 with R@10 = o, some orbit reaches
+    QLOOP(3) — the cycle head. Induction on `o`: nil = one wl_flip_c_none_gen step; cons = one
+    transfer step + IH. Fully general over stack content. -/
+theorem wl_flip_c_reaches_3 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (6 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (3 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (6 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_c_none_gen v S h10'
+    refine ⟨1, ⟨some (3 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (6 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (6 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (6 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (6 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_c_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (6 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (6 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (6 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (6 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (6 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (6 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (6 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **FLIP_1 drain-to-11 iteration.** From any config at label 10 with R@10 = o, some orbit
+    reaches PARK_PF_A(11). -/
+theorem wl_flip_1_reaches_11 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (10 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (11 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (10 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_1_none_gen v S h10'
+    refine ⟨1, ⟨some (11 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (10 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (10 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (10 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (10 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_1_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (10 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (10 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (10 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (10 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (10 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (10 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (10 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **FLIP_2 drain-to-17 iteration.** From any config at label 16 with R@10 = o, some orbit
+    reaches PARK_PT_A(17). -/
+theorem wl_flip_2_reaches_17 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (16 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (17 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (16 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_2_none_gen v S h10'
+    refine ⟨1, ⟨some (17 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (16 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (16 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (16 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (16 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_2_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (16 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (16 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (16 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (16 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (16 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (16 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (16 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **FLIP_3 drain-to-23 iteration.** From any config at label 22 with R@10 = o, some orbit
+    reaches PARK_STR_A(23). -/
+theorem wl_flip_3_reaches_23 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (22 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (23 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (22 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_3_none_gen v S h10'
+    refine ⟨1, ⟨some (23 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (22 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (22 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (22 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (22 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_3_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (22 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (22 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (22 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (22 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (22 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (22 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (22 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **FLIP_psv drain-to-32 iteration.** From any config at label 35 with R@10 = o, some orbit
+    reaches LOOP(32) — the PSV cycle head. -/
+theorem wl_flip_psv_reaches_32 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (35 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_psv_none_gen v S h10'
+    refine ⟨1, ⟨some (32 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (35 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_psv_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (35 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (15 : Fin 27) (b :: S (15 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (35 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (35 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (35 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (35 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **PARK_PF_A drain-to-12 iteration.** From any config at label 11 with ACC@9 = o, some orbit
+    reaches PARK_PF_B(12). -/
+theorem wl_park_pf_a_reaches_12 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (11 : Fin 168) → cfg.stk (9 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (12 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (11 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = [] := hstk
+    have hstep := wl_park_pf_a_none_gen v S h9'
+    refine ⟨1, ⟨some (12 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (11 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (11 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (11 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (11 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_park_pf_a_some_gen v b rest S h9'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (11 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (11 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (9 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (11 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (11 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (11 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (11 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (11 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **PARK_PT_A drain-to-18 iteration.** From any config at label 17 with ACC@9 = o, some orbit
+    reaches PARK_PT_B(18). -/
+theorem wl_park_pt_a_reaches_18 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (17 : Fin 168) → cfg.stk (9 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (18 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (17 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = [] := hstk
+    have hstep := wl_park_pt_a_none_gen v S h9'
+    refine ⟨1, ⟨some (18 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (17 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (17 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (17 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (17 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_park_pt_a_some_gen v b rest S h9'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (17 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (17 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (9 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (17 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (17 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (17 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (17 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (17 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **PARK_STR_A drain-to-24 iteration.** From any config at label 23 with ACC@9 = o, some orbit
+    reaches PARK_STR_B(24). -/
+theorem wl_park_str_a_reaches_24 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (23 : Fin 168) → cfg.stk (9 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (24 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (23 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = [] := hstk
+    have hstep := wl_park_str_a_none_gen v S h9'
+    refine ⟨1, ⟨some (24 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (23 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (23 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (23 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (23 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_park_str_a_some_gen v b rest S h9'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (23 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (23 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (9 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (23 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (23 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (23 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (23 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (23 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **ACC_DRAIN drain-to-26 iteration (discard shape).** From any config at label 25 with
+    residue@9 = o, some orbit reaches repair(26). The cons case discards one element per step
+    (NO push — wl_acc_drain_some_gen); nil exits. -/
+theorem wl_acc_drain_reaches_26 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (25 : Fin 168) → cfg.stk (9 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (26 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (25 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = [] := hstk
+    have hstep := wl_acc_drain_none_gen v S h9'
+    refine ⟨1, ⟨some (26 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (25 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (25 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (25 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (25 : Fin 168) := by simpa using hL
+    subst hl0
+    have h9' : S (9 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_acc_drain_some_gen v b rest S h9'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (25 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) rest⟩
+    have hc₁l : cfg₁.l = some (25 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (9 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (25 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (25 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (25 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (25 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (25 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **repair drain-to-27 iteration.** From any config at label 26 with WREV@4 = o, some orbit
+    reaches DUP_A(27). -/
+theorem wl_repair_reaches_27 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (26 : Fin 168) → cfg.stk (4 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (27 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (26 : Fin 168) := by simpa using hL
+    subst hl0
+    have h4' : S (4 : Fin 27) = [] := hstk
+    have hstep := wl_repair_none_gen v S h4'
+    refine ⟨1, ⟨some (27 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (4 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (26 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (26 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (26 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (26 : Fin 168) := by simpa using hL
+    subst hl0
+    have h4' : S (4 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_repair_some_gen v b rest S h4'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (26 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (4 : Fin 27) rest)
+        (6 : Fin 27) (b :: S (6 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (26 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (4 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (26 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (26 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (26 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (26 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (26 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **DUP_A drain-to-28 iteration.** From any config at label 27 with TMARK@5 = o, some orbit
+    reaches DUP_B(28). -/
+theorem wl_dup_a_reaches_28 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (27 : Fin 168) → cfg.stk (5 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (28 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (27 : Fin 168) := by simpa using hL
+    subst hl0
+    have h5' : S (5 : Fin 27) = [] := hstk
+    have hstep := wl_dup_a_none_gen v S h5'
+    refine ⟨1, ⟨some (28 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (5 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (27 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (27 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (27 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (27 : Fin 168) := by simpa using hL
+    subst hl0
+    have h5' : S (5 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_dup_a_some_gen v b rest S h5'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (27 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) rest)
+        (9 : Fin 27) (b :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (27 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (5 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (27 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (27 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (27 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (27 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (27 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+/-- **CP_A drain-to-30 iteration.** From any config at label 29 with START@2 = o, some orbit
+    reaches CP_B(30). -/
+theorem wl_cp_a_reaches_30 : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (29 : Fin 168) → cfg.stk (2 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (30 : Fin 168) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (29 : Fin 168) := by simpa using hL
+    subst hl0
+    have h2' : S (2 : Fin 27) = [] := hstk
+    have hstep := wl_cp_a_none_gen v S h2'
+    refine ⟨1, ⟨some (30 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (2 : Fin 27) []⟩, ?_, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (29 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (29 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (29 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (29 : Fin 168) := by simpa using hL
+    subst hl0
+    have h2' : S (2 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_cp_a_some_gen v b rest S h2'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (29 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (2 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (29 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (2 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (29 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (29 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (29 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (29 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (29 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l⟩
+
+#print axioms wl_flip_c_some_gen
+#print axioms wl_flip_c_none_gen
+#print axioms wl_flip_1_some_gen
+#print axioms wl_flip_1_none_gen
+#print axioms wl_flip_2_some_gen
+#print axioms wl_flip_2_none_gen
+#print axioms wl_flip_3_some_gen
+#print axioms wl_flip_3_none_gen
+#print axioms wl_flip_psv_some_gen
+#print axioms wl_flip_psv_none_gen
+#print axioms wl_park_pf_a_some_gen
+#print axioms wl_park_pf_a_none_gen
+#print axioms wl_park_pt_a_some_gen
+#print axioms wl_park_pt_a_none_gen
+#print axioms wl_park_str_a_some_gen
+#print axioms wl_park_str_a_none_gen
+#print axioms wl_acc_drain_some_gen
+#print axioms wl_acc_drain_none_gen
+#print axioms wl_repair_some_gen
+#print axioms wl_repair_none_gen
+#print axioms wl_dup_a_some_gen
+#print axioms wl_dup_a_none_gen
+#print axioms wl_cp_a_some_gen
+#print axioms wl_cp_a_none_gen
+#print axioms wl_flip_c_reaches_3
+#print axioms wl_flip_1_reaches_11
+#print axioms wl_flip_2_reaches_17
+#print axioms wl_flip_3_reaches_23
+#print axioms wl_flip_psv_reaches_32
+#print axioms wl_park_pf_a_reaches_12
+#print axioms wl_park_pt_a_reaches_18
+#print axioms wl_park_str_a_reaches_24
+#print axioms wl_acc_drain_reaches_26
+#print axioms wl_repair_reaches_27
+#print axioms wl_dup_a_reaches_28
+#print axioms wl_cp_a_reaches_30
