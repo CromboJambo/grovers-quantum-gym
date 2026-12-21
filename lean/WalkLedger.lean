@@ -18775,8 +18775,6 @@ theorem wl_fin_flip_3_reaches_23_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some
       rw [wl_orbit_add hp, h₃]
     exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₂₆⟩
 
--- ================= chain stitch + headline =================
-
 theorem wl_park_pf_a_reaches_12_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (11 : Fin 168) → cfg.stk (9 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (12 : Fin 168) ∧
@@ -19444,3 +19442,196 @@ theorem wl_cp_b_reaches_31_p26 : ∀ (o : List Bool),
 #print axioms wl_cp_a_reaches_30_p26
 #print axioms wl_cp_b_reaches_31_p26
 
+-- ================= inc 9b-2b-ii — conv-chain leg + prelude composition (Spec 1, item 7 assembly leg 2b-iii.2) =================
+/-
+# inc 9b-2b-ii probe — wl_conv_chain_reaches_32_p26 + wl_prelude_reaches_mat_p26
+
+The last _p26 piece: the conv-chain leg re-run over the 21 landed segment lemmas (18 lemma-backed,
+4 raw step-facts) and the prelude composition discharging the 8h BLANK@26 gate for 9c.
+
+- conv_chain_p26: @26 preservation chain threaded backwards through all 18 segment conjuncts;
+  raw step segments (1/6/11/22) contribute rfl tower-reads (their updates hit slots ≠ 26);
+  rcases-rewritten hp₅/hp₁₀ re-anchored via defeq `have`s.
+- prelude_p26: peel + qloop_p26 + conv_p26 + psv_p26, @26 threaded through the wl_orbit_add
+  gluing; conclusion `c'.stk 26 = b :: S 26` at MAT(36) — instantiates to [M.blank] at
+  cfgWalkPhase (b := M.blank, S 26 = [] via the 9a pin), discharging the 8h BLANK@26 gate.
+-/
+
+theorem wl_conv_chain_reaches_32_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (7 : Fin 168) →
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
+      c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  intro cfg hL
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (7 : Fin 168) := by simpa using hL
+  subst hl0
+  -- seg 1: INC1(7) → ADV_1(8)
+  have hstep₁ := wl_step7 v S
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (8 : Fin 168), (v.1, v.2.1, v.2.2.1, false, v.2.2.2.2),
+      Function.update S (11 : Fin 27) (true :: S (11 : Fin 27))⟩
+  have hc₁l : cfg₁.l = some (8 : Fin 168) := rfl
+  have hN₁ : wlOrbit 1 ⟨some (7 : Fin 168), v, S⟩ = some cfg₁ := by
+    have hp' := wl_orbit_succ hstep₁ 0
+    simpa [wlOrbit] using hp'
+  -- seg 2: ADV_1 drain → FIN_1(9)
+  obtain ⟨k₂, c₂, h₂, hc₂l, hp₂⟩ :=
+    wl_adv_1_reaches_9_p26 (cfg₁.stk (9 : Fin 27)) (cfg₁.stk (11 : Fin 27)) cfg₁ hc₁l rfl rfl
+  have hN₂ : wlOrbit (1 + k₂) ⟨some (7 : Fin 168), v, S⟩ = some c₂ := by
+    rw [wl_orbit_add hN₁, h₂]
+  -- seg 3: FIN_1+FLIP_1 → PARK_PF_A(11)
+  obtain ⟨k₃, c₃, h₃, hc₃l, hp₃⟩ := wl_fin_flip_1_reaches_11_p26 c₂ hc₂l
+  have hN₃ : wlOrbit (1 + k₂ + k₃) ⟨some (7 : Fin 168), v, S⟩ = some c₃ := by
+    rw [wl_orbit_add hN₂, h₃]
+  -- seg 4: PARK_PF_A drain → PARK_PF_B(12)
+  obtain ⟨k₄, c₄, h₄, hc₄l, hp₄⟩ := wl_park_pf_a_reaches_12_p26 (c₃.stk (9 : Fin 27)) c₃ hc₃l rfl
+  have hN₄ : wlOrbit (1 + k₂ + k₃ + k₄) ⟨some (7 : Fin 168), v, S⟩ = some c₄ := by
+    rw [wl_orbit_add hN₃, h₄]
+  -- seg 5: PARK_PF_B drain → INC2(13)
+  obtain ⟨k₅, c₅, h₅, hc₅l, hp₅⟩ := wl_park_pf_b_reaches_13_p26 (c₄.stk (10 : Fin 27)) c₄ hc₄l rfl
+  have hN₅ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅) ⟨some (7 : Fin 168), v, S⟩ = some c₅ := by
+    rw [wl_orbit_add hN₄, h₅]
+  -- seg 6: INC2(13) → ADV_2(14)
+  rcases c₅ with ⟨l₅, v₅, S₅⟩
+  have hl₅ : l₅ = some (13 : Fin 168) := by simpa using hc₅l
+  subst hl₅
+  have hstep₆ := wl_step13 v₅ S₅
+  let cfg₆ : walkPhaseTM.Cfg := ⟨some (14 : Fin 168),
+      (v₅.1, v₅.2.1, v₅.2.2.1, false, v₅.2.2.2.2),
+      Function.update S₅ (11 : Fin 27) (true :: S₅ (11 : Fin 27))⟩
+  have hc₆l : cfg₆.l = some (14 : Fin 168) := rfl
+  have hN₆ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1) ⟨some (7 : Fin 168), v, S⟩ = some cfg₆ := by
+    rw [wl_orbit_add hN₅]
+    exact hstep₆
+  -- seg 7: ADV_2 drain → FIN_2(15)
+  obtain ⟨k₇, c₇, h₇, hc₇l, hp₇⟩ :=
+    wl_adv_2_reaches_15_p26 (cfg₆.stk (9 : Fin 27)) (cfg₆.stk (11 : Fin 27)) cfg₆ hc₆l rfl rfl
+  have hN₇ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇) ⟨some (7 : Fin 168), v, S⟩ = some c₇ := by
+    rw [wl_orbit_add hN₆, h₇]
+  -- seg 8: FIN_2+FLIP_2 → PARK_PT_A(17)
+  obtain ⟨k₈, c₈, h₈, hc₈l, hp₈⟩ := wl_fin_flip_2_reaches_17_p26 c₇ hc₇l
+  have hN₈ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈) ⟨some (7 : Fin 168), v, S⟩ = some c₈ := by
+    rw [wl_orbit_add hN₇, h₈]
+  -- seg 9: PARK_PT_A drain → PARK_PT_B(18)
+  obtain ⟨k₉, c₉, h₉, hc₉l, hp₉⟩ := wl_park_pt_a_reaches_18_p26 (c₈.stk (9 : Fin 27)) c₈ hc₈l rfl
+  have hN₉ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉) ⟨some (7 : Fin 168), v, S⟩ = some c₉ := by
+    rw [wl_orbit_add hN₈, h₉]
+  -- seg 10: PARK_PT_B drain → INC3(19)
+  obtain ⟨k₁₀, c₁₀, h₁₀, hc₁₀l, hp₁₀⟩ := wl_park_pt_b_reaches_19_p26 (c₉.stk (10 : Fin 27)) c₉ hc₉l rfl
+  have hN₁₀ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀) ⟨some (7 : Fin 168), v, S⟩ = some c₁₀ := by
+    rw [wl_orbit_add hN₉, h₁₀]
+  -- seg 11: INC3(19) → ADV_3(20)
+  rcases c₁₀ with ⟨l₁₀, v₁₀, S₁₀⟩
+  have hl₁₀ : l₁₀ = some (19 : Fin 168) := by simpa using hc₁₀l
+  subst hl₁₀
+  have hstep₁₁ := wl_step19 v₁₀ S₁₀
+  let cfg₁₁ : walkPhaseTM.Cfg := ⟨some (20 : Fin 168),
+      (v₁₀.1, v₁₀.2.1, v₁₀.2.2.1, false, v₁₀.2.2.2.2),
+      Function.update S₁₀ (11 : Fin 27) (true :: S₁₀ (11 : Fin 27))⟩
+  have hc₁₁l : cfg₁₁.l = some (20 : Fin 168) := rfl
+  have hN₁₁ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1) ⟨some (7 : Fin 168), v, S⟩ = some cfg₁₁ := by
+    rw [wl_orbit_add hN₁₀]
+    exact hstep₁₁
+  -- seg 12: ADV_3 drain → FIN_3(21)
+  obtain ⟨k₁₂, c₁₂, h₁₂, hc₁₂l, hp₁₂⟩ :=
+    wl_adv_3_reaches_21_p26 (cfg₁₁.stk (9 : Fin 27)) (cfg₁₁.stk (11 : Fin 27)) cfg₁₁ hc₁₁l rfl rfl
+  have hN₁₂ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂) ⟨some (7 : Fin 168), v, S⟩ = some c₁₂ := by
+    rw [wl_orbit_add hN₁₁, h₁₂]
+  -- seg 13: FIN_3+FLIP_3 → PARK_STR_A(23)
+  obtain ⟨k₁₃, c₁₃, h₁₃, hc₁₃l, hp₁₃⟩ := wl_fin_flip_3_reaches_23_p26 c₁₂ hc₁₂l
+  have hN₁₃ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃) ⟨some (7 : Fin 168), v, S⟩ = some c₁₃ := by
+    rw [wl_orbit_add hN₁₂, h₁₃]
+  -- seg 14: PARK_STR_A drain → PARK_STR_B(24)
+  obtain ⟨k₁₄, c₁₄, h₁₄, hc₁₄l, hp₁₄⟩ := wl_park_str_a_reaches_24_p26 (c₁₃.stk (9 : Fin 27)) c₁₃ hc₁₃l rfl
+  have hN₁₄ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄) ⟨some (7 : Fin 168), v, S⟩ = some c₁₄ := by
+    rw [wl_orbit_add hN₁₃, h₁₄]
+  -- seg 15: PARK_STR_B drain → ACC_DRAIN(25)
+  obtain ⟨k₁₅, c₁₅, h₁₅, hc₁₅l, hp₁₅⟩ := wl_park_str_b_reaches_25_p26 (c₁₄.stk (10 : Fin 27)) c₁₄ hc₁₄l rfl
+  have hN₁₅ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅) ⟨some (7 : Fin 168), v, S⟩ = some c₁₅ := by
+    rw [wl_orbit_add hN₁₄, h₁₅]
+  -- seg 16: ACC_DRAIN → repair(26)
+  obtain ⟨k₁₆, c₁₆, h₁₆, hc₁₆l, hp₁₆⟩ := wl_acc_drain_reaches_26_p26 (c₁₅.stk (9 : Fin 27)) c₁₅ hc₁₅l rfl
+  have hN₁₆ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆) ⟨some (7 : Fin 168), v, S⟩ = some c₁₆ := by
+    rw [wl_orbit_add hN₁₅, h₁₆]
+  -- seg 17: repair → DUP_A(27)
+  obtain ⟨k₁₇, c₁₇, h₁₇, hc₁₇l, hp₁₇⟩ := wl_repair_reaches_27_p26 (c₁₆.stk (4 : Fin 27)) c₁₆ hc₁₆l rfl
+  have hN₁₇ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇) ⟨some (7 : Fin 168), v, S⟩ = some c₁₇ := by
+    rw [wl_orbit_add hN₁₆, h₁₇]
+  -- seg 18: DUP_A → DUP_B(28)
+  obtain ⟨k₁₈, c₁₈, h₁₈, hc₁₈l, hp₁₈⟩ := wl_dup_a_reaches_28_p26 (c₁₇.stk (5 : Fin 27)) c₁₇ hc₁₇l rfl
+  have hN₁₈ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇ + k₁₈) ⟨some (7 : Fin 168), v, S⟩ = some c₁₈ := by
+    rw [wl_orbit_add hN₁₇, h₁₈]
+  -- seg 19: DUP_B drain → CP_A(29)
+  obtain ⟨k₁₉, c₁₉, h₁₉, hc₁₉l, hp₁₉⟩ := wl_dup_b_reaches_29_p26 (c₁₈.stk (9 : Fin 27)) c₁₈ hc₁₈l rfl
+  have hN₁₉ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇ + k₁₈ + k₁₉) ⟨some (7 : Fin 168), v, S⟩ = some c₁₉ := by
+    rw [wl_orbit_add hN₁₈, h₁₉]
+  -- seg 20: CP_A → CP_B(30)
+  obtain ⟨k₂₀, c₂₀, h₂₀, hc₂₀l, hp₂₀⟩ := wl_cp_a_reaches_30_p26 (c₁₉.stk (2 : Fin 27)) c₁₉ hc₁₉l rfl
+  have hN₂₀ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇ + k₁₈ + k₁₉ + k₂₀) ⟨some (7 : Fin 168), v, S⟩ = some c₂₀ := by
+    rw [wl_orbit_add hN₁₉, h₂₀]
+  -- seg 21: CP_B drain → PUSH_ONE(31)
+  obtain ⟨k₂₁, c₂₁, h₂₁, hc₂₁l, hp₂₁⟩ := wl_cp_b_reaches_31_p26 (c₂₀.stk (11 : Fin 27)) c₂₀ hc₂₀l rfl
+  have hN₂₁ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇ + k₁₈ + k₁₉ + k₂₀ + k₂₁) ⟨some (7 : Fin 168), v, S⟩ = some c₂₁ := by
+    rw [wl_orbit_add hN₂₀, h₂₁]
+  -- @26 preservation chain (inc 9b-2b-ii): c₂₁ ← c₂₀ ← … ← cfg₁₁ —(raw tower, slot 11 ≠ 26)— S₁₀
+  --   ← … ← cfg₆ —(raw tower, slot 11 ≠ 26)— S₅ ← … ← cfg₁ —(tower, slot 11 ≠ 26)— S.
+  -- Raw step segments (1/6/11) contribute rfl tower-reads; rcases-rewritten hp₅/hp₁₀ are
+  -- re-anchored to clean LHS via defeq `have`s.
+  have hp26 : c₂₁.stk (26 : Fin 27) = S (26 : Fin 27) := by
+    rw [hp₂₁, hp₂₀, hp₁₉, hp₁₈, hp₁₇, hp₁₆, hp₁₅, hp₁₄, hp₁₃, hp₁₂]
+    have hb₁₁ : cfg₁₁.stk (26 : Fin 27) = S₁₀ (26 : Fin 27) := rfl
+    rw [hb₁₁]
+    have hb₁₀ : S₁₀ (26 : Fin 27) = c₉.stk (26 : Fin 27) := hp₁₀
+    rw [hb₁₀, hp₉, hp₈, hp₇]
+    have hb₆ : cfg₆.stk (26 : Fin 27) = S₅ (26 : Fin 27) := rfl
+    rw [hb₆]
+    have hb₅ : S₅ (26 : Fin 27) = c₄.stk (26 : Fin 27) := hp₅
+    rw [hb₅, hp₄, hp₃, hp₂]
+    rfl
+  -- seg 22: PUSH_ONE(31) → LOOP(32)
+  rcases c₂₁ with ⟨l₂₁, v₂₁, S₂₁⟩
+  have hl₂₁ : l₂₁ = some (31 : Fin 168) := by simpa using hc₂₁l
+  subst hl₂₁
+  have hstep₂₂ := wl_step31 v₂₁ S₂₁
+  let cfg₂₂ : walkPhaseTM.Cfg := ⟨some (32 : Fin 168), v₂₁,
+      Function.update S₂₁ (8 : Fin 27) (true :: S₂₁ (8 : Fin 27))⟩
+  have hc₂₂l : cfg₂₂.l = some (32 : Fin 168) := rfl
+  have hN₂₂ : wlOrbit (1 + k₂ + k₃ + k₄ + k₅ + 1 + k₇ + k₈ + k₉ + k₁₀ + 1 + k₁₂ + k₁₃ + k₁₄ + k₁₅ + k₁₆ + k₁₇ + k₁₈ + k₁₉ + k₂₀ + k₂₁ + 1) ⟨some (7 : Fin 168), v, S⟩ = some cfg₂₂ := by
+    rw [wl_orbit_add hN₂₁]
+    exact hstep₂₂
+  have hfinal : cfg₂₂.stk (26 : Fin 27) = S (26 : Fin 27) := by
+    have hcfg : cfg₂₂.stk (26 : Fin 27) = S₂₁ (26 : Fin 27) := rfl
+    rw [hcfg]
+    exact hp26
+  exact ⟨_, cfg₂₂, hN₂₂, hc₂₂l, hfinal⟩
+theorem wl_prelude_reaches_mat_p26 : ∀ (j : ℕ) (b : Bool) (t acc0 : List Bool) (v : CCReg)
+    (S : Fin 27 → List Bool),
+    ∃ (n : ℕ) (c' : walkPhaseTM.Cfg),
+      wlOrbit n ⟨some (0 : Fin 168), v,
+        wlRunStk (List.replicate j false ++ [true, true, b] ++ t) acc0 S⟩ = some c' ∧
+      c'.l = some (36 : Fin 168) ∧
+      c'.stk (26 : Fin 27) = b :: S (26 : Fin 27) := by
+  intro j b t acc0 v S
+  have hpeel := wl_entry_peel j b t acc0 v S
+  let entry : walkPhaseTM.Cfg := ⟨some (0 : Fin 168), v,
+    wlRunStk (List.replicate j false ++ [true, true, b] ++ t) acc0 S⟩
+  let cfg₃ : walkPhaseTM.Cfg := ⟨some (3 : Fin 168), (some b, v.2),
+    wlBlankStk t (List.replicate j false ++ acc0) b S⟩
+  have hp : wlOrbit (j + 3) entry = some cfg₃ := hpeel
+  have hc₃l : cfg₃.l = some (3 : Fin 168) := rfl
+  obtain ⟨k₁, c₇, h₁, hc₇l, hp₁⟩ := wl_qloop_reaches_7_p26 (cfg₃.stk (8 : Fin 27)) cfg₃ hc₃l rfl
+  obtain ⟨k₂, c₃₂, h₂, hc₃₂l, hp₂⟩ := wl_conv_chain_reaches_32_p26 c₇ hc₇l
+  obtain ⟨k₃, c₃₆, h₃, hc₃₆l, hp₃⟩ :=
+    wl_psv_loop_reaches_36_p26 (c₃₂.stk (8 : Fin 27)) c₃₂ hc₃₂l rfl
+  have hN₁ : wlOrbit ((j + 3) + k₁) entry = some c₇ := by
+    rw [wl_orbit_add hp, h₁]
+  have hN₂ : wlOrbit ((j + 3) + k₁ + k₂) entry = some c₃₂ := by
+    rw [wl_orbit_add hN₁, h₂]
+  have hN₃ : wlOrbit ((j + 3) + k₁ + k₂ + k₃) entry = some c₃₆ := by
+    rw [wl_orbit_add hN₂, h₃]
+  -- @26 threads: c₃₆ ← c₃₂ ← c₇ ← cfg₃; wlBlankStk reads b :: S 26 at slot 26 (rfl).
+  have h26 : c₃₆.stk (26 : Fin 27) = b :: S (26 : Fin 27) := by
+    rw [hp₃, hp₂, hp₁]
+    rfl
+  exact ⟨_, c₃₆, hN₃, hc₃₆l, h26⟩
+
+#print axioms wl_conv_chain_reaches_32_p26
+#print axioms wl_prelude_reaches_mat_p26

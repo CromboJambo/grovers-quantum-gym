@@ -23,7 +23,9 @@ must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pi
 register conjunct) + `wl_B_entry_dispatch`. Inc 9b-2a landed 2026-12-21: `_p26` QLOOP cycle body +
 qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Inc 9b-2a-ii landed
 2026-12-21: PSV mirror (same pipeline). Inc 9b-2b-i landed 2026-12-21: all 21 conv-chain segment
-lemmas re-run with the @26 conjunct. Next: 9b-2b-ii (conv-chain leg + prelude composition), then 9c.
+lemmas re-run with the @26 conjunct. Inc 9b-2b-ii landed 2026-12-21: conv-chain leg + prelude
+composition — 8h BLANK@26 gate discharged. Next: 9c (global chain assembly → conditional
+walk_terminates).
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -309,9 +311,12 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   lemmas re-run with the @26 conjunct (ADV ×3 double induction, FLIP ×3 + FIN_FLIP composites ×3
   register-split, park/drain ×12 single induction). WalkLedger.lean +1352, build green, 21/21
   baseline axioms. Design §9 inc-9b-2b-i entry.
-- **9b-2b-ii — conv-chain leg + prelude composition**: `wl_conv_chain_reaches_32_p26` (straight-line
-  re-run over the 21 segments) + `wl_prelude_reaches_mat_p26` (peel + qloop_p26 + conv_p26 +
-  psv_p26, @26 threaded through the wl_orbit_add gluing) — discharges the 8h BLANK@26 gate for 9c.
+- **9b-2b-ii — conv-chain leg + prelude composition ✅ DONE (2026-12-21)**: `wl_conv_chain_reaches_32_p26`
+  (straight-line re-run; @26 chain threaded backwards through the 18 segment conjuncts, rfl tower
+  bridges at the two rcases gaps where raw step facts destructure configs) + `wl_prelude_reaches_mat_p26`
+  (peel + qloop_p26 + conv_p26 + psv_p26; conclusion: BLANK@26 = b :: S 26 at MAT(36)). WalkLedger.lean
+  +193, build green, baseline axioms. Discharges the 8h BLANK@26 gate for 9c via the 9a pin
+  instantiation (b := M.blank, S 26 = []). Design §9 inc-9b-2b-ii entry. The `_p26` family is complete.
 - **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
   (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
   WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.

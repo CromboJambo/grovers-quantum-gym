@@ -1043,3 +1043,32 @@ each multi-step segment's obtain gains the conjunct; raw step-fact segments unch
 through the wl_orbit_add gluing) discharging the 8h BLANK@26 gate for 9c.
 
 Next: 9b-2b-ii (conv-chain leg re-run + prelude composition), then 9c.
+
+### inc 9b-2b-ii — conv-chain leg + prelude composition (2026-12-21) ✅
+
+`wl_conv_chain_reaches_32_p26` + `wl_prelude_reaches_mat_p26` — the last `_p26` pieces.
+WalkLedger.lean +193 → 19,638 lines; build green; fresh-import olean check 2/2 baseline axioms
+(zero sorryAx). Also removes a stray duplicated "chain stitch + headline" banner left inside the
+9b-2b-i section by the transform script (comment-only).
+
+- **Conv-chain leg**: straight-line re-run of `wl_conv_chain_reaches_32` over the 21 segment
+  lemmas — the 18 lemma-backed obtains each gain the @26 conjunct (`hp₂…hp₂₁`); the 4 raw
+  step-fact segments (labels 7/13/19/31) are unchanged, their `Function.update` towers (slots
+  ≠ 26) contributing rfl tower-reads. The preservation chain threads backwards from c₂₁ to S: at
+  the two rcases gaps (seg 6/11 destructure c₅/c₁₀ into components for the raw step facts), the
+  rcases-rewritten hp₅/hp₁₀ are re-anchored to clean LHS via defeq `have`s, and the raw towers
+  bridge with `rfl` equalities. First-build-green after one fix: bare `S 26` numerals need
+  annotation — the stack index type is `walkPhaseTM.K`, which carries no OfNat instance (every
+  base-proof index is annotated `(i : Fin 27)`).
+- **Prelude composition**: peel + qloop_p26 + conv_p26 + psv_p26 glued by `wl_orbit_add`
+  (rcases-free, mirroring the base proof); @26 threads c₃₆ ← c₃₂ ← c₇ ← cfg₃ and closes by rfl —
+  `wlBlankStk` reads `b :: S 26` at slot 26. Conclusion: from any peel-family entry config, some
+  orbit reaches MAT(36) carrying BLANK@26 = b :: S 26.
+
+**8h gate discharged**: instantiating at cfgWalkPhase via the 9a pin (b := M.blank, S 26 = [] —
+wpStk default) yields `c'.stk 26 = [M.blank]` at MAT(36) — exactly what the rMat SEL@26 ≠ [] gate
+and the 8h BLANK@26 requirement need. The `_p26` preservation family is complete; only 9c (global
+assembly → conditional `walk_terminates`) remains for item 7.
+
+Next: 9c — global chain assembly, gated on WalkInstanceValid + the A hypothesis (per the post-8g
+fork decision).
