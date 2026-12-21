@@ -20998,3 +20998,254 @@ theorem wl_post_s_none_gen (v : CCReg) (S : Fin 27 → List Bool)
   have hupd : Function.update S (10 : Fin 27) [] = S := by
     funext k; by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h1]
   rw [← hupd]; rfl
+
+-- ============================================================================
+-- A-3d-i: Special-cell compute loop twins (region-A labels 92–98).
+-- Mechanical +31/+30 Fin-168 label-offset token swaps of the landed A-3a facts
+-- (labels 61–68). Slot assignments identical; only goto targets differ.
+-- RETAIN_S(93) is hand-crafted (simplified: single stride branch, no Rc push) — deferred to A-3d-i-b.
+-- ============================================================================
+
+/-- **wl_a_fused_allnone_sc** — special-cell twin of `wl_a_fused_allnone` (+61→92, 64→95). Identical slot structure; goto targets offset. -/
+theorem wl_a_fused_allnone_sc (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (92 : Fin 168), v, wlFusedStk [] [] [] S⟩ =
+    some ⟨some (95 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk [] [] [] S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] k = wlFusedStk [] [] [] S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+        (16 : Fin 27) [])
+      (14 : Fin 27) [] = wlFusedStk [] [] [] S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (92 : Fin 168), v, wlFusedStk [] [] [] S⟩ =
+      some ⟨some (95 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk [] [] [] S) (17 : Fin 27) [])
+            (16 : Fin 27) [])
+          (14 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (95 : Fin 168), (none, none, none, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_fused_some_sc** — special-cell twin of `wl_a_fused_some` (+61→92, 62→93). Identical slot structure; goto targets offset. -/
+theorem wl_a_fused_some_sc (v : CCReg) (x y z : Bool) (a b c : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (92 : Fin 168), v, wlFusedStk (x::a) (y::b) (z::c) S⟩ =
+    some ⟨some (93 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+      wlFusedStk a b c S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) c k = wlFusedStk a b c S k := by
+    intro k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk, Function.update]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, Function.update]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, Function.update]
+        · simp [wlFusedStk, Function.update, h17, h16, h14]
+  have hfg : Function.update
+      (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+        (16 : Fin 27) b)
+      (14 : Fin 27) c = wlFusedStk a b c S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (92 : Fin 168), v, wlFusedStk (x::a) (y::b) (z::c) S⟩ =
+      some ⟨some (93 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update (wlFusedStk (x::a) (y::b) (z::c) S) (17 : Fin 27) a)
+            (16 : Fin 27) b)
+          (14 : Fin 27) c⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (93 : Fin 168), (some x, some y, some z, v.2.2.2.1, v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_compute_step_sc** — special-cell twin of `wl_a_compute_step` (+63→94, 61→92). Identical slot structure; goto targets offset. -/
+theorem wl_a_compute_step_sc (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (94 : Fin 168), v, S⟩ =
+    some ⟨some (92 : Fin 168),
+      (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+      wlComputeStk v S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) k = wlComputeStk v S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlComputeStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlComputeStk, Function.update]
+      · by_cases h21 : k = (21 : Fin 27)
+        · subst h21; simp [wlComputeStk, Function.update]
+        · simp [wlComputeStk, Function.update, h20, h23, h21]
+  have hfg : Function.update
+      (Function.update
+        (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+        (23 : Fin 27) (false :: S 23))
+      (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21) = wlComputeStk v S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (94 : Fin 168), v, S⟩ =
+      some ⟨some (92 : Fin 168),
+        (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2),
+        Function.update
+          (Function.update
+            (Function.update S (20 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S 20))
+            (23 : Fin 27) (false :: S 23))
+          (21 : Fin 27) (faSumO v.1 v.2.2.1 v.2.2.2.2 :: S 21)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (92 : Fin 168),
+          (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2), stk⟩ :
+          walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_fin_true_sc** — special-cell twin of `wl_a_fin_true` (+64→95, 65→96). Identical slot structure; goto targets offset. -/
+theorem wl_a_fin_true_sc (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (95 : Fin 168), (A, B, C, true, E), S⟩ =
+    some ⟨some (96 : Fin 168), (A, B, C, true, E), wlFinStk S⟩ := by
+  have hpt : ∀ k, Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) k = wlFinStk S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlFinStk, Function.update]
+    · by_cases h23 : k = (23 : Fin 27)
+      · subst h23; simp [wlFinStk, Function.update]
+      · simp [wlFinStk, Function.update, h20, h23]
+  have hfg : Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+      (23 : Fin 27) (false :: S 23) = wlFinStk S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (95 : Fin 168), (A, B, C, true, E), S⟩ =
+      some ⟨some (96 : Fin 168), (A, B, C, true, E),
+        Function.update (Function.update S (20 : Fin 27) (true :: S 20))
+          (23 : Fin 27) (false :: S 23)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (96 : Fin 168), (A, B, C, true, E), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_fin_false_sc** — special-cell twin of `wl_a_fin_false` (+64→95, 65→96). Identical slot structure; goto targets offset. -/
+theorem wl_a_fin_false_sc (A B C : Option Bool) (E : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (95 : Fin 168), (A, B, C, false, E), S⟩ =
+    some ⟨some (96 : Fin 168), (A, B, C, false, E), S⟩ := by rfl
+
+/-- **wl_a_fin_c_true_sc** — special-cell twin of `wl_a_fin_c_true` (+65→96, 66→97). Identical slot structure; goto targets offset. -/
+theorem wl_a_fin_c_true_sc (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (96 : Fin 168), (A, B, C, D, true), S⟩ =
+    some ⟨some (97 : Fin 168), (A, B, C, D, true),
+      Function.update S (21 : Fin 27) (true :: S 21)⟩ := by rfl
+
+/-- **wl_a_fin_c_false_sc** — special-cell twin of `wl_a_fin_c_false` (+65→96, 66→97). Identical slot structure; goto targets offset. -/
+theorem wl_a_fin_c_false_sc (A B C : Option Bool) (D : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (96 : Fin 168), (A, B, C, D, false), S⟩ =
+    some ⟨some (97 : Fin 168), (A, B, C, D, false), S⟩ := by rfl
+
+/-- **wl_a_restore_s_some_sc** — special-cell twin of `wl_a_restore_s_some` (+67→97). Identical slot structure; goto targets offset. -/
+theorem wl_a_restore_s_some_sc (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (97 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+    some ⟨some (97 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) k = wlRSStk rest (b :: o) S k := by
+    intro k
+    by_cases h25 : k = (25 : Fin 27)
+    · subst h25; simp [wlRSStk, Function.update]
+    · by_cases h14 : k = (14 : Fin 27)
+      · subst h14; simp [wlRSStk, Function.update]
+      · simp [wlRSStk, Function.update, h25, h14]
+  have hfg : Function.update
+      (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+      (14 : Fin 27) (b :: o) = wlRSStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (97 : Fin 168), v, wlRSStk (b :: rest) o S⟩ =
+      some ⟨some (97 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlRSStk (b :: rest) o S) (25 : Fin 27) rest)
+          (14 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (97 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_restore_s_none_sc** — special-cell twin of `wl_a_restore_s_none` (+67→97, 68→98). Identical slot structure; goto targets offset. -/
+theorem wl_a_restore_s_none_sc (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (97 : Fin 168), v, wlRSStk [] o S⟩ =
+    some ⟨some (98 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlRSStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlRSStk [] o S) (25 : Fin 27) [] k = wlRSStk [] o S k := by
+    intro k
+    by_cases hk : k = (25 : Fin 27)
+    · subst hk; simp [wlRSStk, Function.update]
+    · simp [wlRSStk, Function.update, hk]
+  have hfg : Function.update (wlRSStk [] o S) (25 : Fin 27) [] = wlRSStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (97 : Fin 168), v, wlRSStk [] o S⟩ =
+      some ⟨some (98 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlRSStk [] o S) (25 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (98 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_newctr_some_sc** — special-cell twin of `wl_a_newctr_some` (+68→98). Identical slot structure; goto targets offset. -/
+theorem wl_a_newctr_some_sc (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (98 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+    some ⟨some (98 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlNCStk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) k = wlNCStk rest (b :: o) S k := by
+    intro k
+    by_cases h21 : k = (21 : Fin 27)
+    · subst h21; simp [wlNCStk, Function.update]
+    · by_cases h17 : k = (17 : Fin 27)
+      · subst h17; simp [wlNCStk, Function.update]
+      · simp [wlNCStk, Function.update, h21, h17]
+  have hfg : Function.update
+      (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+      (17 : Fin 27) (b :: o) = wlNCStk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (98 : Fin 168), v, wlNCStk (b :: rest) o S⟩ =
+      some ⟨some (98 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlNCStk (b :: rest) o S) (21 : Fin 27) rest)
+          (17 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (98 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+/-- **wl_a_newctr_none_sc** — special-cell twin of `wl_a_newctr_none` (+68→98, 69→99). Identical slot structure; goto targets offset. -/
+theorem wl_a_newctr_none_sc (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (98 : Fin 168), v, wlNCStk [] o S⟩ =
+    some ⟨some (99 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+      wlNCStk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlNCStk [] o S) (21 : Fin 27) [] k = wlNCStk [] o S k := by
+    intro k
+    by_cases hk : k = (21 : Fin 27)
+    · subst hk; simp [wlNCStk, Function.update]
+    · simp [wlNCStk, Function.update, hk]
+  have hfg : Function.update (wlNCStk [] o S) (21 : Fin 27) [] = wlNCStk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (98 : Fin 168), v, wlNCStk [] o S⟩ =
+      some ⟨some (99 : Fin 168), (none, v.2.1, v.2.2.1, false, false),
+        Function.update (wlNCStk [] o S) (21 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (99 : Fin 168),
+          (none, v.2.1, v.2.2.1, false, false), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_a_fused_allnone_sc
+#print axioms wl_a_fused_some_sc
+#print axioms wl_a_compute_step_sc
+#print axioms wl_a_fin_true_sc
+#print axioms wl_a_fin_false_sc
+#print axioms wl_a_fin_c_true_sc
+#print axioms wl_a_fin_c_false_sc
+#print axioms wl_a_restore_s_some_sc
+#print axioms wl_a_restore_s_none_sc
+#print axioms wl_a_newctr_some_sc
+#print axioms wl_a_newctr_none_sc
