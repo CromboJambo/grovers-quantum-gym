@@ -1014,3 +1014,32 @@ threads by rfl tower-reads. Both cycle legs of the prelude now carry BLANK@26 pr
 remains before `wl_prelude_reaches_mat_p26` is the conv-chain segment family (9b-2b).
 
 Next: 9b-2b (conv chain + prelude composition), then 9c.
+
+**inc 9b-2b-i (2026-12-21, item-7 assembly leg 2b-iii.1 — _p26 conv-chain segment family part 1 LANDED):**
+WalkLedger.lean +1352 → 19447 lines, build green, 21/21 new decls baseline-axiom-clean on
+fresh-import olean check (zero sorryAx). All 21 conversion-chain segment lemmas re-run with the
+BLANK@26 preservation conjunct via the proven mechanical-transform pipeline (third consecutive
+first-build-green):
+
+- **ADV drains ×3** (`wl_adv_1_reaches_9_p26`, `wl_adv_2_reaches_15_p26`, `wl_adv_3_reaches_21_p26`):
+  double induction over the two source slots, nil-nil single step + three cons branches.
+- **FLIP drains ×3** (`wl_flip_1/2/3_reaches_11/17/23_p26`): single induction over the drain slot.
+- **FIN_FLIP composites ×3** (`wl_fin_flip_1/2/3_reaches_11/17/23_p26`): register case-split on the
+  carry bit riding the flip _p26 lemmas (step9/15/21 true/false facts; the false branch leaves the
+  stack untouched).
+- **Park/drain segments ×12** (`wl_park_pf_a/b_reaches_12/13_p26`, `wl_park_pt_a/b_reaches_18/19_p26`,
+  `wl_park_str_a/b_reaches_24/25_p26`, `wl_acc_drain_reaches_26_p26`, `wl_repair_reaches_27_p26`,
+  `wl_dup_a/b_reaches_28/29_p26`, `wl_cp_a/b_reaches_30/31_p26`): all twelve share the single-
+  induction shape (uniform nil-rfl / IH-obtain / final-refine patterns — asserted-unique transforms).
+
+Every segment tower writes only slots {2..15} — never 26 — so the conjunct discharges by rfl
+tower-reads at every composition point. Dependency closure verified flat: no segment rides another
+segment (only gen facts + the three flip lemmas), so the family transformed in two batches with zero
+cross-batch surprises.
+
+Remaining in 9b-2b: `wl_conv_chain_reaches_32_p26` (straight-line re-run over these 21 segments —
+each multi-step segment's obtain gains the conjunct; raw step-fact segments unchanged) +
+`wl_prelude_reaches_mat_p26` composition (peel + qloop_p26 + conv_p26 + psv_p26, @26 threaded
+through the wl_orbit_add gluing) discharging the 8h BLANK@26 gate for 9c.
+
+Next: 9b-2b-ii (conv-chain leg re-run + prelude composition), then 9c.

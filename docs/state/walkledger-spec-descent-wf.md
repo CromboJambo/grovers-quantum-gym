@@ -22,7 +22,8 @@ must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pi
 `wl_entry_peel_from_cfgWalkPhase`). Inc 9b-1 landed 2026-12-21: `wlATerminates` Prop def (mandatory
 register conjunct) + `wl_B_entry_dispatch`. Inc 9b-2a landed 2026-12-21: `_p26` QLOOP cycle body +
 qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Inc 9b-2a-ii landed
-2026-12-21: PSV mirror (same pipeline). Next: 9b-2b (conv chain + prelude composition), then 9c.
+2026-12-21: PSV mirror (same pipeline). Inc 9b-2b-i landed 2026-12-21: all 21 conv-chain segment
+lemmas re-run with the @26 conjunct. Next: 9b-2b-ii (conv-chain leg + prelude composition), then 9c.
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -304,10 +305,13 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   `wl_adv_psv_reaches_34_p26` / `wl_fin_flip_psv_reaches_32_p26` / `wl_psv_loop_reaches_36_p26`
   (same transform pipeline as 9b-2a; PSV towers write only slots {8,9,10,15}). WalkLedger.lean +295,
   build green, baseline axioms. Design §9 inc-9b-2a-ii entry.
-- **9b-2b — `_p26` conv-chain segment family**: ~16 segment lemmas (adv_1/2/3, fin_flip_1/2/3,
-  park_pf/pt/str a/b, acc_drain, repair, dup_a/b, cp_a/b) + `wl_conv_chain_reaches_32_p26`, then
-  `wl_prelude_reaches_mat_p26` composition discharging the 8h BLANK@26 gate for 9c. (An L-dispatch
-  lemma is optional generality — the minimal chain needs no ∀-L-config claim.)
+- **9b-2b-i — `_p26` conv-chain segment family part 1 ✅ DONE (2026-12-21)**: all 21 segment
+  lemmas re-run with the @26 conjunct (ADV ×3 double induction, FLIP ×3 + FIN_FLIP composites ×3
+  register-split, park/drain ×12 single induction). WalkLedger.lean +1352, build green, 21/21
+  baseline axioms. Design §9 inc-9b-2b-i entry.
+- **9b-2b-ii — conv-chain leg + prelude composition**: `wl_conv_chain_reaches_32_p26` (straight-line
+  re-run over the 21 segments) + `wl_prelude_reaches_mat_p26` (peel + qloop_p26 + conv_p26 +
+  psv_p26, @26 threaded through the wl_orbit_add gluing) — discharges the 8h BLANK@26 gate for 9c.
 - **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
   (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
   WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.
