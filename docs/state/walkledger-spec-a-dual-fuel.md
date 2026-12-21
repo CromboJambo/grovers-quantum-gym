@@ -5,9 +5,10 @@ spec runs FOURTH (after the transitions survey pins its entry/exit edges and the
 legs bank the reusable machinery). Grounded against HEAD `e30582c` (post inc 5g).
 **Update (2026-12-21, post arc):** item 2's OWNER FORK is DECIDED (post-8g): **(iii) sequencing
 with (ii) target shape** — recorded in the descent spec §"The A-fork"; item 7 proceeds with an
-explicit A-hypothesis slot and `walk_terminates` lands conditional on it. Items 1/3/4/5/6 stay
-pending — this workstream is what gates 9c's unconditional form (the A-section survey, the 62-label
-step-fact surface, and the RFWD-emptying pin are prerequisites for discharging the A-hypothesis).
+explicit A-hypothesis slot and `walk_terminates` lands conditional on it. Item 1 (A-section δ survey)
+DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings"; items 3/4/5/6 stay pending. This
+workstream gates 9c's unconditional form (the 62-label step-fact surface and the RFWD-emptying pin are
+prerequisites for discharging the A-hypothesis).
 **Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
 reasoning"), §4 component roles, §9.33.D numbering note authoritative.
 
@@ -40,18 +41,94 @@ ties or a sanctioned region-level nested WF argument.
 - Label-parity mirror: `src/label_parity.rs` pins A at 62 labels (even region — owner-descent count
   exactly at the ceil(n/2) threshold rule).
 
-**Missing:** everything else. Zero raw step facts for A's 62 labels; no A measure component; entry/
-exit edges unpinned (see transition spec's survey — the correction cluster 159–167 and the comment/
-code divergence around A-ENTRY(79) vs CONST_DRAIN_A(161) branch are unresolved).
+**Missing (re-grounded against HEAD `bb8a765`):** zero raw step facts for A's 62 labels; no A measure
+component. **Correction:** entry/exit edges are NO LONGER unpinned — inc 6d/6e landed them after this
+spec's `e30582c` grounding (`wl_L_exit_reaches_161`, `wl_cell_exit_reaches_161`,
+`wl_mat_sel_exit_bdriver_gen`, `wl_mat_sel_gen_{mf,mt}_gen`; see §"Survey findings"). The A-ENTRY(79)
+vs CONST_DRAIN_A(161) branch is resolved: 161 drains the L-selection residue → 79 pops one RUNW marker
+and sets the mode bit.
+
+## Survey findings (item 1 — DONE 2026-12-21, grounded against HEAD `bb8a765`)
+
+δ read mechanically from WalkPhase.lean case patterns (`push`/`pop`/`goto`/`load`), slot names from the
+ascribed projections (:1498–1527) — not from comments. All 62 A labels cased and inventoried; control
+flow extracted as a goto graph.
+
+### Label inventory (62 = 56 + 6)
+
+- **A proper (61–116, 56 labels):** compute loop FUSED(61)↔RETAIN(62)↔COMPUTE(63) +
+  FIN(64)/FIN_C(65)/RESTORE_C(66)/RESTORE_S(67)/NEWCTR(68); E-chain output emission E1–E10 (69–78);
+  CONST materialization MF_A(80)/MF_B(81)/MT_A(82)/MT_B(83) + SKEL_G dispatch(84); GENFUEL build
+  BF_A(85)/BF_B(86)/AW_A(87)/AW_B(88) + POST_S(89); special-cell CC chain (90–99) + E-chain variant
+  (100–115); MAT_SEL(116).
+- **CONST_DRAIN_A (161):** drain CONST@16 residue → A-ENTRY(79). ACC_DRAIN idiom; +4 steps |CONST|=3.
+- **GEN chain (162–166):** generic-context CONST materialization bypassing SKEL_G dispatch —
+  GEN_MF_A(162)/GEN_MF_B(163)/GEN_MT_A(164)/GEN_MT_B(165) + GEN_SKEL(166) → FUSED(61).
+
+### Slot map (grounded; A-relevant slots)
+
+| slot | name | A role |
+|------|------|--------|
+| @1 | runw | **RUNW fuel** — pop ENTRY(79), BF_A(85) |
+| @6 | rfwd | **RFWD fuel** — pop AW_A(87) ONLY; `wpStk` leaves it [] at entry, loaded mid-walk by prelude repair |
+| @10 | scr/mf | GENFUEL work-queue + mode bit — push 79/84/85/86/88, pop 84/89/116 |
+| @11 | s | SCR intermediate (MF/AW/CC copy buffer) |
+| @12 / @13 | pf / pt | CONST sources (special-cell materialization) |
+| @14 / @16 / @17 | str / const / ctr | compute-loop operands (FUSED pops; NEWCTR/RESTORE drains) |
+| @18 | o | output accumulator (all E-chain + GEN_SKEL pushes) |
+| @19–@25 | h / sums / sumc / lenh / lens / rc / rs | compute intermediates |
+
+### Fuel-flow trace (the dual-fuel story)
+
+Region A **consumes both fuels; produces neither** — `wlFuelSlot .A = none` is correct.
+
+- **RUNW@1** (entry value `replicate w.length false`, |w| markers): ENTRY(79) pops 1 marker → mode bit
+  @10 (some ⇒ |w|≥1, special CONST=PF → MF_A; none ⇒ |w|=0, CONST=PT → MT_A). BF_A(85) drains the
+  remaining |w|−1 markers during GENFUEL build (each → push false @10 = "A_f portion"). Total RUNW
+  consumed in A = |w|.
+- **RFWD@6** (entry value [], loaded mid-walk by WREV→RFWD repair): drained ONLY at AW_A(87) → SCR@11
+  (pass 1 of the orientation-restoring copy), during GENFUEL build. This is the header's "RFWD-emptying
+  gap" — item 4 pins the drain-to-empty behavior.
+
+### Control-flow skeleton (per-cell loop)
+
+Entry: L-DRIVER(59) → CONST_DRAIN_A(161) → A-ENTRY(79). The walk then runs a **per-cell loop**:
+MAT_SEL(116) pops one GENFUEL@10 bit — `none` ⇒ exit to B-DRIVER(130); `some false` ⇒ GEN_MF_A(162),
+`some true` ⇒ GEN_MT_A(164). The GEN chain materializes the cell's CONST and re-enters the generic core
+via GEN_SKEL(166) → FUSED(61); the compute loop + E-chain emit output, returning toward MAT_SEL. The
+GENFUEL build (POST_S 89 ⇒ AW_A/AW_B/BF_B/BF_A) consumes RFWD@6 + RUNW@1 to rebuild @10. Two exits to
+B: MAT_SEL(116) none → 130, and POST_S(89) |w|=0 → 130.
+
+### Entry/exit edges — LANDED (corrects the stale "Missing")
+
+The transition survey (inc 6d/6e, post-dating this spec's `e30582c` grounding) pinned both:
+- **Entry:** `wl_L_exit_reaches_161` (:5766, 4t), `wl_cell_exit_reaches_161` (:5822, 4u), inc 6e —
+  L-driver exhaustion → CONST_DRAIN_A(161) → A-ENTRY(79); `regionOf 161 = .A`.
+- **Exit:** `wl_mat_sel_exit_bdriver_gen` (:8300, 6d) — MAT_SEL(116) none → B-DRIVER(130);
+  `wl_mat_sel_gen_mf_gen` / `wl_mat_sel_gen_mt_gen` (:8328 / :8314) — GEN-chain entries.
+
+### Twin-derivation determination (decision input for item 3)
+
+B has a **reduced** compute twin: FUSED_B(117)/COMPUTE_B(119) skip A's sym/FIN extension ("no sym"),
+and B's E-chain is the shared tail (E6–E10 at 125–129, "shared with full cycle"). So:
+- **E-chain output labels** (A 69–78 / 102–115 vs B 125–129): partial δ-structural overlap — candidate
+  for twin-derivation from the landed B/L E-chain step facts, per cluster.
+- **Compute loop** (FUSED/RETAIN/COMPUTE/FIN/RESTORE/NEWCTR): A's full-sym variant (dual-sum COMPUTE +
+  FIN/FIN_C) is **A-specific** — hand-crafted shaped families (inc 5f/5g precedent), not a B twin.
+- **CONST materialization + GENFUEL build + GEN chain**: A-specific (region-A PF/PT alternation, the
+  correction-#8 generic bypass). Hand-crafted.
+
+Net: expect ~1/3 of the 62-label surface (E-chain) to ride twins; ~2/3 hand-crafted — at the upper end
+of the spec's "add ~2 increments if fully hand-crafted" risk band. The measure target (decided A-fork,
+descent spec §"The A-fork") is a region-level nested WF over (|RUNW@1|, |RFWD@6|) composed at the
+region boundary to fill `wlATerminates` / the hA slot — this survey's fuel trace + control-flow skeleton
+are exactly what that fix must cover.
 
 ## Work items
 
-1. **Survey first (mandatory, per the increment-scoping discipline):** A-section δ inventory —
-   all 62 labels, slot-usage map, fuel-flow trace (RUNW@1 lifecycle: entry pop → … → BF_A drain;
-   RFWD@6 lifecycle: where loaded → AW_A drain → SCR), region entry edge (from the correction
-   cluster) and exit edge (to B). Twin-derivation vs hand-crafted determination (A is a distinct
-   lineage — "CCReg-native verbatim" from P3 regionATM; expect little δ-structural overlap with
-   L/B/rDrain twins).
+1. **Survey first (mandatory, per the increment-scoping discipline) ✅ DONE 2026-12-21:** A-section δ
+   inventory — all 62 labels, slot-usage map, fuel-flow trace, region entry/exit edges, twin-derivation
+   determination. Recorded in §"Survey findings" below.
 2. **Dual-fuel measure decision — OWNER FORK.** Options:
    - **(i) Sequential phases**: RUNW phase then RFWD phase; one lex component over (|RUNW@1|,
      |RFWD@6|) with a phase bit. Simplest; requires the survey to confirm the phases are strictly
