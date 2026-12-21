@@ -5242,65 +5242,6 @@ theorem SAT_in_NP : InNP (fun w => SAT w) := by
     simp [SAT_verify_pad_invariant w c k]
 
 
-/-- **Cook-Levin Theorem:** SAT is NP-complete.
-
-    This is the deep result. The proof constructs, for any NP verifier V
-    and input w, a Boolean formula φ(w) that is satisfiable iff V accepts
-    w with some certificate. The formula encodes the entire computation
-    table of V.
-
-    **Status:** Core mathematical content fully formalized:
-    - `cookLevinCorrect`: formula satisfiability ↔ TM acceptance (both directions)
-    - `SAT_in_NP`: SAT is in NP
-    - All gadget correctness lemmas proved
-    
-    **Status after G1 repair (2026-12-14):** `Verifier` now carries a
-    `simulates` field, so the simulating machine `M_v` comes from the
-    hypothesis rather than needing construction.
-
-    **Status update (2026-12-17):** G2 is resolved — `cookLevinCorrect_partial`
-    (partial-input formula: prefix fixed, tail free) is proved. The bridge is
-    wired (`BridgeInterop`, design doc §9.19) and acceptance transports across
-    worlds (`G5Plumbing.acceptsInSteps_bridge`, §9.20). Remaining for Part 2:
-    the certificate-padding design decision (G5a) and TM2-computability
-    assembly for the reduction function (G5b). See
-    `docs/state/g3-evaluator-design.md` §9.20 and
-    `docs/state/cooklevin-verifier-repair.md`. -/
-theorem Cook_Levin : NPComplete SAT := by
-  constructor
-  · -- Part 1: SAT ∈ NP (fully proven)
-    exact SAT_in_NP
-  · -- Part 2: Every NP problem reduces to SAT
-    intro L hL
-    rcases hL with ⟨v, _⟩
-    -- v : Verifier L with verify, certBound, verifyTime, sound, complete
-    
-    -- The reduction function f: for input w, construct the Cook-Levin formula
-    -- for a SimpleTM that simulates verifier v on (w, c) for all certificates c
-    -- of length ≤ certBound.eval |w|.
-    --
-    -- Mathematically: f(w) = encode(cookLevinFormula(M_v, T(w), w))
-    -- where M_v is a SimpleTM simulating v, and T(w) = verifyTime.eval (|w| + certBound.eval |w|).
-    --
-    -- Correctness follows from:
-    --   L w ↔ ∃ c, |c| ≤ bound ∧ v.verify w c        (verifier completeness/soundness)
-    --       ↔ acceptsInSteps M_v T(w) w              (TM simulation of verifier)
-    --       ↔ ∃ a, evalFormula (cookLevinFormula M_v T(w) w) a  (cookLevinCorrect)
-    --       ↔ SAT (encode (cookLevinFormula M_v T(w) w))        (encoding preserves satisfiability)
-    
-    -- The gap: constructing the SimpleTM simulation of v and proving it's
-    -- TM2-computable in polynomial time requires bridging our local TM model
-    -- to mathlib's FinTM2 framework. This is representation theory, not new logic.
-    have h_reduction : PolyTimeReducible L SAT := by
-      -- TODO: Bridge SimpleTM ↔ FinTM2 for the reduction function
-      -- 1. Construct M_v : SimpleTM from verifier v
-      -- 2. Define f(w) = encodeFormula (cookLevinFormula M_v (T w) w)  
-      -- 3. Prove TM2ComputableInPolyTime for f
-      -- 4. Prove ∀ w, L w = SAT (f w) using cookLevinCorrect + verifier properties
-      sorry
-    
-    exact h_reduction
-
 theorem tseitin_conj_satisfiability_preserving
     (f g : BoolFormula)
     :
@@ -6286,3 +6227,21 @@ theorem NP_reduces_to_SAT : ∀ L, InNP L → PolyTimeReducible L SAT := by
     have hchain : L w ↔ SAT (f w) :=
       hVC.symm.trans (hHS.symm.trans (hCL.symm.trans hSAT.symm))
     cases h1 : L w <;> cases h2 : SAT (f w) <;> simp_all
+
+
+/-- **Cook–Levin Theorem:** SAT is NP-complete.
+
+    Part 1 (`SAT ∈ NP`) is `SAT_in_NP`. Part 2 (every problem in NP reduces to
+    SAT) is `NP_reduces_to_SAT` — the §9.20f split: legs A–D and the formula
+    side of leg 4 are proved; only leg 4a (G5b: TM2-computability of the
+    reduction function) remains open. See `docs/state/g3-evaluator-design.md`
+    §9.20ff and `docs/state/cooklevin-verifier-repair.md`.
+
+    **Migration note (2026-12-21):** Part 2 originally carried an inline
+    construction with its own documented sorry (repair-ledger ":5300"). UPDATE
+    12 of the repair plan sanctioned removing it by delegating to
+    `NP_reduces_to_SAT`; this theorem is that delegation, moved below its
+    dependency. The standalone sorry count drops by one, but `sorryAx` is
+    unchanged — it now rides in through leg 4a rather than sitting inline here. -/
+theorem Cook_Levin : NPComplete SAT :=
+  ⟨SAT_in_NP, NP_reduces_to_SAT⟩

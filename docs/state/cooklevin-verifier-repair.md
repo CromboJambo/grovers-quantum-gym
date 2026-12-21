@@ -1051,6 +1051,27 @@ instance level):**
   are proved as invariants, never assumed from the regression instance. 1498 is an anchor,
   not the theorem.
 
+**UPDATE 43 (2026-12-21, Cook_Levin Part 2 collapse — UPDATE 12 migration executed):**
+- `Cook_Levin`'s inline Part-2 construction (the ":5300" sorry UPDATE 12 sanctioned
+  removing) is collapsed onto `NP_reduces_to_SAT`: the theorem is now term-mode
+  `⟨SAT_in_NP, NP_reduces_to_SAT⟩`, moved below its dependency (end of file). The
+  docstring records the migration; the old inline status paragraphs (partially stale —
+  G5a since resolved via `pad_invariant`) are superseded by `NP_reduces_to_SAT`'s own
+  §9.20f doc block.
+- Standalone sorry count 6 → 5, attributed: `PolyTimeReducible.trans` (:232),
+  `P_subset_NP.simulates` (:755), `InNP_union.simulates` (:805), `SAT_in_NP.simulates`
+  (:5197), `NP_reduces_to_SAT` leg 4a (:6180). Build warnings ("declaration uses
+  'sorry'") 6 → 5 — Cook_Levin no longer flagged directly.
+- sorryAx baseline unchanged: `#print axioms Cook_Levin` = [propext, sorryAx,
+  Classical.choice, Quot.sound] before and after — the axiom rides in through leg 4a.
+  Inventory consolidation, not a discharge; critical-path walls unchanged (G3 for
+  SAT_in_NP.simulates, G5b leg 4a for the reduction).
+- Corrections in place: design-doc §9.18a table line citations re-derived (:231/:745/
+  :785/:5135/:5229 → :232/:755/:805/:5197, Cook_Levin row replaced by the leg-4a row);
+  README current-status leg-4a citation :6239 → :6180.
+- Verification: `lake build PvsNP` green (EXIT=0); axiom sweep via scratch import,
+  pre- and post-edit.
+
 ## TL;DR
 
 The FinTM2 bridge is **not** the next blocker. `Verifier` in `lean/PvsNP.lean`

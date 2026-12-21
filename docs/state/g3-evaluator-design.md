@@ -1249,15 +1249,15 @@ filter-surviving candidate. Per the standing order, next phase: Rust simulator
 The standing order's third phase: enumerate what remains, what consumes it,
 and where the sanctioned paths are. Code-verified against PvsNP.lean at HEAD.
 
-#### 9.18a Sorry inventory (5 in PvsNP.lean)
+#### 9.18a Sorry inventory (5 in PvsNP.lean — re-derived 2026-12-21 post-migration)
 
 | Line | Goal | Blocker | Cook-Levin critical path? |
 |------|------|---------|---------------------------|
-| :231 | `PolyTimeReducible.trans` | mathlib `proof_wanted` (`TM2ComputableInPolyTime.comp`) | no — pre-existing, upstream-blocked |
-| :745 | `P_subset_NP.simulates` | FinTM2→SimpleTM reverse bridge does not exist | no — documented, folded into G4 scope; Cook-Levin chain does not need it |
-| :785 | `InNP_union.simulates` | local TM composition (run two SimpleTMs sequentially) | no — self-contained, scoped, untouched |
-| :5135 | `SAT_in_NP.simulates` (G3) | evaluator assembly; K6/K7 walls (§9.14–§9.17) | **yes** — `Cook_Levin` Part 1 is literally `exact SAT_in_NP` |
-| :5229 | `Cook_Levin` Part 2 (G5) | reduction construction + `TM2ComputableInPolyTime` via bridge | yes (Part 2 only) |
+| :232 | `PolyTimeReducible.trans` | mathlib `proof_wanted` (`TM2ComputableInPolyTime.comp`) | no — pre-existing, upstream-blocked |
+| :755 | `P_subset_NP.simulates` | FinTM2→SimpleTM reverse bridge does not exist | no — documented, folded into G4 scope; Cook-Levin chain does not need it |
+| :805 | `InNP_union.simulates` | local TM composition (run two SimpleTMs sequentially) | no — self-contained, scoped, untouched |
+| :5197 | `SAT_in_NP.simulates` (G3) | evaluator assembly; K6/K7 walls (§9.14–§9.17) | **yes** — `Cook_Levin` Part 1 is literally `exact SAT_in_NP` |
+| :6180 | `NP_reduces_to_SAT` leg 4a (G5b) | builder TM2-computability; §9.27 V-A staging | yes — the reduction wall (`Cook_Levin` Part 2 collapsed onto this theorem 2026-12-21, repair-ledger UPDATE 43; its inline sorry is gone) |
 
 #### 9.18b Stale-doc correction: G4 is half-discharged
 
