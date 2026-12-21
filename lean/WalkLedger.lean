@@ -21318,3 +21318,281 @@ theorem wl_cc_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
 #print axioms wl_cc_a_none_gen
 #print axioms wl_cc_b_some_gen
 #print axioms wl_cc_b_none_gen
+
+-- ============================================================================
+-- A-3d-iii: Special E-chain (region-A labels 102–115).
+-- Three recurring patterns:
+--   Triple-push [f,t,f]/[f,f,f]→O@18 (≡E1/E2 push-only, proof rfl)
+--   Drain-copy source→O@18 (≡AW_A/CC_A drain template, dest swap to @18)
+--   Single-push true@18 (≡BF_B push-only, slot swap 10→18)
+-- SE14(115) exhaustion exits to POST_S(89) — the mode-branch entry.
+-- ============================================================================
+
+-- SE1(102): and-tag₁ [f,t,f] → O@18, goto 103. Twin of wl_a_e1_step (69→70), +33 offset.
+/-- **wl_a_se1_step** — SE1(102) special head-clause and-tag₁ [f,t,f] onto O@18 → SE2(103). -/
+theorem wl_a_se1_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (102 : Fin 168), v, S⟩ =
+    some ⟨some (103 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (102 : Fin 168), v, S⟩ =
+      some ⟨some (103 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (103 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+-- SE2(103): sym var tag [f,f,f] → O@18, goto 104.
+/-- **wl_a_se2_step** — SE2(103) sym var tag [f,f,f] onto O@18 → SE3(104). -/
+theorem wl_a_se2_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (103 : Fin 168), v, S⟩ =
+    some ⟨some (104 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (103 : Fin 168), v, S⟩ =
+      some ⟨some (104 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (104 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+-- SE3(104): drain lenS@23 → O@18; exhaustion → SE4(105).
+/-- **wl_a_se3_some_gen** — SE3(104) cons: lenS@23 = b::rest → pop b, push O@18, self-loop 104. -/
+theorem wl_a_se3_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h23 : S (23 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (104 : Fin 168), v, S⟩ =
+    some ⟨some (104 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (23 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (23 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (23 : Fin 27) <;> simp [Function.update, hk, h23]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se3_none_gen** — SE3(104) exhaustion: lenS@23 = [] → SE4(105). -/
+theorem wl_a_se3_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h23 : S (23 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (104 : Fin 168), v, S⟩ =
+    some ⟨some (105 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (23 : Fin 27) []⟩ := by
+  have hupd : Function.update S (23 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (23 : Fin 27) <;> simp [Function.update, hk, h23]
+  rw [← hupd]; rfl
+
+-- SE4(105): lenPref terminator true → O@18, goto 106. Twin of wl_bf_b_step shape, slot 10→18.
+/-- **wl_a_se4_step** — SE4(105) lenPref terminator true onto O@18 → SE5(106). -/
+theorem wl_a_se4_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (105 : Fin 168), v, S⟩ =
+    some ⟨some (106 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by rfl
+
+-- SE5(106): drain sym@20 → O@18; exhaustion → SE6(107).
+/-- **wl_a_se5_some_gen** — SE5(106) cons: sym@20 = b::rest → pop b, push O@18, self-loop 106. -/
+theorem wl_a_se5_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h20 : S (20 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (106 : Fin 168), v, S⟩ =
+    some ⟨some (106 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (20 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (20 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (20 : Fin 27) <;> simp [Function.update, hk, h20]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se5_none_gen** — SE5(106) exhaustion: sym@20 = [] → SE6(107). -/
+theorem wl_a_se5_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h20 : S (20 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (106 : Fin 168), v, S⟩ =
+    some ⟨some (107 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (20 : Fin 27) []⟩ := by
+  have hupd : Function.update S (20 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (20 : Fin 27) <;> simp [Function.update, hk, h20]
+  rw [← hupd]; rfl
+
+-- SE6(107): and-tag₂ [f,t,f] → O@18, goto 108. Same shape as SE1.
+/-- **wl_a_se6_step** — SE6(107) and-tag₂ [f,t,f] onto O@18 → SE7(108). -/
+theorem wl_a_se6_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (107 : Fin 168), v, S⟩ =
+    some ⟨some (108 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (107 : Fin 168), v, S⟩ =
+      some ⟨some (108 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (108 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+-- SE7(108): head var tag [f,f,f] → O@18, goto 109. Same shape as SE2.
+/-- **wl_a_se7_step** — SE7(108) head var tag [f,f,f] onto O@18 → SE8(109). -/
+theorem wl_a_se7_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (108 : Fin 168), v, S⟩ =
+    some ⟨some (109 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (108 : Fin 168), v, S⟩ =
+      some ⟨some (109 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (109 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+-- SE8(109): drain lenH@22 → O@18; exhaustion → SE9(110).
+/-- **wl_a_se8_some_gen** — SE8(109) cons: lenH@22 = b::rest → pop b, push O@18, self-loop 109. -/
+theorem wl_a_se8_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h22 : S (22 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (109 : Fin 168), v, S⟩ =
+    some ⟨some (109 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (22 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (22 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (22 : Fin 27) <;> simp [Function.update, hk, h22]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se8_none_gen** — SE8(109) exhaustion: lenH@22 = [] → SE9(110). -/
+theorem wl_a_se8_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h22 : S (22 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (109 : Fin 168), v, S⟩ =
+    some ⟨some (110 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (22 : Fin 27) []⟩ := by
+  have hupd : Function.update S (22 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (22 : Fin 27) <;> simp [Function.update, hk, h22]
+  rw [← hupd]; rfl
+
+-- SE9(110): lenPref terminator true → O@18, goto 111. Same shape as SE4.
+/-- **wl_a_se9_step** — SE9(110) lenPref terminator true onto O@18 → SE10(111). -/
+theorem wl_a_se9_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (110 : Fin 168), v, S⟩ =
+    some ⟨some (111 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by rfl
+
+-- SE10(111): drain head@19 → O@18; exhaustion → SE11(112).
+/-- **wl_a_se10_some_gen** — SE10(111) cons: head@19 = b::rest → pop b, push O@18, self-loop 111. -/
+theorem wl_a_se10_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h19 : S (19 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (111 : Fin 168), v, S⟩ =
+    some ⟨some (111 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (19 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (19 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (19 : Fin 27) <;> simp [Function.update, hk, h19]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se10_none_gen** — SE10(111) exhaustion: head@19 = [] → SE11(112). -/
+theorem wl_a_se10_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h19 : S (19 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (111 : Fin 168), v, S⟩ =
+    some ⟨some (112 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (19 : Fin 27) []⟩ := by
+  have hupd : Function.update S (19 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (19 : Fin 27) <;> simp [Function.update, hk, h19]
+  rw [← hupd]; rfl
+
+-- SE11(112): stateVar var tag [f,f,f] → O@18, goto 113. Same shape as SE2/SE7.
+/-- **wl_a_se11_step** — SE11(112) stateVar var tag [f,f,f] onto O@18 → SE12(113). -/
+theorem wl_a_se11_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (112 : Fin 168), v, S⟩ =
+    some ⟨some (113 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (112 : Fin 168), v, S⟩ =
+      some ⟨some (113 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (113 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+
+-- SE12(113): drain lenSV@9 → O@18; exhaustion → SE13(114).
+/-- **wl_a_se12_some_gen** — SE12(113) cons: lenSV@9 = b::rest → pop b, push O@18, self-loop 113. -/
+theorem wl_a_se12_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h9 : S (9 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (113 : Fin 168), v, S⟩ =
+    some ⟨some (113 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (9 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (9 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se12_none_gen** — SE12(113) exhaustion: lenSV@9 = [] → SE13(114). -/
+theorem wl_a_se12_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h9 : S (9 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (113 : Fin 168), v, S⟩ =
+    some ⟨some (114 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (9 : Fin 27) []⟩ := by
+  have hupd : Function.update S (9 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (9 : Fin 27) <;> simp [Function.update, hk, h9]
+  rw [← hupd]; rfl
+
+-- SE13(114): lenPref terminator true → O@18, goto 115. Same shape as SE4/SE9.
+/-- **wl_a_se13_step** — SE13(114) lenPref terminator true onto O@18 → SE14(115). -/
+theorem wl_a_se13_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (114 : Fin 168), v, S⟩ =
+    some ⟨some (115 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by rfl
+
+-- SE14(115): drain SV@8 → O@18; exhaustion → POST_S(89). Self-loop 115.
+/-- **wl_a_se14_some_gen** — SE14(115) cons: SV@8 = b::rest → pop b, push O@18, self-loop 115. -/
+theorem wl_a_se14_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h8 : S (8 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (115 : Fin 168), v, S⟩ =
+    some ⟨some (115 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (8 : Fin 27) rest)
+        (18 : Fin 27) (b :: S (18 : Fin 27))⟩ := by
+  have hupd : Function.update S (8 : Fin 27) (b :: rest) = S := by
+    funext k; by_cases hk : k = (8 : Fin 27) <;> simp [Function.update, hk, h8]
+  rw [← hupd]; rfl
+
+/-- **wl_a_se14_none_gen** — SE14(115) exhaustion: SV@8 = [] → POST_S(89). SE-chain exit. -/
+theorem wl_a_se14_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h8 : S (8 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (115 : Fin 168), v, S⟩ =
+    some ⟨some (89 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (8 : Fin 27) []⟩ := by
+  have hupd : Function.update S (8 : Fin 27) [] = S := by
+    funext k; by_cases hk : k = (8 : Fin 27) <;> simp [Function.update, hk, h8]
+  rw [← hupd]; rfl
+
+#print axioms wl_a_se1_step
+#print axioms wl_a_se2_step
+#print axioms wl_a_se3_some_gen
+#print axioms wl_a_se3_none_gen
+#print axioms wl_a_se4_step
+#print axioms wl_a_se5_some_gen
+#print axioms wl_a_se5_none_gen
+#print axioms wl_a_se6_step
+#print axioms wl_a_se7_step
+#print axioms wl_a_se8_some_gen
+#print axioms wl_a_se8_none_gen
+#print axioms wl_a_se9_step
+#print axioms wl_a_se10_some_gen
+#print axioms wl_a_se10_none_gen
+#print axioms wl_a_se11_step
+#print axioms wl_a_se12_some_gen
+#print axioms wl_a_se12_none_gen
+#print axioms wl_a_se13_step
+#print axioms wl_a_se14_some_gen
+#print axioms wl_a_se14_none_gen
