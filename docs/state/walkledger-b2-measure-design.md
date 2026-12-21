@@ -818,3 +818,26 @@ return segments, so the QLOOP and PSV LOOP cycles now have all their pieces exce
 passes. Probe: **36/36 green on first run** — zero fix rounds. Post-splice build green (6685 jobs);
 baseline axioms on all 36 (olean check 36/36; build-log axiom lines 441 → 477). All existence-only
 per AC-5d. Remaining battery: 8k (P3 adder passes + P4 LOOP), 8l (cycles + chain stitch).
+
+**inc 8k (2026-12-20, conversion battery leg 3):** P3 adder passes + P4 LOOP step — the pair
+induction lands (the only new machinery in the battery). 27 declarations, WalkLedger.lean +1174:
+
+- **P3 (5 labels × 5 decls)** — ADV_c(4)/ADV_1(8)/ADV_2(14)/ADV_3(20) (δ-verbatim identical except
+  self-loop/exit targets) + ADV_psv(33) (slots swapped: a from @15, b from @9; dead `none, none`
+  match arms unreachable behind the both-none branch). Per label: FOUR case facts (cons-cons /
+  cons-nil / nil-cons / both-nil — the δ match has one arm per source combination) + ONE pair
+  induction `wl_adv_*_reaches_*` (outer over o_a generalizing o_b; nil-a = inner single-source
+  drain of o_b). Two-slot step facts use a COMBINED no-op rewrite (`update (update S s1 x1) s2 x2
+  = S` by nested funext+by_cases following the dite structure — no contradiction branch), then rfl.
+  faSum/faCarry stay symbolic (WalkPhase.lean:33): δ match arms select syntactically on concrete
+  heads, so no arithmetic reduction is ever needed.
+- **P4 (2 decls)** — `wl_step32_cons` / `wl_step32_nil`: LOOP(32) pop fuel@8 → push true@9 + carry
+  reset → 33; exhaustion → MAT dispatch(36).
+
+Probe: 27/27 green after ONE fix round (the pair-induction machinery itself compiled first-pass; the
+only errors were 15 call sites missing the head/tail args — `wl_adv_*_gen v S …` instead of
+`… v a b ra rb S …`). Post-splice build green (6685 jobs); baseline axioms on all 27 (olean check
+27/27; build-log axiom lines 477 → 504). All existence-only per AC-5d. With this, the 8l cycle
+compositions have EVERY piece: QLOOP = wl_step3_cons + wl_adv_c_reaches_5 + wl_step5_* +
+wl_flip_c_reaches_3; PSV LOOP = wl_step32_cons + wl_adv_psv_reaches_34 + wl_step34_* +
+wl_flip_psv_reaches_32. Remaining battery: 8l (cycles + chain stitch → `wl_prelude_reaches_mat`).

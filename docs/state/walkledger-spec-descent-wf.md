@@ -14,8 +14,8 @@ global assembly from the region invariant). All existence-only per AC-5d. Owner 
 slot; `walk_terminates` lands conditional on it. Inc 8h landed the prelude exit leg: MAT cluster +
 CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope survey: labels 4–35
 (conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
-entry→59 assembly. Remaining: conversion battery (scoped 2026-12-20 — 8i–8j ✅ landed, 2 inc remain;
-see Conversion battery scope section), then item-7 assembly (A-slot predicate + conditional
+entry→59 assembly. Remaining: conversion battery (scoped 2026-12-20 — 8i–8k ✅ landed, 1 inc remain
+(8l); see Conversion battery scope section), then item-7 assembly (A-slot predicate + conditional
 `walk_terminates`).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -165,7 +165,8 @@ Increment plan (~4 inc, bottom-up build order):
   L-region FIN/FIN_C facts at labels 44/45).
 - **8j**: ✅ LANDED 2026-12-20 (36 decls: step-fact pairs ×24 + drain inductions ×12; probe green
   first run, zero fix rounds; ACC_DRAIN's discard shape = pop with no push on the cons branch).
-- **8k**: P3 adder passes + P4 LOOP (~20 decls) — the pair induction is the only new machinery.
+- **8k**: ✅ LANDED 2026-12-20 (27 decls: case facts ×20 + pair inductions ×5 + LOOP(32) ×2; one fix
+  round — call-site args only; the combined two-slot no-op rewrite is the new lemma shape).
 - **8l**: P5 cycles + chain stitch → `wl_prelude_reaches_mat` headline (label-3/entry → 36) + gate
   discharge note (~10 decls). Then item-7 assembly (A-slot + conditional `walk_terminates`).
 
