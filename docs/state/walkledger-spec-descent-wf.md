@@ -16,7 +16,11 @@ CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope surve
 (conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
 entry→59 assembly. Remaining: item-7 assembly (A-slot predicate + conditional `walk_terminates`) —
 the conversion battery completed 2026-12-20 (8i–8l ✅ all landed); item-7 scoped 2026-12-21
-(~3 inc, architecture fork recorded — see Item-7 assembly scope section).
+(~3 inc, architecture fork recorded — see Item-7 assembly scope section). Inc 9a landed
+2026-12-21: both gate audits CLOSED (@26 discharges from entry data; reg.B fallback fires — A-slot
+must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pin`,
+`wl_entry_peel_from_cfgWalkPhase`). Next: 9b (A-slot predicate + B-entry dispatch + `_p26`
+corollaries).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -245,33 +249,48 @@ picks D, the increment plan below extends with a dispatch increment (costs above
 | rDrain cells → 155 | `wl_r_cell_reaches_driver` | none |
 | 155 → halt | `wl_R_unconditional_exit` | none |
 
-### Gate discharges (9a verification items)
+### Gate discharges (9a verification items — AUDITED 2026-12-21)
 
-1. **Entry instantiation pin** — `cfgWalkPhase` ↔ peel family: identify j/b/t from (M, q, w,
-   residue); verify `encLenUnary M.q ++ [true, M.blank] ++ residue` matches the peel shape
-   `replicate j false ++ [true, true, b] ++ t` (incl. the residue = [] edge — flag for 9a); wpStk
-   slot map (which slots receive T fuel / bCount fuel).
-2. **BLANK@26 audit** — δ-trace @26 writes/consumes across labels 3–136: peel seeds [b]; MAT_L_BRANCH(36)
-   pops/pushes back (net restore); the 8i–8l battery slots (8/9/10/11/15/2/4/5 + PUSH_ONE@8) contain
-   no @26 write — re-verify against landed step facts. The "census-native blank-selection
-   materialization" (8d docstring) suggests @26 may be regenerated mid-flow; the audit decides whether
-   the 8h and rMat gates discharge from entry data or become recorded hypotheses.
-3. **reg.B audit** — δ-trace `var.2.1` writes across 0–116 / 161–166. `cfgWalkPhase` starts all-none;
-   if nothing pre-B writes reg.B, the B gate discharges trivially from entry data. Fallback: carry a
-   `c'.var.2.1 = none` conjunct in the A-slot exit state.
-4. **A-slot shape (proposal)** — Prop def `wlATerminates cfg := ∃ N c', wlOrbit N cfg = some c' ∧
-   (wlHalted c' ∨ regionOf c'.l = .B)` (zero-sorry shape policy: stated, unproved until the A spec
-   lands) + hypothesis `(hA : ∀ cfg, regionOf cfg.l = .A → wlATerminates cfg)`. Register conjunct
-   added only if audit 3 demands it. The future A nested dual-fuel WF argument (item-6 decision (ii))
-   fills hA at the region boundary.
+1. **Entry instantiation pin ✅ LANDED (9a)** — `wl_tape_peel_bridge` + `wl_cfgWalkPhase_peel_pin` +
+   `wl_entry_peel_from_cfgWalkPhase`: cfgWalkPhase instantiates the peel family at j := M.q,
+   b := M.blank, t := residue, acc0 := [] (tape bridges by encLenUnary unfold + append assoc;
+   BitString = List Bool per PvsNP.lean:32, no coercion layer; residue = [] needs no special casing —
+   the peel law is ∀-quantified over t). Stack slot map verified (WalkPhase.lean:1492): @0 tape,
+   @1 runw, @2 start, @3 accept = [], @4 wrev, @5 tmark (T fuel), @7 brun (B fuel); rest []. The
+   companion lemma is the exact 9c application shape (M.q + 3 steps → label 3, BLANK@26 = [M.blank]).
+2. **BLANK@26 audit ✅ CLOSED — both gates discharge from entry data**: δ sites for slot 26 are
+   exactly labels 2 (seed), 36 and 132 (MAT pop/push-back restore; their halt-on-none branches are
+   never taken on the entry flow). No other label touches slot 26 (other "26" grep hits are LABEL
+   numbers, Fin 168 — red herrings); no mid-flow regeneration. Remaining code work: `_p26` orbit-
+   preservation corollary family (8l pattern) so reached-at-36 configs carry the seed into the 8h
+   leg — scheduled in 9b. rMat SEL@26 ≠ [] follows from @26 = [M.blank] at label 132.
+3. **reg.B audit ✅ CLOSED — fallback fires**: c2 (var.2.1) is written by pop callbacks at labels
+   4/8/14/20/33 (prelude ADV), 41 (L FUSED), 61/92/99 (A region), 137 (rDrain FUSED_R); `allNone`
+   branches at 41/61/92/117/137. L/A/rDrain FUSED arms write c2 in-step before branching (fresh —
+   no gate needed, consistent with the landed gate-free batteries); region B never writes c2;
+   **only FUSED_B(117) reads a reg.B it did not write itself** (phantom operand, inc 6i). Its value
+   at B entry is A's last c2 write — NOT dischargeable from entry data ⇒ the A-slot exit state MUST
+   carry `var.2.1 = none` (item 4). Within B no arm writes c2 → the conjunct threads through all B
+   steps and every B gate discharges from it. If A cannot prove the conjunct, phantom divergence is
+   reachable in real execution — machine-design review trigger, not a proof gap.
+4. **A-slot shape (updated)** — Prop def `wlATerminates cfg := ∃ N c', wlOrbit N cfg = some c' ∧
+   (wlHalted c' ∨ regionOf c'.l = .B) ∧ c'.var.2.1 = none` (zero-sorry shape policy: stated, unproved
+   until the A spec lands) + hypothesis `(hA : ∀ cfg, regionOf cfg.l = .A → wlATerminates cfg)`. The
+   register conjunct is MANDATORY per audit 3 (was "only if demanded"). The future A nested dual-fuel
+   WF argument (item-6 decision (ii)) fills hA at the region boundary.
 
 ### Increment plan (~3 inc, architecture R)
 
-- **9a — gate audits + entry pin** (docs-heavy): δ-traces for @26/reg.B; cfgWalkPhase ↔ peel-family
-  instantiation pin (j/b/t identification lemma); wpStk slot-map verification. Audit notes → design §9.
-- **9b — A-slot predicate + B-entry dispatch**: `wlATerminates` Prop def; case-split of hA's output
-  label (117–131, decide-routed) → `wl_b_cell_reaches_driver` → 130. (An L-dispatch lemma is optional
-  generality — the minimal chain needs no ∀-L-config claim.)
+- **9a — gate audits + entry pin ✅ DONE (2026-12-21)**: both δ audits closed (@26 discharges from
+  entry data; reg.B fallback fires — A-slot carries `var.2.1 = none`); entry pin landed as
+  `wl_tape_peel_bridge` / `wl_cfgWalkPhase_peel_pin` / `wl_entry_peel_from_cfgWalkPhase`
+  (WalkLedger.lean +103, build green, baseline axioms). Audit notes → design §9 inc-9a entry.
+- **9b — A-slot predicate + B-entry dispatch + _p26 corollaries**: `wlATerminates` Prop def (WITH
+  the mandatory register conjunct); case-split of hA's output label (117–131, decide-routed) →
+  `wl_b_cell_reaches_driver` → 130. Plus `_p26` orbit-preservation corollary family (8l pattern:
+  battery re-runs with a `c'.stk 26 = cfg.stk 26` conjunct) so the peel-seeded BLANK@26 rides into
+  the 8h leg. (An L-dispatch lemma is optional generality — the minimal chain needs no ∀-L-config
+  claim.)
 - **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
   (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
   WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.
@@ -286,8 +305,10 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   to some 8; prelude termination rides per-cycle nested WF (D) or existence lemmas (R).
 - **A-slot honesty**: walk_terminates stays conditional until the A spec lands (§7 discipline); the
   Prop def is statement shape, not evidence.
-- **Gate fallbacks**: if audit 2 shows @26 consumption between peel and rMat, record which gates
-  become hypotheses — never silently restate lemmas (U-7).
+- **Gate fallbacks** (resolved by 9a): audit 2 found NO @26 consumption between peel and rMat — both
+  gates discharge from entry data (pending only the `_p26` preservation corollaries, 9b). Audit 3
+  fired the reg.B fallback: the A-slot carries `var.2.1 = none` as a mandatory conjunct. Never
+  silently restate lemmas (U-7).
 - **B coverage check**: verify `wlBCellPathLabel` spans all of 117–131 (hA's output can land on any
   .B label); the Fin routing case-split catches gaps.
 - **Label-79 variant**: `wl_L_exit_reaches_79` (deeper exit via GEN chain / embedded L-cycle copy)

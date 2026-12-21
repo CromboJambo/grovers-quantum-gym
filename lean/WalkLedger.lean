@@ -17295,3 +17295,105 @@ theorem wl_prelude_reaches_mat : ∀ (j : ℕ) (b : Bool) (t acc0 : List Bool) (
 #print axioms wl_fin_flip_3_reaches_23
 #print axioms wl_conv_chain_reaches_32
 #print axioms wl_prelude_reaches_mat
+
+-- ================= inc 9a — entry instantiation pin (Spec 1, item 7 assembly leg 1) =================
+/-
+# inc 9a probe — entry instantiation pin (cfgWalkPhase ↔ peel family)
+
+Pins the generalized entry config `cfgWalkPhase` (WalkPhase.lean:1562) to the peel-family
+shape that `wl_entry_peel` (WalkLedger.lean:~500) consumes:
+
+- tape: `encLenUnary M.q ++ [true, M.blank] ++ residue` unfolds (BitString = List Bool,
+  PvsNP.lean:32; encLenUnary n = replicate n false ++ [true], PvsNP.lean:4289) and re-associates
+  to the peel shape `replicate j false ++ [true, true, b] ++ t` at
+  **j := M.q, b := M.blank, t := residue** (append assoc; the inner `[true] ++ [true, blank] =
+  [true, true, blank]` step is rfl-level). The residue = [] edge needs no special casing — the
+  peel law is ∀-quantified over t.
+- stack: cfgWalkPhase's `wpStk tape₀ runw start [] wrev tmark brun` equals
+  `wlRunStk tape' [] S` at S := wpStk tape₀ …, acc0 := [] — slot 0 bridges by the tape equation,
+  slot 8 is [] on both sides (wpStk default), all other slots read through.
+
+Consequence pinned for the assembly: after M.q + 3 peel steps the config carries
+BLANK@26 = [M.blank] (wlBlankStk pushes b :: S 26 with S 26 = [] at entry) — the seed that
+discharges the 8h BLANK@26 gate and the rMat SEL@26 ≠ [] gate, modulo orbit preservation of @26
+(δ audit: labels 36/132 pop/push-back only; no other label touches slot 26).
+
+Companion `wl_entry_peel_from_cfgWalkPhase` is the exact shape inc 9c applies.
+-/
+
+/-- Tape-shape bridge: encLenUnary-associated entry tape = peel-family tape at j := q, b := blank,
+t := residue. -/
+theorem wl_tape_peel_bridge (q : ℕ) (blank : Bool) (residue : List Bool) :
+    encLenUnary q ++ [true, blank] ++ residue =
+      List.replicate q false ++ [true, true, blank] ++ residue := by
+  have h1 : ([true] ++ [true, blank] : List Bool) = [true, true, blank] := rfl
+  simp only [encLenUnary]
+  rw [show (List.replicate q false ++ [true]) ++ [true, blank] =
+        List.replicate q false ++ ([true] ++ [true, blank]) from List.append_assoc .., h1]
+
+/-- **Entry instantiation pin**: cfgWalkPhase is the peel family at j := M.q, b := M.blank,
+t := residue, acc0 := [], S := wpStk … (slot map: @0 tape, @1 runw, @2 start, @3 accept = [],
+@4 wrev, @5 tmark, @7 brun; all other slots []). -/
+theorem wl_cfgWalkPhase_peel_pin (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    cfgWalkPhase M T n w residue =
+    ⟨some (0 : Fin 168), (none, none, none, false, false),
+      wlRunStk (List.replicate M.q false ++ [true, true, M.blank] ++ residue) []
+        (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+          (List.replicate w.length false) (List.replicate M.start.val false) []
+          (List.reverse w) (List.replicate T false)
+          (List.replicate (n - (2 * w.length + 1)) false))⟩ := by
+  have htape : (encLenUnary M.q ++ [true, M.blank] ++ residue : List Bool) =
+      List.replicate M.q false ++ [true, true, M.blank] ++ residue :=
+    wl_tape_peel_bridge M.q M.blank residue
+  -- pointwise stack equality: slot 0 by htape; slot 8 = [] both sides; rest read through
+  have hstk : ∀ (k : Fin 27),
+      (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+        (List.replicate w.length false) (List.replicate M.start.val false) []
+        (List.reverse w) (List.replicate T false)
+        (List.replicate (n - (2 * w.length + 1)) false)) k =
+      wlRunStk (List.replicate M.q false ++ [true, true, M.blank] ++ residue) []
+        (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+          (List.replicate w.length false) (List.replicate M.start.val false) []
+          (List.reverse w) (List.replicate T false)
+          (List.replicate (n - (2 * w.length + 1)) false)) k := by
+    intro k
+    fin_cases k <;> simp only [wpStk, wlRunStk]
+    · exact htape
+    all_goals rfl
+  have hfun : (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+        (List.replicate w.length false) (List.replicate M.start.val false) []
+        (List.reverse w) (List.replicate T false)
+        (List.replicate (n - (2 * w.length + 1)) false) : Fin 27 → List Bool) =
+      wlRunStk (List.replicate M.q false ++ [true, true, M.blank] ++ residue) []
+        (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+          (List.replicate w.length false) (List.replicate M.start.val false) []
+          (List.reverse w) (List.replicate T false)
+          (List.replicate (n - (2 * w.length + 1)) false)) := funext hstk
+  -- assemble: rewrite the RHS's wlRunStk form BACK to wpStk first (the LHS is still folded
+  -- cfgWalkPhase here, so only the RHS occurrence matches), then unfold both sides
+  rw [← hfun]
+  simp only [cfgWalkPhase]
+  rfl
+
+/-- **Peel from the generalized entry config** — the exact shape inc 9c applies: M.q + 3 steps
+from cfgWalkPhase reach label 3 with BLANK@26 = [M.blank], Q accumulator = replicate M.q false. -/
+theorem wl_entry_peel_from_cfgWalkPhase (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    (flip bind walkPhaseTM.step)^[M.q + 3]
+      (some (cfgWalkPhase M T n w residue)) =
+    some ⟨some (3 : Fin 168), (some M.blank, none, none, false, false),
+      wlBlankStk residue (List.replicate M.q false ++ []) M.blank
+        (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+          (List.replicate w.length false) (List.replicate M.start.val false) []
+          (List.reverse w) (List.replicate T false)
+          (List.replicate (n - (2 * w.length + 1)) false))⟩ := by
+  rw [wl_cfgWalkPhase_peel_pin]
+  exact wl_entry_peel M.q M.blank residue [] (none, none, none, false, false)
+    (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+      (List.replicate w.length false) (List.replicate M.start.val false) []
+      (List.reverse w) (List.replicate T false)
+      (List.replicate (n - (2 * w.length + 1)) false))
+
+#print axioms wl_tape_peel_bridge
+#print axioms wl_cfgWalkPhase_peel_pin
+#print axioms wl_entry_peel_from_cfgWalkPhase
+

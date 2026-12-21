@@ -889,3 +889,45 @@ fuel component cannot decrease monotonically across the whole prelude (QLOOP con
 chain → re-seed → PSV LOOP consumes); do not extend wlFuelSlot .prelude to some 8. Gate discharges
 deferred to 9a: BLANK@26 audit (peel seed → rMat SEL@26), reg.B audit (var.2.1 writes pre-B),
 cfgWalkPhase ↔ peel-family instantiation pin (incl. residue = [] edge).
+
+**inc 9a (2026-12-21, item-7 assembly leg 1 — gate audits + entry pin LANDED):** Both δ audits
+closed and the entry instantiation pinned; WalkLedger.lean +103 → 17400 lines, build green
+(6685 jobs), 3/3 new decls baseline-axiom-clean on fresh-import olean check (zero sorryAx).
+
+- **Entry pin landed**: `wl_tape_peel_bridge` (encLenUnary-associated tape = peel-family tape at
+  j := M.q, b := M.blank, t := residue — append assoc; BitString = List Bool per PvsNP.lean:32, so
+  no coercion layer; residue = [] needs no special casing, the peel law is ∀-quantified over t) +
+  `wl_cfgWalkPhase_peel_pin` (cfgWalkPhase = wlRunStk tape' [] S at S := wpStk …, acc0 := [] —
+  slot 0 bridges by the tape equation, slot 8 = [] both sides, rest read through; proved via
+  fin_cases pointwise stack equality + reverse-rewrite assembly) + `wl_entry_peel_from_cfgWalkPhase`
+  (the exact 9c application shape: M.q + 3 steps from cfgWalkPhase reach label 3 with
+  BLANK@26 = [M.blank], Q accumulator = replicate M.q false). Probe mechanics: the config-literal
+  assembly needed `rw [← hfun]` BEFORE unfolding cfgWalkPhase (folded LHS ⇒ only the RHS occurrence
+  matches; forward direction double-rewrote the nested S argument) + trailing `rfl` (simp's
+  reduced-transparency closer cannot see through dependent-field casts on structure literals).
+- **@26 audit CLOSED — both gates discharge from entry data**: δ sites for slot 26 are exactly
+  three: label 2 (PEEL_BLANK seeds b@26 + false@9), label 36 and label 132 (MAT branches: pop +
+  push-back restore, each with a halt-on-none branch that the entry flow never takes). No label in
+  3–35, 37–131, or 133–167 touches slot 26 (the other "26" grep hits are LABEL numbers 26/126,
+  Fin 168 — red herrings). Consequence: @26 = [M.blank] at both MAT branches along any entry orbit.
+  Remaining code work: an orbit-preservation corollary (the `_p26` family — battery re-runs with a
+  `c'.stk 26 = cfg.stk 26` conjunct, the 8l `_p8` pattern) so the reached-at-36 config carries the
+  seed into the 8h leg; scheduled in 9b.
+- **reg.B audit CLOSED — fallback fires, A-slot MUST carry `var.2.1 = none`**: c2 (var.2.1) is
+  written by pop callbacks `(s.1, h, s.2.2)` at labels 4/8/14/20/33 (prelude ADV second pops), 41
+  (L FUSED), 61/92/99 (A region), 137 (rDrain FUSED_R). `allNone` (WalkPhase.lean:36, matches on
+  c1/c2/c3) is branched at 41/61/92/117/137. The L/A/rDrain FUSED arms write c2 IN-STEP before
+  branching (fresh value — no gate needed; consistent with the landed gate-free batteries), and
+  region B never writes c2 — so **only FUSED_B(117) reads a reg.B it did not write itself** (the
+  phantom operand, inc 6i). Its value at B entry is whatever region A's last c2-writing step left:
+  NOT dischargeable from entry data. The A-slot exit state must carry `var.2.1 = none`; within B no
+  arm writes c2, so the conjunct threads through all B steps (the batteries already preserve it) and
+  every B gate discharges from the slot. If the A workstream cannot prove the conjunct, the phantom
+  divergence is reachable in real execution — a machine-design review trigger, not a proof gap.
+- **wpStk slot map verified** (WalkPhase.lean:1492): @0 tape, @1 runw, @2 start, @3 accept = [],
+  @4 wrev, @5 tmark (T fuel), @7 brun (B = n − (2|w|+1) fuel); all other slots []. cfgWalkPhase
+  starts registers all-none (initialState), so c2 = none AT ENTRY — the audit question was only
+  whether anything overwrites it before B (answer: yes, see above).
+
+Next: 9b (A-slot predicate `wlATerminates` WITH register conjunct + B-entry dispatch + `_p26`
+preservation corollary), then 9c (global chain assembly → conditional walk_terminates).
