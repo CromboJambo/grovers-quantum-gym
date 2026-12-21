@@ -8,7 +8,10 @@ with (ii) target shape** — recorded in the descent spec §"The A-fork"; item 7
 explicit A-hypothesis slot and `walk_terminates` lands conditional on it. Item 1 (A-section δ survey)
 DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings". **Item 4 (RFWD-emptying pin) DONE
 2026-12-21** — `wl_A_rfwd_empty` (+ the AW_A(87) step-fact pair and the two packaging helpers), landed
-in `lean/WalkLedger.lean`; items 3/5/6 stay pending. This workstream gates 9c's unconditional form
+in `lean/WalkLedger.lean`. **Item-3 scoping DONE 2026-12-21** (§"Item 3 scoping"): grounded δ re-parse
++ twin-diff pin item 3's route — the compute loop + generic E-chain (61–78) twin-derive from L's landed
+41–58 cluster, correcting the survey's "hand-crafted" call; items 3/5/6 remain. This workstream gates
+9c's unconditional form
 (the 62-label step-fact surface and the RFWD-emptying pin are prerequisites for discharging the
 A-hypothesis).
 **Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
@@ -127,6 +130,52 @@ descent spec §"The A-fork") is a region-level nested WF over (|RUNW@1|, |RFWD@6
 region boundary to fill `wlATerminates` / the hA slot — this survey's fuel trace + control-flow skeleton
 are exactly what that fix must cover.
 
+## Item 3 scoping — derivation routes (grounded against HEAD `a870a4f`, 2026-12-21)
+
+Mechanical δ re-parse of all 62 A labels (WalkPhase.lean :634–1154) + structural twin-diff against the
+landed **L compute cluster** (labels 41–58, WalkPhase.lean :483+; facts `wl_compute_step` :1909,
+`wl_retain_step` :1962, `wl_fused_*`/`wl_fin_*`/`wl_restore_*`/`wl_newctr_*`/`wl_e*_step_tie` in
+WalkLedger.lean). **Scope correction to the item-1 survey:** the survey checked only B as a twin source
+and called A's compute loop "hand-crafted"; but L carries the FULL-SYM compute cluster at 41–58 (dual-sum
+`faSumO`/`faCarryO` COMPUTE + FIN/FIN_C), δ-structurally identical to A's 61–78 modulo label tokens.
+
+### Twin-diff result (A 61+k vs L 41+k, k = 0..17)
+
+15/18 exact on push/pop/goto-slot structure; the three flagged rows resolve as:
+- **k=0 FUSED (41≅61):** identical — pop @17/@16/@14 → allNone branch (initial diff artifact).
+- **k=5 RESTORE_C (46 vs 66):** ONE intentional divergence — L pushes CONST@16 on the some-branch; A
+  DISCARDS (no push). δ comment (WalkPhase.lean :679–688) documents why: region A re-materializes CONST
+  per cell via MAT_SEL, so a persisting RESTORE_C push would dual-push onto MT_B and double CONST width
+  (pass-1 round-3 defect). Twin-derive with the @16 push dropped.
+- **k=17 E10 exit (58 vs 78):** benign — internal structure identical; exit target differs (L → DRIVER
+  59, A → MAT_SEL 116). Region-specific goto only.
+
+### Per-cluster derivation routes
+
+| cluster | labels | route | twin source / note |
+|---|---|---|---|
+| compute loop | 61–68 | **twin** (L 41–48) | `wl_compute_step`/`wl_retain_step`/`wl_fused_*`/`wl_fin_*`/`wl_restore_*`/`wl_newctr_*`; RESTORE_C(66) drops the @16 push |
+| generic E-chain | 69–78 | **twin** (L 49–58) | `wl_e*_step_tie`; exit 78 → MAT_SEL 116 |
+| A-ENTRY + CONST materialization | 79–84 | hand-crafted | RUNW@1 pop → mode @10; PF/PT @12/@13 → @11 → CONST@16; SKEL_G dispatch |
+| GENFUEL build | 85–89 | hand-crafted | RUNW drain (BF) + RFWD→@10 move (AW/POST_S); **AW_A(87) LANDED (item 4)** |
+| CC chain special-cell | 90–99 | partial twin + hand | mirrors compute loop 92–98 w/ @5/@15 entry-exit; needs per-label δ audit (possible RESTORE_C skip) |
+| special-cell E-chain | 100–115 | partial twin + hand | mirrors generic E-chain + @8/@9 accumulator interaction |
+| MAT_SEL | 116 | hand-crafted raw fact | exit edges LANDED (inc 6d: `wl_mat_sel_exit_bdriver_gen`, `wl_mat_sel_gen_{mf,mt}_gen`) |
+| CONST_DRAIN_A | 161 | hand-crafted drain | ACC_DRAIN idiom CONST@16 → A-ENTRY 79 |
+| GEN chain | 162–166 | **internal-A twin** | 162–165 ≅ 80–83 (CONST materialization), exit retargeted via GEN_SKEL(166)→FUSED 61 |
+
+Net: ~18 labels twin-derive from L (compute + E-chain), ~5 ride internal-A twins (GEN chain), 1 landed
+(AW_A 87), ~38 hand-crafted — vs the survey's "~2/3 hand-crafted, compute loop hand-crafted." The
+compute-loop correction is the material change.
+
+### Proposed increment sequencing (owner-steerable)
+
+- **A-3a** compute-loop twin battery (61–68): twin-derive from L 41–48, hand-adjust RESTORE_C. Establishes A's compute shaped families.
+- **A-3b** generic E-chain twin battery (69–78): twin-derive from L 49–58, exit retargeted to MAT_SEL.
+- **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87): hand-crafted shaped families.
+- **A-3d** CC chain + special-cell E-chain (90–115): partial twins + accumulator/entry-exit; largest chunk, δ audit first.
+- **A-3e** MAT_SEL raw fact + CONST_DRAIN_A + GEN chain (116, 161–166): GEN chain rides A-3c's families.
+
 ## Work items
 
 1. **Survey first (mandatory, per the increment-scoping discipline) ✅ DONE 2026-12-21:** A-section δ
@@ -143,8 +192,11 @@ are exactly what that fix must cover.
      Keeps μ a flat triple; touches the gated general-lex assembly.
    Per the termination-measure-lex discipline ("design-doc internal contradictions are owner
    decisions"), this fork gets surfaced, not guessed. `wlFuelSlot .A = none` stays regardless.
-3. **Raw step facts for A labels** (62 — the largest label surface in the walk). Survey decides the
-   derivation route; expect hand-crafted shaped families like inc 5f/5g.
+3. **Raw step facts for A labels** (62 — the largest label surface in the walk). Scoping DONE
+   2026-12-21 (§"Item 3 scoping"): route pinned by mechanical twin-diff, not assumption — compute loop
+   + generic E-chain (61–78) twin-derive from L's 41–58 (one intentional RESTORE_C divergence); GEN
+   chain rides an internal-A twin of CONST materialization; ~38 labels remain hand-crafted. Increment
+   sequencing proposed there (owner-steerable).
 4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
    proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
    (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
