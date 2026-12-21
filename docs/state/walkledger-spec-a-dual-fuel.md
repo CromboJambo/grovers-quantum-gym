@@ -182,7 +182,7 @@ compute-loop correction is the material change.
 
 - **A-3a** compute-loop twin battery (61–68): twin-derive from L 41–48, hand-adjust RESTORE_C. Establishes A's compute shaped families. ✅ **DONE 2026-12-21:** 14 raw step facts landed at WalkLedger.lean EOF (`wl_a_fused_allnone`/`wl_a_fused_some`, `wl_a_retain_step`, `wl_a_compute_step`, `wl_a_fin_true`/`false`, `wl_a_fin_c_true`/`false`, `wl_a_restore_c_some`/`none`, `wl_a_restore_s_some`/`none`, `wl_a_newctr_some`/`none`). 13 are pure Fin-168 label-token swaps of L's 41–48 (shaped defs reused as-is, rDrain precedent :6839); the one hand-crafted divergence is `wl_a_restore_c_some` — region A discards the popped Rc head (single-slot @24 update, no CONST@16 push). Probe green first elaboration, all 14 axiom-clean `[propext, Classical.choice, Quot.sound]`. FUSED sub-combination battery + RETAIN non-lockstep cases deferred.
 - **A-3b** generic E-chain twin battery (69–78): twin-derive from L 49–58, exit retargeted to MAT_SEL. ✅ **DONE 2026-12-21:** 14 raw step facts landed at WalkLedger.lean EOF (`wl_a_e1_step` … `wl_a_e10_none`). All 14 are pure token-swaps of L's E-chain facts under a uniform +20 label offset (49→69 … 58→78); shaped defs (`wlE3Stk`/`wlE5Stk`/`wlE8Stk`/`wlE10Stk`) + `wl_update3_same_slot` reused as-is. The one divergence — E10's exhaustion exit — is a label retarget (L 58→DRIVER(59) becomes A 78→MAT_SEL(116), δ WalkPhase.lean:776), not a proof restructuring. Probe green first elaboration; all 14 axiom-clean `[propext, Classical.choice, Quot.sound]`.
-- **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87). Split by grounding: **A-3c-i** (materialization core 80–83) is a **+43-offset twin of L's 37–40** — third correction to the survey's "hand-crafted" call; ✅ **DONE 2026-12-21:** 8 `_gen` facts landed (`wl_a_mf_a/b_some/none_gen`, `wl_a_mt_a/b_some/none_gen`), hypothesis-parameterized so no shaped defs needed, with the two dual-push exhaustion exits retargeted (L→CTR_SEED(159) becomes A→SKEL_G(84)). **AW_B(88)** — fourth correction, ✅ **DONE 2026-12-21:** `wl_aw_b_some_gen`/`wl_aw_b_none_gen` twin the landed AW_A(87) drain-copy (`wl_aw_a_some_gen`/`wl_aw_a_none_gen`) under a simultaneous slot-swap (RFWD@6→SCR@11 becomes SCR@11→GENFUEL@10) + label-swap (self-loop 87→88, exit 88→86); completes the GENFUEL-build orientation pair with item-4's AW_A. **BF_A/BF_B(85–86)** — first *genuinely* hand-crafted landings (no token-swap twin), ✅ **DONE 2026-12-21:** `wl_bf_b_step` (push-only machine-constant `true`→GENFUEL@10, the x₀[|w|]=true cell; twins the landed `wl_a_e4_step`/`wl_a_e9_step` push-only shape — register `v` unchanged, proof `rfl`) + `wl_bf_a_some_gen`/`wl_bf_a_none_gen` (pop RUNW@1 but push a *constant* `false`, discarding the popped head into reg.1 — adapts the `wl_aw_a_*_gen` drain template with the push value swapped from popped `b` to constant `false`; exhaustion → MAT_SEL 116). Completes the GENFUEL-build leg (AW → BF_B → BF_A; pushes prepend so the last push lands at GENFUEL's head). **A-3c-ii remainder:** ENTRY(79) + POST_S(89) ✅ **DONE 2026-12-21** (5 facts: `wl_entry_some/none_gen`, `wl_post_s_true/false/none_gen` — pop + constant-push + branch-to-two-targets template); SKEL_G dispatch(84) remains hand-crafted (region-A mode-bit dispatch machinery L lacks).
+- **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87). Split by grounding: **A-3c-i** (materialization core 80–83) is a **+43-offset twin of L's 37–40** — third correction to the survey's "hand-crafted" call; ✅ **DONE 2026-12-21:** 8 `_gen` facts landed (`wl_a_mf_a/b_some/none_gen`, `wl_a_mt_a/b_some/none_gen`), hypothesis-parameterized so no shaped defs needed, with the two dual-push exhaustion exits retargeted (L→CTR_SEED(159) becomes A→SKEL_G(84)). **AW_B(88)** — fourth correction, ✅ **DONE 2026-12-21:** `wl_aw_b_some_gen`/`wl_aw_b_none_gen` twin the landed AW_A(87) drain-copy (`wl_aw_a_some_gen`/`wl_aw_a_none_gen`) under a simultaneous slot-swap (RFWD@6→SCR@11 becomes SCR@11→GENFUEL@10) + label-swap (self-loop 87→88, exit 88→86); completes the GENFUEL-build orientation pair with item-4's AW_A. **BF_A/BF_B(85–86)** — first *genuinely* hand-crafted landings (no token-swap twin), ✅ **DONE 2026-12-21:** `wl_bf_b_step` (push-only machine-constant `true`→GENFUEL@10, the x₀[|w|]=true cell; twins the landed `wl_a_e4_step`/`wl_a_e9_step` push-only shape — register `v` unchanged, proof `rfl`) + `wl_bf_a_some_gen`/`wl_bf_a_none_gen` (pop RUNW@1 but push a *constant* `false`, discarding the popped head into reg.1 — adapts the `wl_aw_a_*_gen` drain template with the push value swapped from popped `b` to constant `false`; exhaustion → MAT_SEL 116). Completes the GENFUEL-build leg (AW → BF_B → BF_A; pushes prepend so the last push lands at GENFUEL's head). **A-3c-ii remainder:** ENTRY(79) + POST_S(89) ✅ **DONE 2026-12-21** (5 facts: `wl_entry_some/none_gen`, `wl_post_s_true/false/none_gen` — pop + constant-push + branch-to-two-targets template); SKEL_G dispatch(84) ⏸️ **DEFERRED** (see §"SKEL_G deferral" below).
 - **A-3d** CC chain + special-cell E-chain (90–115): partial twins + accumulator/entry-exit; largest chunk, δ audit first.
 - **A-3e** MAT_SEL raw fact + CONST_DRAIN_A + GEN chain (116, 161–166): GEN chain rides A-3c's families.
 
@@ -236,6 +236,49 @@ compute-loop correction is the material change.
   accounting as a single slot.
 - **Entry/exit edges depend on the transition spec's survey** (correction cluster flow); coordinate
   so the two specs don't duplicate the δ reading of 159–167.
+
+## SKEL_G(84) deferral — technical hypothesis for next investigation
+
+**Status:** ⏸️ DEFERRED after seven failed probe strategies (v1–v7, 2026-12-21). The label is genuinely
+hand-crafted (region-A mode-bit dispatch machinery L lacks), but the failure pattern revealed a structural
+obstacle beyond "find the right shaped definition."
+
+**What we learned:** SKEL_G's δ combines e6-style triple-push [f,t,f]→O@18 with a mode-dispatch tail
+(pop@10 + branch). The triple-push values contain reads from intermediate update states:
+`Function.update S 10 []` appears *inside* the pushed values, not merely as part of the outer stack structure.
+
+Seven strategies tested (all fail):
+- v1: bare `rfl` → fails (nested pop wrapper prevents reduction)
+- v2: hupd+Eq.trans → untested (superseded by v3)
+- v3: type ascription + neq-helper → elaboration errors (congrArg lambda can't infer Cfg type)
+- v4: two-parameter shaped def → rfl fails (δ reads through `update S 10 []` which doesn't match shaped branches)
+- v5: lambda-based single-slot shaped def → test harness broken (missing Inhabited, simp misuse)
+- v6: E-chain pattern adaptation → same structural mismatch as v4
+- v7: E-chain with explicit type ascription → rfl still fails (shaped def doesn't reduce through δ)
+
+**Root cause hypothesis:** The proof isn't necessarily missing a rewrite. Its chosen abstraction boundary
+may be wrong. Unlike `wlE3Stk` (which works because its input already has the post-pop shape baked in),
+SKEL_G requires reasoning about the computational history that produced the intermediate states, not just
+matching the final syntactic shape.
+
+**Recommended direction for next investigation:** The missing abstraction may be an **intermediate-state
+evaluator** rather than another shaped-stack definition. Instead of trying to make the entire δ expression
+reduce into a matching shaped definition, consider decomposing the proof:
+
+1. Establish the intermediate states produced by each update.
+2. Prove the relevant reads against those states.
+3. Normalize the triple-push values independently.
+4. Reassemble the outer stack equality.
+
+This changes the proof boundary from matching the final syntactic shape to reasoning about the computational
+history that produced it. Not claiming this solves SKEL_G — it gives the next investigation a different
+direction rather than an eighth variation of v4/v6/v7.
+
+**Accounting:** 5 new proven facts (ENTRY + POST_S), 7 unsuccessful proof strategies, 1 unresolved structural
+obligation. Zero reason to compromise the axiom-clean baseline. The objective is not to make SKEL_G surrender;
+it's to discover whether SKEL_G is an isolated exception or evidence that the current proof machinery needs
+another layer. A-3d (CC chain + special-cell E-chain) may encounter another transition with the same
+intermediate-state behavior, which could reveal a reusable proof abstraction.
 
 ## Size
 
