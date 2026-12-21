@@ -20739,3 +20739,118 @@ theorem wl_a_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
 #print axioms wl_a_e9_step
 #print axioms wl_a_e10_some
 #print axioms wl_a_e10_none
+
+
+-- ============ A-3c-i CONST-materialization twin core (region-A labels 80–83) ============
+-- Twin-derived from L's landed materialization `_gen` facts (`wl_mat_pf_a_some_gen` … `wl_mat_pt_b_none_gen`,
+-- labels 37–40) by a uniform +43 Fin-168 label offset (37→80, 38→81, 39→82, 40→83). Hypothesis-parameterized
+-- (`_gen` form: arbitrary `stk` + slot hypothesis), so no shaped-stack defs are needed. The TWO divergences are
+-- the dual-push exhaustion exits: L's MAT_PF_B/MAT_PT_B exhaust to CTR_SEED(159); region A retargets MF_B/MT_B
+-- to SKEL_G(84) (δ WalkPhase.lean:802/:820). Exit retarget 159→84 inside otherwise-identical proof bodies.
+-- Spec: docs/state/walkledger-spec-a-dual-fuel.md §"Item 3 scoping" (A-3c-i). The GENFUEL-build + dispatch
+-- remainder (ENTRY 79, SKEL_G 84, BF_A/BF_B 85–86, AW_B 88, POST_S 89) is genuinely hand-crafted → A-3c-ii.
+/-- **wl_a_mf_a_some_gen** — MF_A(80) cons step (region-A CONST materialization): PF@12 = b::rest → pop b (reg.1 := some b), push onto SCR@11, self-loop 80. Twin of `wl_mat_pf_a_some_gen` (37), +43 label offset. -/
+theorem wl_a_mf_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h12 : stk (12 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (80 : Fin 168), v, stk⟩ =
+    some ⟨some (80 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (12 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩ := by
+  have hupd : Function.update stk (12 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (12 : Fin 27) <;> simp [Function.update, hk, h12]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mf_a_none_gen** — MF_A(80) exhaustion: PF@12 = [] → MF_B(81), reg.1 := none, @12 written back empty. Twin of `wl_mat_pf_a_none_gen` (37→38 becomes 80→81). -/
+theorem wl_a_mf_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h12 : stk (12 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (80 : Fin 168), v, stk⟩ =
+    some ⟨some (81 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (12 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (12 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (12 : Fin 27) <;> simp [Function.update, hk, h12]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mf_b_some_gen** — MF_B(81) cons step: SCR@11 = b::rest → pop b, dual-push CONST@16 + PF@12 (PF frozen across the walk), self-loop 81. Twin of `wl_mat_pf_b_some_gen` (38). -/
+theorem wl_a_mf_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (81 : Fin 168), v, stk⟩ =
+    some ⟨some (81 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (12 : Fin 27) (b :: stk (12 : Fin 27))⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mf_b_none_gen** — MF_B(81) exhaustion: SCR@11 = [] → **SKEL_G(84)**, reg.1 := none, @11 written back empty. REGION-A DIVERGENCE — L's `wl_mat_pf_b_none_gen` exhausts to CTR_SEED(159); region A retargets MF_B to SKEL_G (δ WalkPhase.lean:802). Exit retarget 159→84; body otherwise identical. -/
+theorem wl_a_mf_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (81 : Fin 168), v, stk⟩ =
+    some ⟨some (84 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mt_a_some_gen** — MT_A(82) cons step: PT@13 = b::rest → pop b, push onto SCR@11, self-loop 82. Twin of `wl_mat_pt_a_some_gen` (39), +43 offset. -/
+theorem wl_a_mt_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h13 : stk (13 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (82 : Fin 168), v, stk⟩ =
+    some ⟨some (82 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (13 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩ := by
+  have hupd : Function.update stk (13 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (13 : Fin 27) <;> simp [Function.update, hk, h13]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mt_a_none_gen** — MT_A(82) exhaustion: PT@13 = [] → MT_B(83), reg.1 := none, @13 written back empty. Twin of `wl_mat_pt_a_none_gen` (39→40 becomes 82→83). -/
+theorem wl_a_mt_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h13 : stk (13 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (82 : Fin 168), v, stk⟩ =
+    some ⟨some (83 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (13 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (13 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (13 : Fin 27) <;> simp [Function.update, hk, h13]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mt_b_some_gen** — MT_B(83) cons step: SCR@11 = b::rest → pop b, dual-push CONST@16 + PT@13 (PT frozen), self-loop 83. Twin of `wl_mat_pt_b_some_gen` (40). -/
+theorem wl_a_mt_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (83 : Fin 168), v, stk⟩ =
+    some ⟨some (83 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (13 : Fin 27) (b :: stk (13 : Fin 27))⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+/-- **wl_a_mt_b_none_gen** — MT_B(83) exhaustion: SCR@11 = [] → **SKEL_G(84)**, reg.1 := none, @11 written back empty. REGION-A DIVERGENCE — L's `wl_mat_pt_b_none_gen` exhausts to CTR_SEED(159); region A retargets MT_B to SKEL_G (δ WalkPhase.lean:820). Exit retarget 159→84; body otherwise identical. -/
+theorem wl_a_mt_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (83 : Fin 168), v, stk⟩ =
+    some ⟨some (84 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+#print axioms wl_a_mf_a_some_gen
+#print axioms wl_a_mf_a_none_gen
+#print axioms wl_a_mf_b_some_gen
+#print axioms wl_a_mf_b_none_gen
+#print axioms wl_a_mt_a_some_gen
+#print axioms wl_a_mt_a_none_gen
+#print axioms wl_a_mt_b_some_gen
+#print axioms wl_a_mt_b_none_gen

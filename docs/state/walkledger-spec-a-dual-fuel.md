@@ -11,8 +11,10 @@ DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings". **Item 4 (RF
 in `lean/WalkLedger.lean`. **Item-3 scoping DONE 2026-12-21** (§"Item 3 scoping"): grounded δ re-parse
 + twin-diff pin item 3's route — the compute loop + generic E-chain (61–78) twin-derive from L's landed
 41–58 cluster, correcting the survey's "hand-crafted" call; items 3/5/6 remain. **A-3a (item-3 compute
-loop 61–68) + A-3b (generic E-chain 69–78) LANDED 2026-12-21** — 28 step facts at WalkLedger.lean EOF,
-axiom-clean. This workstream gates
+loop 61–68) + A-3b (generic E-chain 69–78) + A-3c-i (CONST-materialization core 80–83) LANDED
+2026-12-21** — 36 step facts at WalkLedger.lean EOF, axiom-clean. A-3c grounding corrected the
+"hand-crafted" call a third time: the materialization core twins L's 37–40 (+43 offset); only the
+GENFUEL build + dispatch remainder is hand-crafted (→ A-3c-ii). This workstream gates
 9c's unconditional form
 (the 62-label step-fact surface and the RFWD-emptying pin are prerequisites for discharging the
 A-hypothesis).
@@ -174,7 +176,7 @@ compute-loop correction is the material change.
 
 - **A-3a** compute-loop twin battery (61–68): twin-derive from L 41–48, hand-adjust RESTORE_C. Establishes A's compute shaped families. ✅ **DONE 2026-12-21:** 14 raw step facts landed at WalkLedger.lean EOF (`wl_a_fused_allnone`/`wl_a_fused_some`, `wl_a_retain_step`, `wl_a_compute_step`, `wl_a_fin_true`/`false`, `wl_a_fin_c_true`/`false`, `wl_a_restore_c_some`/`none`, `wl_a_restore_s_some`/`none`, `wl_a_newctr_some`/`none`). 13 are pure Fin-168 label-token swaps of L's 41–48 (shaped defs reused as-is, rDrain precedent :6839); the one hand-crafted divergence is `wl_a_restore_c_some` — region A discards the popped Rc head (single-slot @24 update, no CONST@16 push). Probe green first elaboration, all 14 axiom-clean `[propext, Classical.choice, Quot.sound]`. FUSED sub-combination battery + RETAIN non-lockstep cases deferred.
 - **A-3b** generic E-chain twin battery (69–78): twin-derive from L 49–58, exit retargeted to MAT_SEL. ✅ **DONE 2026-12-21:** 14 raw step facts landed at WalkLedger.lean EOF (`wl_a_e1_step` … `wl_a_e10_none`). All 14 are pure token-swaps of L's E-chain facts under a uniform +20 label offset (49→69 … 58→78); shaped defs (`wlE3Stk`/`wlE5Stk`/`wlE8Stk`/`wlE10Stk`) + `wl_update3_same_slot` reused as-is. The one divergence — E10's exhaustion exit — is a label retarget (L 58→DRIVER(59) becomes A 78→MAT_SEL(116), δ WalkPhase.lean:776), not a proof restructuring. Probe green first elaboration; all 14 axiom-clean `[propext, Classical.choice, Quot.sound]`.
-- **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87): hand-crafted shaped families.
+- **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87). Split by grounding: **A-3c-i** (materialization core 80–83) is a **+43-offset twin of L's 37–40** — third correction to the survey's "hand-crafted" call; ✅ **DONE 2026-12-21:** 8 `_gen` facts landed (`wl_a_mf_a/b_some/none_gen`, `wl_a_mt_a/b_some/none_gen`), hypothesis-parameterized so no shaped defs needed, with the two dual-push exhaustion exits retargeted (L→CTR_SEED(159) becomes A→SKEL_G(84)). **A-3c-ii** (genuinely hand-crafted remainder: ENTRY dispatch 79, SKEL_G mode-dispatch 84, GENFUEL build BF_A/BF_B 85–86, AW_B 88, POST_S 89) remains.
 - **A-3d** CC chain + special-cell E-chain (90–115): partial twins + accumulator/entry-exit; largest chunk, δ audit first.
 - **A-3e** MAT_SEL raw fact + CONST_DRAIN_A + GEN chain (116, 161–166): GEN chain rides A-3c's families.
 
@@ -199,8 +201,7 @@ compute-loop correction is the material change.
    + generic E-chain (61–78) twin-derive from L's 41–58 (one intentional RESTORE_C divergence); GEN
    chain rides an internal-A twin of CONST materialization; ~38 labels remain hand-crafted. Increment
    sequencing proposed there (owner-steerable). **A-3a (compute loop 61–68) + A-3b (generic E-chain
-   69–78) LANDED 2026-12-21** — 28 step facts; A-3a = 13 twin-swaps + hand-crafted RESTORE_C(66), A-3b =
-   14 pure token-swaps (+20 offset) with E10's exit retargeted to MAT_SEL; see §"Item 3 scoping". A-3c…A-3e remain.
+   69–78) + A-3c-i (CONST-materialization core 80–83) LANDED 2026-12-21** — 36 step facts; A-3a = 13 twin-swaps + hand-crafted RESTORE_C(66), A-3b = 14 pure token-swaps (+20 offset) with E10's exit retargeted to MAT_SEL, A-3c-i = 8 `_gen` twins of L's 37–40 (+43 offset, dual-push exits retargeted 159→84); see §"Item 3 scoping". A-3c grounding corrected the "hand-crafted" call a third time (materialization core is a twin). A-3c-ii + A-3d…A-3e remain.
 4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
    proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
    (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
