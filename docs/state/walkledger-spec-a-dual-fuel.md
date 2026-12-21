@@ -6,9 +6,11 @@ legs bank the reusable machinery). Grounded against HEAD `e30582c` (post inc 5g)
 **Update (2026-12-21, post arc):** item 2's OWNER FORK is DECIDED (post-8g): **(iii) sequencing
 with (ii) target shape** — recorded in the descent spec §"The A-fork"; item 7 proceeds with an
 explicit A-hypothesis slot and `walk_terminates` lands conditional on it. Item 1 (A-section δ survey)
-DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings"; items 3/4/5/6 stay pending. This
-workstream gates 9c's unconditional form (the 62-label step-fact surface and the RFWD-emptying pin are
-prerequisites for discharging the A-hypothesis).
+DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings". **Item 4 (RFWD-emptying pin) DONE
+2026-12-21** — `wl_A_rfwd_empty` (+ the AW_A(87) step-fact pair and the two packaging helpers), landed
+in `lean/WalkLedger.lean`; items 3/5/6 stay pending. This workstream gates 9c's unconditional form
+(the 62-label step-fact surface and the RFWD-emptying pin are prerequisites for discharging the
+A-hypothesis).
 **Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
 reasoning"), §4 component roles, §9.33.D numbering note authoritative.
 
@@ -41,8 +43,9 @@ ties or a sanctioned region-level nested WF argument.
 - Label-parity mirror: `src/label_parity.rs` pins A at 62 labels (even region — owner-descent count
   exactly at the ceil(n/2) threshold rule).
 
-**Missing (re-grounded against HEAD `bb8a765`):** zero raw step facts for A's 62 labels; no A measure
-component. **Correction:** entry/exit edges are NO LONGER unpinned — inc 6d/6e landed them after this
+**Missing (re-grounded against HEAD `bb8a765`):** zero raw step facts for A's 62 labels *beyond the
+AW_A(87) drain pair* (item 4 landed `wl_aw_a_some_gen`/`wl_aw_a_none_gen` + the RFWD-emptying pin); no A
+measure component. **Correction:** entry/exit edges are NO LONGER unpinned — inc 6d/6e landed them after this
 spec's `e30582c` grounding (`wl_L_exit_reaches_161`, `wl_cell_exit_reaches_161`,
 `wl_mat_sel_exit_bdriver_gen`, `wl_mat_sel_gen_{mf,mt}_gen`; see §"Survey findings"). The A-ENTRY(79)
 vs CONST_DRAIN_A(161) branch is resolved: 161 drains the L-selection residue → 79 pops one RUNW marker
@@ -142,8 +145,18 @@ are exactly what that fix must cover.
    decisions"), this fork gets surfaced, not guessed. `wlFuelSlot .A = none` stays regardless.
 3. **Raw step facts for A labels** (62 — the largest label surface in the walk). Survey decides the
    derivation route; expect hand-crafted shaped families like inc 5f/5g.
-4. **RFWD-emptying gap pin** (the header's explicit obligation): prove the RFWD@6 drain-to-empty
-   behavior that grounding flagged as unpinned.
+4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
+   proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
+   (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
+   → push SCR@11, self-loop; exhaustion → AW_B 88), so plain structural induction on the RFWD list mirrors
+   `wl_L_fuel_iterate_aux`. Two new step facts (`wl_aw_a_some_gen` / `wl_aw_a_none_gen`, two-slot towers
+   mirroring `wl_repair_some_gen`/`wl_repair_none_gen`) plus **packaging helpers** (`wl_aw_a_drain_step_gen`
+   / `wl_aw_a_exhaust_gen`) that prove the per-step slot facts at a PLAIN `Fin 27 → List Bool` stack — the
+   `wl_ldriver_visit_consume_gen` lesson: `rcases` on a Cfg leaves the stack at the dependent `(k : K) →
+   List (Γ k)` type, where `Function.update` read-backs unfold into cast-laden dite reductions simp/`dif`
+   cannot reduce, so the induction consumes packaged facts via `obtain` instead of reading back on the
+   dependent stack. Orbit composition via `wl_orbit_add` + type-directed `Eq.trans` (no rw on the step
+   equation — the Λ/Fin 168 boundary). Axiom-clean `[propext, Classical.choice, Quot.sound]`.
 5. **Zero-width degeneration separation** (§7): A's zero-width case stays a separate statement; no
    contamination of general A reasoning. Scope what "separate" means concretely after the survey.
 6. **Integration with the descent spec**: route A labels in the global dispatch to whatever item 2

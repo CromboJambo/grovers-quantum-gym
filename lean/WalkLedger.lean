@@ -20000,3 +20000,139 @@ theorem wl_walk_terminates_of_A (M : SimpleTM) (T n : ℕ) (w residue : List Boo
     exact horEnd
 
 #print axioms wl_walk_terminates_of_A
+
+-- ================= A dual-fuel item 4 — RFWD-emptying pin ==
+-- The header's explicit grounding obligation (WalkLedger.lean:65-68): the RFWD@6-emptying gap
+-- must be pinned before any W = 2T+n+1 fuel formula. Region A drains RFWD@6 ONLY at AW_A(87)
+-- (survey: walkledger-spec-a-dual-fuel.md §"Survey findings"), whose δ (WalkPhase.lean:853-861)
+-- is a drain loop: pop RFWD@6 → push SCR@11, self-loop; exhaustion → AW_B(88).
+--
+-- Structure mirrors the landed fuel_iterate family (wl_L_fuel_iterate_aux :5643) and the two-slot
+-- drain precedents wl_repair_some_gen / wl_repair_none_gen (:14472/:14485). Difference from L's
+-- DRIVER(59) visit: each AW_A drain step is exactly ONE step (no multi-step visit), and exhaustion
+-- EXITS to AW_B(88) rather than self-looping — so the nil case takes one exhaustion step (k = 1)
+-- and the conclusion pins the reached label to 88. Evidence gate respected (U-7 / AC-5d):
+-- existence-only "some orbit reaches empty RFWD@6", no step-count bound.
+--
+-- PACKAGING-HOLDER STRUCTURE (the wl_L_fuel_iterate_aux lesson): rcases on a Cfg leaves the stack
+-- at the abstract dependent type `(k : K) → List (Γ k)`, and Function.update read-backs there
+-- unfold into cast-laden dite reductions (`h ▸ b`) that simp/dif cannot reduce. So the per-step
+-- slot facts are packaged in helpers that take a PLAIN `Fin 27 → List Bool` stack (where
+-- `simp [Function.update]` closes the read-backs), and the induction consumes them via obtain —
+-- exactly how wl_ldriver_visit_consume_gen feeds wl_L_fuel_iterate_aux.
+
+open walkPhaseTM in
+/-- **AW_A cons step, generalized.** From any stack with RFWD@6 = b :: rest, one step at label 87
+    pops b (reg.1 := some b), pushes it onto SCR@11, self-loops (pass 1 of the orientation-restoring
+    copy). Two-slot tower mirrors wl_repair_some_gen. -/
+theorem wl_aw_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h6 : S (6 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (87 : Fin 168), v, S⟩ =
+    some ⟨some (87 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (6 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))⟩ := by
+  have hupd : Function.update S (6 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (6 : Fin 27) <;> simp [Function.update, hk, h6]
+  rw [← hupd]
+  rfl
+
+/-- **AW_A exhaustion step, generalized.** RFWD@6 = [] routes to AW_B(88), reg.1 := none, stack
+    unchanged (no push on the exhaustion branch). Mirrors wl_repair_none_gen. -/
+theorem wl_aw_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h6 : S (6 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (87 : Fin 168), v, S⟩ =
+    some ⟨some (88 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (6 : Fin 27) []⟩ := by
+  have hupd : Function.update S (6 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (6 : Fin 27) <;> simp [Function.update, hk, h6]
+  rw [← hupd]
+  rfl
+
+/-- **AW_A drain step, packaged (cons).** One drain step from a plain-stack config with RFWD@6 =
+    marker :: tRest reaches cfg₂ (the two-slot tower) with label still 87 and slot 6 = tRest. The
+    slot facts are proved here at the PLAIN stack type (where `simp [Function.update]` closes the
+    read-backs) so the induction never reads back on a dependent stack. -/
+theorem wl_aw_a_drain_step_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (S : Fin 27 → List Bool) (h6 : S (6 : Fin 27) = marker :: tRest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (87 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (87 : Fin 168) ∧
+      cfg₂.stk (6 : Fin 27) = tRest := by
+  refine ⟨⟨some (87 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (6 : Fin 27) tRest)
+        (11 : Fin 27) (marker :: S (11 : Fin 27))⟩, ?_, rfl, ?_⟩
+  · exact wl_aw_a_some_gen v marker tRest S h6
+  · show (Function.update (Function.update S (6 : Fin 27) tRest)
+        (11 : Fin 27) (marker :: S (11 : Fin 27))) (6 : Fin 27) = tRest
+    simp [Function.update]
+
+/-- **AW_A exhaustion step, packaged.** RFWD@6 = [] routes to AW_B(88); the reached config has slot
+    6 = []. Plain-stack read-back, as in wl_aw_a_drain_step_gen. -/
+theorem wl_aw_a_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h6 : S (6 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (87 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (88 : Fin 168) ∧
+      cfg₂.stk (6 : Fin 27) = [] := by
+  refine ⟨⟨some (88 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (6 : Fin 27) []⟩, ?_, rfl, ?_⟩
+  · exact wl_aw_a_none_gen v S h6
+  · show (Function.update S (6 : Fin 27) []) (6 : Fin 27) = []
+    simp [Function.update]
+
+/-- **RFWD-emptying, list induction.** For every RFWD list `rfwd`, any AW_A(87) config with slot
+    6 = `rfwd` has an orbit reaching a config at AW_B(88) whose slot 6 is `[]` — the dual-fuel
+    drain consumes all RFWD markers. Plain structural induction on `rfwd`: nil case takes the one
+    exhaustion step (k = 1); cons case runs one drain step and applies the IH at the reached config.
+    Orbit composition via wl_orbit_add + type-directed Eq.trans (no rw on the step equation — the
+    Λ/Fin 168 implicit-transparency boundary, same discipline as wl_L_fuel_iterate_aux). -/
+theorem wl_A_rfwd_empty_aux : ∀ (rfwd : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (87 : Fin 168) → cfg.stk (6 : Fin 27) = rfwd →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (88 : Fin 168) ∧
+        cfg'.stk (6 : Fin 27) = [] := by
+  intro rfwd
+  induction rfwd with
+  | nil =>
+    intro cfg h87 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_aw_a_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (87 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0  -- wlOrbit 1 cfg = wlOrbit 0 cfg₂
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h87 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_aw_a_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (87 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1  -- wlOrbit (1+k') cfg = wlOrbit k' cfg₂
+    exact Eq.trans hadd horbit'
+
+/-- **RFWD-emptying (config form).** From any AW_A(87) config, some orbit reaches AW_B(88) with
+    RFWD@6 = [] — the region-A dual-fuel drain consumes all RFWD markers. This pins the header's
+    RFWD-emptying gap (WalkLedger.lean:67), a prerequisite for the W = 2T+n+1 fuel formula and the
+    A-region nested WF (decided A-fork, descent spec §"The A-fork"). Existence-only (AC-5d); no
+    numeric step bound. -/
+theorem wl_A_rfwd_empty {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (88 : Fin 168) ∧
+      cfg'.stk (6 : Fin 27) = [] :=
+  wl_A_rfwd_empty_aux (cfg.stk (6 : Fin 27)) cfg h87 rfl
+
+#print axioms wl_aw_a_some_gen
+#print axioms wl_aw_a_none_gen
+#print axioms wl_aw_a_drain_step_gen
+#print axioms wl_aw_a_exhaust_gen
+#print axioms wl_A_rfwd_empty_aux
+#print axioms wl_A_rfwd_empty
