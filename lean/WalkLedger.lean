@@ -21249,3 +21249,72 @@ theorem wl_a_newctr_none_sc (v : CCReg) (o : List Bool) (S : Fin 27 → List Boo
 #print axioms wl_a_restore_s_none_sc
 #print axioms wl_a_newctr_some_sc
 #print axioms wl_a_newctr_none_sc
+
+-- ============================================================================
+-- A-3d-ii-a: CC chain (region-A labels 90–91) — C₀ copy via SCR.
+-- CC_A(90): drain-copy twin of AW_A(87) — slot swap RFWD@6→Ctr@17, label 87→90/88→91.
+-- CC_B(91): dual-push drain twin of MF_B(81) — push targets CONST@16+PF@12 → C0KEEP@5+Ctr@17,
+--           label 81→91/84→92. Proof structure identical (hupd + rw + rfl).
+-- ============================================================================
+
+/-- **wl_cc_a_some_gen** — CC_A(90) cons step: Ctr@17 = b::rest → pop b, push onto SCR@11, self-loop 90.
+    Slot-swap twin of `wl_aw_a_some_gen` (RFWD@6→SCR@11 becomes Ctr@17→SCR@11). -/
+theorem wl_cc_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h17 : S (17 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (90 : Fin 168), v, S⟩ =
+    some ⟨some (90 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (17 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))⟩ := by
+  have hupd : Function.update S (17 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (17 : Fin 27) <;> simp [Function.update, hk, h17]
+  rw [← hupd]
+  rfl
+
+/-- **wl_cc_a_none_gen** — CC_A(90) exhaustion: Ctr@17 = [] → CC_B(91), reg.1 := none, @17 written back empty.
+    Slot-swap twin of `wl_aw_a_none_gen`. -/
+theorem wl_cc_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h17 : S (17 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (90 : Fin 168), v, S⟩ =
+    some ⟨some (91 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (17 : Fin 27) []⟩ := by
+  have hupd : Function.update S (17 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (17 : Fin 27) <;> simp [Function.update, hk, h17]
+  rw [← hupd]
+  rfl
+
+/-- **wl_cc_b_some_gen** — CC_B(91) cons step: SCR@11 = b::rest → pop b, dual-push C0KEEP@5 + Ctr@17
+    (Ctr restored, C0KEEP LSB-first), self-loop 91. Dual-push twin of `wl_a_mf_b_some_gen`
+    (CONST@16+PF@12 becomes C0KEEP@5+Ctr@17). -/
+theorem wl_cc_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (91 : Fin 168), v, stk⟩ =
+    some ⟨some (91 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (5 : Fin 27) (b :: stk (5 : Fin 27)))
+        (17 : Fin 27) (b :: stk (17 : Fin 27))⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+/-- **wl_cc_b_none_gen** — CC_B(91) exhaustion: SCR@11 = [] → FUSED_S(92), reg.1 := none, @11 written back empty.
+    Twin of `wl_a_mf_b_none_gen` (exit retargeted SKEL_G(84)→FUSED_S(92)). -/
+theorem wl_cc_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (91 : Fin 168), v, stk⟩ =
+    some ⟨some (92 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+#print axioms wl_cc_a_some_gen
+#print axioms wl_cc_a_none_gen
+#print axioms wl_cc_b_some_gen
+#print axioms wl_cc_b_none_gen
