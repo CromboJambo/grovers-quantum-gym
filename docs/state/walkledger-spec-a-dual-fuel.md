@@ -202,6 +202,33 @@ compute-loop correction is the material change.
      Keeps μ a flat triple; touches the gated general-lex assembly.
    Per the termination-measure-lex discipline ("design-doc internal contradictions are owner
    decisions"), this fork gets surfaced, not guessed. `wlFuelSlot .A = none` stays regardless.
+
+   **OWNER DECISION 2026-12-21: Option (i) — sequential phases.** Hard gate verified PASS before
+   commitment. Feasibility evidence (transition-graph census, WalkPhase.lean δ source):
+
+   - **RUNW@1**: zero push sites in the entire δ; popped only at ENTRY(79) (single mode-determination
+     pop) and BF_A(85) (drain loop). Monotonically decreasing; never replenished.
+   - **RFWD@6**: one push site — repair label 26 (WREV@4 → RFWD@6), strictly inside the P1 pipeline
+     (labels 24–28), which is forward-only and unreachable from any label ≥ 60. One pop site — AW_A(87)
+     drain loop. Replenishment after depletion is structurally impossible.
+   - **Consumption order within region A**: ENTRY(79) pops 1 RUNW marker → materialization + special cell
+     → POST_S(89) → AW_A(87) drains RFWD@6 to empty → AW_B(88) → BF_B(86) → BF_A(85) drains remaining
+     RUNW@1 → MAT_SEL(116). RFWD depletion strictly precedes RUNW drain; phases are sequential, not
+     interleaved.
+   - **Generic cell loop is closed**: MAT_SEL(116) → GEN_MF/MT(162–165) → GEN_SKEL(166) → FUSED(61) →
+     E-chain(69–78) → E10 exhaustion → MAT_SEL(116). No backward edge to labels < 60; no path back to
+     repair(26) or any fuel-replenishment site.
+   - **No phase-cycle counterexample exists.** Neither fuel can be replenished after its depletion phase
+     begins. Option (i)'s sequencing assumption is validated by the transition graph, not assumed.
+
+   **Design caveat for measure formalization:** ENTRY(79) pops one RUNW marker *before* the RFWD phase.
+   The lex measure must account for this pre-phase consumption — either as a "phase 0" with its own
+   descent, or by folding it into the initial condition of the RUNW counter. This is a design detail,
+   not a feasibility blocker.
+
+   **Zero-width interaction (Item 5 Invariant 2):** For |w|=0, POST_S(89) routes mode=true → DRIVER(130)
+   *before* AW_A/BF_A — neither fuel slot is ever touched. The dual-fuel measure is structurally
+   unreachable for the zero-width case; the descent theorem carries |w|≥1 as an explicit hypothesis.
 3. **Raw step facts for A labels** (62 — the largest label surface in the walk). Scoping DONE
    2026-12-21 (§"Item 3 scoping"): route pinned by mechanical twin-diff, not assumption — compute loop
    + generic E-chain (61–78) twin-derive from L's 41–58 (one intentional RESTORE_C divergence); GEN
@@ -223,8 +250,39 @@ compute-loop correction is the material change.
    cannot reduce, so the induction consumes packaged facts via `obtain` instead of reading back on the
    dependent stack. Orbit composition via `wl_orbit_add` + type-directed `Eq.trans` (no rw on the step
    equation — the Λ/Fin 168 boundary). Axiom-clean `[propext, Classical.choice, Quot.sound]`.
-5. **Zero-width degeneration separation** (§7): A's zero-width case stays a separate statement; no
-   contamination of general A reasoning. Scope what "separate" means concretely after the survey.
+5. **Zero-width degeneration separation** (§7): ✅ **CONTRACT DEFINED 2026-12-21.** Three invariants,
+   each grounded in existing machinery (no new proof obligations; structural evidence from δ + landed facts):
+
+   **Invariant 1 — Structural separation.** The mode bit at GENFUEL@10 head (set by ENTRY(79)'s RUNW@1
+   pop) is the structural discriminator: `none` → mode=true → PT materialization path (MT_A 82);
+   `some b` → mode=false → PF materialization path (MF_A 80). The two paths use disjoint materialization
+   chains (MF vs MT) and disjoint CONST sources (PF@12 vs PT@13).
+   *Evidence:* δ WalkPhase.lean:780–788 (ENTRY branch); landed `wl_entry_some_gen`/`wl_entry_none_gen`;
+   StreamModel `sm_full_dw0_encoder` (native_decide pin, |w|=0 → special cell alone, sym=x₀[0]=true).
+
+   **Invariant 2 — Measure separation.** The dual-fuel descent argument (Item 2 sequential phases) is
+   structurally unreachable for |w|=0: POST_S(89) routes mode=true → DRIVER(130) *before* AW_A(87)/BF_A(85),
+   so neither RUNW@1 nor RFWD@6 is ever drained in the zero-width case. The general measure map excludes
+   A's dual source entirely (`wlFuelSlot .A = none`, WalkLedger.lean:213) — no single-slot descent theorem
+   can accidentally capture A's fuel. The positive-width descent carries |w|≥1 as an implicit precondition,
+   discharged by the mode-bit branch at ENTRY/POST_S.
+   *Evidence:* δ WalkPhase.lean:871–877 (POST_S true→130, false→87); landed `wl_post_s_true`/`wl_post_s_false`;
+   `wlFuelSlot` definition + comment "zero-width guardrail" (WalkLedger.lean:200–201, 2942–2943).
+
+   **Invariant 3 — Semantic separation.** |w|=0 does not silently inherit ordinary OWNER behavior: it takes
+   the PT path (MT_A/MT_B materialization), exits region A after the special cell alone (POST_S → DRIVER 130),
+   and never enters the GENFUEL-build chain (AW_A → AW_B → BF_B → BF_A) or the generic-cell dispatch loop
+   (MAT_SEL → GEN_MF/MT → GEN_SKEL → FUSED). The StreamModel D-w0 note confirms this is a boundary instance
+   of the unified `smGenA` formula (range(1) = special cell), not a separate model branch — but on the machine
+   side the semantic path is distinct (PT not PF, no generic cells, no dual-fuel consumption).
+   *Evidence:* StreamModel.lean:39–48 (D-w0 note); δ structure (ENTRY→82 vs 80; POST_S→130 vs 87);
+   landed step facts for MT_A/MT_B (`wl_a_mt_a_some_gen` etc.) confirming the PT path is fully covered
+   independently of the PF path.
+
+   **Integration obligation (Item 6):** A's dual-fuel descent theorem must carry |w|≥1 as an explicit
+   hypothesis (or equivalently, mode=false as a precondition). The |w|=0 case is a separate statement
+   discharged by Invariant 2's structural unreachability — no new proof needed, only the hypothesis
+   discipline at the integration boundary.
 6. **Integration with the descent spec**: route A labels in the global dispatch to whatever item 2
    decides (per-label ties or nested argument).
 
