@@ -21596,3 +21596,34 @@ theorem wl_a_se14_none_gen (v : CCReg) (S : Fin 27 → List Bool)
 #print axioms wl_a_se13_step
 #print axioms wl_a_se14_some_gen
 #print axioms wl_a_se14_none_gen
+
+-- ============================================================================
+-- A-3d-i-b: RETAIN_S(93) — hand-crafted simplification of generic RETAIN(62).
+-- Single stride branch (no CONST branch, no Rc@24 push — "Rc save deliberately
+-- SKIPPED" per δ comment WalkPhase.lean:906–912). Register passes through unchanged.
+-- Coverage: d?-some lockstep (matching wl_a_retain_step's coverage level);
+-- non-lockstep d?-none cases deferred.
+-- ============================================================================
+
+/-- **wl_a_retain_s_some** — RETAIN_S(93) stride-some: H@19 ← d, lenH marker false@22, Rs@25 ← s → COMPUTE(94).
+    Simplification of `wl_a_retain_step` (62→63): drops the CONST branch and Rc@24 push. -/
+theorem wl_a_retain_s_some (d y s c4 c5 : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (93 : Fin 168), (some d, some y, some s, c4, c5), S⟩ =
+    some ⟨some (94 : Fin 168), (some d, some y, some s, c4, c5),
+      Function.update
+        (Function.update
+          (Function.update S (19 : Fin 27) (d :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27)))
+        (25 : Fin 27) (s :: S (25 : Fin 27))⟩ := by rfl
+
+/-- **wl_a_retain_s_none** — RETAIN_S(93) stride-none: H@19 ← d, lenH marker false@22, NO Rs push → COMPUTE(94).
+    The special cell skips RESTORE_C by design, so stride is the only conditional save. -/
+theorem wl_a_retain_s_none (d y c4 c5 : Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (93 : Fin 168), (some d, some y, none, c4, c5), S⟩ =
+    some ⟨some (94 : Fin 168), (some d, some y, none, c4, c5),
+      Function.update
+        (Function.update S (19 : Fin 27) (d :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27))⟩ := by rfl
+
+#print axioms wl_a_retain_s_some
+#print axioms wl_a_retain_s_none
