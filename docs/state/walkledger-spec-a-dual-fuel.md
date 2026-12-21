@@ -3,6 +3,11 @@
 **Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: this
 spec runs FOURTH (after the transitions survey pins its entry/exit edges and the descent's non-A
 legs bank the reusable machinery). Grounded against HEAD `e30582c` (post inc 5g).
+**Update (2026-12-21, post arc):** item 2's OWNER FORK is DECIDED (post-8g): **(iii) sequencing
+with (ii) target shape** — recorded in the descent spec §"The A-fork"; item 7 proceeds with an
+explicit A-hypothesis slot and `walk_terminates` lands conditional on it. Items 1/3/4/5/6 stay
+pending — this workstream is what gates 9c's unconditional form (the A-section survey, the 62-label
+step-fact surface, and the RFWD-emptying pin are prerequisites for discharging the A-hypothesis).
 **Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
 reasoning"), §4 component roles, §9.33.D numbering note authoritative.
 

@@ -3,6 +3,13 @@
 **Status:** owner-picked (2026-12-20) — weave order **2 → 4 → partial 1 → 3 → rest of 1**: this
 spec runs FIRST (items 1/2/4/5 standalone; item 3 fuel iteration rides the descent spec's rDrain
 cycle-return). Grounded against HEAD `e30582c` (post inc 5g).
+**Update (2026-12-21, post arc):** items 1/2/4 LANDED — slot-4 invariance battery over rMat
+(inc 6a), generalized R-driver pops `wl_rdriver_some_gen` (inc 6b), exit-chain attachment
+`wl_R_exit_reaches_halt` (inc 6c). Item 3's full version landed inside the descent workstream as
+inc 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit` — all TMARK2@4 consumed → HALTED), per
+this spec's dependency-note decision. Item 5 stays re-scoped to the B.4 prelude-facts workstream
+with its explicit gate (provenance links landed: `wl_entry_wrev`, `wl_bdriver_none`,
+`wl_rdriver_some/none`; the DUP-loading gap keeps its scoped owner).
 **Design doc:** §8 rDrain nuance + §9 inc-5 notes authoritative. Fuel-slot discipline: R2
 (`wlFuelSlot` — a slot is that region's fuel ONLY in that phase; never a global sum).
 

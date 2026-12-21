@@ -221,12 +221,12 @@ papers/
 
 The `lean/` directory contains formal correctness work in Lean 4.
 
-**Proof inventory (re-derived 2026-12-19 via `scripts/lean-audit` extract_decls; WalkLedger refreshed 2026-12-20 post inc 4u):** 1,732 declarations across 51 non-empty Lean files — 1,286 in 26 substantive libraries/work files, 426 in 17 probe files (instance-level verification pins for the Cook–Levin/WalkPhase arcs), 20 in 8 test files. Convention: namespace-aware theorem/lemma/def/abbrev counts (the audit tool's convention); supersedes the Dec 2026 hand-count table (411 across 29 files), which mixed conventions and undercounted — e.g., PvsNP listed at 48 vs. 257 here:
+**Proof inventory (re-derived 2026-12-19 via `scripts/lean-audit` extract_decls; WalkLedger refreshed 2026-12-21 post inc 9b-2b-i):** 2,146 declarations across 51 non-empty Lean files — 1,700 in 26 substantive libraries/work files, 426 in 17 probe files (instance-level verification pins for the Cook–Levin/WalkPhase arcs), 20 in 8 test files. Convention: namespace-aware theorem/lemma/def/abbrev counts (the audit tool's convention); supersedes the Dec 2026 hand-count table (411 across 29 files), which mixed conventions and undercounted — e.g., PvsNP listed at 48 vs. 257 here:
 
 | File | Decls | Topic |
 |------|-------|-------|
 | PvsNP.lean | 257 | Complexity theory foundations + Cook–Levin verifier repair (Verifier computability, bridge transport, NP_reduces_to_SAT) |
-| WalkLedger.lean | 295 | M3′c-1 bounded-termination substrate: prelude peel law, regionOf, cellWork maps, μ assembly, chain-phase WF reachability of DRIVER(59), L-region fuel iteration + exit to CONST_DRAIN_A(161) (every cell-path config drains — existence-only; incs 4p-C→4u) — in progress; walk_terminates not yet assembled |
+| WalkLedger.lean | 709 | M3′c-1 bounded-termination substrate: prelude peel law, regionOf, cellWork maps, μ assembly, chain-phase WF reachability of DRIVER(59), L-region exit, then the region-completion arcs (B/rDrain/rMat cell-path → DRIVER(59); Spec 1 items 1–5 closed; incs 5a→8g), conversion battery labels 4–35 + `wl_prelude_reaches_mat` (8h–8l), and the item-7 assembly substrate — gate audits + entry pin (9a), `wlATerminates` + B-entry dispatch (9b-1), `_p26` BLANK@26 preservation family across QLOOP/PSV cycles + all 21 conv-chain segments (9b-2a→9b-2b-i) — in progress; walk_terminates not yet assembled (9b-2b-ii + 9c remain) |
 | CookLevinBuilder.lean | 93 | Cook–Levin builder-machine arc M0→M3′b: FinTM2 skeleton, closed parse/delta machines consuming tape data, per-cell δ replication encoding, setup-region consumption |
 | G3Evaluator.lean | 88 | G3 evaluator control suite (work file — standalone check via lake env lean, not a build target) |
 | SimpleTMToFinTM2.lean | 81 | Turing machine formalizations (SimpleTM → FinTM2 simulation; discharged Dec 2026) |

@@ -4,6 +4,12 @@
 spec runs SECOND (survey + L→A leg early; A→B reachability after the survey pins A's exit edge;
 rDrain→halt attachment rides the descent spec's rDrain cycle-return). Grounded against HEAD
 `e30582c` (post inc 5g).
+**Update (2026-12-21, post arc):** items 1–2 LANDED (inc 6d survey + execution-order pin; inc 6e
+L→A transition reachability via CONST_DRAIN_A — both ✅ in the work-items table). Item 3's
+orbit-level A→B version stays deferred: the post-8g A-fork decision (descent spec §"The A-fork")
+routes item 7 through an explicit A-hypothesis slot, so the orbit-level attachment rides the
+a-dual-fuel workstream. Items 4–5 unchanged (boundary measure-drop ties pending; rDrain→halt
+region-level attachment still rides descent cycle-return composition).
 **Design doc:** §4 component roles + §8 rDrain nuance authoritative; in-file blocker inventory
 (WalkLedger.lean:2936–2948) is the source list.
 
