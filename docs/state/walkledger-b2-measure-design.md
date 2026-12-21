@@ -841,3 +841,35 @@ only errors were 15 call sites missing the head/tail args — `wl_adv_*_gen v S 
 compositions have EVERY piece: QLOOP = wl_step3_cons + wl_adv_c_reaches_5 + wl_step5_* +
 wl_flip_c_reaches_3; PSV LOOP = wl_step32_cons + wl_adv_psv_reaches_34 + wl_step34_* +
 wl_flip_psv_reaches_32. Remaining battery: 8l (cycles + chain stitch → `wl_prelude_reaches_mat`).
+
+**inc 8l (2026-12-20, conversion battery leg 4 — BATTERY COMPLETE):** P5 cycles + chain stitch →
+`wl_prelude_reaches_mat` headline. 14 declarations, WalkLedger.lean +902 (→ 17296):
+
+- **The @8-preservation discovery** — the cycle inductions are on FUEL@8 and their IH must apply to
+  the post-cycle config, which requires slot-@8 invariance through the cycle bodies (ADV/FIN/FLIP
+  never write it). The landed drain lemmas hide intermediates behind existentials ("reachability
+  carries labels only"), so the four cycle-body drains are RE-RUN with a third conjunct
+  `c'.stk 8 = cfg.stk 8` (the `_p8` family): every step tower avoids slot 8, so the conjunct
+  threads by rfl read-throughs. No new arithmetic — pure re-runs of the 8j/8k inductions with one
+  extra conjunct.
+- **Cycle compositions** — `wl_qloop_reaches_7` (3→4→5→6→3 per fuel digit; nil = exit to 7) and
+  `wl_psv_loop_reaches_36` (32→33→34→35→32; nil = exit to 36): cons case = cycle step + p8 drain +
+  fin_flip_p8 composed via wl_orbit_add, IH applied at the returned head with @8 = rest. The
+  generic `wl_step3_cons_gen` lands alongside (the landed wl_step3_cons is wlConvStk-shaped).
+- **FIN carry case-split** — `wl_fin_flip_*` ×4 (C, psv, rounds 1/2/3): `rcases v with ⟨A,B,C,E,F⟩`
+  + `cases E` works because CCReg is an abbrev of a right-nested product (WalkPhase.lean:31); both
+  branches run the flip drain on the respective successor stack.
+- **Chain stitch** — `wl_conv_chain_reaches_32`: 22-segment linear path 7→32 (three
+  INC/ADV/FIN+FLIP/PARK rounds, ACC_DRAIN, repair, DUP_A/B, CP_A/B, PUSH_ONE), each segment composed
+  via wl_orbit_add with cumulative-index annotations; step segments rcases the opaque config first.
+- **Headline** — `wl_prelude_reaches_mat`: entry peel (j+3) + QLOOP cycle + chain + PSV LOOP cycle →
+  MAT dispatch(36), for any peel-family entry config. Gate note recorded in the docstring: BLANK@26
+  is seeded once by PEEL_BLANK(2) and no prelude label after the peel writes it (discharged at
+  global assembly, cf. wl_mat_cluster_reaches_159).
+
+Probe: green after ONE fix round — (i) intro-name swap in the psv p8 induction (hypothesis order is
+slot-15-first; names were transposed), (ii) three `simpa [wlOrbit]` blocks replaced by direct
+`exact hstep` after rw: simpa does not zeta-unfold a tactic-introduced `let` in the goal RHS, while
+isDefEq does. Post-splice build green (6685 jobs); baseline axioms 14/14 (fresh-import olean check;
+zero sorryAx in the build log). All existence-only per AC-5d. **Conversion battery complete:
+8i–8l all landed.** Next: item-7 assembly (A-slot predicate + conditional `walk_terminates`).

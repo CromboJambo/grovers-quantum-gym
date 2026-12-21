@@ -14,9 +14,8 @@ global assembly from the region invariant). All existence-only per AC-5d. Owner 
 slot; `walk_terminates` lands conditional on it. Inc 8h landed the prelude exit leg: MAT cluster +
 CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope survey: labels 4–35
 (conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
-entry→59 assembly. Remaining: conversion battery (scoped 2026-12-20 — 8i–8k ✅ landed, 1 inc remain
-(8l); see Conversion battery scope section), then item-7 assembly (A-slot predicate + conditional
-`walk_terminates`).
+entry→59 assembly. Remaining: item-7 assembly (A-slot predicate + conditional `walk_terminates`) —
+the conversion battery completed 2026-12-20 (8i–8l ✅ all landed; see Conversion battery scope section).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -132,7 +131,7 @@ compute-loop precedent. Inc 8h is this path's first leg (prelude exit, gated).
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | ✅ CLOSED — batteries 8a B (`wl_brun_inv_*` × 14) + 8b rDrain (`wl_tmark2_inv_*` × 19); lift & range closure 8c (rDrain full stack; B gate-free lift + gated closure; B range closure deferred to register battery, items 6/7) |
 | 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | ✅ CLOSED — R side 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit`, exit-to-halt); B side 8f+8g (reg.B battery × 14 + gated range closure; `wl_B_fuel_iterate` + `wl_B_handoff_to_rmat`, exit-to-rMat(132)); all existence-only AC-5d |
 | 6 | A-coverage decision + whatever it requires | owner steer / A spec | ✅ DECIDED post-8g — (iii)+(ii): item 7 with explicit A-slot now; A nested dual-fuel WF arg composed at region boundary when the A spec lands |
-| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); battery scoped 2026-12-20 (~4 inc, 8i–8l — see scope section) + A-slot assembly after |
+| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); battery ✅ COMPLETE 8i–8l (2026-12-20 — see scope section); A-slot assembly next |
 
 **Total: ~8–12 increments. Largest workstream; the critical path to `wlWalkTerminates`.**
 
@@ -167,8 +166,11 @@ Increment plan (~4 inc, bottom-up build order):
   first run, zero fix rounds; ACC_DRAIN's discard shape = pop with no push on the cons branch).
 - **8k**: ✅ LANDED 2026-12-20 (27 decls: case facts ×20 + pair inductions ×5 + LOOP(32) ×2; one fix
   round — call-site args only; the combined two-slot no-op rewrite is the new lemma shape).
-- **8l**: P5 cycles + chain stitch → `wl_prelude_reaches_mat` headline (label-3/entry → 36) + gate
-  discharge note (~10 decls). Then item-7 assembly (A-slot + conditional `walk_terminates`).
+- **8l**: ✅ LANDED 2026-12-20 — **BATTERY COMPLETE** (14 decls: generic QLOOP cons fact + `_p8`
+  preservation re-runs ×4 + cycle inductions ×2 (`wl_qloop_reaches_7`, `wl_psv_loop_reaches_36`) +
+  fin_flip compositions ×4 + 22-segment chain stitch `wl_conv_chain_reaches_32` + headline
+  `wl_prelude_reaches_mat`; one fix round — intro-name swap in the psv p8 induction + three
+  simpa/let traps → direct `exact`). Then item-7 assembly (A-slot + conditional `walk_terminates`).
 
 Flags:
 
@@ -178,7 +180,8 @@ Flags:
 - **(b) Item-6 descent question** — prelude labels have no cell stage in `wlCellStageAux`, so the
   global descent dispatch will need nested-WF treatment for the two prelude loops (same as B/rDrain
   compute legs). Whether the battery's drain inductions transfer directly to depletion witnesses or
-  need a separate pass is an assembly-time question — check `wlDepletionL`'s shape before scoping 8l.
+  need a separate pass is an assembly-time question — check `wlDepletionL`'s shape before item-7
+  assembly (8l landed existence-only without it; the descent treatment stays deferred).
 
 ## Risks / known traps
 
