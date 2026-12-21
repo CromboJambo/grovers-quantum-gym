@@ -20854,3 +20854,39 @@ theorem wl_a_mt_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
 #print axioms wl_a_mt_a_none_gen
 #print axioms wl_a_mt_b_some_gen
 #print axioms wl_a_mt_b_none_gen
+
+
+-- ============ AW_B(88) twin of landed AW_A(87) — A-3c-ii GENFUEL-build leg ============
+-- AW_B(88) is the pass-2 orientation-restoring drain of the region-A GENFUEL build: pop SCR@11, push the
+-- popped value onto GENFUEL@10, self-loop; exhaustion → BF_B(86). Structurally identical to the landed
+-- AW_A(87) facts (`wl_aw_a_some_gen`/`wl_aw_a_none_gen`, item 4) — a drain-copy loop — under a simultaneous
+-- slot-swap (RFWD@6→SCR@11 becomes SCR@11→GENFUEL@10) + label-swap (self-loop 87→88, exit 88→86). Fourth
+-- scope correction: the survey called A-3c "hand-crafted," but AW_B twins. The A-3c-ii REMAINDER (ENTRY 79,
+-- SKEL_G dispatch 84, BF_A/BF_B 85–86, POST_S 89) is genuinely hand-crafted — region-A mode-bit/GENFUEL
+-- machinery L lacks (L's 60 SKELETON shares only SKEL_G's push-part, not its dispatch tail).
+/-- **wl_aw_b_some_gen** — AW_B(88) cons step (GENFUEL build pass 2, restores forward order head=w₀): SCR@11 = b::rest → pop b (reg.1 := some b), push onto GENFUEL@10, self-loop 88. **Twin of `wl_aw_a_some_gen`** (AW_A 87) by slot-swap (RFWD@6→SCR@11 becomes SCR@11→GENFUEL@10) + label-swap — fourth scope correction (survey called A-3c hand-crafted). -/
+theorem wl_aw_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h11 : S (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (88 : Fin 168), v, S⟩ =
+    some ⟨some (88 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (11 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))⟩ := by
+  have hupd : Function.update S (11 : Fin 27) (b :: rest) = S := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+/-- **wl_aw_b_none_gen** — AW_B(88) exhaustion: SCR@11 = [] → BF_B(86), reg.1 := none, @11 written back empty. Twin of `wl_aw_a_none_gen` (AW_A exit 88 becomes AW_B exit 86). -/
+theorem wl_aw_b_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h11 : S (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (88 : Fin 168), v, S⟩ =
+    some ⟨some (86 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (11 : Fin 27) []⟩ := by
+  have hupd : Function.update S (11 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+#print axioms wl_aw_b_some_gen
+#print axioms wl_aw_b_none_gen
