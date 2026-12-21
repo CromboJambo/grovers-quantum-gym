@@ -783,3 +783,24 @@ with the hypothesis-only form) on first run; 20/23 green immediately, all fixed 
 build green (6685 jobs); baseline axioms on all 23 (fresh-import olean check 23/23). All existence-only
 per AC-5d. Remaining: conversion battery (labels 4–35, newly named), then inc 8i (A-slot predicate +
 conditional assembly).
+
+**inc 8i (2026-12-20, conversion battery leg 1):** P0 trivial steps + P2 dual-push drains — first of
+four battery increments per the spec's "Conversion battery scope" section (the 8h entry's "inc 8i =
+A-slot assembly" wording is superseded by that scoping pass). 30 declarations, WalkLedger.lean +573:
+
+- **P0 (15 trivial facts)** — FIN carry-out pairs on labels 5/9/15/21/34 (`wl_step<N>_true/false`,
+  concrete-register form matching the landed L-region `wl_fin_true/false` house pattern at :2014 —
+  NOTE: the `wl_fin_*` name family is TAKEN there, hence the peel cluster's `wl_step<N>_<case>`
+  convention), INC push+load ×3 (7/13/19), PUSH_ONE(31), QLOOP exhaustion (`wl_step3_nil`, nil
+  counterpart to `wl_step3_cons`). All pure rfl except the hupd-rewrite exhaustion fact.
+- **P2 (5 dual-push drains)** — PARK_PF_B(12)/PARK_PT_B(18)/PARK_STR_B(24)/DUP_B(28)/CP_B(30):
+  `_gen` step-fact pairs (update-tower rewrite + rfl) + drain inductions, verbatim twins of the 8h
+  `wl_mat_pf_b_reaches_159` template. DUP_B's exhaustion carries the false@15 PSV seed push;
+  PARK_STR_B/DUP_B exits route onward per δ (stale "halt" comments flagged in spec scope flag (a);
+  docstrings note the discrepancy).
+
+Probe: **30/30 green on first run** — zero fix rounds (the FIN concrete-register form and the 8h twin
+templates transferred verbatim). Post-splice build green (6685 jobs); baseline axioms on all 30 (olean
+check 30/30; build-log axiom lines 411 → 441). All existence-only per AC-5d. Remaining battery: 8j
+(P1 single-source drains), 8k (P3 adder passes + P4 LOOP), 8l (cycles + chain stitch →
+`wl_prelude_reaches_mat`).
