@@ -19635,3 +19635,230 @@ theorem wl_prelude_reaches_mat_p26 : ∀ (j : ℕ) (b : Bool) (t acc0 : List Boo
 
 #print axioms wl_conv_chain_reaches_32_p26
 #print axioms wl_prelude_reaches_mat_p26
+
+-- ================= inc 9c-1 — per-step @26 nonempty preservation + orbit lift (Spec 1, item 7 assembly leg 3.i) =================
+
+/-!
+# inc 9c-1 probe — per-step slot-26 nonempty preservation + orbit lift (Spec 1, item 7 assembly)
+
+The rMat pass-through gate (`wl_rmat_reaches_driver`) needs `cfg.stk 26 ≠ []` at label 132.
+The only source of @26 information on the walk chain is the peel seed (label 2 pushes BLANK@26);
+every post-prelude hop concludes labels-only, so the value must ride from cfgWalkPhase entry to the
+rMat handoff through hidden orbit intermediates. Mechanism: one per-step δ lemma + orbit induction —
+no leg re-runs.
+
+δ audit (design §9 inc-9a gate audits): the only slot-26 sites are label 2 (seed push), 36 and 132
+(MAT pop/push-back restore; none-halt branches never taken on the entry flow). Hence:
+- labels ∉ {2, 36, 132}: @26 read-through preserved exactly (tower avoids slot 26) — generic
+  `touches26` predicate over Stmt trees + induction-on-Stmt preservation lemma;
+- label 2: pushes a cons onto @26 → nonempty unconditionally (hand rfl reduction);
+- labels 36/132: pop @26 → push the bit back → exact restoration — landed step facts
+  `wl_mat_l_branch_{false,true}_gen` / `wl_rmat_branch_{false,true}`.
+
+Toolchain notes (this Lean version): `cond` pretty-prints as core `bif` notation and does NOT
+reduce by rfl on literals — `simp` reduces it; simp equation-matching fails at implicit
+transparency when the goal carries `walkPhaseTM.*` projections, so special-label handling stays
+at the term level (rfl equations + landed step facts) and the generic path's induction-on-Stmt
+lemma never sees a projection.
+-/
+
+
+/-- Structural "arm mentions stack slot 26" predicate over Stmt trees. -/
+def touches26 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
+  | .push k _ q => decide (k = (26 : Fin 27)) || touches26 q
+  | .peek k _ q => decide (k = (26 : Fin 27)) || touches26 q
+  | .pop k _ q => decide (k = (26 : Fin 27)) || touches26 q
+  | .load _ q => touches26 q
+  | .branch _ q₁ q₂ => touches26 q₁ || touches26 q₂
+  | .goto _ => false
+  | .halt => false
+
+/-- Generic preservation: an arm that never mentions slot 26 preserves the @26 read exactly.
+Induction on Stmt; `branch` nodes are handled by IH on both sides (no branch resolution needed). -/
+theorem stepAux_stk_26 (stmt : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg) :
+    ∀ (v : CCReg) (S : Fin 27 → List Bool), touches26 stmt = false →
+      (stepAux stmt v S).stk (26 : Fin 27) = S (26 : Fin 27) := by
+  induction stmt with
+  | push k f q ih =>
+    intro v S h
+    have h' : (decide (k = (26 : Fin 27)) || touches26 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk26 : k ≠ (26 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    rw [ih v (Function.update S k (f v :: S k)) hq]
+    exact Function.update_of_ne (Ne.symm hk26) _ _
+  | peek k f q ih =>
+    intro v S h
+    have h' : (decide (k = (26 : Fin 27)) || touches26 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk26 : k ≠ (26 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    exact ih (f v (S k).head?) S hq
+  | pop k f q ih =>
+    intro v S h
+    have h' : (decide (k = (26 : Fin 27)) || touches26 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk26 : k ≠ (26 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    rw [ih (f v (S k).head?) (Function.update S k (S k).tail) hq]
+    exact Function.update_of_ne (Ne.symm hk26) _ _
+  | load a q ih =>
+    intro v S h
+    simp only [stepAux]
+    exact ih (a v) S h
+  | branch f q₁ q₂ ih₁ ih₂ =>
+    intro v S h
+    have h' : (touches26 q₁ || touches26 q₂) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨h1, h2⟩ := h'
+    simp only [stepAux]
+    generalize hf : f v = c
+    cases c  -- Bool: false first
+    · simpa using ih₂ v S h2
+    · simpa using ih₁ v S h1
+  | goto f =>
+    intro v S _
+    simp only [stepAux]
+  | halt =>
+    intro v S _
+    simp only [stepAux]
+
+/-- Per-label discharge: every arm outside {2, 36, 132} avoids slot 26. -/
+theorem m_touches_26_false (l' : Fin 168) (h2 : l' ≠ (2 : Fin 168))
+    (h36 : l' ≠ (36 : Fin 168)) (h132 : l' ≠ (132 : Fin 168)) :
+    touches26 (walkPhaseTM.m l') = false := by
+  fin_cases l'
+  all_goals
+    first
+    | decide
+    | exfalso; simp_all
+
+/-- **Per-step slot-26 nonempty preservation.** -/
+theorem step_26_nonempty {cfg cfg' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some cfg') (hne : cfg.stk (26 : Fin 27) ≠ []) :
+    cfg'.stk (26 : Fin 27) ≠ [] := by
+  rcases cfg with ⟨l, v, S⟩
+  replace hne : S (26 : Fin 27) ≠ [] := hne
+  cases l with
+  | none =>
+    have hnone : walkPhaseTM.step ⟨none, v, S⟩ = none := rfl
+    rw [hnone] at hstep
+    injection hstep
+  | some l' =>
+    by_cases hspec : l' = (2 : Fin 168) ∨ l' = (36 : Fin 168) ∨ l' = (132 : Fin 168)
+    · rcases hspec with (rfl | rfl | rfl)
+      · -- label 2 (PEEL_BLANK seed): pop @0 → push cons onto @26 → push false @9 → goto 3.
+        -- Clean-typed helper (rcases'd S carries walkPhaseTM projections; the ∀-binder keeps
+        -- elaboration clean and `rfl` checks the reduction at default transparency).
+        have hred : ∀ (v : CCReg) (T : Fin 27 → List Bool),
+            walkPhaseTM.step ⟨some (2 : Fin 168), v, T⟩ =
+            some ⟨some (3 : Fin 168), ((T (0 : Fin 27)).head?, v.2),
+              Function.update
+                (Function.update
+                  (Function.update T (0 : Fin 27) (T (0 : Fin 27)).tail)
+                  (26 : Fin 27)
+                  ((match (T (0 : Fin 27)).head? with | some b => b | none => false) ::
+                    (Function.update T (0 : Fin 27) (T (0 : Fin 27)).tail) (26 : Fin 27)))
+                (9 : Fin 27) (false :: T (9 : Fin 27))⟩ := by
+          intro v T
+          rfl
+        rw [hred v S] at hstep
+        injection hstep with hc'
+        subst hc'
+        -- whole @26 read collapses definitionally to the pushed cons
+        show ((match (S (0 : Fin 27)).head? with | some b => b | none => false) ::
+            (Function.update S (0 : Fin 27) (S (0 : Fin 27)).tail) (26 : Fin 27)) ≠ []
+        simp
+      · -- label 36 (MAT_L_BRANCH): landed gen facts, exact @26 restoration.
+        cases hS : S (26 : Fin 27) with
+        | nil => contradiction
+        | cons b rest =>
+          cases b
+          · have hgen := wl_mat_l_branch_false_gen v rest S hS
+            rw [hgen] at hstep
+            injection hstep with hc'
+            subst hc'
+            show false :: rest ≠ []
+            simp
+          · have hgen := wl_mat_l_branch_true_gen v rest S hS
+            rw [hgen] at hstep
+            injection hstep with hc'
+            subst hc'
+            show true :: rest ≠ []
+            simp
+      · -- label 132 (MAT_R_BRANCH): landed branch facts via wlRMatSelStk shape equality.
+        cases hS : S (26 : Fin 27) with
+        | nil => contradiction
+        | cons b rest =>
+          have heq : wlRMatSelStk (b :: rest) S = S := by
+            funext k
+            show (if k = (26 : Fin 27) then b :: rest else S k) = S k
+            by_cases hk : k = (26 : Fin 27)
+            · subst hk; exact hS.symm
+            · simp [hk]; rfl
+          rw [← heq] at hstep
+          cases b
+          · have hgen := wl_rmat_branch_false v rest S
+            rw [hgen] at hstep
+            injection hstep with hc'
+            subst hc'
+            show false :: rest ≠ []
+            simp
+          · have hgen := wl_rmat_branch_true v rest S
+            rw [hgen] at hstep
+            injection hstep with hc'
+            subst hc'
+            show true :: rest ≠ []
+            simp
+    · -- generic path: touches26 discharge + induction-on-Stmt preservation.
+      have hred : walkPhaseTM.step ⟨some l', v, S⟩ =
+          some (stepAux (walkPhaseTM.m l') v S) := rfl
+      rw [hred] at hstep
+      injection hstep with hc'
+      subst hc'
+      have h2 : l' ≠ (2 : Fin 168) := fun h => hspec (Or.inl h)
+      have h36 : l' ≠ (36 : Fin 168) := fun h => hspec (Or.inr (Or.inl h))
+      have h132 : l' ≠ (132 : Fin 168) := fun h => hspec (Or.inr (Or.inr h))
+      have ht : touches26 (walkPhaseTM.m l') = false := m_touches_26_false l' h2 h36 h132
+      have heq : (stepAux (walkPhaseTM.m l') v S).stk (26 : Fin 27) = S (26 : Fin 27) :=
+        stepAux_stk_26 (walkPhaseTM.m l') v S ht
+      exact (congrArg (fun X => X ≠ []) heq).mpr hne
+
+/-- **Orbit lift**: nonempty @26 is preserved along any orbit. -/
+theorem orbit_26_nonempty {cfg : walkPhaseTM.Cfg} (hne : cfg.stk (26 : Fin 27) ≠ []) :
+    ∀ {N : ℕ} {c : walkPhaseTM.Cfg}, wlOrbit N cfg = some c → c.stk (26 : Fin 27) ≠ [] := by
+  intro N
+  induction N with
+  | zero =>
+    intro c hN
+    have h0 : wlOrbit 0 cfg = some cfg := by simp [wlOrbit]
+    rw [h0] at hN
+    injection hN with hc
+    subst hc
+    exact hne
+  | succ k ih =>
+    intro c hN
+    rw [wl_orbit_succ_bind] at hN
+    -- hN : (wlOrbit k cfg) >>= walkPhaseTM.step = some c
+    have horb : ∃ c'', wlOrbit k cfg = some c'' ∧ walkPhaseTM.step c'' = some c := by
+      generalize hX : wlOrbit k cfg = X
+      rw [hX] at hN
+      cases X with
+      | none =>
+        have hred : (none : Option walkPhaseTM.Cfg) >>= walkPhaseTM.step = none := rfl
+        rw [hred] at hN
+        injection hN
+      | some c₀ =>
+        refine ⟨c₀, rfl, ?_⟩
+        exact hN  -- (some c₀) >>= step ≡ step c₀ definitionally
+    obtain ⟨c'', h₁, h₂⟩ := horb
+    exact step_26_nonempty h₂ (ih h₁)
+
+#print axioms touches26
+#print axioms stepAux_stk_26
+#print axioms m_touches_26_false
+#print axioms step_26_nonempty
+#print axioms orbit_26_nonempty

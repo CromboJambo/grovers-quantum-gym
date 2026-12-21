@@ -24,8 +24,10 @@ register conjunct) + `wl_B_entry_dispatch`. Inc 9b-2a landed 2026-12-21: `_p26` 
 qloop leg (route (a) — mechanical `_p8` re-runs with the @26 conjunct). Inc 9b-2a-ii landed
 2026-12-21: PSV mirror (same pipeline). Inc 9b-2b-i landed 2026-12-21: all 21 conv-chain segment
 lemmas re-run with the @26 conjunct. Inc 9b-2b-ii landed 2026-12-21: conv-chain leg + prelude
-composition — 8h BLANK@26 gate discharged. Next: 9c (global chain assembly → conditional
-walk_terminates).
+composition — 8h BLANK@26 gate discharged. Inc 9c-1 landed 2026-12-21: per-step @26 nonempty
+preservation + orbit lift (first leg of item-7 assembly; structural `touches26` predicate + landed
+36/132 step facts). Next: 9c-2 (B-leg config-level strengthening) then 9c-3 (full chain assembly →
+conditional walk_terminates).
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -317,10 +319,23 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   (peel + qloop_p26 + conv_p26 + psv_p26; conclusion: BLANK@26 = b :: S 26 at MAT(36)). WalkLedger.lean
   +193, build green, baseline axioms. Discharges the 8h BLANK@26 gate for 9c via the 9a pin
   instantiation (b := M.blank, S 26 = []). Design §9 inc-9b-2b-ii entry. The `_p26` family is complete.
-- **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
-  (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
-  WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.
-  Zero-sorry except hA (hypothesis by design).
+- **9c — global chain assembly** (sub-scoped 2026-12-21 into 9c-1/9c-2/9c-3): `walk_terminates`
+  theorem composing all hops from cfgWalkPhase (peel → prelude → 8h leg → L exit → hA → B handoff →
+  rMat → R unconditional exit), gated on WalkInstanceValid + hA (+ any audit fallbacks);
+  wlWalkTerminates via the config-level reading. Zero-sorry except hA (hypothesis by design).
+  - **9c-1 — per-step @26 nonempty preservation + orbit lift ✅ DONE (2026-12-21)**:
+    `step_26_nonempty` / `orbit_26_nonempty` + infrastructure (`touches26`, `stepAux_stk_26`,
+    `m_touches_26_false`). Mechanism: one per-step δ lemma + orbit induction — no leg re-runs;
+    discharges GAP-1 (rMat gate needs @26 ≠ [] at 132, seeded at peel label 2). Generic labels via
+    structural touches26 predicate + induction-on-Stmt preservation + fin_cases × 168 discharge;
+    special labels {2, 36, 132} via hand rfl reduction (label 2) and landed step facts
+    (`wl_mat_l_branch_{false,true}_gen`, `wl_rmat_branch_{false,true}` with wlRMatSelStk shape
+    bridge). WalkLedger.lean +227, build green, 5/5 baseline axioms. Design §9 inc-9c-1 entry.
+  - **9c-2 — B-leg config-level strengthening**: thread `var.2.1 = none` through B compute/chain
+    phases (GAP-2: dispatch legs consume hb internally but conclude labels-only). B-internal; no
+    spec changes needed.
+  - **9c-3 — full chain composition**: assemble cfgWalkPhase → peel → prelude → L exit → A handoff
+    → B handoff → rMat → R exit → HALTED into the conditional `walk_terminates`.
 - **(Deferred) D track**: dispatch increment only if the owner picks D or B.4 needs per-step descent.
 
 ### Risks / known traps

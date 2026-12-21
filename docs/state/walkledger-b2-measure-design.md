@@ -1070,5 +1070,32 @@ wpStk default) yields `c'.stk 26 = [M.blank]` at MAT(36) — exactly what the rM
 and the 8h BLANK@26 requirement need. The `_p26` preservation family is complete; only 9c (global
 assembly → conditional `walk_terminates`) remains for item 7.
 
-Next: 9c — global chain assembly, gated on WalkInstanceValid + the A hypothesis (per the post-8g
-fork decision).
+### inc 9c-1 — per-step @26 nonempty preservation + orbit lift (2026-12-21) ✅
+
+`step_26_nonempty` + `orbit_26_nonempty` (+ infrastructure: `touches26`, `stepAux_stk_26`,
+`m_touches_26_false`) — first leg of 9c. WalkLedger.lean +227 → 19,864 lines; build green
+(6685 jobs); fresh-import olean check 5/5 baseline axioms (zero sorryAx).
+
+- **Mechanism**: one per-step δ lemma + orbit induction — no leg re-runs. The rMat gate
+  (`wl_rmat_reaches_driver`) needs `cfg.stk 26 ≠ []` at label 132; the value seeds at peel
+  (label 2 pushes BLANK@26) and must ride through hidden orbit intermediates to the rMat handoff.
+- **Generic path** (labels ∉ {2, 36, 132}): structural `touches26` Bool predicate over Stmt trees
+  (inspects push/pop slot fields + continuations only, ignores closures) + preservation lemma by
+  induction on Stmt — `branch` nodes handled by IH on both sides via generalize-on-condition +
+  simp (no branch resolution needed). Per-label discharge `m_touches_26_false` via `fin_cases` ×
+  168 with decide-first ordering (a direct ∀-decide hit maxRecDepth; the three special labels
+  close by hypothesis contradiction, `exfalso; simp_all`).
+- **Special labels**: label 2 — hand rfl reduction behind a clean-typed ∀-helper (pop @0 → push
+  cons onto @26 → push false @9 → goto 3); labels 36/132 — landed step facts
+  (`wl_mat_l_branch_{false,true}_gen`, `wl_rmat_branch_{false,true}`) with exact @26 restoration;
+  label 132 bridges through the `wlRMatSelStk (b :: rest) S = S` shape equality.
+- **Toolchain findings** (this Lean version): `cond` pretty-prints as core `bif` notation and does
+  NOT reduce by rfl on literals — simp/simpa reduces it. Implicit-transparency walls: simp
+  equation-matching and rw pattern-matching both fail when terms carry `walkPhaseTM.*` projections
+  (rcases'd configs do) — special-label handling stays at term level (rfl equations, landed facts,
+  defeq `show` reads), and the generic-path transport uses explicit `congrArg … .mpr` instead of
+  rw. Same-index tower reads `(update S i v) i = v` are definitional; simp's own closer can leave
+  trivial `X = X` goals open under projections (append `rfl`).
+
+Next: 9c-2 (B-leg config-level strengthening threading `var.2.1 = none` through B compute/chain —
+GAP-2) then 9c-3 (full chain composition → conditional `walk_terminates`).
