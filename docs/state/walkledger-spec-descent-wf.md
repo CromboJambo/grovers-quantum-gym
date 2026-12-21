@@ -14,7 +14,8 @@ global assembly from the region invariant). All existence-only per AC-5d. Owner 
 slot; `walk_terminates` lands conditional on it. Inc 8h landed the prelude exit leg: MAT cluster +
 CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope survey: labels 4–35
 (conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
-entry→59 assembly. Remaining: conversion battery, then inc 8i (A-slot predicate + conditional assembly).
+entry→59 assembly. Remaining: conversion battery (scoped 2026-12-20 — ~4 inc, 8i–8l; see Conversion
+battery scope section), then item-7 assembly (A-slot predicate + conditional `walk_terminates`).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -91,8 +92,11 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
 8. **Prelude exit path + conversion chain** — MAT cluster + CTR_SEED → L-DRIVER(59): ✅ LANDED (8h,
    gated on BLANK@26 = b :: rest; `wl_mat_ctr_seed_reaches_driver` — 14 step facts + 6 drain
    inductions + 3 compositions). Conversion chain (labels 4–35): OPEN — zero step facts per the 8h
-   coverage histogram; a conversion battery is a named prerequisite before any entry→59 assembly in
-   item 6.
+   coverage histogram (re-verified 2026-12-20: `some (N : Fin 168)` count = 0 for every N ∈ 5..35;
+   label 4 appears only as `wl_step3_cons`'s successor). Scoped same day — see **Conversion battery
+   scope** below: strict linear chain, no routing skips available, ~4 increments via six generic
+   patterns. Entry side already landed: `wl_entry_peel` (entry → label 3 in j+3 steps; seeds
+   BLANK@26 = [b] — discharges inc 8h's gate for entry configs) + `wl_step3_cons` (QLOOP cons step).
 
 ## The A-fork (DECIDED post-8g — owner: (iii) sequencing, (ii) target shape)
 
@@ -127,9 +131,49 @@ compute-loop precedent. Inc 8h is this path's first leg (prelude exit, gated).
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | ✅ CLOSED — batteries 8a B (`wl_brun_inv_*` × 14) + 8b rDrain (`wl_tmark2_inv_*` × 19); lift & range closure 8c (rDrain full stack; B gate-free lift + gated closure; B range closure deferred to register battery, items 6/7) |
 | 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | ✅ CLOSED — R side 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit`, exit-to-halt); B side 8f+8g (reg.B battery × 14 + gated range closure; `wl_B_fuel_iterate` + `wl_B_handoff_to_rmat`, exit-to-rMat(132)); all existence-only AC-5d |
 | 6 | A-coverage decision + whatever it requires | owner steer / A spec | ✅ DECIDED post-8g — (iii)+(ii): item 7 with explicit A-slot now; A nested dual-fuel WF arg composed at region boundary when the A spec lands |
-| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); remaining: conversion battery (labels 4–35 — zero step facts per coverage histogram) + 8i A-slot assembly (~3 inc) |
+| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); battery scoped 2026-12-20 (~4 inc, 8i–8l — see scope section) + A-slot assembly after |
 
 **Total: ~8–12 increments. Largest workstream; the critical path to `wlWalkTerminates`.**
+
+## Conversion battery scope (labels 4–35, scoped 2026-12-20)
+
+δ survey of WalkPhase.lean :98–403 + `regionOf` (:133). The prelude execution path is a STRICT
+LINEAR CHAIN with two nested loops — every branch is a stack-emptiness exit (forced), no
+data-dependent routing, no dead labels: **no sub-chain skips available**; all 32 labels must be
+covered. Path: peel(0–2, landed) → QLOOP cycle {3 ⇄ [4→5→6], @8 decreasing → exit 7} → rounds
+1–3 single-pass adders (7→…→24: INC_n / ADV_n / FIN_n / FLIP_n / PARK_A / PARK_B per pattern PF,
+PT, STR) → ACC_DRAIN(25) → repair(26) → DUP_A(27) → DUP_B(28) → CP_A(29) → CP_B(30) → PUSH_ONE(31)
+→ PSV LOOP cycle {32 ⇄ [33→34→35], fuel@8 decreasing → exit 36}.
+
+Six generic patterns cover all 32 labels — δ code is verbatim-identical within each class except
+slots/targets, so instantiation is template-copy (the 8h discipline):
+
+| Pattern | Labels | Shape | Template source |
+|---------|--------|-------|-----------------|
+| P0 trivial steps | 5/9/15/21/34 (FIN carry-out ×5), 7/13/19 (INC push+load ×3), 31 (PUSH_ONE), 3-exhaustion | one-step facts, no loop | one-liner rfl facts (~12) |
+| P1 single-source drain | 6/10/16/22/35 (FLIP ×5), 11/17/23 (PARK_A ×3), 25 (ACC_DRAIN discard), 26 (repair), 27 (DUP_A), 29 (CP_A) | pop source → exit or push target + self-loop | 8h drain inductions; ACC_DRAIN's discard shape (no push on cons branch) is the only variant |
+| P2 dual-push drain | 12/18/24 (PARK_B ×3), 28 (DUP_B), 30 (CP_B) | pop source → exit or dual-push + self-loop | exact 8h MAT_PF_B twins |
+| P3 two-source adder pass | 4/8/14/20 (ADV_c/1/2/3 — verbatim identical), 33 (ADV variant: slots swapped + dead match arms) | pop @a + pop @b → both-none exit, else faSum push + carry load + self-loop | **NEW machinery**: pair induction (outer over o_a generalizing o_b; nil-a case = inner single-source drain induction). δ reduces faSum/faCarry on concrete heads by rfl — step facts stay one-liners |
+| P4 LOOP step | 32 | pop fuel@8 → push true@9 + carry reset → 33; exhaustion → 36 | two facts |
+| P5 cycle compositions | QLOOP cycle (exit 7); PSV LOOP cycle (exit 36) | induction over the loop stack; cons case = one full cycle via orbit glue segments | compute-loop idiom (termination-measure-lex "Nested loops") |
+
+Increment plan (~4 inc, bottom-up build order):
+
+- **8i**: P0 trivial facts + P2 dual-push drains (~22 decls) — all landed-pattern template copies.
+- **8j**: P1 single-source drains (~24 decls) — 8h drain twins.
+- **8k**: P3 adder passes + P4 LOOP (~20 decls) — the pair induction is the only new machinery.
+- **8l**: P5 cycles + chain stitch → `wl_prelude_reaches_mat` headline (label-3/entry → 36) + gate
+  discharge note (~10 decls). Then item-7 assembly (A-slot + conditional `walk_terminates`).
+
+Flags:
+
+- **(a) Stale δ comments** — WalkPhase.lean :294 ("PARK_STR_B … exhaustion → halt") and :330
+  ("DUP_B … exhaustion → halt") contradict δ: both route onward (24→25; 28→push false@15→29). Under
+  the U-7 verbatim-extraction ruling these are NOT edited silently; recorded for owner decision.
+- **(b) Item-6 descent question** — prelude labels have no cell stage in `wlCellStageAux`, so the
+  global descent dispatch will need nested-WF treatment for the two prelude loops (same as B/rDrain
+  compute legs). Whether the battery's drain inductions transfer directly to depletion witnesses or
+  need a separate pass is an assembly-time question — check `wlDepletionL`'s shape before scoping 8l.
 
 ## Risks / known traps
 
