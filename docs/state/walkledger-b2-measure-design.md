@@ -684,3 +684,20 @@ simp's built-in rfl closer runs below the K/Γ unfolding transparency; an explic
 closes it (the legs are unaffected: their aux quantifies `S : Fin 27 → List Bool` explicitly, where
 bare simp closes). Post-splice build green (6685 jobs); baseline axiom profile on all 9 declarations.
 Item 3 CLOSED; remaining order: item 5, then the A-fork decision gates items 6–7.
+
+**inc 8e (2026-12-20, Spec 1 item 5, R side):** rDrain fuel iteration + unconditional exit — the
+cells(R) story. 4 declarations, verbatim twins of the L-side fuel-iteration stack (inc 4s-5c) with
+labels/slots swapped (59→155, 60→157, slot 5→slot 4): `wl_rdriver_visit_consume_gen` (one visit
+consumes one TMARK2 — driver pop `wl_rdriver_some_gen` → SKEL_R(157) + first reach
+`wl_r_cell_reaches_driver`/`wl_orbit_least_label` + range closure
+`wl_r_orbit_cell_upto_first_driver` + orbit lift `wl_r_orbit_tmark2_const` + `wl_orbit_succ`
+re-indexing), `wl_R_fuel_iterate_aux` / `wl_R_fuel_iterate` (marker-list induction; the cons case
+composes orbits through the type-directed Eq.trans/congrArg chain — the Λ/Fin 168 transparency trap
+inherited from L's template, no rw on the visit equation against an rcased dependent stack), and
+headline `wl_R_unconditional_exit`: from ANY R_DRIVER(155) config some orbit reaches a HALTED config
+(fuel iteration down to @4 = [] + inc 6c's `wl_R_exit_reaches_halt` exit chain — discharges the
+deferral recorded in inc 6c's docstring). Existence-only per AC-5d: no numeric bound. Probe: one
+error first run (implicit-cfg positional application of `wl_R_exit_reaches_halt` — same family as
+inc 8d's composition-lemma errors); fixed with `(cfg := cfg')`. Post-splice build green (6685 jobs);
+baseline axiom profile on all 4 declarations. Item 5 R side CLOSED; B side still gated on the reg.B
+register-preservation battery (items 6/7 territory), then the A-fork decision gates global assembly.

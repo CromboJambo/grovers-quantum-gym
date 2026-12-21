@@ -12192,3 +12192,145 @@ theorem wl_rmat_reaches_driver {cfg : walkPhaseTM.Cfg} (hmat : wlRMatLabel cfg)
 #print axioms wl_rmat_pf_reaches_driver
 #print axioms wl_rmat_pt_reaches_driver
 #print axioms wl_rmat_reaches_driver
+
+-- ================= B.2 inc 8e — rDrain fuel iteration + unconditional exit (Spec 1, item 5, R side) =================
+
+
+/-!
+# inc 8e probe — rDrain fuel iteration + unconditional exit (Spec 1, item 5, R side)
+
+The cells(R) story: from any R_DRIVER(155) config, some orbit consumes ALL TMARK2@4 markers
+(one cell visit per marker) and then exits to a HALTED config. Existence-only per AC-5d —
+no numeric step bound (the B.4 ledger bound remains separate).
+
+Verbatim twins of the L-side fuel-iteration stack (inc 4s-5c, :5553–5698) with labels/slots
+swapped (59→155, 60→157, slot 5→slot 4), riding:
+
+- `wl_rdriver_some_gen` / `wl_rdriver_none_step` (inc 6b — generalized driver pops, opaque stacks);
+- `wl_r_cell_reaches_driver` (inc 7e — cell-path reachability of R_DRIVER);
+- the inc 8c lift stack (`wl_r_orbit_tmark2_const`, `wl_r_orbit_cell_upto_first_driver`);
+- `wl_R_exit_reaches_halt` (inc 6c — BASE_TT → DRAIN → halt exit chain, conditional on @4 = []).
+
+The transparency trap is inherited: the fuel-iteration cons case composes orbits through the
+type-directed Eq.trans/congrArg chain (NO rw on the visit equation against an rcased dependent
+stack — Λ/Fin 168 implicit-transparency boundary), exactly as `wl_L_fuel_iterate_aux` does.
+-/
+
+/-- **rDrain visit-consume, generalized to arbitrary stacks.** One cell visit consumes exactly one
+TMARK2: from R_DRIVER(155) with slot 4 = `marker :: tRest`, some orbit reaches a config at label
+155 whose slot 4 is `tRest`. Composition mirrors `wl_ldriver_visit_consume_gen` (L/inc 4s-5b):
+driver pop (`wl_rdriver_some_gen` → SKEL_R(157) with slot 4 = `tRest`, marker into register.1) +
+first reach from SKEL_R (`wl_r_cell_reaches_driver` + `wl_orbit_least_label`) + range closure
+(`wl_r_orbit_cell_upto_first_driver`, inc 8c) discharging the lift's hypothesis + orbit lift
+(`wl_r_orbit_tmark2_const`, inc 8c) carrying slot 4 across the cell path + `wl_orbit_succ`
+re-indexing. -/
+theorem wl_rdriver_visit_consume_gen (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (stk : Fin 27 → List Bool) (h4 : stk (4 : Fin 27) = marker :: tRest) :
+    ∃ (N : ℕ) (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit N.succ ⟨some (155 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (155 : Fin 168) ∧
+      cfg₂.stk (4 : Fin 27) = tRest := by
+  have hstep₀ := wl_rdriver_some_gen v marker tRest stk h4
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (157 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), Function.update stk (4 : Fin 27) tRest⟩
+  have hcell₁ : wlRCellPathLabel cfg₁ := Or.inr (Or.inr rfl)
+  have hreach : wlReachesLabel (155 : Fin 168) cfg₁ := wl_r_cell_reaches_driver hcell₁
+  obtain ⟨N, hreach_N, hmin_N⟩ := wl_orbit_least_label hreach
+  have hrangecfg₁ : ∀ j < N, ∃ c, wlOrbit j cfg₁ = some c ∧ wlRCellPathLabel c := by
+    intro j hj
+    obtain ⟨c, horbit_j, hrange_j⟩ := wl_r_orbit_cell_upto_first_driver hcell₁ hmin_N j (by omega)
+    rcases hrange_j with hcell_c | h155_c
+    · exact ⟨c, horbit_j, hcell_c⟩
+    · exfalso
+      have hlabel : wlOrbitLabel j cfg₁ = some (155 : Fin 168) := by
+        show (wlOrbit j cfg₁).bind (fun x => x.l) = some (155 : Fin 168)
+        rw [horbit_j]
+        exact h155_c
+      exact hmin_N j hj hlabel
+  obtain ⟨c₂, horbit_N, hc₂l⟩ := wl_orbit_label_eq_some hreach_N
+  have htmark : c₂.stk (4 : Fin 27) = cfg₁.stk (4 : Fin 27) :=
+    wl_r_orbit_tmark2_const N hrangecfg₁ c₂ horbit_N
+  have hc₁stk4 : cfg₁.stk (4 : Fin 27) = tRest := rfl
+  refine ⟨N, c₂, ?_, hc₂l, htmark.trans hc₁stk4⟩
+  have hcomp := wl_orbit_succ hstep₀ N
+  rw [hcomp]
+  exact horbit_N
+
+/-- **rDrain fuel iteration, marker-list induction.** For every TMARK2 list `tmark`, any
+R_DRIVER(155) config with slot 4 = `tmark` has an orbit reaching a R_DRIVER config whose slot 4
+is `[]`. Plain structural induction on `tmark`: nil case is the config itself (k = 0); cons case
+runs one visit (`wl_rdriver_visit_consume_gen`, marker consumed, slot 4 = `tRest`) and applies the
+IH at the reached config. Orbit composition uses `Function.iterate_add` + `comp_apply` — NO rw on
+the visit equation, because rcases leaves the stack at the abstract walkPhaseTM.K/Γ type and
+rewriting against `some (155 : Fin 168)` there hits the Λ/Fin 168 implicit-transparency boundary;
+the chain goes through type-directed `Eq.trans`/`congrArg` instead. Verbatim twin of
+`wl_L_fuel_iterate_aux`. -/
+theorem wl_R_fuel_iterate_aux : ∀ (tmark : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (155 : Fin 168) → cfg.stk (4 : Fin 27) = tmark →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (155 : Fin 168) ∧
+        cfg'.stk (4 : Fin 27) = [] := by
+  intro tmark
+  induction tmark with
+  | nil =>
+    intro cfg h155 hstk
+    refine ⟨0, cfg, ?_, h155, hstk⟩
+    show wlOrbit 0 cfg = some cfg
+    rfl
+  | cons marker tRest ih =>
+    intro cfg h155 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (155 : Fin 168) := by simpa using h155
+    subst hl0
+    obtain ⟨N, cfg₂, horbit, hc₂l, hc₂stk⟩ := wl_rdriver_visit_consume_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    -- Orbit composition WITHOUT rw on horbit: rcases left S at the abstract walkPhaseTM.K/Γ type,
+    -- and rewriting with a hypothesis whose LHS carries `some (155 : Fin 168)` against that target
+    -- hits the Λ/Fin 168 implicit-transparency boundary. Type-directed Eq.trans/congrArg chain
+    -- instead (defeq checks at default transparency); the iterate_add + comp_apply rws are safe
+    -- because their patterns are generic.
+    have hcomp : wlOrbit (k' + N.succ) ⟨some (155 : Fin 168), v, S⟩ = some c'' := by
+      have h2 : (flip bind walkPhaseTM.step)^[N.succ]
+          (some ⟨some (155 : Fin 168), v, S⟩) = some cfg₂ := horbit
+      have h3 : (flip bind walkPhaseTM.step)^[k'] (some cfg₂) = some c'' := horbit'
+      have h4 : (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (155 : Fin 168), v, S⟩)) = some c'' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k' + N.succ]
+          (some ⟨some (155 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (155 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k' + N.succ, c'', hcomp, hc''l, hc''stk⟩
+
+/-- **rDrain fuel iteration (config form).** From any R_DRIVER(155) config, some orbit reaches a
+R_DRIVER config with TMARK2@4 = [] — all markers consumed after finitely many visits. This is the
+existence-only core of `cells(R) = |TMARK2|`; no numeric step bound (AC-5d). Verbatim twin of
+`wl_L_fuel_iterate`. -/
+theorem wl_R_fuel_iterate {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (155 : Fin 168) ∧
+      cfg'.stk (4 : Fin 27) = [] :=
+  wl_R_fuel_iterate_aux (cfg.stk (4 : Fin 27)) cfg h155 rfl
+
+/-- **rDrain unconditional exit.** From ANY R_DRIVER(155) config — no TMARK2 hypothesis — some
+orbit reaches a HALTED config: the fuel iteration consumes all markers down to [] at a driver
+config, then `wl_R_exit_reaches_halt` (inc 6c) runs BASE_TT → DRAIN → halt. This discharges the
+deferral recorded in inc 6c's docstring ("the unconditional version rides the fuel iteration").
+Existence-only per AC-5d: no numeric bound. -/
+theorem wl_R_unconditional_exit {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (155 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ wlHalted c' := by
+  obtain ⟨k, cfg', horbit, hc'l, hc'4⟩ := wl_R_fuel_iterate h155
+  obtain ⟨N', c'', horbit', hhalt⟩ := wl_R_exit_reaches_halt (cfg := cfg') hc'l hc'4
+  refine ⟨k + N', c'', ?_, hhalt⟩
+  rw [wl_orbit_add horbit]
+  exact horbit'
+
+-- Verification: axiom baseline on every landed declaration.
+#print axioms wl_rdriver_visit_consume_gen
+#print axioms wl_R_fuel_iterate_aux
+#print axioms wl_R_fuel_iterate
+#print axioms wl_R_unconditional_exit

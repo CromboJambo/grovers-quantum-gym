@@ -1,13 +1,15 @@
 # Spec — Descent lemmas & WF assembly (`walk_terminates`)
 
-**Status:** refreshed (2026-12-20, post inc 8d; supersedes the e30582c-grounded weave
+**Status:** refreshed (2026-12-20, post inc 8e; supersedes the e30582c-grounded weave
 string) — items 1–2 CLOSED (B: 6f–6j; rDrain: 7a–7e, both cell-path reachability). Item 4 CLOSED:
 batteries (8a B `wl_brun_inv_*` × 14 + 8b rDrain `wl_tmark2_inv_*` × 19) + orbit-level lift & range
 closure (8c — rDrain full stack; B unified invariance + orbit lift + gated closure/existence; B's
 range closure deferred to the reg.B register-preservation battery, items 6/7 territory). Item 3 CLOSED:
 rMat pass-through composition (8d — `wl_rmat_reaches_driver`: every rMat config reaches R_DRIVER(155),
-gated on the sole halt arm 132/SEL@26 = []). Remaining logical order: **5** (item 5's rDrain side rides
-8c directly; B's visit-consume additionally needs the register battery), then the A-fork decision gates
+gated on the sole halt arm 132/SEL@26 = []). Item 5 R side LANDED (8e): `wl_R_fuel_iterate` +
+`wl_R_unconditional_exit` — from any R_DRIVER(155) config, some orbit consumes all TMARK2@4 markers
+and reaches a HALTED config (discharges inc 6c's deferral). Remaining: item 5 B side (visit-consume
+needs the reg.B register-preservation battery, items 6/7 territory), then the A-fork decision gates
 global assembly (items 6–7).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
@@ -71,6 +73,10 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
    closure needs the reg.B register-preservation battery (items 6/7 territory).
 5. **Per-region fuel iteration** — cells(B) = |BRUN| visits, cells(R) = |TMARK2| visits; needs
    generalized driver pops for opaque stacks (`wl_ldriver_some_gen` :5582 pattern → B/R variants).
+   🔶 R side CLOSED (8e): `wl_rdriver_visit_consume_gen` + `wl_R_fuel_iterate`/`_aux` +
+   `wl_R_unconditional_exit` (rides 6b driver pops + 7e reachability + 8c lift stack + 6c exit
+   chain; existence-only per AC-5d). B side: visit-consume needs the reg.B register-preservation
+   battery (items 6/7 territory — same deferral inc 8c recorded).
 6. **Global lex-descent theorem** — per-step `wlMeasure` strict decrease, dispatched over all active
    labels (decide-routed Or-chain dispatch per the termination-measure-lex idiom; one-time
    `maxRecDepth` bump ~50 s for the 168-element range), routing each label class to its landed tie.
@@ -102,7 +108,7 @@ nested-WF precedent and keeps the A workstream's owner fork isolated.
 | 2 | rDrain cycle-return composition + depletion mirror | raw facts (done) | ✅ DONE — 7a advance + 7b drain + 7c dispatch/WF + 7d compute leg + 7e cell case analysis (`wl_r_cell_reaches_driver`: every wlRCellPathLabel config reaches R_DRIVER(155); NO register gate, δ-verified; inc 5d battery gap fixed — wl_r_fused_passthrough_ctr twin-derived) |
 | 3 | rMat pass-through tie (short path) | 5g facts (done) | ✅ DONE — 8d: `wl_rmat_reaches_driver` (halt-gated on 132/SEL@26 = []) + four drain-stack induction legs + two chain compositions + `wl_reaches_label_of_step` glue |
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | ✅ CLOSED — batteries 8a B (`wl_brun_inv_*` × 14) + 8b rDrain (`wl_tmark2_inv_*` × 19); lift & range closure 8c (rDrain full stack; B gate-free lift + gated closure; B range closure deferred to register battery, items 6/7) |
-| 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | 1–2 inc |
+| 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | 🔶 R side DONE — 8e (`wl_rdriver_visit_consume_gen` + `wl_R_fuel_iterate` + `wl_R_unconditional_exit`, existence-only AC-5d); B side gated on reg.B register battery (items 6/7) |
 | 6 | A-coverage decision + whatever it requires | owner steer / A spec | fork |
 | 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` | items 1–6 | 2 inc |
 
