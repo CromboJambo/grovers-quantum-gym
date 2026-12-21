@@ -21698,3 +21698,239 @@ theorem wl_a_fin_sv_false (A B C : Option Bool) (E : Bool) (S : Fin 27 → List 
 #print axioms wl_a_compute_sv_step
 #print axioms wl_a_fin_sv_true
 #print axioms wl_a_fin_sv_false
+
+-- ============================================================================
+-- A-3e: MAT_SEL(116) + CONST_DRAIN_A(161) + GEN chain (162–166) — 14 facts.
+-- MAT_SEL: pop GENFUEL@10, none→B DRIVER(130), true→GEN_MT_A(164), false→GEN_MF_A(162).
+-- CONST_DRAIN_A: ACC_DRAIN idiom — pop CONST@16, none→A-ENTRY(79), some→self-loop 161.
+-- GEN chain (162–165): label retargets of MF_A/MF_B/MT_A/MT_B (80–83); identical bodies,
+--   exits to GEN_SKEL(166) instead of SKEL_G(84). GEN_SKEL(166): triple-push [f,t,f]→O@18
+--   with machine constants (no intermediate-state reads), goto FUSED(61) directly.
+-- ============================================================================
+
+-- MAT_SEL(116): pop + double-branch, no push. Register threads popped head into reg.1.
+
+/-- **wl_a_mat_sel_none_gen** — MAT_SEL(116) exhaustion: GENFUEL@10 = [] → B DRIVER(130),
+    reg.1 := none, @10 written back empty. Region-A end: all fuel consumed. -/
+theorem wl_a_mat_sel_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h10 : stk (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_mat_sel_true_gen** — MAT_SEL(116) GENFUEL head true → GEN_MT_A(164),
+    reg.1 := some true, @10 := rest (tail written back). -/
+theorem wl_a_mat_sel_true_gen (v : CCReg) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h10 : stk (10 : Fin 27) = true :: rest) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (164 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) (true :: rest) = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_mat_sel_false_gen** — MAT_SEL(116) GENFUEL head false → GEN_MF_A(162),
+    reg.1 := some false, @10 := rest. -/
+theorem wl_a_mat_sel_false_gen (v : CCReg) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h10 : stk (10 : Fin 27) = false :: rest) :
+    walkPhaseTM.step ⟨some (116 : Fin 168), v, stk⟩ =
+    some ⟨some (162 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (10 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (10 : Fin 27) (false :: rest) = stk := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [← hupd]
+  rfl
+
+-- CONST_DRAIN_A(161): ACC_DRAIN idiom — pure drain, no push. Discards region-L selection residue.
+
+/-- **wl_a_const_drain_a_some_gen** — CONST_DRAIN_A(161) cons step: CONST@16 = b::rest →
+    pop into reg.1, write back rest, self-loop 161. No push (pure drain). -/
+theorem wl_a_const_drain_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h16 : stk (16 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (161 : Fin 168), v, stk⟩ =
+    some ⟨some (161 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (16 : Fin 27) rest⟩ := by
+  have hupd : Function.update stk (16 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (16 : Fin 27) <;> simp [Function.update, hk, h16]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_const_drain_a_none_gen** — CONST_DRAIN_A(161) exhaustion: CONST@16 = [] →
+    A-ENTRY(79), reg.1 := none, @16 written back empty. -/
+theorem wl_a_const_drain_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h16 : stk (16 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (161 : Fin 168), v, stk⟩ =
+    some ⟨some (79 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (16 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (16 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (16 : Fin 27) <;> simp [Function.update, hk, h16]
+  rw [← hupd]
+  rfl
+
+-- GEN_MF_A(162): twin of MF_A(80) — drain PF@12 → SCR@11, self-loop; exit retarget 81→163.
+
+/-- **wl_a_gen_mf_a_some_gen** — GEN_MF_A(162) cons step: PF@12 = b::rest → pop b,
+    push onto SCR@11, self-loop 162. Twin of `wl_a_mf_a_some_gen` (80), exit retarget. -/
+theorem wl_a_gen_mf_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h12 : stk (12 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (162 : Fin 168), v, stk⟩ =
+    some ⟨some (162 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (12 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩ := by
+  have hupd : Function.update stk (12 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (12 : Fin 27) <;> simp [Function.update, hk, h12]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_gen_mf_a_none_gen** — GEN_MF_A(162) exhaustion: PF@12 = [] → GEN_MF_B(163),
+    reg.1 := none, @12 written back empty. Twin of `wl_a_mf_a_none_gen` (80→81 becomes 162→163). -/
+theorem wl_a_gen_mf_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h12 : stk (12 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (162 : Fin 168), v, stk⟩ =
+    some ⟨some (163 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (12 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (12 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (12 : Fin 27) <;> simp [Function.update, hk, h12]
+  rw [← hupd]
+  rfl
+
+-- GEN_MF_B(163): twin of MF_B(81) — drain SCR@11 → dual-push CONST@16 + PF@12, self-loop; exit retarget 84→166.
+
+/-- **wl_a_gen_mf_b_some_gen** — GEN_MF_B(163) cons step: SCR@11 = b::rest → pop b,
+    dual-push CONST@16 + PF@12, self-loop 163. Twin of `wl_a_mf_b_some_gen` (81). -/
+theorem wl_a_gen_mf_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (163 : Fin 168), v, stk⟩ =
+    some ⟨some (163 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (12 : Fin 27) (b :: stk (12 : Fin 27))⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_gen_mf_b_none_gen** — GEN_MF_B(163) exhaustion: SCR@11 = [] → GEN_SKEL(166),
+    reg.1 := none, @11 written back empty. Twin of `wl_a_mf_b_none_gen` (81→84 becomes 163→166). -/
+theorem wl_a_gen_mf_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (163 : Fin 168), v, stk⟩ =
+    some ⟨some (166 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+-- GEN_MT_A(164): twin of MT_A(82) — drain PT@13 → SCR@11, self-loop; exit retarget 83→165.
+
+/-- **wl_a_gen_mt_a_some_gen** — GEN_MT_A(164) cons step: PT@13 = b::rest → pop b,
+    push onto SCR@11, self-loop 164. Twin of `wl_a_mt_a_some_gen` (82). -/
+theorem wl_a_gen_mt_a_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h13 : stk (13 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (164 : Fin 168), v, stk⟩ =
+    some ⟨some (164 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (13 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩ := by
+  have hupd : Function.update stk (13 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (13 : Fin 27) <;> simp [Function.update, hk, h13]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_gen_mt_a_none_gen** — GEN_MT_A(164) exhaustion: PT@13 = [] → GEN_MT_B(165),
+    reg.1 := none, @13 written back empty. Twin of `wl_a_mt_a_none_gen` (82→83 becomes 164→165). -/
+theorem wl_a_gen_mt_a_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h13 : stk (13 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (164 : Fin 168), v, stk⟩ =
+    some ⟨some (165 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (13 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (13 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (13 : Fin 27) <;> simp [Function.update, hk, h13]
+  rw [← hupd]
+  rfl
+
+-- GEN_MT_B(165): twin of MT_B(83) — drain SCR@11 → dual-push CONST@16 + PT@13, self-loop; exit retarget 84→166.
+
+/-- **wl_a_gen_mt_b_some_gen** — GEN_MT_B(165) cons step: SCR@11 = b::rest → pop b,
+    dual-push CONST@16 + PT@13, self-loop 165. Twin of `wl_a_mt_b_some_gen` (83). -/
+theorem wl_a_gen_mt_b_some_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    walkPhaseTM.step ⟨some (165 : Fin 168), v, stk⟩ =
+    some ⟨some (165 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (13 : Fin 27) (b :: stk (13 : Fin 27))⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) (b :: rest) = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+/-- **wl_a_gen_mt_b_none_gen** — GEN_MT_B(165) exhaustion: SCR@11 = [] → GEN_SKEL(166),
+    reg.1 := none, @11 written back empty. Twin of `wl_a_mt_b_none_gen` (83→84 becomes 165→166). -/
+theorem wl_a_gen_mt_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (165 : Fin 168), v, stk⟩ =
+    some ⟨some (166 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩ := by
+  have hupd : Function.update stk (11 : Fin 27) [] = stk := by
+    funext k
+    by_cases hk : k = (11 : Fin 27) <;> simp [Function.update, hk, h11]
+  rw [← hupd]
+  rfl
+
+-- GEN_SKEL(166): triple-push [f,t,f]→O@18 with machine constants, goto FUSED(61).
+-- Same pattern as SE1/E1 but constants only — no intermediate-state reads (avoids SKEL_G's problem).
+
+/-- **wl_a_gen_skel_step** — GEN_SKEL(166): push foldr skeleton and-tag [false,true,false]→O@18,
+    goto FUSED(61) directly. Triple same-slot push collapsed via `wl_update3_same_slot`.
+    Register unchanged (no load). -/
+theorem wl_a_gen_skel_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (166 : Fin 168), v, S⟩ =
+    some ⟨some (61 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (166 : Fin 168), v, S⟩ =
+      some ⟨some (61 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (61 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+
+#print axioms wl_a_mat_sel_none_gen
+#print axioms wl_a_mat_sel_true_gen
+#print axioms wl_a_mat_sel_false_gen
+#print axioms wl_a_const_drain_a_some_gen
+#print axioms wl_a_const_drain_a_none_gen
+#print axioms wl_a_gen_mf_a_some_gen
+#print axioms wl_a_gen_mf_a_none_gen
+#print axioms wl_a_gen_mf_b_some_gen
+#print axioms wl_a_gen_mf_b_none_gen
+#print axioms wl_a_gen_mt_a_some_gen
+#print axioms wl_a_gen_mt_a_none_gen
+#print axioms wl_a_gen_mt_b_some_gen
+#print axioms wl_a_gen_mt_b_none_gen
+#print axioms wl_a_gen_skel_step
