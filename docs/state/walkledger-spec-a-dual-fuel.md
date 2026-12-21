@@ -10,7 +10,8 @@ DONE 2026-12-21 against HEAD `bb8a765` — see §"Survey findings". **Item 4 (RF
 2026-12-21** — `wl_A_rfwd_empty` (+ the AW_A(87) step-fact pair and the two packaging helpers), landed
 in `lean/WalkLedger.lean`. **Item-3 scoping DONE 2026-12-21** (§"Item 3 scoping"): grounded δ re-parse
 + twin-diff pin item 3's route — the compute loop + generic E-chain (61–78) twin-derive from L's landed
-41–58 cluster, correcting the survey's "hand-crafted" call; items 3/5/6 remain. This workstream gates
+41–58 cluster, correcting the survey's "hand-crafted" call; items 3/5/6 remain. **A-3a (item-3 compute
+loop 61–68) LANDED 2026-12-21** — 14 step facts at WalkLedger.lean EOF, axiom-clean. This workstream gates
 9c's unconditional form
 (the 62-label step-fact surface and the RFWD-emptying pin are prerequisites for discharging the
 A-hypothesis).
@@ -170,7 +171,7 @@ compute-loop correction is the material change.
 
 ### Proposed increment sequencing (owner-steerable)
 
-- **A-3a** compute-loop twin battery (61–68): twin-derive from L 41–48, hand-adjust RESTORE_C. Establishes A's compute shaped families.
+- **A-3a** compute-loop twin battery (61–68): twin-derive from L 41–48, hand-adjust RESTORE_C. Establishes A's compute shaped families. ✅ **DONE 2026-12-21:** 14 raw step facts landed at WalkLedger.lean EOF (`wl_a_fused_allnone`/`wl_a_fused_some`, `wl_a_retain_step`, `wl_a_compute_step`, `wl_a_fin_true`/`false`, `wl_a_fin_c_true`/`false`, `wl_a_restore_c_some`/`none`, `wl_a_restore_s_some`/`none`, `wl_a_newctr_some`/`none`). 13 are pure Fin-168 label-token swaps of L's 41–48 (shaped defs reused as-is, rDrain precedent :6839); the one hand-crafted divergence is `wl_a_restore_c_some` — region A discards the popped Rc head (single-slot @24 update, no CONST@16 push). Probe green first elaboration, all 14 axiom-clean `[propext, Classical.choice, Quot.sound]`. FUSED sub-combination battery + RETAIN non-lockstep cases deferred.
 - **A-3b** generic E-chain twin battery (69–78): twin-derive from L 49–58, exit retargeted to MAT_SEL.
 - **A-3c** CONST materialization + GENFUEL build (79–89, minus landed 87): hand-crafted shaped families.
 - **A-3d** CC chain + special-cell E-chain (90–115): partial twins + accumulator/entry-exit; largest chunk, δ audit first.
@@ -196,7 +197,8 @@ compute-loop correction is the material change.
    2026-12-21 (§"Item 3 scoping"): route pinned by mechanical twin-diff, not assumption — compute loop
    + generic E-chain (61–78) twin-derive from L's 41–58 (one intentional RESTORE_C divergence); GEN
    chain rides an internal-A twin of CONST materialization; ~38 labels remain hand-crafted. Increment
-   sequencing proposed there (owner-steerable).
+   sequencing proposed there (owner-steerable). **A-3a (compute loop 61–68) LANDED 2026-12-21** — 14
+   step facts, 13 twin-swaps + hand-crafted RESTORE_C(66); see §"Item 3 scoping". A-3b…A-3e remain.
 4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
    proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
    (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
