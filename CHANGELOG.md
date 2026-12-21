@@ -4,6 +4,10 @@ All notable changes to shor-grover-exploration are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Reference artifact (Dec 2026): vendored the AFP entry *Formalization of Nested Multisets, Hereditary Multisets, and Syntactic Ordinals* (Blanchette, Fleury, Traytel — Isabelle/HOL, Nov 2016, 91 pp) under `papers/nested_multisets_ordinals/`, attached to the turing station. Well-founded Dershowitz–Manna nested-multiset order + syntactic ordinals < ε₀ in Cantor normal form; Goodstein/Hydra termination applications. Attribution note records gym relevance (the termination-proof side of the halting-problem story) and WalkLedger relevance notes (CNF-shaped measure is finite-descent; §5.1 rejects a unified cross-mode order; mathlib's ordinal library + flat DM order are the Lean-native route if a nested-fuel obligation ever appears). Not formalized in-repo; no station version change (artifact references never earn 0.1.0 per policy). PDF-only vendoring — no pdftotext extraction (math-symbol corruption risk per repo pitfall log).
+
 ### Changed
 
 - Versioning policy refined (Dec 2026): new `0.2.0` extraction tier — key claims verified against Charon/Aeneas-extracted code from this repo's Rust sources, with independent kernel re-check (`scripts/lean-audit/nanoda-check.py`: leanexport dependency-closure export + nanoda_bin hard-error axiom policy, selftest-verified both directions). Additive over 0.1.0 (model-audited formalization), never instead of it; existing stations grandfathered unchanged. First candidate: `positional_tracing` delta primitives — `delta_roundtrip` proved axiom-clean and nanoda-re-checked (6,572 declarations, zero typechecker errors); pilot artifacts live in `~/tools/aeneas-pilot` until an in-repo Lean library + audit note lands.

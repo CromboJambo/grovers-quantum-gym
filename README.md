@@ -25,7 +25,7 @@ that are either interesting or not.
 |---------|------|--------------|
 | Ada Lovelace | 1843 | Computes Bernoulli numbers using her original algorithm for Babbage's Analytical Engine |
 | Euler and the Basel Problem | 1735 | Monte Carlo estimation of π²/6 = Σ(1/n²) via random sampling |
-| Turing Machines & Halting Problem | 1936 | Universal TM simulation, balanced-string recognition, halting problem diagonalization argument |
+| Turing Machines & Halting Problem | 1936 | Universal TM simulation, balanced-string recognition, halting problem diagonalization argument; references the AFP formalization of nested multisets & syntactic ordinals (Blanchette–Fleury–Traytel, Isabelle, Nov 2016) — well-founded Dershowitz–Manna termination orders, Goodstein/Hydra applications (papers/nested_multisets_ordinals/) |
 | Fast Fourier Transform | 1965 | Cooley-Tukey FFT vs direct DFT — O(n log n) vs O(n²), frequency domain analysis |
 | Thompson NFA Regex | 1968 | Ken Thompson's regex engine: parse → AST → NFA compilation via Thompson construction |
 | Grover's Search | 1996 | Amplitude amplification simulation showing O(√N) speedup over linear search |
@@ -207,7 +207,8 @@ papers/
 ├── geodesic_tensor_diffusion/       # Geodesic Tensor Diffusion: local metric from second moments of displacement steps (arXiv:2612.02345, Dec 2026)
 ├── projection_convex_geometry/      # Mahler / Petty / hyperbolicity-cone Lax clusters — OpenAI Math Release families 087/088/095 (Dec 2026)
 ├── euclidean_distance_sets/         # Falconer + Erdős distinct distances + planar pinned/unit distances — families 073/166/167 (Dec 2026)
-└── triangular_lattice_optimality/   # Triangular-lattice universal optimality, Cohn–Elkies & Sandier–Serfaty certificates — family 090 (Dec 2026)
+├── triangular_lattice_optimality/   # Triangular-lattice universal optimality, Cohn–Elkies & Sandier–Serfaty certificates — family 090 (Dec 2026)
+└── nested_multisets_ordinals/      # AFP: nested multisets, hereditary multisets, syntactic ordinals < ε₀ (Blanchette–Fleury–Traytel, Isabelle, Nov 2016)
 ```
 
 ## Lean Formalization
