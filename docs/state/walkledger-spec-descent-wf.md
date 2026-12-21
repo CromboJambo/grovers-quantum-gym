@@ -19,8 +19,9 @@ the conversion battery completed 2026-12-20 (8i–8l ✅ all landed); item-7 sco
 (~3 inc, architecture fork recorded — see Item-7 assembly scope section). Inc 9a landed
 2026-12-21: both gate audits CLOSED (@26 discharges from entry data; reg.B fallback fires — A-slot
 must carry `var.2.1 = none`) + entry instantiation pin (`wl_cfgWalkPhase_peel_pin`,
-`wl_entry_peel_from_cfgWalkPhase`). Next: 9b (A-slot predicate + B-entry dispatch + `_p26`
-corollaries).
+`wl_entry_peel_from_cfgWalkPhase`). Inc 9b-1 landed 2026-12-21: `wlATerminates` Prop def (mandatory
+register conjunct) + `wl_B_entry_dispatch`. Next: 9b-2 (`_p26` preservation family — route survey
+pending), then 9c.
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -273,11 +274,14 @@ picks D, the increment plan below extends with a dispatch increment (costs above
    carry `var.2.1 = none` (item 4). Within B no arm writes c2 → the conjunct threads through all B
    steps and every B gate discharges from it. If A cannot prove the conjunct, phantom divergence is
    reachable in real execution — machine-design review trigger, not a proof gap.
-4. **A-slot shape (updated)** — Prop def `wlATerminates cfg := ∃ N c', wlOrbit N cfg = some c' ∧
-   (wlHalted c' ∨ regionOf c'.l = .B) ∧ c'.var.2.1 = none` (zero-sorry shape policy: stated, unproved
-   until the A spec lands) + hypothesis `(hA : ∀ cfg, regionOf cfg.l = .A → wlATerminates cfg)`. The
-   register conjunct is MANDATORY per audit 3 (was "only if demanded"). The future A nested dual-fuel
-   WF argument (item-6 decision (ii)) fills hA at the region boundary.
+4. **A-slot shape (landed 9b-1)** — Prop def `wlATerminates cfg := ∃ N c', wlOrbit N cfg = some c' ∧
+   (wlHalted c' ∨ ∃ l, c'.l = some l ∧ regionOf l = .B) ∧ c'.var.2.1 = none` (the B disjunct needs
+   the existential-label form — `regionOf` takes a bare `Fin 168`, while `c'.l : Option (Fin 168)`;
+   zero-sorry shape policy: stated, unproved until the A spec lands) + hypothesis `(hA : ∀ cfg,
+   regionOf-region A → wlATerminates cfg)`. The register conjunct is MANDATORY per audit 3 (was "only
+   if demanded"). The future A nested dual-fuel WF argument (item-6 decision (ii)) fills hA at the
+   region boundary. B-entry dispatch landed: `wl_B_entry_dispatch` (region-B + reg.B = none →
+   reaches 130; labels 117–119/120–129/131 ride `wl_b_cell_reaches_driver`, label 130 is orbit 0).
 
 ### Increment plan (~3 inc, architecture R)
 
@@ -285,12 +289,17 @@ picks D, the increment plan below extends with a dispatch increment (costs above
   entry data; reg.B fallback fires — A-slot carries `var.2.1 = none`); entry pin landed as
   `wl_tape_peel_bridge` / `wl_cfgWalkPhase_peel_pin` / `wl_entry_peel_from_cfgWalkPhase`
   (WalkLedger.lean +103, build green, baseline axioms). Audit notes → design §9 inc-9a entry.
-- **9b — A-slot predicate + B-entry dispatch + _p26 corollaries**: `wlATerminates` Prop def (WITH
-  the mandatory register conjunct); case-split of hA's output label (117–131, decide-routed) →
-  `wl_b_cell_reaches_driver` → 130. Plus `_p26` orbit-preservation corollary family (8l pattern:
-  battery re-runs with a `c'.stk 26 = cfg.stk 26` conjunct) so the peel-seeded BLANK@26 rides into
-  the 8h leg. (An L-dispatch lemma is optional generality — the minimal chain needs no ∀-L-config
-  claim.)
+- **9b-1 — A-slot predicate + B-entry dispatch ✅ DONE (2026-12-21)**: `wlATerminates` Prop def
+  (WITH the mandatory register conjunct; existential-label B disjunct — regionOf takes bare Fin);
+  `wl_regionOf_B_range` + `wl_regionB_cell_path` + `wl_B_entry_dispatch` (region-B + reg.B = none →
+  reaches 130). WalkLedger.lean +99, build green, baseline axioms. Design §9 inc-9b-1 entry.
+- **9b-2 — `_p26` preservation corollaries**: BLANK@26 rides from peel (label 3) to MAT(36) so the
+  reached config discharges the 8h gate (`stk 26 = M.blank :: rest`). Route decision pending a
+  survey of the three prelude legs' induction structure: (a) re-run wl_qloop_reaches_7 /
+  wl_conv_chain_reaches_32 / wl_psv_loop_reaches_36 with a slot-26 conjunct (the _p8 template — but
+  no re-seed in 3–35, so the conjunct may thread by pure read-through), or (b) unified per-step
+  invariance over [3,35] + orbit lift. Survey before choosing; do not guess. (An L-dispatch lemma is
+  optional generality — the minimal chain needs no ∀-L-config claim.)
 - **9c — global chain assembly**: `walk_terminates` theorem composing all hops from cfgWalkPhase
   (peel → prelude → 8h leg → L exit → hA → B handoff → rMat → R unconditional exit), gated on
   WalkInstanceValid + hA (+ any audit fallbacks); wlWalkTerminates via the config-level reading.

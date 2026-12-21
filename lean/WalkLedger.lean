@@ -17397,3 +17397,102 @@ theorem wl_entry_peel_from_cfgWalkPhase (M : SimpleTM) (T n : ℕ) (w residue : 
 #print axioms wl_cfgWalkPhase_peel_pin
 #print axioms wl_entry_peel_from_cfgWalkPhase
 
+-- ================= inc 9b-1 — wlATerminates Prop def + B-entry dispatch (Spec 1, item 7 assembly leg 2a) =================
+/-
+# inc 9b-1 probe — wlATerminates Prop def + B-entry dispatch (Spec 1, item 7 assembly leg 2a)
+
+The A-slot predicate lands as a Prop def per the zero-sorry shape policy (inc 4q): stated,
+unproved until the A spec's nested dual-fuel WF argument fills it as hypothesis `hA`. The
+register conjunct `c'.var.2.1 = none` is MANDATORY — inc 9a's reg.B audit fired the fallback:
+only FUSED_B(117) reads a reg.B it did not write itself, and its value at B entry is region A's
+last c2 write (labels 61/92/99), so the A-slot exit state must pin it.
+
+B-entry dispatch: from any config in region B (labels 117–131) with reg.B = none, some orbit
+reaches DRIVER_B(130):
+- labels 117–119 / 120–129 / 131 ride `wl_b_cell_reaches_driver` via the cell-path derivation
+  (`wl_regionB_cell_path`: regionOf-range → wlBComputeLabel ∨ wlBChainLabel ∨ label 131);
+- label 130 IS the driver — orbit 0 (wlOrbitLabel 0 = cfg.l by iterate-zero).
+
+The `_p26` preservation corollary family (BLANK@26 rides from peel to MAT) is scoped separately
+as 9b-2 — route decision needs a survey of the three prelude legs' induction structure.
+-/
+
+/-- **A-slot termination predicate** (item-7 hypothesis slot). From cfg, some orbit reaches a
+config that either halts or sits in region B, AND carries reg.B = none at that config — the
+mandatory register conjunct from inc 9a's audit (FUSED_B(117)'s phantom operand: region B never
+writes reg.B, so its value at B entry is whatever region A's last c2-writing step left; the A
+spec must pin it to none or the phantom divergence is reachable in real execution).
+
+Zero-sorry shape policy (inc 4q): this is a statement shape, not evidence. The future A nested
+dual-fuel WF argument (item-6 decision (ii)) fills hypothesis `hA : ∀ cfg, regionOf-region A →
+wlATerminates cfg` at the region boundary; 9c composes it with the B-entry dispatch below into
+the conditional `walk_terminates`. -/
+def wlATerminates (cfg : walkPhaseTM.Cfg) : Prop :=
+  ∃ N c', wlOrbit N cfg = some c' ∧
+    (wlHalted c' ∨ ∃ l, c'.l = some l ∧ regionOf l = .B) ∧
+    c'.var.2.1 = none
+
+/-- Region-B membership is the label range 117–131 (regionOf's if-chain inversion). -/
+theorem wl_regionOf_B_range {l : Fin 168} (hr : regionOf l = .B) :
+    117 ≤ l.val ∧ l.val ≤ 131 := by
+  by_cases h35 : l.val ≤ 35
+  · simp [regionOf, h35] at hr
+  · by_cases h60 : l.val ≤ 60
+    · simp [regionOf, h35, h60] at hr
+    · by_cases h116 : l.val ≤ 116
+      · simp [regionOf, h35, h60, h116] at hr
+      · by_cases h131 : l.val ≤ 131
+        · exact ⟨by omega, h131⟩
+        · -- fall-through chain (≤136 → rMat, ≤158 → rDrain, ≤160 → L, ≤166 → A, else rDrain):
+          -- never .B
+          by_cases h136 : l.val ≤ 136
+          · simp [regionOf, h35, h60, h116, h131, h136] at hr
+          · by_cases h158 : l.val ≤ 158
+            · simp [regionOf, h35, h60, h116, h131, h136, h158] at hr
+            · by_cases h160 : l.val ≤ 160
+              · simp [regionOf, h35, h60, h116, h131, h136, h158, h160] at hr
+              · by_cases h166 : l.val ≤ 166
+                · simp [regionOf, h35, h60, h116, h131, h136, h158, h160, h166] at hr
+                · simp [regionOf, h35, h60, h116, h131, h136, h158, h160, h166] at hr
+
+/-- **Region-B cell-path derivation**: a config whose label is in region B (117–131) satisfies
+wlBCellPathLabel's disjunction, or sits at DRIVER_B(130) itself (which wlBCellPathLabel excludes —
+the dispatch handles it separately). -/
+theorem wl_regionB_cell_path {cfg : walkPhaseTM.Cfg}
+    (hreg : ∃ l, cfg.l = some l ∧ regionOf l = .B) :
+    wlBComputeLabel cfg ∨ wlBChainLabel cfg ∨ cfg.l = some (130 : Fin 168) ∨
+      cfg.l = some (131 : Fin 168) := by
+  rcases hreg with ⟨l, hl, hr⟩
+  have hrange := wl_regionOf_B_range hr
+  have hsplit : l.val ≤ 119 ∨ (120 ≤ l.val ∧ l.val ≤ 129) ∨ l.val = 130 ∨ l.val = 131 := by
+    omega
+  rcases hsplit with hle | ⟨h120, h129⟩ | h130v | h131v
+  · left; exact ⟨l, hl, by omega⟩
+  · right; left; exact ⟨l, hl, h120, h129⟩
+  · right; right; left
+    have hfe : l = (130 : Fin 168) := Fin.eq_of_val_eq h130v
+    rw [hfe] at hl; exact hl
+  · right; right; right
+    have hfe : l = (131 : Fin 168) := Fin.eq_of_val_eq h131v
+    rw [hfe] at hl; exact hl
+
+/-- **B-entry dispatch**: from any config in region B with reg.B = none, some orbit reaches
+DRIVER_B(130). The reg.B gate discharges from the A-slot's mandatory register conjunct (inc 9a);
+this lemma is the bridge from `wlATerminates`'s B disjunct into `wl_b_cell_reaches_driver`. -/
+theorem wl_B_entry_dispatch {cfg : walkPhaseTM.Cfg}
+    (hreg : ∃ l, cfg.l = some l ∧ regionOf l = .B) (hb : cfg.var.2.1 = none) :
+    wlReachesLabel (130 : Fin 168) cfg := by
+  rcases wl_regionB_cell_path hreg with hcomp | hchain | h130 | h131
+  · exact wl_b_cell_reaches_driver (Or.inl hcomp) hb
+  · exact wl_b_cell_reaches_driver (Or.inr (Or.inl hchain)) hb
+  · -- already at DRIVER_B: orbit 0 carries the label
+    refine ⟨0, ?_⟩
+    have h0 : wlOrbit 0 cfg = some cfg := by simp [wlOrbit]
+    simp only [wlOrbitLabel, h0]
+    exact h130
+  · exact wl_b_cell_reaches_driver (Or.inr (Or.inr h131)) hb
+
+#print axioms wl_regionOf_B_range
+#print axioms wl_regionB_cell_path
+#print axioms wl_B_entry_dispatch
+

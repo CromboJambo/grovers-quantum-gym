@@ -931,3 +931,40 @@ closed and the entry instantiation pinned; WalkLedger.lean +103 → 17400 lines,
 
 Next: 9b (A-slot predicate `wlATerminates` WITH register conjunct + B-entry dispatch + `_p26`
 preservation corollary), then 9c (global chain assembly → conditional walk_terminates).
+
+**inc 9b-1 (2026-12-21, item-7 assembly leg 2a — A-slot predicate + B-entry dispatch LANDED):**
+WalkLedger.lean +99 → 17499 lines, build green (6685 jobs), 3/3 new decls baseline-axiom-clean on
+fresh-import olean check (zero sorryAx). 9b split: this leg lands the statement shape + dispatch;
+the `_p26` preservation family is scoped separately as 9b-2 (route decision needs a survey of the
+three prelude legs' induction structure — see below).
+
+- **`wlATerminates` Prop def landed** (zero-sorry shape policy, inc 4q): `∃ N c', wlOrbit N cfg =
+  some c' ∧ (wlHalted c' ∨ ∃ l, c'.l = some l ∧ regionOf l = .B) ∧ c'.var.2.1 = none`. The register
+  conjunct is MANDATORY per the 9a audit (FUSED_B(117)'s phantom operand — region A's last c2 write
+  must pin it to none). Note the B disjunct needs the existential-label form: `regionOf : Fin 168 →
+  WalkRegion` takes a bare label, while `c'.l : Option (Fin 168)` — the spec's shorthand
+  `regionOf c'.l = .B` does not typecheck; landed as `∃ l, c'.l = some l ∧ regionOf l = .B`.
+- **`wl_regionOf_B_range`**: regionOf-if-chain inversion (`.B` → 117 ≤ l.val ≤ 131). Trap logged:
+  the chain has EIGHT levels — a missed `≤ 136 → .rMat` boundary between `.B` and `.rDrain` made
+  the first cascade attempt stick (`split at hr` on an equation hypothesis produced unexpected
+  negated forms; the robust route is an explicit `by_cases` boundary cascade, one simp line per
+  leaf — read the def's full chain before writing any case-split against it).
+- **`wl_regionB_cell_path`**: region-B membership → `wlBComputeLabel ∨ wlBChainLabel ∨ label 130 ∨
+  label 131` (omega splits the range; `Fin.eq_of_val_eq` bridges val-equalities to Fin-equalities).
+  Label 130 is excluded from `wlBCellPathLabel` by definition — the dispatch handles it separately.
+- **`wl_B_entry_dispatch`**: region-B config + reg.B = none → `wlReachesLabel 130 cfg`. Labels
+  117–119/120–129/131 ride `wl_b_cell_reaches_driver`; label 130 IS the driver (orbit 0:
+  `wlOrbitLabel 0 cfg = cfg.l` — unfold wlOrbitLabel before rewriting, the folded constant hides
+  the orbit term). This is the bridge from `wlATerminates`'s B disjunct into landed reachability —
+  the grounding pin the zero-sorry policy asks for.
+- **9b-2 scoping note (`_p26` family)**: the MAT gate (wl_mat_cluster_reaches_159) needs the
+  reached-at-36 config to carry `stk 26 = M.blank :: rest`. The prelude orbit runs cfg₃(label 3,
+  @26 = [b]) → c₇ → c₃₂ → c₃₆ via wl_qloop_reaches_7 / wl_conv_chain_reaches_32 /
+  wl_psv_loop_reaches_36 — all three are fuel-stack inductions whose conclusions carry labels only.
+  Route options: (a) re-run the legs with a slot-26 preservation conjunct (the _p8 template, but
+  slot 26 has NO re-seed in 3–35 — unlike @8's PUSH_ONE(31), so the conjunct may thread by pure
+  read-through); (b) a unified per-step invariance lemma over [3,35] + orbit lift. Survey the legs'
+  induction structure before choosing; do not guess.
+
+Next: 9b-2 (`_p26` preservation family), then 9c (global chain assembly → conditional
+walk_terminates).
