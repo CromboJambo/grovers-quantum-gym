@@ -20461,3 +20461,281 @@ theorem wl_a_newctr_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) 
 #print axioms wl_a_restore_s_none
 #print axioms wl_a_newctr_some
 #print axioms wl_a_newctr_none
+
+
+-- ============ A-3b generic E-chain twin battery (region-A labels 69–78) ============
+-- Twin-derived from L's landed E-chain facts (`wl_e1_step`…`wl_e10_none`, labels 49–58) by a uniform
+-- +20 Fin-168 label offset (49→69 … 58→78); shaped-stack defs (`wlE3Stk`/`wlE5Stk`/`wlE8Stk`/`wlE10Stk`)
+-- and the `wl_update3_same_slot` helper reused as-is. The ONE divergence is E10's exhaustion exit: L's 58
+-- exits to DRIVER(59); region A retargets the E-chain exit to MAT_SEL(116) (δ WalkPhase.lean:776 — the
+-- :773 comment still says DRIVER but the code goto is 116). This is a label retarget inside an otherwise-
+-- identical proof body, not a restructuring. Spec: docs/state/walkledger-spec-a-dual-fuel.md §"Item 3 scoping" (A-3b).
+/-- **wl_a_e1_step** — E1(69) cell-and tag `[f,t,f]` onto O@18, advance to E2(70). Twin of `wl_e1_step` (49→50), +20 label offset. -/
+theorem wl_a_e1_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (69 : Fin 168), v, S⟩ =
+    some ⟨some (70 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (69 : Fin 168), v, S⟩ =
+      some ⟨some (70 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (70 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (true :: false :: S (18 : Fin 27)) (false :: true :: false :: S (18 : Fin 27))))
+/-- **wl_a_e2_step** — E2(70) sym var tag `[f,f,f]` onto O@18, advance to E3(71). Twin of `wl_e2_step` (50→51). -/
+theorem wl_a_e2_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (70 : Fin 168), v, S⟩ =
+    some ⟨some (71 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (70 : Fin 168), v, S⟩ =
+      some ⟨some (71 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (71 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+/-- **wl_a_e3_some** — E3(71) lenS drain (some): pop @23 → reg.1, push false → O@18, self-loop 71. Twin of `wl_e3_some` (51). -/
+theorem wl_a_e3_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (71 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+    some ⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk rest (false :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) k = wlE3Stk rest (false :: o) S k := by
+    intro k
+    by_cases h23 : k = (23 : Fin 27)
+    · subst h23; simp [wlE3Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE3Stk, Function.update]
+      · simp [wlE3Stk, Function.update, h23, h18]
+  have hfg : Function.update
+      (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) = wlE3Stk rest (false :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (71 : Fin 168), v, wlE3Stk (b :: rest) o S⟩ =
+      some ⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE3Stk (b :: rest) o S) (23 : Fin 27) rest)
+          (18 : Fin 27) (false :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (71 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e3_none** — E3(71) lenS exhaust: → E4(72), reg.1 := none, stack unchanged. Twin of `wl_e3_none` (51→52). -/
+theorem wl_a_e3_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (71 : Fin 168), v, wlE3Stk [] o S⟩ =
+    some ⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE3Stk [] o S) (23 : Fin 27) [] k = wlE3Stk [] o S k := by
+    intro k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, Function.update]
+    · simp [wlE3Stk, Function.update, hk]
+  have hfg : Function.update (wlE3Stk [] o S) (23 : Fin 27) [] = wlE3Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (71 : Fin 168), v, wlE3Stk [] o S⟩ =
+      some ⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE3Stk [] o S) (23 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (72 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e4_step** — E4(72) lenPref terminator `t` onto O@18, advance to E5(73). Twin of `wl_e4_step` (52→53). -/
+theorem wl_a_e4_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (72 : Fin 168), v, S⟩ =
+    some ⟨some (73 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+/-- **wl_a_e5_some** — E5(73) sym digits drain (some): pop @20 → reg.1, push popped value → O@18, self-loop 73. Twin of `wl_e5_some` (53). -/
+theorem wl_a_e5_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (73 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+    some ⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) k = wlE5Stk rest (b :: o) S k := by
+    intro k
+    by_cases h20 : k = (20 : Fin 27)
+    · subst h20; simp [wlE5Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE5Stk, Function.update]
+      · simp [wlE5Stk, Function.update, h20, h18]
+  have hfg : Function.update
+      (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) = wlE5Stk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (73 : Fin 168), v, wlE5Stk (b :: rest) o S⟩ =
+      some ⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE5Stk (b :: rest) o S) (20 : Fin 27) rest)
+          (18 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (73 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e5_none** — E5(73) sym digits exhaust: → E6(74), reg.1 := none. Twin of `wl_e5_none` (53→54). -/
+theorem wl_a_e5_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (73 : Fin 168), v, wlE5Stk [] o S⟩ =
+    some ⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE5Stk [] o S) (20 : Fin 27) [] k = wlE5Stk [] o S k := by
+    intro k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, Function.update]
+    · simp [wlE5Stk, Function.update, hk]
+  have hfg : Function.update (wlE5Stk [] o S) (20 : Fin 27) [] = wlE5Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (73 : Fin 168), v, wlE5Stk [] o S⟩ =
+      some ⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE5Stk [] o S) (20 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (74 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e6_step** — E6(74) not tag `[f,f,t]` onto O@18, advance to E7(75). Twin of `wl_e6_step` (54→55). -/
+theorem wl_a_e6_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (74 : Fin 168), v, S⟩ =
+    some ⟨some (75 : Fin 168), v,
+      Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (74 : Fin 168), v, S⟩ =
+      some ⟨some (75 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (75 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (true :: false :: false :: S (18 : Fin 27))))
+/-- **wl_a_e7_step** — E7(75) head var tag `[f,f,f]` onto O@18, advance to E8(76). Twin of `wl_e7_step` (55→56). -/
+theorem wl_a_e7_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (75 : Fin 168), v, S⟩ =
+    some ⟨some (76 : Fin 168), v,
+      Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ := by
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (75 : Fin 168), v, S⟩ =
+      some ⟨some (76 : Fin 168), v,
+        Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (76 : Fin 168), v, stk⟩ : walkPhaseTM.Cfg))
+      (wl_update3_same_slot S (false :: S (18 : Fin 27))
+        (false :: false :: S (18 : Fin 27)) (false :: false :: false :: S (18 : Fin 27))))
+/-- **wl_a_e8_some** — E8(76) lenH drain (some): pop @22 → reg.1, push false → O@18, self-loop 76. Twin of `wl_e8_some` (56). -/
+theorem wl_a_e8_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (76 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+    some ⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk rest (false :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) k = wlE8Stk rest (false :: o) S k := by
+    intro k
+    by_cases h22 : k = (22 : Fin 27)
+    · subst h22; simp [wlE8Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE8Stk, Function.update]
+      · simp [wlE8Stk, Function.update, h22, h18]
+  have hfg : Function.update
+      (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+      (18 : Fin 27) (false :: o) = wlE8Stk rest (false :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (76 : Fin 168), v, wlE8Stk (b :: rest) o S⟩ =
+      some ⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE8Stk (b :: rest) o S) (22 : Fin 27) rest)
+          (18 : Fin 27) (false :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (76 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e8_none** — E8(76) lenH exhaust: → E9(77), reg.1 := none. Twin of `wl_e8_none` (56→57). -/
+theorem wl_a_e8_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (76 : Fin 168), v, wlE8Stk [] o S⟩ =
+    some ⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE8Stk [] o S) (22 : Fin 27) [] k = wlE8Stk [] o S k := by
+    intro k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, Function.update]
+    · simp [wlE8Stk, Function.update, hk]
+  have hfg : Function.update (wlE8Stk [] o S) (22 : Fin 27) [] = wlE8Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (76 : Fin 168), v, wlE8Stk [] o S⟩ =
+      some ⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE8Stk [] o S) (22 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (77 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e9_step** — E9(77) lenPref terminator `t` onto O@18, advance to E10(78). Twin of `wl_e9_step` (57→58). -/
+theorem wl_a_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (77 : Fin 168), v, S⟩ =
+    some ⟨some (78 : Fin 168), v, Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ := by
+  rfl
+/-- **wl_a_e10_some** — E10(78) head digits drain (some): pop @19 → reg.1, push popped value → O@18, self-loop 78. Twin of `wl_e10_some` (58). -/
+theorem wl_a_e10_some (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (78 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+    some ⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk rest (b :: o) S⟩ := by
+  have hpt : ∀ k, Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) k = wlE10Stk rest (b :: o) S k := by
+    intro k
+    by_cases h19 : k = (19 : Fin 27)
+    · subst h19; simp [wlE10Stk, Function.update]
+    · by_cases h18 : k = (18 : Fin 27)
+      · subst h18; simp [wlE10Stk, Function.update]
+      · simp [wlE10Stk, Function.update, h19, h18]
+  have hfg : Function.update
+      (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+      (18 : Fin 27) (b :: o) = wlE10Stk rest (b :: o) S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (78 : Fin 168), v, wlE10Stk (b :: rest) o S⟩ =
+      some ⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (wlE10Stk (b :: rest) o S) (19 : Fin 27) rest)
+          (18 : Fin 27) (b :: o)⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (78 : Fin 168),
+          (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+/-- **wl_a_e10_none** — E10(78) head digits exhaust: → **MAT_SEL(116)**, reg.1 := none. REGION-A DIVERGENCE — L's `wl_e10_none` exits to DRIVER(59); region A retargets the E-chain exit to MAT_SEL (δ WalkPhase.lean:776; the :773 comment still says DRIVER but the code goto is 116). Label-retargeted from `wl_e10_none` (58→59 becomes 78→116); proof body otherwise identical. -/
+theorem wl_a_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    walkPhaseTM.step ⟨some (78 : Fin 168), v, wlE10Stk [] o S⟩ =
+    some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk [] o S⟩ := by
+  have hpt : ∀ k, Function.update (wlE10Stk [] o S) (19 : Fin 27) [] k = wlE10Stk [] o S k := by
+    intro k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, Function.update]
+    · simp [wlE10Stk, Function.update, hk]
+  have hfg : Function.update (wlE10Stk [] o S) (19 : Fin 27) [] = wlE10Stk [] o S := funext hpt
+  exact Eq.trans
+    (rfl : walkPhaseTM.step ⟨some (78 : Fin 168), v, wlE10Stk [] o S⟩ =
+      some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (wlE10Stk [] o S) (19 : Fin 27) []⟩)
+    (congrArg (fun (stk : Fin 27 → List Bool) =>
+        some (⟨some (116 : Fin 168),
+          (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2), stk⟩ : walkPhaseTM.Cfg)) hfg)
+
+#print axioms wl_a_e1_step
+#print axioms wl_a_e2_step
+#print axioms wl_a_e3_some
+#print axioms wl_a_e3_none
+#print axioms wl_a_e4_step
+#print axioms wl_a_e5_some
+#print axioms wl_a_e5_none
+#print axioms wl_a_e6_step
+#print axioms wl_a_e7_step
+#print axioms wl_a_e8_some
+#print axioms wl_a_e8_none
+#print axioms wl_a_e9_step
+#print axioms wl_a_e10_some
+#print axioms wl_a_e10_none
