@@ -750,3 +750,36 @@ Probe: one error first run (implicit-cfg positional application of `wl_bdriver_n
 occurrence of this family; fixed with `(cfg := cfg')`). Post-splice build green (6685 jobs); baseline
 axiom profile on all 4 declarations. **Item 5 CLOSED** (both sides, existence-only per AC-5d).
 Remaining: the A-fork decision gates items 6–7 (global descent dispatch + `walk_terminates`).
+
+**inc 8h (2026-12-20, Spec 1 item 7 first leg):** MAT cluster + CTR_SEED → L-DRIVER(59) — the prelude
+exit path. Owner A-fork decision recorded this pass: **(iii) sequencing with (ii) target shape** — item 7
+proceeds now with an explicit A-hypothesis slot; `walk_terminates` lands conditional on it, and A's
+region-level nested dual-fuel WF argument ((ii)) composes at the region boundary when the A spec lands.
+Scope survey first: a label-coverage histogram over WalkLedger.lean (grep `some (N : Fin 168)` per
+label) found labels 0–3 carry step facts (peel laws + `wl_step3_cons`), **labels 4–35 (conversion /
+parking / ACC drain / repair / dup / PSV derivation) carry ZERO**, 36–40 + 159–160 carried zero, and
+everything ≥ 41 is covered. So the item-7 leg inventory's Gap 1 splits in two: this increment lands the
+MAT/CTR_SEED portion (scoped from 36 with an explicit BLANK@26 gate); **the conversion chain (4–35) is a
+separately-named prerequisite** — any entry→59 composition in inc 8i needs a conversion battery first.
+
+23 declarations, mirror of the 6e CONST_DRAIN_A pattern:
+
+- 14 `_gen` step facts by update-tower rewrite + rfl: 36 dispatch (false/true; same-slot pop+push-back
+  double-update tower, stated in δ execution order), 37/38 PF drain pair, 39/40 PT drain pair,
+  159/160 CTR_SEED pair. The 160 exhaustion step carries the load-reset (c4/c5 := false — P2 entry
+  sigma contract; cell 0 inherits carry-in) → L-DRIVER(59).
+- 6 drain inductions (`wl_mat_pf_a_reaches_38`, `wl_mat_pf_b_reaches_159`, `wl_mat_pt_a_reaches_40`,
+  `wl_mat_pt_b_reaches_159`, `wl_ctr_seed_p1_reaches_160`, `wl_ctr_seed_p2_reaches_59`) — verbatim
+  twins of `wl_const_drain_a_reaches_79` with labels/slots swapped; fully general over stack content.
+- 3 compositions: `wl_mat_cluster_reaches_159` (gated dispatch, PF/PT path split on the BLANK@26 bit),
+  `wl_ctr_seed_reaches_59` (unconditional — both drains exit directly on nil sources),
+  `wl_mat_ctr_seed_reaches_driver` (combined).
+
+Gate honesty: δ's empty-BLANK@26 branch at 36 exits the machine early (real behavior, not a proof
+artifact); the lemmas gate on `b :: rest`, to be discharged at global assembly from the flow (@26 is
+seeded once by the peel section; no other prelude label writes it). Probe: two `cfg₁`→`c₁` typos + one
+implicit-cfg positional application of `wl_ctr_seed_reaches_59` (fourth occurrence of that family; fixed
+with the hypothesis-only form) on first run; 20/23 green immediately, all fixed same round. Post-splice
+build green (6685 jobs); baseline axioms on all 23 (fresh-import olean check 23/23). All existence-only
+per AC-5d. Remaining: conversion battery (labels 4–35, newly named), then inc 8i (A-slot predicate +
+conditional assembly).

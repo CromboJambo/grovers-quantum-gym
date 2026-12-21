@@ -1,6 +1,6 @@
 # Spec — Descent lemmas & WF assembly (`walk_terminates`)
 
-**Status:** refreshed (2026-12-20, post inc 8g; supersedes the e30582c-grounded weave
+**Status:** refreshed (2026-12-20, post inc 8h; supersedes the e30582c-grounded weave
 string) — items 1–5 CLOSED. Item 4 batteries: 8a B `wl_brun_inv_*` × 14 + 8b rDrain
 `wl_tmark2_inv_*` × 19; orbit-level lift & range closure 8c (rDrain full stack; B unified invariance
 + orbit lift) + 8f (reg.B register-preservation battery `wl_breg_inv_*` × 14 + unified
@@ -9,8 +9,12 @@ pass-through composition 8d (`wl_rmat_reaches_driver`, halt-gated on 132/SEL@26 
 sides: R 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit` — all TMARK2@4 consumed → HALTED,
 discharges inc 6c's deferral); B 8g (`wl_bdriver_visit_consume_gen` + `wl_B_fuel_iterate` +
 `wl_B_handoff_to_rmat` — all BRUN@7 consumed → rMat(132) handoff; reg.B = none gate discharged by
-global assembly from the region invariant). All existence-only per AC-5d. Remaining: the A-fork
-decision gates items 6–7 (global descent dispatch + `walk_terminates`).
+global assembly from the region invariant). All existence-only per AC-5d. Owner A-fork decision recorded
+(post-8g): **(iii) sequencing with (ii) target shape** — item 7 proceeds with an explicit A-hypothesis
+slot; `walk_terminates` lands conditional on it. Inc 8h landed the prelude exit leg: MAT cluster +
+CTR_SEED → L-DRIVER(59) (23 decls, gated on BLANK@26 = b :: rest). Scope survey: labels 4–35
+(conversion chain) carry ZERO step facts — a conversion battery is a named prerequisite before any
+entry→59 assembly. Remaining: conversion battery, then inc 8i (A-slot predicate + conditional assembly).
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
 
@@ -83,9 +87,14 @@ Prove the B.2 headline: `walk_terminates (h : WalkInstanceValid n w) : wlWalkTer
 6. **Global lex-descent theorem** — per-step `wlMeasure` strict decrease, dispatched over all active
    labels (decide-routed Or-chain dispatch per the termination-measure-lex idiom; one-time
    `maxRecDepth` bump ~50 s for the 168-element range), routing each label class to its landed tie.
-7. **A-section coverage** — OPEN FORK, see below.
+7. **A-section coverage** — OPEN FORK, see below (DECIDED post-8g: (iii)+(ii)).
+8. **Prelude exit path + conversion chain** — MAT cluster + CTR_SEED → L-DRIVER(59): ✅ LANDED (8h,
+   gated on BLANK@26 = b :: rest; `wl_mat_ctr_seed_reaches_driver` — 14 step facts + 6 drain
+   inductions + 3 compositions). Conversion chain (labels 4–35): OPEN — zero step facts per the 8h
+   coverage histogram; a conversion battery is a named prerequisite before any entry→59 assembly in
+   item 6.
 
-## The A-fork (must be decided before item 6)
+## The A-fork (DECIDED post-8g — owner: (iii) sequencing, (ii) target shape)
 
 Region A (phase 2, labels 61–116, 62 labels) sits between L and B in execution order
 (`WalkRegion.phase`: prelude 0, L 1, **A 2**, B 3, rMat 4, rDrain 5, halt 6). The stage map gives
@@ -103,6 +112,11 @@ per-step: every step of the whole walk must decrease μ or ride a nested WF argu
 Recommendation: **(iii)** as sequencing, **(ii)** as the target shape — it matches the established
 nested-WF precedent and keeps the A workstream's owner fork isolated.
 
+**Decision (owner, post-8g): (iii) as sequencing with (ii) as target shape.** Item 7 proceeds now with
+an explicit A-hypothesis slot; `walk_terminates` lands conditional on it. The A region-level nested
+dual-fuel WF argument ((ii)) composes at the region boundary when the A spec lands — mirrors the
+compute-loop precedent. Inc 8h is this path's first leg (prelude exit, gated).
+
 ## Work items → increments (rough)
 
 | # | Increment | Depends on | Size |
@@ -112,8 +126,8 @@ nested-WF precedent and keeps the A workstream's owner fork isolated.
 | 3 | rMat pass-through tie (short path) | 5g facts (done) | ✅ DONE — 8d: `wl_rmat_reaches_driver` (halt-gated on 132/SEL@26 = []) + four drain-stack induction legs + two chain compositions + `wl_reaches_label_of_step` glue |
 | 4 | Fuel invariance batteries @7/@4 + generalized driver pops | items 1–2 paths | ✅ CLOSED — batteries 8a B (`wl_brun_inv_*` × 14) + 8b rDrain (`wl_tmark2_inv_*` × 19); lift & range closure 8c (rDrain full stack; B gate-free lift + gated closure; B range closure deferred to register battery, items 6/7) |
 | 5 | Per-region fuel iteration (cells(B), cells(R)) | item 4 | ✅ CLOSED — R side 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit`, exit-to-halt); B side 8f+8g (reg.B battery × 14 + gated range closure; `wl_B_fuel_iterate` + `wl_B_handoff_to_rmat`, exit-to-rMat(132)); all existence-only AC-5d |
-| 6 | A-coverage decision + whatever it requires | owner steer / A spec | fork |
-| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` | items 1–6 | 2 inc |
+| 6 | A-coverage decision + whatever it requires | owner steer / A spec | ✅ DECIDED post-8g — (iii)+(ii): item 7 with explicit A-slot now; A nested dual-fuel WF arg composed at region boundary when the A spec lands |
+| 7 | Global descent dispatch + `WellFounded.fix` assembly + `walk_terminates` (conditional on item 6 slot) | items 1–6 + conversion battery | first leg ✅ 8h (MAT+CTR_SEED→59, gated); remaining: conversion battery (labels 4–35 — zero step facts per coverage histogram) + 8i A-slot assembly (~3 inc) |
 
 **Total: ~8–12 increments. Largest workstream; the critical path to `wlWalkTerminates`.**
 
