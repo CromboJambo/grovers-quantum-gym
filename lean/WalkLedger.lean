@@ -24477,3 +24477,52 @@ theorem wl_chain_step_preserves_reg {cfg cfg' : walkPhaseTM.Cfg}
       rfl
 
 #print axioms wl_chain_step_preserves_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 4 — chain orbit lift (battery step 4) =================
+-- **What this probe lands.** `wl_chain_reaches_driver_reg`: from any chain-cycle config (labels
+-- 44..58) with `var.2.1 = none`, some orbit reaches DRIVER(59) with `var.2.1 = none` at the reached
+-- config. This carries the register invariant through the COMPLETE chain segment — probes 1–2 land
+-- at FIN(44) cleared, probe 3 preserves position 2 per-step, and this theorem assembles both into
+-- the orbit-level contract the gated hA application will consume.
+--
+-- **Architecture.** Mirrors `wl_chain_reaches_driver`'s WF assembly (WellFounded.fix on the chain
+-- lex measure) with the register invariant strengthened into the IH:
+--   - exit branch (cfg' at 59): probe 3's preservation gives cfg'.var.2.1 = cfg.var.2.1 = none;
+--     orbit is one peel (`wl_orbit_succ hstep 0`, defeq — probe 1 discipline);
+--   - descent branch: preservation transfers the invariant to cfg', the IH re-applies at the
+--     smaller measure, and the orbits compose via type-directed Eq.trans (no rw on orbit equations
+--     — Λ/Fin 168 transparency boundary).
+-- By construction every intermediate iterate before the final config is a chain label, so probe 3
+-- covers every step of the assembled orbit — no overshoot exposure. Original WF machinery UNTOUCHED.
+
+set_option maxRecDepth 8000 in
+/-- **Chain orbit lift with the register invariant (battery step 4).** From any chain-cycle config
+    with `var.2.1 = none`, some orbit reaches DRIVER(59) with `var.2.1 = none`. Register-carrying
+    twin of `wl_chain_reaches_driver`; the original WF machinery is untouched. -/
+theorem wl_chain_reaches_driver_reg : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel cfg →
+    cfg.var.2.1 = none →
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (59 : Fin 168) ∧ c'.var.2.1 = none := by
+  intro cfg
+  have hwf : WellFounded (fun c1 c2 : walkPhaseTM.Cfg =>
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure c1) (wlChainMeasure c2)) := by infer_instance
+  exact hwf.fix (C := fun cfg => wlChainLabel cfg → cfg.var.2.1 = none →
+      ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (59 : Fin 168) ∧ c'.var.2.1 = none)
+    (fun cfg ih hchain hnone => by
+      obtain ⟨cfg', hstep, hdesc⟩ := wl_chain_step_descent cfg hchain
+      -- probe 3: position-2 preservation across this step (explicit tie witnesses underneath)
+      have hpres : cfg'.var.2.1 = cfg.var.2.1 := wl_chain_step_preserves_reg hchain hstep
+      cases hdesc with
+      | inl hexit =>
+        -- exit branch: cfg' at DRIVER(59); invariant carried across the boundary
+        refine ⟨1, cfg', ?_, hexit, hpres.trans hnone⟩
+        exact wl_orbit_succ hstep 0
+      | inr hdesc' =>
+        obtain ⟨hchain', hlex⟩ := hdesc'
+        have hpres' : cfg'.var.2.1 = none := hpres.trans hnone
+        obtain ⟨N', c'', horb, hl59, hreg⟩ := ih cfg' hlex hchain' hpres'
+        -- compose: cfg →(hstep)→ cfg' →[N']→ c''; Eq.trans chain (Λ-boundary discipline)
+        refine ⟨N'.succ, c'', ?_, hl59, hreg⟩
+        exact Eq.trans (wl_orbit_succ hstep N') horb)
+    cfg
+
+#print axioms wl_chain_reaches_driver_reg
