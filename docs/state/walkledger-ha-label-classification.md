@@ -1,6 +1,9 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
 Status: **COMPLETE — dispatch layer (62/62), universal wrapper (`wl_A_terminates_all`, `8ce7614`), and capstone (`wl_walk_full_termination`, `cd34b92`) all landed.** Batches 1–8: `663050f`, `09d70ec`, `6fa056a`, `d661c12`, `6073bba`, `03a8776`, `0ecacc4`, `8ce7614`. The descent WF item-7 assembly leg is CLOSED: unconditional walk termination, axiom-clean `[propext, Classical.choice, Quot.sound]`.
+**Baseline frozen:** tag `item7-baseline` at `4a65896`; reproducibility record:
+`docs/state/walkledger-item7-reproducibility.md` (toolchain, axiom outputs, census guard
+`lean/scripts/check_item7_census.py`, invalidation contract).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
