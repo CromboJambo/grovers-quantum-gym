@@ -26171,3 +26171,153 @@ theorem wl_a_fused_reaches_fin_reg10 {cfg : walkPhaseTM.Cfg}
       · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_some v' x y z a b c S') hdep
           (by simp [wlDepletionL_fusedStk] <;> omega)
   exact key (wlDepletionL S + 1) v S (Nat.lt_succ_self _)
+
+/-! ### Increment 11b-ii — FIN leg mirror: 64 → 68 with @10 invariant + pos-2 carried
+
+Mirror of `wl_a_fin_reaches_newctr` (G1-3b) strengthening the conclusion with
+`c'.stk 10 = cfg.stk 10 ∧ c'.var.2.1 = cfg.var.2.1`, for the cycle-iteration
+lemma (item-6 integration). FIN(64)/FIN_C(65) steps carry registers verbatim;
+RC/RS drain mirrors close conjuncts by defeq at both induction branches. -/
+
+/-- **RESTORE_C Rc-drain, @10 + pos-2 mirror.** -/
+theorem wl_A_restore_c_rc_empty_stk10_reg_aux : ∀ (rc : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (66 : Fin 168) → cfg.stk = wlRCStk rc o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (67 : Fin 168) ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro rc
+  induction rc with
+  | nil =>
+    intro o S cfg h66 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRCStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (66 : Fin 168) := by simpa using h66
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_restore_c_none v o S)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h66 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRCStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (66 : Fin 168) := by simpa using h66
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_restore_c_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl'', h10, hreg⟩ :=
+      ih o S ⟨some (66 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest o S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    refine ⟨1 + k', _, Eq.trans hadd horbit', hl'', ?_, ?_⟩
+    · exact h10
+    · exact hreg
+
+/-- **RESTORE_C Rc-drain headline, @10 + pos-2 mirror.** -/
+theorem wl_A_restore_c_rc_empty_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h66 : cfg.l = some (66 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (67 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_restore_c_rc_empty_stk10_reg_aux (cfg.stk (24 : Fin 27)) (cfg.stk (16 : Fin 27))
+    cfg.stk cfg h66 (wl_mirror_RCStk cfg.stk)
+
+set_option maxRecDepth 8000 in
+/-- **RESTORE_S Rs-drain, @10 + pos-2 mirror.** -/
+theorem wl_A_restore_s_rs_empty_stk10_reg_aux : ∀ (rs : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (67 : Fin 168) → cfg.stk = wlRSStk rs o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro rs
+  induction rs with
+  | nil =>
+    intro o S cfg h67 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (67 : Fin 168) := by simpa using h67
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_restore_s_none v o S)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h67 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (67 : Fin 168) := by simpa using h67
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_restore_s_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl'', h10, hreg⟩ :=
+      ih (b :: o) S ⟨some (67 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    refine ⟨1 + k', _, Eq.trans hadd horbit', hl'', ?_, ?_⟩
+    · exact h10
+    · exact hreg
+
+/-- **RESTORE_S Rs-drain headline, @10 + pos-2 mirror.** -/
+theorem wl_A_restore_s_rs_empty_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h67 : cfg.l = some (67 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_restore_s_rs_empty_stk10_reg_aux (cfg.stk (25 : Fin 27)) (cfg.stk (14 : Fin 27))
+    cfg.stk cfg h67 (wl_mirror_RSStk cfg.stk)
+
+/-- **FIN → NEWCTR mirror, @10 invariant + pos-2 carried.** From any FIN(64)
+config, some orbit reaches NEWCTR(68) preserving the @10 (GENFUEL) read and the
+pos-2 register component. -/
+theorem wl_a_fin_reaches_newctr_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h64 : cfg.l = some (64 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (64 : Fin 168) := by simpa using h64
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  -- FIN(64) step: case-split on the sym carry-out digit D; registers carried verbatim
+  have hfin : ∃ (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit 1 ⟨some (64 : Fin 168), (A, B, C, D, E), S⟩ = some cfg₂ ∧
+      cfg₂.l = some (65 : Fin 168) ∧ cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = (A, B, C, D, E).2.1 := by
+    cases D with
+    | false => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_false A B C E S), rfl, rfl, rfl⟩
+    | true =>
+      exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_true A B C E S), rfl,
+        by simp [wlFinStk] <;> rfl, rfl⟩
+  obtain ⟨cfg₂, horb₂, hl₂, h10₂, hreg₂⟩ := hfin
+  rcases cfg₂ with ⟨l₂, v₂, S₂⟩
+  have hl₂' : l₂ = some (65 : Fin 168) := by simpa using hl₂
+  subst hl₂'
+  rcases v₂ with ⟨A₂, B₂, C₂, D₂, E₂⟩
+  -- FIN_C(65) step: case-split on the advance carry-out digit E₂
+  have hfc : ∃ (cfg₃ : walkPhaseTM.Cfg),
+      wlOrbit 1 ⟨some (65 : Fin 168), (A₂, B₂, C₂, D₂, E₂), S₂⟩ = some cfg₃ ∧
+      cfg₃.l = some (66 : Fin 168) ∧ cfg₃.stk (10 : Fin 27) = S₂ (10 : Fin 27) ∧
+      cfg₃.var.2.1 = (A₂, B₂, C₂, D₂, E₂).2.1 := by
+    cases E₂ with
+    | false => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_c_false A₂ B₂ C₂ D₂ S₂), rfl, rfl, rfl⟩
+    | true =>
+      have hupd : (Function.update S₂ (21 : Fin 27) (true :: S₂ (21 : Fin 27)))
+          (10 : Fin 27) = S₂ (10 : Fin 27) :=
+        Function.update_of_ne (show (10 : Fin 27) ≠ (21 : Fin 27) by decide) _ _
+      exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_c_true A₂ B₂ C₂ D₂ S₂), rfl, hupd, rfl⟩
+  obtain ⟨cfg₃, horb₃, hl₃, h10₃, hreg₃⟩ := hfc
+  -- RESTORE_C drain → 67, RESTORE_S drain → 68 (mirrored headlines)
+  obtain ⟨k₁, c₆₇, horb₁, hl₆₇, h10₁, hreg₁⟩ := wl_A_restore_c_rc_empty_stk10_reg hl₃
+  obtain ⟨k₂, c₆₈, horb₂', hl₆₈, h10₂', hreg₂'⟩ := wl_A_restore_s_rs_empty_stk10_reg hl₆₇
+  -- compose: 1 (FIN) + 1 (FIN_C) + k₁ (RC drain) + k₂ (RS drain)
+  have hA := wl_orbit_add (M := 1 + (k₁ + k₂)) horb₂
+  have hB := wl_orbit_add (M := k₁ + k₂) horb₃
+  have hC := wl_orbit_add (M := k₂) horb₁
+  refine ⟨1 + (1 + (k₁ + k₂)), _, Eq.trans hA (Eq.trans hB (Eq.trans hC horb₂')), hl₆₈, ?_, ?_⟩
+  · exact h10₂'.trans (h10₁.trans (h10₃.trans h10₂))
+  · exact hreg₂'.trans (hreg₁.trans (hreg₃.trans hreg₂))
