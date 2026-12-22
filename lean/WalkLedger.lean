@@ -22334,33 +22334,53 @@ theorem wl_A_region_exit {cfg : walkPhaseTM.Cfg}
     (h89 : cfg.l = some (89 : Fin 168)) :
     (∃ cfg', walkPhaseTM.step cfg = some cfg' ∧ cfg'.l = some (130 : Fin 168)) ∨
     (∃ k cfg', wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168)) := by
-  rcases cfg with ⟨_, v, S⟩
+  -- Concrete shape of cfg via structure eta + the label equality h89 — no `rcases`/`cases` on cfg
+  -- (avoids dependent elimination); the rewrite below touches only the two bare occurrences of
+  -- cfg in the goal (step cfg and wlOrbit k cfg), never projections.
+  have hcfg : cfg = ⟨some (89 : Fin 168), cfg.var, cfg.stk⟩ :=
+    Eq.trans (rfl : cfg = ⟨cfg.l, cfg.var, cfg.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg.var, cfg.stk⟩ : walkPhaseTM.Cfg)) h89)
+  rw [hcfg]
   -- Case analysis on GENFUEL@10 head
-  by_cases h10 : S (10 : Fin 27) = []
-  · -- Zero-width / exhaustion branch: POST_S none → DRIVER(130)
+  by_cases h10 : cfg.stk (10 : Fin 27) = []
+  · -- Zero-width / exhaustion branch: POST_S none → DRIVER(130).
+    -- The step lemma returns an EQUATION; the existential witness is its RHS config directly.
     left
-    obtain ⟨cfg', hstep⟩ := wl_post_s_none_gen v S h10
-    exact ⟨cfg', hstep, rfl⟩
-  · -- GENFUEL@10 is cons; case on head value
-    obtain ⟨head, rest⟩ := List.exists_cons_of_ne_nil h10
+    exact ⟨_, wl_post_s_none_gen cfg.var cfg.stk h10, rfl⟩
+  · -- GENFUEL@10 is cons; decompose with THREE binders (head, tail, equation) — two binders
+    -- would capture the residual existential proposition as the "tail".
+    have hdecomp : ∃ (head : Bool) (rest : List Bool), cfg.stk (10 : Fin 27) = head :: rest :=
+      List.exists_cons_of_ne_nil h10
+    obtain ⟨head, rest, hS10⟩ := hdecomp
     by_cases hh : head = true
     · -- Zero-width branch: POST_S true → DRIVER(130)
       left
       subst hh
-      obtain ⟨cfg', hstep⟩ := wl_post_s_true_gen rest v S (by simpa using h10)
-      exact ⟨cfg', hstep, rfl⟩
+      exact ⟨_, wl_post_s_true_gen rest cfg.var cfg.stk hS10, rfl⟩
     · -- Dual-fuel branch: head = false → AW_A(87) → drain pipeline → MAT_SEL(116)
       right
       have hf : head = false := by
-        rcases head with _ | _ <;> simp_all (config := {decide := true})
+        cases head with
+        | false => rfl
+        | true => exact absurd rfl hh
       subst hf
-      -- One step to AW_A(87)
-      obtain ⟨cfg₁, hstep₁⟩ := wl_post_s_false_gen rest v S (by simpa using h10)
-      -- cfg₁.l = some 87, so drain pipeline applies
-      have h87 : cfg₁.l = some (87 : Fin 168) := by
-        rw [hstep₁]; rfl
+      -- One step POST_S → AW_A(87), as an equation (hS10 now: cfg.stk 10 = false :: rest)
+      have hstep₁ := wl_post_s_false_gen rest cfg.var cfg.stk hS10
+      -- The step target has label some 87 (constructor projection reduces):
+      have h87 : (⟨some (87 : Fin 168), (some false, cfg.var.2.1, cfg.var.2.2.1, cfg.var.2.2.2.1, cfg.var.2.2.2.2),
+          Function.update cfg.stk (10 : Fin 27) rest⟩ : walkPhaseTM.Cfg).l = some (87 : Fin 168) := rfl
+      -- Drain pipeline from AW_A(87) reaches MAT_SEL(116):
       obtain ⟨k, cfg₂, horb, hl⟩ := wl_A_drain_pipeline_exit h87
-      exact ⟨k, cfg₂, horb, hl⟩
+      -- Compose: one step POST_S→AW_A (orbit 1), then the drain orbit — total 1 + k.
+      have horb₁ : wlOrbit 1 ⟨some (89 : Fin 168), cfg.var, cfg.stk⟩ =
+          some ⟨some (87 : Fin 168), (some false, cfg.var.2.1, cfg.var.2.2.1, cfg.var.2.2.2.1, cfg.var.2.2.2.2),
+            Function.update cfg.stk (10 : Fin 27) rest⟩ := by
+        have hp := wl_orbit_succ hstep₁ 0
+        simpa [wlOrbit] using hp
+      refine ⟨1 + k, cfg₂, ?_, hl⟩
+      have h_add := wl_orbit_add (M := k) horb₁
+      rw [h_add]
+      exact horb
 
 #print axioms wl_A_region_exit
 
