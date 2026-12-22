@@ -29509,3 +29509,59 @@ end FusedScStk10
 #print axioms wl_a_compute_stk10
 #print axioms wl_a_fused_sc_cont_reaches_fin_stk10_reg
 #print axioms wl_a_fused_sc_reaches_fin_stk10_reg
+
+section ClusterSpan
+
+-- ============================================================================
+-- inc 11f-ii-d-ii — FIN_SV leg (101 → 102) + full special-cluster span 92 → 89.
+-- The span is the hA assembly's cluster leg: entry at 92, exit at POST_S(89)
+-- with pos-2 = none (the SvPass reset at 101 anchors it) and @10 carried
+-- (δ(89) consumes the mode bit). Five segments chained through wl_orbit_add
+-- peels over opaque configs:
+--   92 →[d-i]→ 95 →[ii-b]→ 99 →[SvPass]→ 101 →[fin_sv]→ 102 →[ii-c-ii]→ 89
+-- ============================================================================
+-- ============================================================================
+-- Inc 11f-ii-d-ii: FIN_SV leg (101 → 102) + full special-cluster span 92 → 89.
+-- The span is the hA assembly's cluster leg: entry at 92, exit at POST_S(89)
+-- with pos-2 = none (the SvPass reset at 101 anchors it) and @10 carried
+-- (δ(89) consumes the mode bit). Five segments chained through wl_orbit_add
+-- peels over opaque configs:
+--   92 →[d-i]→ 95 →[ii-b]→ 99 →[SvPass]→ 101 →[fin_sv]→ 102 →[ii-c-ii]→ 89
+-- ============================================================================
+
+theorem wl_A_fin_sv_reaches_102_reg {cfg : walkPhaseTM.Cfg}
+    (h101 : cfg.l = some (101 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (102 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (101 : Fin 168) := by simpa using h101
+  subst hl0
+  rcases v with ⟨A, B, C, p4, E⟩
+  cases p4 with
+  | true =>
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_fin_sv_true A B C E S), rfl, rfl, rfl⟩
+  | false =>
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_fin_sv_false A B C E S), rfl, rfl, rfl⟩
+
+theorem wl_A_cluster_span_reaches_89_reg {cfg : walkPhaseTM.Cfg}
+    (h92 : cfg.l = some (92 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) ∧
+      c'.var.2.1 = none ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  obtain ⟨N₁, c₉₅, horb₁, hl₁, hreg₁, h10₁⟩ := wl_a_fused_sc_reaches_fin_stk10_reg h92
+  obtain ⟨N₂, c₉₉, horb₂, hl₂, hreg₂, h10₂⟩ := wl_A_fin_sc_reaches_99_reg hl₁
+  obtain ⟨N₃, c₁₀₁, horb₃, hl₃, hreg₃, h10₃⟩ := wl_A_sv_pass_reaches_101_reg c₉₉ hl₂
+  obtain ⟨N₄, c₁₀₂, horb₄, hl₄, hreg₄, h10₄⟩ := wl_A_fin_sv_reaches_102_reg hl₃
+  obtain ⟨N₅, c₈₉, horb₅, hl₅, hreg₅, h10₅⟩ := wl_A_se_chain_reaches_89_reg hl₄
+  have p₁ := wl_orbit_add (M := N₂ + (N₃ + (N₄ + N₅))) horb₁
+  have p₂ := wl_orbit_add (M := N₃ + (N₄ + N₅)) horb₂
+  have p₃ := wl_orbit_add (M := N₄ + N₅) horb₃
+  have p₄ := wl_orbit_add (M := N₅) horb₄
+  refine ⟨N₁ + (N₂ + (N₃ + (N₄ + N₅))), c₈₉,
+    Eq.trans p₁ (Eq.trans p₂ (Eq.trans p₃ (Eq.trans p₄ horb₅))), hl₅, ?pos2, ?stk10⟩
+  · rw [hreg₅, hreg₄, hreg₃]
+  · rw [h10₅, h10₄, h10₃, h10₂, h10₁]
+
+end ClusterSpan
+
+#print axioms wl_A_fin_sv_reaches_102_reg
+#print axioms wl_A_cluster_span_reaches_89_reg
