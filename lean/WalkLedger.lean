@@ -29775,3 +29775,137 @@ theorem wl_A_post_89_terminates {cfg : walkPhaseTM.Cfg}
       refine ⟨1 + (k + N), c₁₃₀, Eq.trans p₁ (Eq.trans p₂ horb₃),
         Or.inr ⟨(130 : Fin 168), hl₃, ?_⟩, hreg₃⟩
       · rfl
+
+-- ============================================================================
+-- Inc 11g-ii: per-label termination dispatch — batch 1 (14 labels):
+-- 61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 92, 102, 116.
+-- Each: cfg at label N ∧ pos-2 = none → wlATerminates, via landed carry-routes
+-- into the terminal corridors (term_116 / post_89). Modular pattern: route to
+-- intermediate config → per-label term lemma there → wl_orbit_add compose.
+-- ============================================================================
+
+-- ============================================================================
+-- Inc 11g-ii: per-label termination dispatch — batch 1 (14 labels).
+-- Each lemma: cfg at label N with pos-2 = none → wlATerminates cfg, by composing
+-- landed carry-routes into the terminal corridors (term_116 via cycle_iteration,
+-- post_89 via wl_A_post_89_terminates). Modular pattern: route to intermediate
+-- config c_M → apply the per-label term lemma at c_M → wl_orbit_add compose.
+-- Batch-1 coverage: 61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 92, 102, 116.
+-- ============================================================================
+
+theorem wl_A_term_116 {cfg : walkPhaseTM.Cfg} (h116 : cfg.l = some (116 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨N, c', horb, hl', hstk', hreg'⟩ :=
+    wl_A_cycle_iteration (cfg.stk (10 : Fin 27)) cfg h116 rfl hnone
+  exact ⟨N, c', horb, Or.inr ⟨(130 : Fin 168), hl', rfl⟩, hreg'⟩
+
+theorem wl_A_term_85 {cfg : walkPhaseTM.Cfg} (h85 : cfg.l = some (85 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₁₁₆, horb₁, hl₁, _, hreg₁⟩ := wl_A_runw_empty_reg h85
+  have hreg₁' : c₁₁₆.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_116 (cfg := c₁₁₆) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_87 {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₁₁₆, horb₁, hl₁, hreg₁⟩ := wl_A_drain_pipeline_exit_reg h87
+  have hreg₁' : c₁₁₆.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_116 (cfg := c₁₁₆) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_86 {cfg : walkPhaseTM.Cfg} (h86 : cfg.l = some (86 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (86 : Fin 168) := by simpa using h86
+  subst hl0
+  -- δ(86): single push step to BF_A(85); register carried verbatim.
+  have horb₁ : wlOrbit 1 ⟨some (86 : Fin 168), v, S⟩ =
+      some ⟨some (85 : Fin 168), v, Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ :=
+    wl_orbit1_of_step_eq (wl_bf_b_step v S)
+  obtain ⟨N, c₈₅, horb₂, hdisj, hreg₂⟩ :=
+    wl_A_term_85 (cfg := ⟨some (85 : Fin 168), v,
+      Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩) rfl hnone
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨1 + N, c₈₅, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_88 {cfg : walkPhaseTM.Cfg} (h88 : cfg.l = some (88 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₈₆, horb₁, hl₁, _, hreg₁⟩ := wl_A_scr_empty_reg h88
+  have hreg₁' : c₈₆.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_86 (cfg := c₈₆) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_69 {cfg : walkPhaseTM.Cfg} (h69 : cfg.l = some (69 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₁₁₆, horb₁, hl₁, _, hreg₁⟩ := wl_a_e_chain_reaches_mat_sel_stk10_reg h69
+  have hreg₁' : c₁₁₆.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_116 (cfg := c₁₁₆) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_68 {cfg : walkPhaseTM.Cfg} (h68 : cfg.l = some (68 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₆₉, horb₁, hl₁, _, hreg₁⟩ := wl_A_newctr_sumc_empty_stk10_reg h68
+  have hreg₁' : c₆₉.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_69 (cfg := c₆₉) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_67 {cfg : walkPhaseTM.Cfg} (h67 : cfg.l = some (67 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₆₈, horb₁, hl₁, _, hreg₁⟩ := wl_A_restore_s_rs_empty_stk10_reg h67
+  have hreg₁' : c₆₈.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_68 (cfg := c₆₈) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_66 {cfg : walkPhaseTM.Cfg} (h66 : cfg.l = some (66 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₆₇, horb₁, hl₁, _, hreg₁⟩ := wl_A_restore_c_rc_empty_stk10_reg h66
+  have hreg₁' : c₆₇.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_67 (cfg := c₆₇) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_64 {cfg : walkPhaseTM.Cfg} (h64 : cfg.l = some (64 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₆₈, horb₁, hl₁, _, hreg₁⟩ := wl_a_fin_reaches_newctr_stk10_reg h64
+  have hreg₁' : c₆₈.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_68 (cfg := c₆₈) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_61 {cfg : walkPhaseTM.Cfg} (h61 : cfg.l = some (61 : Fin 168))
+    (_hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  -- cycle body CONCLUDES pos-2 = none at 116 (reset), so hnone is not needed here.
+  obtain ⟨N, c₁₁₆, horb₁, hl₁, _, hreg₁⟩ := wl_A_cycle_body_reaches_mat_sel h61
+  obtain ⟨M, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_116 (cfg := c₁₁₆) hl₁ hreg₁
+  have p := wl_orbit_add (M := M) horb₁
+  exact ⟨N + M, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_92 {cfg : walkPhaseTM.Cfg} (h92 : cfg.l = some (92 : Fin 168))
+    (_hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  -- cluster span CONCLUDES pos-2 = none at 89 (SvPass reset).
+  obtain ⟨N, c₈₉, horb₁, hl₁, hreg₁, _⟩ := wl_A_cluster_span_reaches_89_reg h92
+  obtain ⟨M, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_post_89_terminates (cfg := c₈₉) hl₁ hreg₁
+  have p := wl_orbit_add (M := M) horb₁
+  exact ⟨N + M, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_102 {cfg : walkPhaseTM.Cfg} (h102 : cfg.l = some (102 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₈₉, horb₁, hl₁, hreg₁, _⟩ := wl_A_se_chain_reaches_89_reg h102
+  have hreg₁' : c₈₉.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_post_89_terminates (cfg := c₈₉) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_79 {cfg : walkPhaseTM.Cfg} (h79 : cfg.l = some (79 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₉₂, horb₁, hl₁, hreg₁⟩ := wl_A_entry_path_reaches_cluster h79
+  have hreg₁' : c₉₂.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_92 (cfg := c₉₂) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
