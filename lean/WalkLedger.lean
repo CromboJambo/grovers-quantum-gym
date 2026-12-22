@@ -30327,3 +30327,128 @@ theorem wl_A_term_80 {cfg : walkPhaseTM.Cfg} (h80 : cfg.l = some (80 : Fin 168))
   obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_81 (cfg := c81) hl1 (Eq.trans hg1 hnone)
   have p := wl_orbit_add (M := N) h1
   exact ⟨k1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+-- ============================================================================
+-- Inc 11g-vii (batch 5): SC interior (93-101). δ(93) register-invariance fact
+-- (4 branches, pos-2 carried verbatim); fin/restore/newctr legs chained; SvPass
+-- RESET-none at 99 → 101 → fin_sv → 102. Covered set now 40 labels.
+-- ============================================================================
+
+-- ============================================================================
+-- Inc 11g-vii (batch 5): SC interior (93-101). reginv δ(93) + fin/restore/newctr/sv legs.
+-- ============================================================================
+
+theorem wl_a_retain_s_step_reginv (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (93 : Fin 168), v, S⟩ =
+        some ⟨some (94 : Fin 168), reg', stk'⟩ ∧ reg'.2.1 = v.2.1 := by
+  rcases v with ⟨oa, ob, oc, c4, c5⟩
+  rcases oa with _ | d <;> rcases oc with _ | z
+  · -- pos-1=none, pos-3=none: pushes 19 (false), 22 (false)
+    exact ⟨(none, ob, none, c4, c5),
+      Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), rfl, rfl⟩
+  · -- pos-1=none, pos-3=some z: pushes 19 (false), 22 (false), 25 (z)
+    exact ⟨(none, ob, some z, c4, c5),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (false :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (25 : Fin 27) (z :: S (25 : Fin 27)), rfl, rfl⟩
+  · -- pos-1=some d, pos-3=none: pushes 19 (d), 22 (false)
+    exact ⟨(some d, ob, none, c4, c5),
+      Function.update (Function.update S (19 : Fin 27) (d :: S (19 : Fin 27)))
+        (22 : Fin 27) (false :: S (22 : Fin 27)), rfl, rfl⟩
+  · -- pos-1=some d, pos-3=some z: pushes 19 (d), 22 (false), 25 (z)
+    exact ⟨(some d, ob, some z, c4, c5),
+      Function.update (Function.update (Function.update S (19 : Fin 27) (d :: S (19 : Fin 27)))
+          (22 : Fin 27) (false :: S (22 : Fin 27))) (25 : Fin 27) (z :: S (25 : Fin 27)), rfl, rfl⟩
+
+theorem wl_A_term_94 {cfg : walkPhaseTM.Cfg} (h94 : cfg.l = some (94 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (94 : Fin 168) := by simpa using h94
+  subst hl0
+  have horb₁ := wl_orbit1_of_step_eq (wl_a_compute_step_sc v S)
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ :=
+    wl_A_term_92 (cfg := ⟨some (92 : Fin 168), (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, faCarryO v.1 v.2.2.1 v.2.2.2.2), wlComputeStk v S⟩) rfl hnone
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_93 {cfg : walkPhaseTM.Cfg} (h93 : cfg.l = some (93 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (93 : Fin 168) := by simpa using h93
+  subst hl0
+  obtain ⟨reg', stk', hstep, hreg⟩ := wl_a_retain_s_step_reginv v S
+  have horb₁ := wl_orbit1_of_step_eq hstep
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ :=
+    wl_A_term_94 (cfg := ⟨some (94 : Fin 168), reg', stk'⟩) rfl (Eq.trans hreg hnone)
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_99 {cfg : walkPhaseTM.Cfg} (h99 : cfg.l = some (99 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  -- SvPass RESETS pos-2 to none — the invariant-restoration point. Route: 99 → 101 → 102.
+  obtain ⟨k1, c101, h1, hl1, hg_reset, ha1⟩ := wl_A_sv_pass_reaches_101_reg cfg h99
+  obtain ⟨N, c102, h2, hl2, hg2, ha2⟩ := wl_A_fin_sv_reaches_102_reg (cfg := c101) hl1
+  obtain ⟨M, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_102 (cfg := c102) hl2 (Eq.trans hg2 hg_reset)
+  have p := wl_orbit_add (M := N) h1
+  have r := Eq.trans p h2
+  have q := wl_orbit_add (M := M) r
+  exact ⟨k1 + N + M, c_end, Eq.trans q horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_100 {cfg : walkPhaseTM.Cfg} (h100 : cfg.l = some (100 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (100 : Fin 168) := by simpa using h100
+  subst hl0
+  have horb₁ := wl_orbit1_of_step_eq (wl_a_compute_sv_step v S)
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ :=
+    wl_A_term_99 (cfg := ⟨some (99 : Fin 168), (v.1, v.2.1, v.2.2.1, faCarryO v.1 v.2.1 v.2.2.2.1, false), Function.update (Function.update S (8 : Fin 27) (faSumO v.1 v.2.1 v.2.2.2.1 :: S (8 : Fin 27))) (9 : Fin 27) (false :: S (9 : Fin 27))⟩) rfl hnone
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_98 {cfg : walkPhaseTM.Cfg} (h98 : cfg.l = some (98 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k1, c99, h1, hl1, ha1, hg1⟩ := wl_A_newctr_sumc_empty_stk10_reg_sc h98
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_99 (cfg := c99) hl1 (Eq.trans hg1 hnone)
+  have p := wl_orbit_add (M := N) h1
+  exact ⟨k1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_97 {cfg : walkPhaseTM.Cfg} (h97 : cfg.l = some (97 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k1, c98, h1, hl1, ha1, hg1⟩ := wl_A_restore_s_rs_empty_stk10_reg_sc h97
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_98 (cfg := c98) hl1 (Eq.trans hg1 hnone)
+  have p := wl_orbit_add (M := N) h1
+  exact ⟨k1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_96 {cfg : walkPhaseTM.Cfg} (h96 : cfg.l = some (96 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (96 : Fin 168) := by simpa using h96
+  subst hl0
+  rcases v with ⟨oa, ob, oc, c4, c5⟩
+  cases c5  -- Bool: false first; fin_c_true/false_sc split pos-5, register carried verbatim
+  · have horb₁ := wl_orbit1_of_step_eq (wl_a_fin_c_false_sc oa ob oc c4 S)
+    obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ :=
+      wl_A_term_97 (cfg := ⟨some (97 : Fin 168), (oa, ob, oc, c4, false), S⟩) rfl hnone
+    have p := wl_orbit_add (M := N) horb₁
+    exact ⟨1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+  · have horb₁ := wl_orbit1_of_step_eq (wl_a_fin_c_true_sc oa ob oc c4 S)
+    obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ :=
+      wl_A_term_97 (cfg := ⟨some (97 : Fin 168), (oa, ob, oc, c4, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩) rfl hnone
+    have p := wl_orbit_add (M := N) horb₁
+    exact ⟨1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_95 {cfg : walkPhaseTM.Cfg} (h95 : cfg.l = some (95 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k1, c99, h1, hl1, hg1, ha1⟩ := wl_A_fin_sc_reaches_99_reg h95
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_99 (cfg := c99) hl1 (Eq.trans hg1 hnone)
+  have p := wl_orbit_add (M := N) h1
+  exact ⟨k1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+theorem wl_A_term_101 {cfg : walkPhaseTM.Cfg} (h101 : cfg.l = some (101 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨N, c102, h1, hl1, hg1, ha1⟩ := wl_A_fin_sv_reaches_102_reg h101
+  obtain ⟨M, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_102 (cfg := c102) hl1 (Eq.trans hg1 hnone)
+  have p := wl_orbit_add (M := M) h1
+  exact ⟨N + M, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
