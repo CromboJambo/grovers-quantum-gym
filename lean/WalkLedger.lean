@@ -27466,3 +27466,91 @@ theorem wl_mat_sel_mt_stk10_reg {cfg : walkPhaseTM.Cfg}
 #print axioms wl_mat_sel_exit_stk10_reg
 #print axioms wl_mat_sel_mf_stk10_reg
 #print axioms wl_mat_sel_mt_stk10_reg
+
+-- ================= B.2 inc 11c — cycle-iteration lemma: joint induction on |@10| at MAT_SEL(116) =================
+-- Item-6 integration leg 7: the A-region cycle is now a proved fuel iterator. From any
+-- MAT_SEL(116) config with pos-2 = none and @10 = fuel, some orbit reaches B DRIVER(130)
+-- with @10 = [] and pos-2 = none. Pure composition of landed mirrors (zero new step facts):
+-- body lemma 61→116 (FUSED reg10 + FIN + NEWCTR SumC + E-chain), routing/traverse per branch,
+-- IH at tail. Probe green on run 1; both declarations axiom-clean.
+
+/-!
+# Probe 11c — cycle-iteration lemma: joint induction on |@10| at MAT_SEL(116)
+
+`wl_A_cycle_body_reaches_mat_sel`: 61 → 116 (FUSED loop → FIN path → NEWCTR SumC drain →
+E-chain), @10 carried, pos-2 = none at exit (FUSED allNone exit clears it absolutely —
+no hypothesis needed).
+
+`wl_A_cycle_iteration`: from any MAT_SEL(116) config with pos-2 = none and @10 = fuel,
+some orbit reaches B DRIVER(130) with @10 = [] and pos-2 = none. Induction on fuel:
+- nil: MAT_SEL exit mirror (one step).
+- cons b t: routing mirror (pop one bit → 162/164) + traverse mirror (→ 61) + body
+  lemma (→ 116, @10 = t) + IH at t.
+
+Expected: green within a few runs; axioms [propext, Classical.choice, Quot.sound].
+-/
+
+/-- **Cycle body: FUSED(61) → MAT_SEL(116), @10 carried, pos-2 cleared.** Composes the four
+landed cycle-body mirrors (FUSED reg10 + FIN stk10_reg + NEWCTR SumC + E-chain). -/
+theorem wl_A_cycle_body_reaches_mat_sel {cfg : walkPhaseTM.Cfg}
+    (h61 : cfg.l = some (61 : Fin 168)) :
+    ∃ (N : ℕ) (c' : walkPhaseTM.Cfg),
+      wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) ∧
+      c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧ c'.var.2.1 = none := by
+  obtain ⟨N₃, c₆₄, horb₃, hl₃, hreg₃, h10₃⟩ := wl_a_fused_reaches_fin_reg10 h61
+  obtain ⟨k₄, c₆₈, horb₄, hl₄, h10₄, hreg₄⟩ := wl_a_fin_reaches_newctr_stk10_reg hl₃
+  obtain ⟨k₅, c₆₉, horb₅, hl₅, h10₅, hreg₅⟩ := wl_A_newctr_sumc_empty_stk10_reg hl₄
+  obtain ⟨k₆, c₁₁₆, horb₆, hl₆, h10₆, hreg₆⟩ := wl_a_e_chain_reaches_mat_sel_stk10_reg hl₅
+  have hregfin : c₁₁₆.var.2.1 = none := hreg₆.trans (hreg₅.trans (hreg₄.trans hreg₃))
+  have h10fin : c₁₁₆.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    h10₆.trans (h10₅.trans (h10₄.trans h10₃))
+  refine ⟨N₃ + (k₄ + (k₅ + k₆)), c₁₁₆, ?_, hl₆, h10fin, hregfin⟩
+  have h_add1 := wl_orbit_add (M := k₄ + (k₅ + k₆)) horb₃
+  have h_add2 := wl_orbit_add (M := k₅ + k₆) horb₄
+  have h_add3 := wl_orbit_add (M := k₆) horb₅
+  rw [h_add1, h_add2, h_add3]
+  exact horb₆
+
+/-- **Cycle iteration: MAT_SEL(116) fuel induction → B DRIVER(130).** From any config at
+MAT_SEL(116) with @10 = fuel and pos-2 = none, some orbit reaches label 130 with @10 = []
+and pos-2 = none. Each cycle iteration pops exactly one GENFUEL bit at MAT_SEL. -/
+theorem wl_A_cycle_iteration : ∀ (fuel : List Bool), ∀ (cfg : walkPhaseTM.Cfg),
+    cfg.l = some (116 : Fin 168) → cfg.stk (10 : Fin 27) = fuel → cfg.var.2.1 = none →
+    ∃ (N : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit N cfg = some c' ∧
+      c'.l = some (130 : Fin 168) ∧ c'.stk (10 : Fin 27) = [] ∧ c'.var.2.1 = none := by
+  intro fuel
+  induction fuel with
+  | nil =>
+    intro cfg h116 hstk hreg
+    obtain ⟨c', horb, hl, h10, hreg'⟩ := wl_mat_sel_exit_stk10_reg h116 hstk
+    exact ⟨1, c', horb, hl, h10, hreg'.trans hreg⟩
+  | cons b t ih =>
+    intro cfg h116 hstk hreg
+    cases b with
+    | false =>
+      obtain ⟨c₁₆₂, horb₁, hl₁, h10₁, hreg₁⟩ := wl_mat_sel_mf_stk10_reg h116 t hstk
+      obtain ⟨k₂, c₆₁, horb₂, hl₂, h10₂, hreg₂⟩ := wl_a_gen_mf_traverse_stk10_reg hl₁
+      obtain ⟨N₃, c₁₁₆, horbB, hlB, h10B, hregB⟩ := wl_A_cycle_body_reaches_mat_sel hl₂
+      have h10c : c₁₁₆.stk (10 : Fin 27) = t := h10B.trans (h10₂.trans h10₁)
+      obtain ⟨N₇, c', horb₇, hl₇, h10₇, hreg₇⟩ := ih c₁₁₆ hlB h10c hregB
+      refine ⟨1 + (k₂ + (N₃ + N₇)), c', ?_, hl₇, h10₇, hreg₇⟩
+      have h_add1 := wl_orbit_add (M := k₂ + (N₃ + N₇)) horb₁
+      have h_add2 := wl_orbit_add (M := N₃ + N₇) horb₂
+      have h_add3 := wl_orbit_add (M := N₇) horbB
+      rw [h_add1, h_add2, h_add3]
+      exact horb₇
+    | true =>
+      obtain ⟨c₁₆₄, horb₁, hl₁, h10₁, hreg₁⟩ := wl_mat_sel_mt_stk10_reg h116 t hstk
+      obtain ⟨k₂, c₆₁, horb₂, hl₂, h10₂, hreg₂⟩ := wl_a_gen_mt_traverse_stk10_reg hl₁
+      obtain ⟨N₃, c₁₁₆, horbB, hlB, h10B, hregB⟩ := wl_A_cycle_body_reaches_mat_sel hl₂
+      have h10c : c₁₁₆.stk (10 : Fin 27) = t := h10B.trans (h10₂.trans h10₁)
+      obtain ⟨N₇, c', horb₇, hl₇, h10₇, hreg₇⟩ := ih c₁₁₆ hlB h10c hregB
+      refine ⟨1 + (k₂ + (N₃ + N₇)), c', ?_, hl₇, h10₇, hreg₇⟩
+      have h_add1 := wl_orbit_add (M := k₂ + (N₃ + N₇)) horb₁
+      have h_add2 := wl_orbit_add (M := N₃ + N₇) horb₂
+      have h_add3 := wl_orbit_add (M := N₇) horbB
+      rw [h_add1, h_add2, h_add3]
+      exact horb₇
+
+#print axioms wl_A_cycle_body_reaches_mat_sel
+#print axioms wl_A_cycle_iteration
