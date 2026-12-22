@@ -1,7 +1,7 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: classification complete; dispatch layer at 31/62 covered labels (batches 2–4 landed `09d70ec`, `6fa056a`, `d661c12`).
-Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3), `d661c12` (batch 4).
+Status: classification complete; dispatch layer at 40/62 covered labels (batches 2–5 landed `09d70ec`, `6fa056a`, `d661c12`, `6073bba`).
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3), `d661c12` (batch 4), `6073bba` (batch 5).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -9,8 +9,8 @@ this pass (see per-table notes).
 
 ## Terminal corridors and covered set
 
-**Covered labels (31)** — `wlATerminates` proved at each:
-{61–70, 72, 74, 75, 77, 79–84, 85–89, 90–92, 102, 116, 161}.
+**Covered labels (40)** — `wlATerminates` proved at each:
+{61–70, 72, 74, 75, 77, 79–89, 90–92, 93–101, 102, 116, 161}.
 
 Two terminal corridors close every route:
 
@@ -96,7 +96,7 @@ verbatim-register `wl_a_skel_g_none_gen` step fact into term_61, cons branch rid
 configs must be cut at `:= by` — the statement regex spans the proof body when no blank
 line separates them.
 
-### Corridor SC — special-cluster interior (9 labels)
+### Corridor SC — special-cluster interior (9 labels) — CLOSED in inc 11g-vii (`6073bba`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
@@ -109,6 +109,14 @@ line separates them.
 | 99 | →[wl_A_sv_pass_reaches_101_reg]→ 101 →[wl_A_fin_sv_reaches_102_reg]→ 102 [term_102] | **RESET-none** + @10 at sv_pass; carry + @10 at fin_sv | verified |
 | 100 | →[step fact]→ 99 → tail | carry (pos-2 via `.2.1` projection; pos-4/5 recomputed by faCarryO — irrelevant) | verified |
 | 101 | →[wl_A_fin_sv_reaches_102_reg]→ 102 [term_102] | carry + @10 | verified |
+
+**Resolved (inc 11g-vii, `6073bba`)**: δ(93) got a register-invariance fact
+(`wl_a_retain_s_step_reginv`, 4 branches — pos-1 × pos-3; pos-2 carried verbatim in all,
+push pattern varies). 96 case-splits pos-5 (`cases c5` after rcases-ing the register tuple;
+Bool false-first) into fin_c_true/false_sc. SvPass at 99 RESETS pos-2 to none — term_99
+composes TWO orbit_add hops (sv_pass → fin_sv → term_102) with an intermediate Eq.trans.
+Process note: term_101 was initially omitted from the batch and caught by the olean
+import check — verify the batch label list against the doc before generating.
 
 SC tail (shared): 99 →[sv_pass]→ 101 →[fin_sv]→ 102 [term_102].
 
@@ -162,7 +170,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 | 2 ✓ `09d70ec` | 161 | const-drain strengthening + term_161 (the gap — CLOSED) |
 | 3 ✓ `6fa056a` | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — reginv fact + step lifts + compositions (CLOSED) |
 | 4 ✓ `d661c12` | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split (CLOSED) |
-| 5 | 93–101 | SC interior — compute/restore/newctr/sv routes |
+| 5 ✓ `6073bba` | 93–101 | SC interior — reginv δ(93) + leg chains + SvPass two-hop (CLOSED) |
 | 6 | 103, 105, 107, 108, 110, 112, 114 | SE interior — seN chain composition |
 | 7 | 162–166 | GEN chain — drain routes + gen_skel hop |
 | 8 | — | universal wrapper: `wl_A_label_cases` (5f51369) + 62-way rcases dispatch |
