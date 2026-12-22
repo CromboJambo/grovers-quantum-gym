@@ -22352,3 +22352,29 @@ theorem wl_A_region_exit {cfg : walkPhaseTM.Cfg}
       exact ⟨k, cfg₂, horb, hl⟩
 
 #print axioms wl_A_region_exit
+
+-- ================= B.2 inc G1-1 — Region-A E-chain entry: NEWCTR(68) → E1(69) (Gap #2 increment 1) =================
+-- **What this increment lands.** `wl_a_newctr_reaches_e1` — from any NEWCTR(68) config with
+-- SumC@21 = [], one step routes to E1(69) via `wl_a_newctr_none`. This is the entry point into
+-- the region-A E-chain (labels 69-78), the first leg of the generic cell loop cycle-return
+-- composition required for Gap #2 (MAT_SEL termination).
+--
+-- **Cycle structure context.** The full generic cell loop is:
+--   MAT_SEL(116) → GEN_MF/MT chain (162-166) → FUSED(61) → [digit processing] → FIN(64) →
+--   FIN_C(65) → RESTORE_C(66) → RESTORE_S(67) → NEWCTR(68) → E-chain (69-78) → MAT_SEL(116)
+-- Each iteration consumes one GENFUEL@10 marker. WF induction on |GENFUEL| gives termination.
+--
+-- **What is deliberately NOT landed.** The full E-chain composition (E1 → ... → E10 → MAT_SEL),
+-- the FUSED → NEWCTR path, and the WF induction over GENFUEL length. Those are subsequent
+-- increments building on this entry point.
+--
+-- **Evidence gates respected (U-7 / §7).** Reachability only — not a termination claim.
+
+/-- **NEWCTR(68) exhaustion reaches E1(69).** From any NEWCTR config with SumC@21 = [], one step
+    routes to E1(69) with carries reset. This is the entry into the region-A E-chain. -/
+theorem wl_a_newctr_reaches_e1 (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
+    wlReachesLabel (69 : Fin 168) ⟨some (68 : Fin 168), v, wlNCStk [] o S⟩ := by
+  have hstep := wl_a_newctr_none v o S
+  exact wl_reaches_of_exit hstep rfl
+
+#print axioms wl_a_newctr_reaches_e1
