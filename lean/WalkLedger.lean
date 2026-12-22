@@ -24749,3 +24749,70 @@ theorem wl_L_fuel_iterate_reg {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : 
 
 #print axioms wl_L_fuel_iterate_reg_aux
 #print axioms wl_L_fuel_iterate_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 7 — the gated L-exit contract (battery step 7) =================
+-- **What this probe lands.** Two declarations:
+--   1. `wl_ldriver_none_step_reg` — register-carrying twin of `wl_ldriver_none_step`: from a
+--      DRIVER(59) config with TMARK@5 = [] and `var.2.1 = none`, one step exists to CONST_DRAIN_A(161)
+--      with `var.2.1 = none`. The explicit successor witness `(none, v.2.1, …)` carries position 2
+--      across the exit; only position 1 is cleared.
+--   2. `wl_L_exit_reaches_161_reg` — **the gated exit contract**: from any DRIVER(59) config with
+--      `var.2.1 = none`, some orbit reaches label 161 with `var.2.1 = none`. Fuel iteration (probe 6)
+--      consumes all markers keeping the invariant, then the register-carrying none-step exits.
+--
+-- **Owner directive honored (probe 7 subtlety).** The theorem does NOT claim unconditional clearing
+-- at label 59: the `var.2.1 = none` hypothesis IS the gate, established upstream by the battery
+-- (FUSED allNone exit → chain preservation → visit contract), not inferred from reaching the label.
+-- This keeps the proof honest about the distinction between reaching a label and reaching that
+-- label with a valid register state. The corrupted-TMARK case (TMARK@5 = [] but dirty register)
+-- simply doesn't satisfy the gate — no false claim is made about it.
+-- Original WF machinery UNTOUCHED (additive twins).
+
+set_option maxRecDepth 8000 in
+/-- **Driver-none step with the register invariant (battery step 7, twin 1).** From any config at
+    DRIVER(59) with TMARK@5 = [] and `var.2.1 = none`, one step exists to CONST_DRAIN_A(161) with
+    `var.2.1 = none` — the explicit successor carries position 2; only position 1 is cleared. -/
+theorem wl_ldriver_none_step_reg {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168))
+    (h5 : cfg.stk (5 : Fin 27) = []) (hnone : cfg.var.2.1 = none) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (161 : Fin 168) ∧ c'.var.2.1 = none := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (59 : Fin 168) := by simpa using h59
+  subst hl0
+  -- rcases leaves h5 at the unreduced projection form; reduce it once for simp/exact use
+  have h5' : S (5 : Fin 27) = [] := h5
+  -- δ on the update-shaped stack: slot-5 read reduces to nil form → goto 161, register.1 := none,
+  -- register.2 = v.2.1 carried (the explicit witness below)
+  have hstep : walkPhaseTM.step ⟨some (59 : Fin 168), v, Function.update S (5 : Fin 27) []⟩ =
+      some ⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (5 : Fin 27) []) (5 : Fin 27) []⟩ := rfl
+  -- connect goal-side: step C S = step C (update S 5 []) via an EXPLICIT lambda (landed discipline)
+  have hcong : walkPhaseTM.step ⟨some (59 : Fin 168), v, S⟩ =
+      walkPhaseTM.step ⟨some (59 : Fin 168), v, Function.update S (5 : Fin 27) []⟩ := by
+    have hupd : Function.update S (5 : Fin 27) [] = S := by
+      funext k
+      by_cases hk : k = (5 : Fin 27)
+      · subst hk; exact h5'.symm
+      · simp [Function.update, hk]
+    exact congrArg (fun I => walkPhaseTM.step ⟨some (59 : Fin 168), v, I⟩) hupd.symm
+  refine ⟨⟨some (161 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update (Function.update S (5 : Fin 27) []) (5 : Fin 27) []⟩, ?_, rfl, ?_⟩
+  · exact Eq.trans hcong hstep
+  · -- successor var.2.1 iota-reduces to v.2.1; the gate hypothesis supplies none
+    exact hnone
+
+set_option maxRecDepth 8000 in
+/-- **The gated L-exit contract (battery step 7).** From any DRIVER(59) config with `var.2.1 =
+    none`, some orbit reaches CONST_DRAIN_A(161) with `var.2.1 = none`. The gate is a hypothesis —
+    established upstream by the register battery, NOT claimed unconditionally at label 59. This is
+    the contract the gated `hA` restatement consumes at its application site. -/
+theorem wl_L_exit_reaches_161_reg {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168))
+    (hnone : cfg.var.2.1 = none) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (161 : Fin 168) ∧ c'.var.2.1 = none := by
+  obtain ⟨k, cfg', horbit, hc'l, hc's, hc'r⟩ := wl_L_fuel_iterate_reg h59 hnone
+  obtain ⟨c'', hstep', hc''l, hc''r⟩ := wl_ldriver_none_step_reg hc'l hc's hc'r
+  refine ⟨k + 1, c'', ?_, hc''l, hc''r⟩
+  -- compose: orbit k (fuel iteration) + one none-step; Eq.trans chain (Λ discipline)
+  exact Eq.trans (wl_orbit_add (M := 1) horbit) (wl_orbit_succ hstep' 0)
+
+#print axioms wl_ldriver_none_step_reg
+#print axioms wl_L_exit_reaches_161_reg
