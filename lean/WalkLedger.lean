@@ -27554,3 +27554,60 @@ theorem wl_A_cycle_iteration : ∀ (fuel : List Bool), ∀ (cfg : walkPhaseTM.Cf
 
 #print axioms wl_A_cycle_body_reaches_mat_sel
 #print axioms wl_A_cycle_iteration
+
+
+-- ================= B.2 inc 11d — SKEL_G(84) dispatch step facts (item-6 entry-path coverage) =================
+-- OWNERSHIP: new declarations only; original WF machinery untouched.
+-- SKEL_G is the last missing step fact on the A-region entry path:
+--   L-DRIVER(59) → CONST_DRAIN_A(161) → ENTRY(79) → materialization (80–83) → **SKEL_G(84)**
+--   → {61 generic FUSED core | 90 special-cell CC chain}.
+-- δ(84): push [f,t,f]@18 skeleton, pop mode bit @10, branch:
+--   popped `some b` → push b back @10 (net identity), goto 90; reg.1 := some b
+--   popped `none`   → no push-back, goto 61; reg.1 := none
+-- pos-2 carried in both branches (pop handler `(fun s h => (h, s.2))` writes component 1 only).
+-- Proof skeleton = wl_a_mt_a_some_gen / wl_a_se5_none_gen: state RHS as δ's raw tower,
+-- hupd-rewrite the input stack into cons form so δ reduces, rfl.
+
+/-- **wl_a_skel_g_some_gen** — SKEL_G(84) mode-some step: @10 = b :: t → skeleton
+[f,t,f]@18, mode bit pushed back (net identity on @10), goto 90 (special-cell CC chain).
+reg.1 := some b; pos-2..5 carried verbatim. -/
+theorem wl_a_skel_g_some_gen (v : CCReg) (b : Bool) (t : List Bool)
+    (S : Fin 27 → List Bool) (h10 : S (10 : Fin 27) = b :: t) :
+    walkPhaseTM.step ⟨some (84 : Fin 168), v, S⟩ =
+    some ⟨some (90 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update
+          (Function.update
+            (Function.update
+              (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+              (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+            (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27)))
+          (10 : Fin 27) t)
+        (10 : Fin 27) (b :: t)⟩ := by
+  have hupd : Function.update S (10 : Fin 27) (b :: t) = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [←hupd]
+  rfl
+
+/-- **wl_a_skel_g_none_gen** — SKEL_G(84) mode-none step: @10 = [] → skeleton [f,t,f]@18,
+no push-back, goto 61 (generic FUSED core). reg.1 := none; pos-2..5 carried verbatim. -/
+theorem wl_a_skel_g_none_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h10 : S (10 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (84 : Fin 168), v, S⟩ =
+    some ⟨some (61 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update
+          (Function.update
+            (Function.update S (18 : Fin 27) (false :: S (18 : Fin 27)))
+            (18 : Fin 27) (true :: false :: S (18 : Fin 27)))
+          (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27)))
+        (10 : Fin 27) []⟩ := by
+  have hupd : Function.update S (10 : Fin 27) [] = S := by
+    funext k
+    by_cases hk : k = (10 : Fin 27) <;> simp [Function.update, hk, h10]
+  rw [←hupd]
+  rfl
+
+#print axioms wl_a_skel_g_some_gen
+#print axioms wl_a_skel_g_none_gen
