@@ -28292,3 +28292,169 @@ end EntryMirrors
 #print axioms wl_cc_chain_reaches_92
 #print axioms wl_A_entry_path_reaches_cluster_gen
 #print axioms wl_A_entry_path_reaches_cluster
+
+section SvPass
+
+/-! ## Inc 11f — SV pass: mixed-case head facts + orbit induction + pos-2 reset
+
+δ(99) (FUSED_SV) pops C0KEEP@5 → pos-1 and PSV@15 → pos-2; branch on both-none:
+exit visit writes pos-2 := none ABSOLUTELY (invariant-restoring boundary).
+Loop leg: COMPUTE_SV(100) pushes @8/@9, carries pos-1..3, goto 99.
+-/
+
+-- Part A: mixed-case head facts for δ(99) (the both-cons and both-nil cases are landed)
+
+theorem wl_a_fused_sv_cnil_gen (v : CCReg) (b5 : Bool) (rest5 : List Bool)
+    (S : Fin 27 → List Bool) (h5 : S (5 : Fin 27) = b5 :: rest5)
+    (h15 : S (15 : Fin 27) = []) :
+    walkPhaseTM.step ⟨some (99 : Fin 168), v, S⟩ =
+    some ⟨some (100 : Fin 168), (some b5, none, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) rest5) (15 : Fin 27) []⟩ := by
+  have hupd : Function.update (Function.update S (5 : Fin 27) (b5 :: rest5))
+      (15 : Fin 27) [] = S := by
+    funext k
+    by_cases hk5 : k = (5 : Fin 27)
+    · subst hk5; simp [Function.update, h5]
+    · by_cases hk15 : k = (15 : Fin 27)
+      · subst hk15; simp [Function.update, h15]
+      · simp [Function.update, hk5, hk15]
+  rw [← hupd]; rfl
+
+theorem wl_a_fused_sv_ncons_gen (v : CCReg) (b15 : Bool) (rest15 : List Bool)
+    (S : Fin 27 → List Bool) (h5 : S (5 : Fin 27) = [])
+    (h15 : S (15 : Fin 27) = b15 :: rest15) :
+    walkPhaseTM.step ⟨some (99 : Fin 168), v, S⟩ =
+    some ⟨some (100 : Fin 168), (none, some b15, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (5 : Fin 27) []) (15 : Fin 27) rest15⟩ := by
+  have hupd : Function.update (Function.update S (5 : Fin 27) [])
+      (15 : Fin 27) (b15 :: rest15) = S := by
+    funext k
+    by_cases hk5 : k = (5 : Fin 27)
+    · subst hk5; simp [Function.update, h5]
+    · by_cases hk15 : k = (15 : Fin 27)
+      · subst hk15; simp [Function.update, h15]
+      · simp [Function.update, hk5, hk15]
+  rw [← hupd]; rfl
+
+-- Part B: SV pass orbit induction. Nested list induction on (|@5|, |@15|);
+-- each non-exit case is a two-step leg (SV head → COMPUTE_SV → back to 99).
+-- The exit visit's raw-fact RHS writes pos-2 := none unconditionally — no
+-- register hypothesis anywhere.
+
+theorem wl_A_sv_pass_aux : ∀ (s5 s15 : List Bool), ∀ (cfg : walkPhaseTM.Cfg),
+    cfg.l = some (99 : Fin 168) → cfg.stk (5 : Fin 27) = s5 → cfg.stk (15 : Fin 27) = s15 →
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+      c'.l = some (101 : Fin 168) ∧ c'.var.2.1 = none ∧
+      c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  intro s5
+  induction s5 with
+  | nil =>
+    intro s15
+    induction s15 with
+    | nil =>
+      -- exit visit: both pops none → 101, pos-2 := none by RHS
+      intro cfg h99 h5 h15
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (99 : Fin 168) := by simpa using h99
+      subst hl0
+      have hstep := wl_a_fused_sv_both_none v S h5 h15
+      obtain ⟨c₁, hc₁, hl₁, hreg₁, h10₁⟩ : ∃ (c₁ : walkPhaseTM.Cfg),
+          wlOrbit 1 ⟨some (99 : Fin 168), v, S⟩ = some c₁ ∧
+          c₁.l = some (101 : Fin 168) ∧ c₁.var.2.1 = none ∧
+          c₁.stk (10 : Fin 27) = S (10 : Fin 27) := by
+        refine ⟨_, wl_orbit1_of_step_eq hstep, ?_, ?_, ?_⟩
+        · rfl
+        · rfl
+        · rfl
+      exact ⟨1, c₁, hc₁, hl₁, hreg₁, h10₁⟩
+    | cons b rest ih =>
+      -- ncons leg: @5 = [], @15 = b :: rest → head writes pos-2 := some b, goto 100;
+      -- COMPUTE_SV carries it back to 99 with (@5 = [], @15 = rest); IH on rest.
+      intro cfg h99 h5 h15
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (99 : Fin 168) := by simpa using h99
+      subst hl0
+      have hstep₁ := wl_a_fused_sv_ncons_gen v b rest S h5 h15
+      have hstep₂ := wl_a_compute_sv_step (none, some b, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+        (Function.update (Function.update S (5 : Fin 27) []) (15 : Fin 27) rest)
+      obtain ⟨c₂, hc₂, hl₂, h5₂, h15₂, h10₂⟩ : ∃ (c₂ : walkPhaseTM.Cfg),
+          wlOrbit 2 ⟨some (99 : Fin 168), v, S⟩ = some c₂ ∧
+          c₂.l = some (99 : Fin 168) ∧ c₂.stk (5 : Fin 27) = [] ∧
+          c₂.stk (15 : Fin 27) = rest ∧ c₂.stk (10 : Fin 27) = S (10 : Fin 27) := by
+        refine ⟨_, Eq.trans (wl_orbit_add (M := 1) (wl_orbit1_of_step_eq hstep₁))
+          (wl_orbit1_of_step_eq hstep₂), ?_, ?_, ?_, ?_⟩
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+      obtain ⟨k₃, c₃, h₃, hl₃, hreg₃, h10₃⟩ := ih c₂ hl₂ h5₂ h15₂
+      have hN : wlOrbit (2 + k₃) ⟨some (99 : Fin 168), v, S⟩ = some c₃ := by
+        rw [wl_orbit_add hc₂, h₃]
+      exact ⟨2 + k₃, c₃, hN, hl₃, hreg₃, Eq.trans h10₃ h10₂⟩
+  | cons b5 rest5 ih =>
+    intro s15 cfg h99 h5 h15
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (99 : Fin 168) := by simpa using h99
+    subst hl0
+    cases s15 with
+    | nil =>
+      -- cnil leg: @5 = b5 :: rest5, @15 = [] → head writes pos-2 := none already,
+      -- goto 100; COMPUTE_SV back to 99 with (@5 = rest5, @15 = []); IH on rest5.
+      have hstep₁ := wl_a_fused_sv_cnil_gen v b5 rest5 S h5 h15
+      have hstep₂ := wl_a_compute_sv_step (some b5, none, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+        (Function.update (Function.update S (5 : Fin 27) rest5) (15 : Fin 27) [])
+      obtain ⟨c₂, hc₂, hl₂, h5₂, h15₂, h10₂⟩ : ∃ (c₂ : walkPhaseTM.Cfg),
+          wlOrbit 2 ⟨some (99 : Fin 168), v, S⟩ = some c₂ ∧
+          c₂.l = some (99 : Fin 168) ∧ c₂.stk (5 : Fin 27) = rest5 ∧
+          c₂.stk (15 : Fin 27) = [] ∧ c₂.stk (10 : Fin 27) = S (10 : Fin 27) := by
+        refine ⟨_, Eq.trans (wl_orbit_add (M := 1) (wl_orbit1_of_step_eq hstep₁))
+          (wl_orbit1_of_step_eq hstep₂), ?_, ?_, ?_, ?_⟩
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+      obtain ⟨k₃, c₃, h₃, hl₃, hreg₃, h10₃⟩ := ih [] c₂ hl₂ h5₂ h15₂
+      have hN : wlOrbit (2 + k₃) ⟨some (99 : Fin 168), v, S⟩ = some c₃ := by
+        rw [wl_orbit_add hc₂, h₃]
+      exact ⟨2 + k₃, c₃, hN, hl₃, hreg₃, Eq.trans h10₃ h10₂⟩
+    | cons b15 rest15 =>
+      -- cc leg: both pops some → head writes pos-1/pos-2 from pops, goto 100;
+      -- COMPUTE_SV back to 99 with (rest5, rest15); IH on rest15.
+      have hstep₁ := wl_a_fused_sv_some_gen v b5 b15 rest5 rest15 S h5 h15
+      have hstep₂ := wl_a_compute_sv_step (some b5, some b15, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+        (Function.update (Function.update S (5 : Fin 27) rest5) (15 : Fin 27) rest15)
+      obtain ⟨c₂, hc₂, hl₂, h5₂, h15₂, h10₂⟩ : ∃ (c₂ : walkPhaseTM.Cfg),
+          wlOrbit 2 ⟨some (99 : Fin 168), v, S⟩ = some c₂ ∧
+          c₂.l = some (99 : Fin 168) ∧ c₂.stk (5 : Fin 27) = rest5 ∧
+          c₂.stk (15 : Fin 27) = rest15 ∧ c₂.stk (10 : Fin 27) = S (10 : Fin 27) := by
+        refine ⟨_, Eq.trans (wl_orbit_add (M := 1) (wl_orbit1_of_step_eq hstep₁))
+          (wl_orbit1_of_step_eq hstep₂), ?_, ?_, ?_, ?_⟩
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+      obtain ⟨k₃, c₃, h₃, hl₃, hreg₃, h10₃⟩ := ih rest15 c₂ hl₂ h5₂ h15₂
+      have hN : wlOrbit (2 + k₃) ⟨some (99 : Fin 168), v, S⟩ = some c₃ := by
+        rw [wl_orbit_add hc₂, h₃]
+      exact ⟨2 + k₃, c₃, hN, hl₃, hreg₃, Eq.trans h10₃ h10₂⟩
+
+-- Headline: the SV pass is an invariant-restoring boundary — from ANY config at 99
+-- (no register hypothesis), the orbit reaches FIN_SV(101) with pos-2 := none and @10 carried.
+
+theorem wl_A_sv_pass_reaches_101_reg : ∀ (cfg : walkPhaseTM.Cfg),
+    cfg.l = some (99 : Fin 168) →
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+      c'.l = some (101 : Fin 168) ∧ c'.var.2.1 = none ∧
+      c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  intro cfg h99
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (99 : Fin 168) := by simpa using h99
+  subst hl0
+  exact wl_A_sv_pass_aux (S (5 : Fin 27)) (S (15 : Fin 27)) ⟨some (99 : Fin 168), v, S⟩ rfl rfl rfl
+
+end SvPass
+
+#print axioms wl_a_fused_sv_cnil_gen
+#print axioms wl_a_fused_sv_ncons_gen
+#print axioms wl_A_sv_pass_aux
+#print axioms wl_A_sv_pass_reaches_101_reg
