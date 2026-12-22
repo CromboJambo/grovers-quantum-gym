@@ -29565,3 +29565,213 @@ end ClusterSpan
 
 #print axioms wl_A_fin_sv_reaches_102_reg
 #print axioms wl_A_cluster_span_reaches_89_reg
+
+-- ============================================================================
+-- Inc 11g-i: POST_S(89) exit leg (hA assembly, terminal corridor).
+-- Drain-leg strengthening over concrete _some_gen/_none_gen facts + pipeline
+-- pos-2 carry + wlATerminates at label 89. See spec item 7 / walkledger-entry-path.
+-- ============================================================================
+
+-- ============================================================================
+-- Inc 11g-i: POST_S(89) exit leg — the hA assembly's terminal corridor.
+-- cfg at 89 with pos-2 = none → wlATerminates:
+--   • @10 = true/[] → δ(89) one step to DRIVER_B(130) ∈ region B, pos-2 carried;
+--   • @10 = false::rest → δ(89) → AW_A(87), drain pipeline 87→88→86→85→116
+--     (pos-2 carried verbatim — every handler is `(h, s.2)` or identity), then
+--     cycle_iteration consumes the GENFUEL bits → 130 with pos-2 = none.
+-- Strengthening route: the landed pipeline legs (rfwd/scr/runw) carry no register
+-- conjuncts; re-prove them over the CONCRETE _some_gen/_none_gen facts (explicit
+-- RHS registers, pos-2..5 verbatim) instead of the ∃-form drain_step/exhaust facts.
+-- House pattern: explicit-list `_aux_reg` + `{cfg} (hN)` corollary, mirroring
+-- wl_A_rfwd_empty / wl_A_scr_empty / wl_A_runw_empty.
+-- ============================================================================
+
+theorem wl_A_rfwd_empty_aux_reg : ∀ (rfwd : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (87 : Fin 168) → cfg.stk (6 : Fin 27) = rfwd →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (88 : Fin 168) ∧
+        cfg'.stk (6 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 := by
+  intro rfwd
+  induction rfwd with
+  | nil =>
+    intro cfg h87 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+    subst hl0
+    have horb : wlOrbit 1 ⟨some (87 : Fin 168), v, S⟩ =
+        some ⟨some (88 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update S (6 : Fin 27) []⟩ :=
+      wl_orbit1_of_step_eq (wl_aw_a_none_gen v S hstk)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons marker tRest ih =>
+    intro cfg h87 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+    subst hl0
+    have horb1 : wlOrbit 1 ⟨some (87 : Fin 168), v, S⟩ =
+        some ⟨some (87 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (6 : Fin 27) tRest)
+            (11 : Fin 27) (marker :: S (11 : Fin 27))⟩ :=
+      wl_orbit1_of_step_eq (wl_aw_a_some_gen v marker tRest S hstk)
+    obtain ⟨k', c'', horb', hl', hs', hreg'⟩ :=
+      ih ⟨some (87 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (6 : Fin 27) tRest)
+            (11 : Fin 27) (marker :: S (11 : Fin 27))⟩ rfl rfl
+    refine ⟨1 + k', c'', ?_, hl', hs', hreg'⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horb'
+
+theorem wl_A_rfwd_empty_reg {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (88 : Fin 168) ∧
+        cfg'.stk (6 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_rfwd_empty_aux_reg (cfg.stk (6 : Fin 27)) cfg h87 rfl
+
+theorem wl_A_scr_empty_aux_reg : ∀ (scr : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (88 : Fin 168) → cfg.stk (11 : Fin 27) = scr →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (86 : Fin 168) ∧
+        cfg'.stk (11 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 := by
+  intro scr
+  induction scr with
+  | nil =>
+    intro cfg h88 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+    subst hl0
+    have horb : wlOrbit 1 ⟨some (88 : Fin 168), v, S⟩ =
+        some ⟨some (86 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update S (11 : Fin 27) []⟩ :=
+      wl_orbit1_of_step_eq (wl_aw_b_none_gen v S hstk)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons marker tRest ih =>
+    intro cfg h88 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+    subst hl0
+    have horb1 : wlOrbit 1 ⟨some (88 : Fin 168), v, S⟩ =
+        some ⟨some (88 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (11 : Fin 27) tRest)
+            (10 : Fin 27) (marker :: S (10 : Fin 27))⟩ :=
+      wl_orbit1_of_step_eq (wl_aw_b_some_gen v marker tRest S hstk)
+    obtain ⟨k', c'', horb', hl', hs', hreg'⟩ :=
+      ih ⟨some (88 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (11 : Fin 27) tRest)
+            (10 : Fin 27) (marker :: S (10 : Fin 27))⟩ rfl rfl
+    refine ⟨1 + k', c'', ?_, hl', hs', hreg'⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horb'
+
+theorem wl_A_scr_empty_reg {cfg : walkPhaseTM.Cfg} (h88 : cfg.l = some (88 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (86 : Fin 168) ∧
+        cfg'.stk (11 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_scr_empty_aux_reg (cfg.stk (11 : Fin 27)) cfg h88 rfl
+
+theorem wl_A_runw_empty_aux_reg : ∀ (runw : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (85 : Fin 168) → cfg.stk (1 : Fin 27) = runw →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.stk (1 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 := by
+  intro runw
+  induction runw with
+  | nil =>
+    intro cfg h85 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+    subst hl0
+    have horb : wlOrbit 1 ⟨some (85 : Fin 168), v, S⟩ =
+        some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update S (1 : Fin 27) []⟩ :=
+      wl_orbit1_of_step_eq (wl_bf_a_none_gen v S hstk)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons marker tRest ih =>
+    intro cfg h85 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+    subst hl0
+    have horb1 : wlOrbit 1 ⟨some (85 : Fin 168), v, S⟩ =
+        some ⟨some (85 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (1 : Fin 27) tRest)
+            (10 : Fin 27) (false :: S (10 : Fin 27))⟩ :=
+      wl_orbit1_of_step_eq (wl_bf_a_some_gen v marker tRest S hstk)
+    obtain ⟨k', c'', horb', hl', hs', hreg'⟩ :=
+      ih ⟨some (85 : Fin 168), (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+          Function.update (Function.update S (1 : Fin 27) tRest)
+            (10 : Fin 27) (false :: S (10 : Fin 27))⟩ rfl rfl
+    refine ⟨1 + k', c'', ?_, hl', hs', hreg'⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horb'
+
+theorem wl_A_runw_empty_reg {cfg : walkPhaseTM.Cfg} (h85 : cfg.l = some (85 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.stk (1 : Fin 27) = [] ∧ cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_runw_empty_aux_reg (cfg.stk (1 : Fin 27)) cfg h85 rfl
+
+theorem wl_A_drain_pipeline_exit_reg {cfg : walkPhaseTM.Cfg}
+    (h87 : cfg.l = some (87 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  -- Phase 1: RFWD drain (AW_A 87 → AW_B 88)
+  obtain ⟨k₁, cfg₁, horb₁, hl₁, hs₁, hreg₁⟩ := wl_A_rfwd_empty_reg h87
+  -- Phase 2: SCR drain (AW_B 88 → BF_B 86)
+  obtain ⟨k₂, cfg₂, horb₂, hl₂, hs₂, hreg₂⟩ := wl_A_scr_empty_reg (cfg := cfg₁) hl₁
+  -- Phase 3: BF_B single push step (BF_B 86 → BF_A 85); register carried verbatim.
+  have hcfg₂ : cfg₂ = ⟨some (86 : Fin 168), cfg₂.var, cfg₂.stk⟩ :=
+    Eq.trans (rfl : cfg₂ = ⟨cfg₂.l, cfg₂.var, cfg₂.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg₂.var, cfg₂.stk⟩ : walkPhaseTM.Cfg)) hl₂)
+  have hstep₃ : walkPhaseTM.step cfg₂ =
+      some ⟨some (85 : Fin 168), cfg₂.var,
+        Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step hcfg₂) (wl_bf_b_step cfg₂.var cfg₂.stk)
+  have horb₃ : wlOrbit 1 cfg₂ =
+      some ⟨some (85 : Fin 168), cfg₂.var,
+        Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ :=
+    wl_orbit1_of_step_eq hstep₃
+  -- Phase 4: RUNW drain (BF_A 85 → MAT_SEL 116) at the reached config
+  have h85 : (⟨some (85 : Fin 168), cfg₂.var,
+      Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ :
+      walkPhaseTM.Cfg).l = some (85 : Fin 168) := rfl
+  obtain ⟨k₄, cfg₄, horb₄, hl₄, hs₄, hreg₄⟩ := wl_A_runw_empty_reg h85
+  refine ⟨k₁ + (k₂ + (1 + k₄)), cfg₄, ?_, hl₄, ?pos2⟩
+  · have h_add1 := wl_orbit_add (M := k₂ + (1 + k₄)) horb₁
+    have h_add2 := wl_orbit_add (M := 1 + k₄) horb₂
+    have h_add3 := wl_orbit_add (M := k₄) horb₃
+    exact Eq.trans h_add1 (Eq.trans h_add2 (Eq.trans h_add3 horb₄))
+  · exact Eq.trans hreg₄ (Eq.trans hreg₂ hreg₁)
+
+theorem wl_A_post_89_terminates {cfg : walkPhaseTM.Cfg}
+    (h89 : cfg.l = some (89 : Fin 168)) (hnone : cfg.var.2.1 = none) :
+    wlATerminates cfg := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (89 : Fin 168) := by simpa using h89
+  subst hl0
+  cases hS : S (10 : Fin 27) with
+  | nil =>
+    have horb := wl_orbit1_of_step_eq (wl_post_s_none_gen v S hS)
+    refine ⟨1, _, horb, Or.inr ⟨(130 : Fin 168), rfl, ?_⟩, ?_⟩
+    · rfl
+    · exact hnone
+  | cons b rest =>
+    cases b with
+    | true =>
+      have horb := wl_orbit1_of_step_eq (wl_post_s_true_gen rest v S hS)
+      refine ⟨1, _, horb, Or.inr ⟨(130 : Fin 168), rfl, ?_⟩, ?_⟩
+      · rfl
+      · exact hnone
+    | false =>
+      have horb₁ := wl_orbit1_of_step_eq (wl_post_s_false_gen rest v S hS)
+      obtain ⟨k, c₁₁₆, horb₂, hl₂, hreg₂⟩ :=
+        wl_A_drain_pipeline_exit_reg
+          (cfg := ⟨some (87 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update S (10 : Fin 27) rest⟩) rfl
+      have hreg₈₇ : c₁₁₆.var.2.1 = none := Eq.trans hreg₂ hnone
+      obtain ⟨N, c₁₃₀, horb₃, hl₃, hstk₃, hreg₃⟩ :=
+        wl_A_cycle_iteration (c₁₁₆.stk (10 : Fin 27)) c₁₁₆ hl₂ rfl hreg₈₇
+      have p₁ := wl_orbit_add (M := k + N) horb₁
+      have p₂ := wl_orbit_add (M := N) horb₂
+      refine ⟨1 + (k + N), c₁₃₀, Eq.trans p₁ (Eq.trans p₂ horb₃),
+        Or.inr ⟨(130 : Fin 168), hl₃, ?_⟩, hreg₃⟩
+      · rfl
