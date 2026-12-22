@@ -29923,3 +29923,86 @@ theorem wl_A_label_cases {l : Fin 168} (hreg : regionOf l = .A) :
     l = 61 ∨ l = 62 ∨ l = 63 ∨ l = 64 ∨ l = 65 ∨ l = 66 ∨ l = 67 ∨ l = 68 ∨ l = 69 ∨ l = 70 ∨ l = 71 ∨ l = 72 ∨ l = 73 ∨ l = 74 ∨ l = 75 ∨ l = 76 ∨ l = 77 ∨ l = 78 ∨ l = 79 ∨ l = 80 ∨ l = 81 ∨ l = 82 ∨ l = 83 ∨ l = 84 ∨ l = 85 ∨ l = 86 ∨ l = 87 ∨ l = 88 ∨ l = 89 ∨ l = 90 ∨ l = 91 ∨ l = 92 ∨ l = 93 ∨ l = 94 ∨ l = 95 ∨ l = 96 ∨ l = 97 ∨ l = 98 ∨ l = 99 ∨ l = 100 ∨ l = 101 ∨ l = 102 ∨ l = 103 ∨ l = 104 ∨ l = 105 ∨ l = 106 ∨ l = 107 ∨ l = 108 ∨ l = 109 ∨ l = 110 ∨ l = 111 ∨ l = 112 ∨ l = 113 ∨ l = 114 ∨ l = 115 ∨ l = 116 ∨ l = 161 ∨ l = 162 ∨ l = 163 ∨ l = 164 ∨ l = 165 ∨ l = 166 := by
   revert l hreg
   decide
+
+-- ============================================================================
+-- Inc 11g-iv (batch 2): CONST_DRAIN_A(161) gap closed — orbit-level pos-2 carry
+-- for the @16 drain + wlATerminates at 161. Closes the single gap in the hA
+-- classification (docs/state/walkledger-ha-label-classification.md, corridor CD).
+-- ============================================================================
+
+-- ============================================================================
+-- Inc 11g-iv (batch 2): CONST_DRAIN_A(161) gap — orbit-level pos-2 carry for the
+-- @16 drain + wlATerminates at 161. Closes the single gap in the hA classification
+-- (docs/state/walkledger-ha-label-classification.md, corridor CD). Mirrors the
+-- original wl_const_drain_a_reaches_79 iterate-form induction over concrete
+-- wl_const_drain_a_some/none_gen facts (registers carry pos-2 verbatim), adding
+-- the register conjunct; house pattern: _aux_reg + {cfg} corollary.
+-- ============================================================================
+
+theorem wl_A_const_drain_a_reaches_79_aux_reg : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (161 : Fin 168) → cfg.stk (16 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (79 : Fin 168) ∧
+        c'.var.2.1 = cfg.var.2.1 := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg h161 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (161 : Fin 168) := by simpa using h161
+    subst hl0
+    -- rcases leaves hstk at the unreduced projection form; reduce it once
+    have h16' : S (16 : Fin 27) = [] := hstk
+    have hstep := wl_const_drain_a_none_gen v S h16'
+    refine ⟨1, ⟨some (79 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (16 : Fin 27) []⟩, ?_, rfl, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (161 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (161 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (161 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg h161 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (161 : Fin 168) := by simpa using h161
+    subst hl0
+    -- rcases leaves hstk at the unreduced projection form; reduce it once
+    have h16' : S (16 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_const_drain_a_some_gen v b rest S h16'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (161 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (16 : Fin 27) rest⟩
+    have hc₁l : cfg₁.l = some (161 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (16 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l, hreg'⟩ := ih cfg₁ hc₁l hc₁stk
+    -- Orbit composition: k discard steps after the first one.
+    have hcomp : wlOrbit (k + 1) ⟨some (161 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (161 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (161 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (161 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (161 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l, hreg'⟩
+
+theorem wl_A_const_drain_a_reaches_79_reg {cfg : walkPhaseTM.Cfg}
+    (h161 : cfg.l = some (161 : Fin 168)) :
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (79 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 :=
+  wl_A_const_drain_a_reaches_79_aux_reg (cfg.stk (16 : Fin 27)) cfg h161 rfl
+
+theorem wl_A_term_161 {cfg : walkPhaseTM.Cfg} (h161 : cfg.l = some (161 : Fin 168))
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨k, c₇₉, horb₁, hl₁, hreg₁⟩ := wl_A_const_drain_a_reaches_79_reg h161
+  have hreg₁' : c₇₉.var.2.1 = none := Eq.trans hreg₁ hnone
+  obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_79 (cfg := c₇₉) hl₁ hreg₁'
+  have p := wl_orbit_add (M := N) horb₁
+  exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
