@@ -28877,3 +28877,163 @@ end FusedScLoop
 #print axioms wl_a_fused_sc_reaches_fin_reg
 #print axioms wl_a_retain_s_routes_compute
 #print axioms wl_a_compute_routes_fused_sc
+
+section FinDrainsSc
+
+-- ============================================================================
+-- inc 11f-ii-b — special-cluster FIN legs + drain twins (95 → 99).
+-- δ(97) ≡ δ(67), δ(98) ≡ δ(68) modulo goto targets → the generic drain
+-- orbit inductions twin by label substitution (raw facts already landed as
+-- _sc variants; wlRSStk/wlNCStk mirrors are label-independent). FIN legs
+-- (95→96→97) are unconditional exits composed over the pos-4/pos-5 case
+-- split. Everything carries pos-2 and @10: δ(98)'s exit load clears only
+-- pos-4/pos-5. Conjunct-order trap: drain lemmas conclude (l, stk10, var21)
+-- while fin-legs concludes (l, var21, stk10) — mind the obtain patterns.
+-- ============================================================================
+-- ============================================================================
+-- Inc 11f-ii-b: special-cluster FIN legs + drain twins (95 → 99).
+-- δ(97) ≡ δ(67), δ(98) ≡ δ(68) modulo goto targets → the generic drain
+-- orbit inductions twin by label substitution; FIN legs (95→96→97) are
+-- unconditional exits composed over the pos-4/pos-5 case split. Everything
+-- carries pos-2 and @10 (no load writes them except δ(98)'s exit, which
+-- clears pos-4/5 only).
+-- ============================================================================
+
+theorem wl_A_restore_s_rs_empty_stk10_reg_aux_sc : ∀ (rs : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (97 : Fin 168) → cfg.stk = wlRSStk rs o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (98 : Fin 168) ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro rs
+  induction rs with
+  | nil =>
+    intro o S cfg h97 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (97 : Fin 168) := by simpa using h97
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_restore_s_none_sc v o S)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h97 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (97 : Fin 168) := by simpa using h97
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_restore_s_some_sc v b rest o S)
+    obtain ⟨k', c'', horbit', hl'', h10, hreg⟩ :=
+      ih (b :: o) S ⟨some (97 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    refine ⟨1 + k', _, Eq.trans hadd horbit', hl'', ?_, ?_⟩
+    · exact h10
+    · exact hreg
+
+theorem wl_A_newctr_sumc_empty_stk10_reg_aux_sc : ∀ (sc : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (98 : Fin 168) → cfg.stk = wlNCStk sc o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (99 : Fin 168) ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro sc
+  induction sc with
+  | nil =>
+    intro o S cfg h98 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (98 : Fin 168) := by simpa using h98
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_newctr_none_sc v o S)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h98 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (98 : Fin 168) := by simpa using h98
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_newctr_some_sc v b rest o S)
+    obtain ⟨k', c'', horbit', hl'', h10, hreg⟩ :=
+      ih (b :: o) S ⟨some (98 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    refine ⟨1 + k', _, Eq.trans hadd horbit', hl'', ?_, ?_⟩
+    · exact h10
+    · exact hreg
+
+theorem wl_A_restore_s_rs_empty_stk10_reg_sc {cfg : walkPhaseTM.Cfg}
+    (h97 : cfg.l = some (97 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (98 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_restore_s_rs_empty_stk10_reg_aux_sc (cfg.stk (25 : Fin 27)) (cfg.stk (14 : Fin 27))
+    cfg.stk cfg h97 (wl_mirror_RSStk cfg.stk)
+
+theorem wl_A_newctr_sumc_empty_stk10_reg_sc {cfg : walkPhaseTM.Cfg}
+    (h98 : cfg.l = some (98 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (99 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_newctr_sumc_empty_stk10_reg_aux_sc (cfg.stk (21 : Fin 27)) (cfg.stk (17 : Fin 27))
+    cfg.stk cfg h98 (wl_mirror_NCStk cfg.stk)
+
+theorem wl_A_fin_legs_sc_reaches_97_reg {cfg : walkPhaseTM.Cfg}
+    (h95 : cfg.l = some (95 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (97 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (95 : Fin 168) := by simpa using h95
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  cases D <;> cases E
+  · -- pos-4=false, pos-5=false: no pushes anywhere
+    have h1 := wl_orbit1_of_step_eq (wl_a_fin_false_sc A B C false S)
+    have h2 := wl_orbit1_of_step_eq (wl_a_fin_c_false_sc A B C false S)
+    exact ⟨2, ⟨some (97 : Fin 168), (A, B, C, false, false), S⟩,
+      Eq.trans (wl_orbit_add (M := 1) h1) h2, rfl, rfl, rfl⟩
+  · -- pos-4=false, pos-5=true: push @21 marker at FIN_C
+    have h1 := wl_orbit1_of_step_eq (wl_a_fin_false_sc A B C true S)
+    have h2 := wl_orbit1_of_step_eq (wl_a_fin_c_true_sc A B C false S)
+    exact ⟨2, ⟨some (97 : Fin 168), (A, B, C, false, true),
+        Function.update S (21 : Fin 27) (true :: S (21 : Fin 27))⟩,
+      Eq.trans (wl_orbit_add (M := 1) h1) h2, rfl, rfl, rfl⟩
+  · -- pos-4=true, pos-5=false: push @20/@23 markers at FIN
+    have h1 := wl_orbit1_of_step_eq (wl_a_fin_true_sc A B C false S)
+    have h2 := wl_orbit1_of_step_eq (wl_a_fin_c_false_sc A B C true (wlFinStk S))
+    exact ⟨2, ⟨some (97 : Fin 168), (A, B, C, true, false), wlFinStk S⟩,
+      Eq.trans (wl_orbit_add (M := 1) h1) h2, rfl, rfl, rfl⟩
+  · -- pos-4=true, pos-5=true: all three markers pushed
+    have h1 := wl_orbit1_of_step_eq (wl_a_fin_true_sc A B C true S)
+    have h2 := wl_orbit1_of_step_eq (wl_a_fin_c_true_sc A B C true (wlFinStk S))
+    exact ⟨2, ⟨some (97 : Fin 168), (A, B, C, true, true),
+        Function.update (wlFinStk S) (21 : Fin 27) (true :: wlFinStk S (21 : Fin 27))⟩,
+      Eq.trans (wl_orbit_add (M := 1) h1) h2, rfl, rfl, rfl⟩
+
+theorem wl_A_fin_sc_reaches_99_reg {cfg : walkPhaseTM.Cfg}
+    (h95 : cfg.l = some (95 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (99 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  obtain ⟨N₁, c₁, horb₁, hl₁, hreg₁, h10₁⟩ := wl_A_fin_legs_sc_reaches_97_reg h95
+  obtain ⟨N₂, c₂, horb₂, hl₂, h10₂, hreg₂⟩ := wl_A_restore_s_rs_empty_stk10_reg_sc (cfg := c₁) hl₁
+  obtain ⟨N₃, c₃, horb₃, hl₃, h10₃, hreg₃⟩ := wl_A_newctr_sumc_empty_stk10_reg_sc (cfg := c₂) hl₂
+  have e₁ := wl_orbit_add (M := N₂ + N₃) horb₁
+  have e₂ := wl_orbit_add (M := N₃) horb₂
+  exact ⟨N₁ + (N₂ + N₃), c₃, Eq.trans e₁ (Eq.trans e₂ horb₃), hl₃,
+    Eq.trans hreg₃ (Eq.trans hreg₂ hreg₁), Eq.trans h10₃ (Eq.trans h10₂ h10₁)⟩
+
+end FinDrainsSc
+
+#print axioms wl_A_restore_s_rs_empty_stk10_reg_aux_sc
+#print axioms wl_A_newctr_sumc_empty_stk10_reg_aux_sc
+#print axioms wl_A_restore_s_rs_empty_stk10_reg_sc
+#print axioms wl_A_newctr_sumc_empty_stk10_reg_sc
+#print axioms wl_A_fin_legs_sc_reaches_97_reg
+#print axioms wl_A_fin_sc_reaches_99_reg
