@@ -24268,3 +24268,212 @@ theorem wl_compute_reaches_fin_reg {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLab
     exact Eq.trans (wl_orbit_succ hr2 N') horb
 
 #print axioms wl_compute_reaches_fin_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 3 — chain position-2 preservation (battery step 3) =================
+-- **What this probe lands.** `wl_chain_step_preserves_reg`: every step from a chain-cycle config
+-- (wlChainLabel: labels FIN..E10 = 44..58) preserves `var.2.1` (the B slot / CONST operand).
+-- This is the δ-audit claim made explicit: the register audit found zero position-2 writers in
+-- 44..58; this theorem proves it from the landed step ties, one label at a time.
+--
+-- **Architecture (owner directive).** Explicit successor witnesses throughout: each case resolves
+-- δ through the SAME tie family `wl_chain_step_descent` dispatches over — advance labels (44/45/49/
+-- 50/52/54/55/57) pass the register through unchanged (carry-out pushes land on stacks, never in
+-- position 2); drain labels (46/47/48/51/53/56/58) eta-bridge S to shaped form, split on the source
+-- slot, and read the successor register off the tie: some-case writes `(some b, v.2.1, …)` (A :=
+-- popped value, B carried), none-case writes `(none, v.2.1, …)` (A cleared, B carried). The E10(58)
+-- exit tie lands at DRIVER(59) with B still carried — the chain→L-exit boundary preserves position 2.
+-- Determinism bridge per case: `hstep.symm.trans htie` + injection + subst + rfl (the Λ/Fin 168
+-- implicit-transparency discipline from probe 1 — no rw on orbit/step equations).
+-- Original WF machinery UNTOUCHED (additive only).
+
+set_option maxRecDepth 8000 in
+/-- **Chain position-2 preservation.** Every step from a chain-cycle config (labels 44..58) preserves
+    `var.2.1`: the B slot is never written inside the chain cycle — advance labels pass the register
+    through, drain labels carry `v.2.1` while writing position 1 only, and the E10 exit to DRIVER(59)
+    carries it across the boundary. -/
+theorem wl_chain_step_preserves_reg {cfg cfg' : walkPhaseTM.Cfg}
+    (hchain : wlChainLabel cfg) (hstep : walkPhaseTM.step cfg = some cfg') :
+    cfg'.var.2.1 = cfg.var.2.1 := by
+  rcases cfg with ⟨l0, v, S⟩
+  obtain ⟨l, hl, hlo, hhi⟩ := hchain
+  have hl' : l0 = some l := by simpa using hl
+  subst hl'
+  have hcases := wl_chain_label_cases_all l hlo hhi
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · -- 44 FIN (advance, D-branch): register pass-through both branches
+    rcases v with ⟨A, B, C, D, E⟩
+    cases D
+    · have htie := (wl_fin_false_step_tie A B C E S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_fin_true_step_tie A B C E S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 45 FIN_C (advance, E-branch): register pass-through both branches
+    -- NOTE: `cases E` on Bool generates the FALSE branch first (constructor order false | true).
+    rcases v with ⟨A, B, C, D, E⟩
+    cases E
+    · have htie := (wl_fin_c_false_step_tie A B C D S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_fin_c_true_step_tie A B C D S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 46 RESTORE_C (drain, Rc@24 → CONST@16): eta-bridge, source split; B carried both cases
+    have heta := wlRCStk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (24 : Fin 27) = src at hstep
+    generalize hdst : S (16 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_restore_c_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_restore_c_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 47 RESTORE_S (drain, Rs@25 → STR@14)
+    have heta := wlRSStk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (25 : Fin 27) = src at hstep
+    generalize hdst : S (14 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_restore_s_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_restore_s_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 48 NEWCTR (drain, SumC@21 → Ctr@17)
+    have heta := wlNCStk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (21 : Fin 27) = src at hstep
+    generalize hdst : S (17 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_newctr_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_newctr_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 49 E1 (advance, push-tag): register pass-through
+    have htie := (wl_e1_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 50 E2 (advance, push-tag)
+    have htie := (wl_e2_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 51 E3 (drain, lenS@23 → O@18)
+    have heta := wlE3Stk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (23 : Fin 27) = src at hstep
+    generalize hdst : S (18 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_e3_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_e3_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 52 E4 (advance, push-tag)
+    have htie := (wl_e4_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 53 E5 (drain, SumS@20 → O@18)
+    have heta := wlE5Stk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (20 : Fin 27) = src at hstep
+    generalize hdst : S (18 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_e5_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_e5_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 54 E6 (advance, push-tag)
+    have htie := (wl_e6_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 55 E7 (advance, push-tag)
+    have htie := (wl_e7_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 56 E8 (drain, lenH@22 → O@18)
+    have heta := wlE8Stk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (22 : Fin 27) = src at hstep
+    generalize hdst : S (18 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_e8_none_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_e8_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+  · -- 57 E9 (advance, push-tag)
+    have htie := (wl_e9_step_tie v S).1
+    have hinv := hstep.symm.trans htie
+    injection hinv with hcfg
+    subst hcfg
+    rfl
+  · -- 58 E10 (drain, head@19 → O@18): some-case self-loop; none-case EXITS to DRIVER(59) — B carried across
+    have heta := wlE10Stk_eta S
+    rw [← heta] at hstep
+    generalize hsrc : S (19 : Fin 27) = src at hstep
+    generalize hdst : S (18 : Fin 27) = dst at hstep
+    rcases src with _ | ⟨b, rest⟩
+    · have htie := (wl_e10_exit_step_tie v dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+    · have htie := (wl_e10_some_step_tie v b rest dst S).1
+      have hinv := hstep.symm.trans htie
+      injection hinv with hcfg
+      subst hcfg
+      rfl
+
+#print axioms wl_chain_step_preserves_reg
