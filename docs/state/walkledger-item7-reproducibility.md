@@ -1,6 +1,8 @@
 # Reproducibility record — item-7 baseline (walk termination)
 
-Status: **FROZEN BASELINE.** Item-7 assembly CLOSED 2026-12-22.
+Status: **FROZEN BASELINE.** Item-7 assembly CLOSED 2026-12-22. Item-6 opened as its own arc
+2026-12-22 (§8 answer recorded below); this record's baseline stays frozen — item-6 work must not
+regress the capstone or the census guard.
 Baseline commits: `cd34b92` (capstone `wl_walk_full_termination`) + `4a65896` (doc sync),
 tagged **`item7-baseline`**. Everything below was re-verified fresh on 2026-12-22 against
 the frozen tree — not quoted from session history.
@@ -123,6 +125,16 @@ that should govern whether item-6 opens as a new arc:
 > general termination mechanism, or an alternative proof architecture?
 
 Until that question is answered, item-6 stays scoped-but-unopened.
+
+**Owner answer (2026-12-22):** *"the arc's shape stronger result"* — of the three candidates,
+item-6 delivers a genuinely stronger structural result: the **shape of region A's descent arc** —
+the nested well-founded measure structure (phase-ranked fuel drain × |GENFUEL@10| cycle count ×
+compute depletion) exposed as an object — which the 62-label case dispatch does not provide.
+Dispatch proves *that* every A label terminates; the WF arc proves *how* the walk descends through
+A. **Item-6 status: scoped-but-unopened → OPENED** as its own arc. Scope, landed-machinery
+inventory, named gaps (G1–G4) and increment plan (12a–c): `walkledger-spec-a-dual-fuel.md`
+§"Item-6 WF arc — opening scope". The item-7 baseline above is untouched: this arc is measure
+refinement, not termination re-proof.
 
 ## 9. Provenance of the dispatch layer
 

@@ -24,6 +24,17 @@ This workstream gates
 9c's unconditional form
 (the 62-label step-fact surface and the RFWD-emptying pin are prerequisites for discharging the
 A-hypothesis).
+**Update (2026-12-22, item-6 OPENED):** owner answered reproducibility record §8 — *"the arc's
+shape stronger result"*: this spec's item 6 opens as its own arc because the nested dual-fuel WF
+delivers a genuinely stronger structural result (the descent-order/measure shape of region A's
+execution) that the closed 62-label dispatch construction does not expose. Item-7 assembly is
+CLOSED at tag `item7-baseline` (capstone `cd34b92`, hA discharged by `wl_A_terminates_all`), so
+item 6 here is **measure refinement, not termination re-proof**. **Correction:** SKEL_G(84) is no
+longer deferred — inc 11d (`146cb1c`) landed `wl_a_skel_g_some_gen`/`none_gen` via the twin-diff
+route (raw-tower RHS + hupd-rewrite, `rfl`), batch 4 (`d661c12`) covered the skel_g @10 case-split,
+and inc 11e (`8d43415`) composed ENTRY(79)→SKEL_G(84)→cluster entry 92; the §"SKEL_G deferral"
+section is superseded (kept as the probe-failure record). Full arc scope: §"Item-6 WF arc — opening
+scope" at EOF.
 **Design doc:** §7 ("Zero-width A degeneration stays separate; no contamination of general A
 reasoning"), §4 component roles, §9.33.D numbering note authoritative.
 
@@ -262,7 +273,8 @@ compute-loop correction is the material change.
    A-3b (14) + A-3c-i (8) + AW_A item-4 (2+helpers) + AW_B (2) + BF_A/B (3) + ENTRY/POST_S (5) +
    A-3d-i (11) + A-3d-ii-a CC (4) + A-3d-iii SE (20) + A-3d-i-b RETAIN_S (2) + A-3d-iv SV (5) +
    A-3e MAT_SEL/CONST_DRAIN/GEN (14) = **104 step facts**, 61/62 labels covered. SKEL_G(84) ⏸️ deferred
-   (see §"SKEL_G deferral"). All axiom-clean `[propext, Classical.choice, Quot.sound]`.
+   (see §"SKEL_G deferral") — **superseded 2026-12-22:** landed in inc 11d (`146cb1c`), twin-diff route;
+   entry path fully composed (inc 11e `8d43415`). All axiom-clean `[propext, Classical.choice, Quot.sound]`.
 4. **RFWD-emptying gap pin** (the header's explicit obligation) ✅ **DONE 2026-12-21:** `wl_A_rfwd_empty`
    proves that from any AW_A(87) config, some orbit reaches AW_B(88) with RFWD@6 = `[]` — existence-only
    (AC-5d), no step-count bound. Mechanism: the AW_A(87) δ is a one-step-per-marker drain loop (pop RFWD@6
@@ -325,7 +337,11 @@ compute-loop correction is the material change.
 
 ## SKEL_G(84) deferral — technical hypothesis for next investigation
 
-**Status:** ⏸️ DEFERRED after seven failed probe strategies (v1–v7, 2026-12-21). The label is genuinely
+**SUPERSEDED 2026-12-22:** resolved by inc 11d (`146cb1c`) via the twin-diff route (state RHS as δ's
+raw tower + hupd-rewrite so δ reduces, `rfl` — the `wl_a_mt_a_some_gen`/`wl_a_se5_none_gen`
+skeleton), not by any of the seven probe strategies below. Kept as the probe-failure record.
+
+**Status (historical):** ⏸️ DEFERRED after seven failed probe strategies (v1–v7, 2026-12-21). The label is genuinely
 hand-crafted (region-A mode-bit dispatch machinery L lacks), but the failure pattern revealed a structural
 obstacle beyond "find the right shaped definition."
 
@@ -376,3 +392,91 @@ into the descent assembly's sequencing decision.
 
 Zero-sorry policy; U-7 evidence gates; AC-5d; design doc §9 same-pass updates; `feat(M3′c-1): B.2
 inc N — …` commits via `-F` msgfile; probe-first; axiom-clean; `lake build WalkLedger` gate.
+
+## Item-6 WF arc — opening scope (2026-12-22, owner decision)
+
+**Owner answer to reproducibility record §8** (`walkledger-item7-reproducibility.md`): item-6 opens
+as its own arc because the nested dual-fuel WF delivers a **stronger structural result about the
+shape of region A's descent arc** — the well-founded measure structure of A's execution as an exposed
+object. Dispatch proves *that* every A label terminates (62 case analyses + orbit composition); the
+WF arc proves *how* the walk descends through A — the descent order itself, which is B.4
+ledger-bound substrate. Termination is CLOSED (item-7 baseline, tag `item7-baseline`); this arc is
+measure refinement, not re-proof.
+
+### Target shape (proposed — owner-steerable)
+
+Region-A well-founded descent assembly: from any region-A entry config (carrying the |w|≥1 /
+mode=false hypothesis discipline of §"Integration obligation" above), some orbit exits region A
+(to B-entry DRIVER(130) or HALTED), proved by `WellFounded.fix` over the nested structure — NOT by
+62-way case dispatch. The headline exposes the descent order as an object with four decrease legs:
+
+1. phase-rank descent across dual-fuel phases (preFuel → rfwdDrain → intermediate → runwDrain → postFuel);
+2. fuel-remaining decrease within drain phases (RFWD@6, then RUNW@1);
+3. |GENFUEL@10| decrease per cell cycle at MAT_SEL(116);
+4. `wlDepletionL` decrease within each FUSED compute loop.
+
+Per §5.1 + skill ref `termination-measure-lex.md`: composition of per-region WF fixes at region
+boundaries through orbit glue is the sanctioned route; NO global flat cross-mode order on the
+mode-tagged `WlCellMeasure` (gated, and the settled ruling forbids defining one).
+
+### Landed machinery inventory (re-derived against HEAD `d00b5f4`, post-capstone)
+
+| Leg | Declarations | Inc / commit | WalkLedger.lean |
+|---|---|---|---|
+| Dual-fuel measure | `WlAFuelPhase` + rank, `wlAFuelPhaseOfLabel`, `wlAFuelRemaining`, `wlADualFuelMeasure` | A-4a `db8814d` | :21904–21947 |
+| Drain descent ties | `wl_a_rfwd_drain_descent`, `wl_a_runw_drain_descent`, `wl_a_phase_transition_wf` | A-4a `db8814d` | :21990–22009 |
+| RFWD emptying | `wl_A_rfwd_empty` (+aux) | item 4 | :20080 |
+| RUNW drain term. | `wl_A_runw_empty` (+aux, wrappers) | A-4b `fcacf1c` | :22104 |
+| SCR drain term. | `wl_A_scr_empty` (+aux, wrappers) | A-4c `d74f7c8` | :22192 |
+| Drain pipeline exit | `wl_A_drain_pipeline_exit` (87→88→86→85→116) | A-4d `2a4ed0f` | :22218 |
+| Region exit (disj.) | `wl_A_region_exit` (POST_S 89 → 130 ∨ drain pipeline) | A-4e `4344644` (+recovery `ac68ab9`) | :22286 |
+| GEN-A compute loop | `wl_a_fused_step_cases`, `wl_a_retain_routes_compute`, `wl_a_compute_routes_fused`, `wl_a_fused_reaches_fin` (strong-induction exit) | G1-3b-i (:23219 banner) | :23426–23760 |
+| Cell cycle | `wl_A_cycle_body_reaches_mat_sel` (61→116), `wl_A_cycle_iteration` (116, @10 induction → 130) | inc 11c `d15130b` | :27495–27517 |
+| SKEL_G dispatch | `wl_a_skel_g_some_gen` / `none_gen` | inc 11d `146cb1c` | :27574–27610 |
+| Entry composition | ENTRY(79)→SKEL_G(84)→cluster entry 92 | inc 11e `8d43415` | — |
+| Dispatch layer (item-7, CLOSED) | 61× `wl_A_term_N` + `wl_A_post_89_terminates` + `wl_A_terminates_all` | batches 1–8 `663050f`…`8ce7614` | :29745, :30668 |
+
+### Named gaps
+
+- **G1 — no per-step descent dispatch for A.** The WF-fix body needs a "every step exits region A or
+  descends the nested measure" tie family (the `wl_chain_step_descent` analog). None exists: the drain
+  ties are measure-level, the GEN-A depletion facts live inside existence lemmas, and the G1-3b-i
+  comment records that region A has no `_step_tie` conjunctions. The dispatch layer's route lemmas are
+  orbit-existence shaped, not descent-conjunction shaped.
+- **G2 — the nested measure/order object is undefined.** How (phaseRank, fuelRemaining?) composes with
+  |GENFUEL@10| and `wlDepletionL` across phase boundaries. The composition-at-boundaries route needs an
+  explicit carrier (nested inductive or sum-typed); per §5.1 no flat `Prod.Lex` over mode-tagged
+  components. Scratch-probe validation first (three cheap probes per `termination-measure-lex.md`:
+  WF synthesis, fix elaboration, whether any per-label dispatch is needed at all).
+- **G3 — existence-form pieces are not WF-fix legs.** `wl_A_cycle_iteration`, `wl_A_drain_pipeline_exit`,
+  `wl_a_fused_reaches_fin` carry the right invariants (@10 carried/consumed, pos-2 cleared/carried, slot
+  reads) but conclude reachability, not descent conjunctions; the fix body needs them repackaged (or
+  re-derived) with measure-decrease conjuncts.
+- **G4 — hypothesis discipline at the boundary.** The |w|≥1 / mode=false precondition (§"Integration
+  obligation") must be carried explicitly by the headline; the |w|=0 case stays discharged by
+  Invariant 2's structural unreachability — no new proof, only hypothesis threading.
+
+### Scope boundary
+
+Prelude loops (QLOOP/PSV) are OUT of this arc — descent-spec flag (b) / D-track territory. The arc's
+domain is the 62 A-region labels {61..116} ∪ {161..166}; entry CONST_DRAIN_A(161), exit
+DRIVER(130)/HALTED.
+
+### Proposed increment plan (owner-steerable; numbering provisional)
+
+- **12a — measure/order foundation probe.** Define the region-A nested carrier in a throwaway scratch;
+  validate WF synthesis + `WellFounded.fix` elaboration + whether any per-label dispatch is needed at
+  all (three-probe discipline). No lib changes until green.
+- **12b — per-step descent tie family for A (G1/G3).** Dispatched over label classes: drain classes ride
+  the fuel ties; cell-cycle classes ride @10-consumption + cycle-body composition; compute classes ride
+  `wlDepletionL` drops; special-cell CC/SE chains ride their landed step facts.
+- **12c — WF fix assembly (G2/G4).** Compose 12a+12b into the region-level headline via
+  `WellFounded.fix`; olean import check + census guard re-run (`check_item7_census.py` must stay green —
+  item-7 baseline untouched).
+
+### Relationship to the closed item-7 arc
+
+This arc does NOT reopen hA and does not modify the dispatch layer or capstone.
+`wl_A_terminates_all` stays the termination proof; the WF assembly is a structural companion
+(descent-order exposure, B.4 ledger-bound substrate). Any regression of the census guard or the
+capstone build blocks this arc.

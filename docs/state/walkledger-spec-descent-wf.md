@@ -38,7 +38,9 @@ labels (`wl_A_term_N` + post_89, batches 1–7 `663050f`…`0ecacc4`), universal
 capstone `wl_walk_full_termination` (inc 11g-xi `cd34b92`) — unconditional
 `wlWalkTerminates M T n w residue`, axiom-clean `[propext, Classical.choice, Quot.sound]`.
 **Item-7 assembly CLOSED.** Item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`)
-remains a separate future track (measure refinement, not termination).
+**OPENED 2026-12-22 as its own arc** (owner answer to reproducibility record §8: the arc's shape is
+a stronger structural result) — measure refinement, not termination; scope + inc plan 12a–c in that
+spec's §"Item-6 WF arc — opening scope". The item-7 baseline (tag `item7-baseline`) stays frozen.
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.
