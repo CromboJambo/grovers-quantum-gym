@@ -24526,3 +24526,155 @@ theorem wl_chain_reaches_driver_reg : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel 
     cfg
 
 #print axioms wl_chain_reaches_driver_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 5 — L-driver visit register contract (battery step 5) =================
+-- **What this probe lands.** `wl_ldriver_visit_reg`: one skeleton visit from DRIVER(59) with
+-- TMARK@5 = marker :: tRest consumes the marker and returns to label 59 with `var.2.1 = none` —
+-- the register-carrying twin of `wl_ldriver_visit_consume_gen`. The visit orbit:
+--   59 →[driver pop]→ 60 →[skeleton step]→ FUSED(41) →[compute WF, CLEARS pos 2]→ FIN(44)
+--     →[chain WF, carries pos 2 = none]→ DRIVER(59).
+-- The slot-5 (TMARK) bookkeeping needs preservation along the compute and chain segments, which the
+-- landed existential orbits don't expose — so this probe first lands two ADDITIVE twins that carry
+-- slot-5 preservation inside their inductions:
+--   1. `wl_fused_reaches_fin_reg_tmark` — probe 1 strengthened: slot-5 preserved (every routing
+--      step's source is a cell-path config; wl_step_tmark_inv applies pointwise);
+--   2. `wl_chain_reaches_driver_reg_tmark` — probe 4 strengthened: same, via the chain WF descent.
+-- Then the visit composes driver pop + skeleton step (both explicit ties: register pass-through /
+-- carry, slot-18 push only) with the two twins; orbit composition via wl_orbit_succ peels +
+-- wl_orbit_add (Λ/Fin 168 discipline — no rw on orbit equations). Original WF machinery UNTOUCHED.
+
+set_option maxRecDepth 8000 in
+/-- **FUSED → FIN with register AND slot-5 preservation (battery step 5, twin 1).** From any
+    FUSED(41) config, some orbit reaches FIN(44) with `var.2.1 = none` and TMARK@5 unchanged.
+    Additive strengthening of `wl_fused_reaches_fin_reg`; the original is untouched. -/
+theorem wl_fused_reaches_fin_reg_tmark {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (41 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (44 : Fin 168) ∧ c'.var.2.1 = none ∧
+      c'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  have key : ∀ (d : ℕ), ∀ (cfg' : walkPhaseTM.Cfg), cfg'.l = some (41 : Fin 168) →
+      wlDepletionL cfg'.stk < d →
+      ∃ N c'', wlOrbit N cfg' = some c'' ∧ c''.l = some (44 : Fin 168) ∧ c''.var.2.1 = none ∧
+        c''.stk (5 : Fin 27) = cfg'.stk (5 : Fin 27) := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro cfg' h41' hdep'
+      rcases cfg' with ⟨l0, v, S⟩
+      have hl0 : l0 = some (41 : Fin 168) := by simpa using h41'
+      subst hl0
+      obtain ⟨l', reg', stk', hstep, hdesc⟩ := wl_fused_step_cases v S
+      cases hdesc with
+      | inl hexit =>
+        -- exit: l' = 44; pos-2 clearing by inversion; slot-5 preserved (cell-path source)
+        subst hexit
+        have hreg : reg'.2.1 = none := wl_fused_exit_reg hstep
+        have hcell : wlCellPathLabel ⟨some (41 : Fin 168), v, S⟩ :=
+          Or.inl ⟨(41 : Fin 168), rfl, Or.inl rfl⟩
+        have hstk5 := wl_step_tmark_inv hcell hstep
+        refine ⟨1, ⟨some (44 : Fin 168), reg', stk'⟩, ?_, rfl, hreg, hstk5⟩
+        exact wl_orbit_succ hstep 0
+      | inr hcont =>
+        obtain ⟨h42', hdec⟩ := hcont
+        subst h42'
+        obtain ⟨reg₂, stk₂, hr1, hdep1⟩ := wl_retain_routes_compute reg' stk'
+        obtain ⟨reg₃, stk₃, hr2, hdep2⟩ := wl_compute_routes_fused reg₂ stk₂
+        have hlt : wlDepletionL stk₃ < wlDepletionL S := by
+          rw [hdep2, hdep1]; exact hdec
+        obtain ⟨N', c'', horbit', hl'', hreg'', hstk''⟩ :=
+          ih (wlDepletionL S) hdep' ⟨some (41 : Fin 168), reg₃, stk₃⟩ rfl hlt
+        -- slot-5 chain: each routing step preserves TMARK@5 (all three sources cell-path)
+        have hcell₁ : wlCellPathLabel ⟨some (41 : Fin 168), v, S⟩ :=
+          Or.inl ⟨(41 : Fin 168), rfl, Or.inl rfl⟩
+        have hcell₂ : wlCellPathLabel ⟨some (42 : Fin 168), reg', stk'⟩ :=
+          Or.inl ⟨(42 : Fin 168), rfl, Or.inr (Or.inl rfl)⟩
+        have hcell₃ : wlCellPathLabel ⟨some (43 : Fin 168), reg₂, stk₂⟩ :=
+          Or.inl ⟨(43 : Fin 168), rfl, Or.inr (Or.inr rfl)⟩
+        have s5a := wl_step_tmark_inv hcell₁ hstep
+        have s5b := wl_step_tmark_inv hcell₂ hr1
+        have s5c := wl_step_tmark_inv hcell₃ hr2
+        -- compose: cfg →(hstep)→ 42cfg →(hr1)→ 43cfg →(hr2)→ 41cfg →[N']→ c''
+        refine ⟨N'.succ.succ.succ, c'', ?_, hl'', hreg'', ?_⟩
+        · have e1 := wl_orbit_succ hstep N'.succ.succ
+          have e2 := wl_orbit_succ hr1 N'.succ
+          have e3 := wl_orbit_succ hr2 N'
+          exact Eq.trans e1 (Eq.trans e2 (Eq.trans e3 horbit'))
+        · exact Eq.trans hstk'' (Eq.trans s5c (Eq.trans s5b s5a))
+  exact key (wlDepletionL cfg.stk + 1) cfg h41 (Nat.lt_succ_self _)
+
+set_option maxRecDepth 8000 in
+/-- **Chain orbit lift with register AND slot-5 preservation (battery step 5, twin 2).** From any
+    chain-cycle config with `var.2.1 = none`, some orbit reaches DRIVER(59) with `var.2.1 = none`
+    and TMARK@5 unchanged. Additive strengthening of `wl_chain_reaches_driver_reg`. -/
+theorem wl_chain_reaches_driver_reg_tmark : ∀ (cfg : walkPhaseTM.Cfg), wlChainLabel cfg →
+    cfg.var.2.1 = none →
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (59 : Fin 168) ∧ c'.var.2.1 = none ∧
+      c'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) := by
+  intro cfg
+  have hwf : WellFounded (fun c1 c2 : walkPhaseTM.Cfg =>
+      Prod.Lex (· < ·) (· < ·) (wlChainMeasure c1) (wlChainMeasure c2)) := by infer_instance
+  exact hwf.fix (C := fun cfg => wlChainLabel cfg → cfg.var.2.1 = none →
+      ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (59 : Fin 168) ∧ c'.var.2.1 = none ∧
+        c'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27))
+    (fun cfg ih hchain hnone => by
+      obtain ⟨cfg', hstep, hdesc⟩ := wl_chain_step_descent cfg hchain
+      have hpres : cfg'.var.2.1 = cfg.var.2.1 := wl_chain_step_preserves_reg hchain hstep
+      -- slot-5: chain configs are cell-path; wl_step_tmark_inv covers every chain step
+      have hpres5 : cfg'.stk (5 : Fin 27) = cfg.stk (5 : Fin 27) :=
+        wl_step_tmark_inv (Or.inr (Or.inl hchain)) hstep
+      cases hdesc with
+      | inl hexit =>
+        refine ⟨1, cfg', ?_, hexit, hpres.trans hnone, hpres5⟩
+        exact wl_orbit_succ hstep 0
+      | inr hdesc' =>
+        obtain ⟨hchain', hlex⟩ := hdesc'
+        have hpres' : cfg'.var.2.1 = none := hpres.trans hnone
+        obtain ⟨N', c'', horb, hl59, hreg, hstk⟩ := ih cfg' hlex hchain' hpres'
+        refine ⟨N'.succ, c'', ?_, hl59, hreg, Eq.trans hstk hpres5⟩
+        exact Eq.trans (wl_orbit_succ hstep N') horb)
+    cfg
+
+set_option maxRecDepth 8000 in
+/-- **L-driver visit with the register contract (battery step 5).** One skeleton visit from
+    DRIVER(59) with TMARK@5 = marker :: tRest consumes the marker and returns to label 59 with
+    `var.2.1 = none` and TMARK@5 = tRest. Register-carrying twin of `wl_ldriver_visit_consume_gen`;
+    the visit path clears position 2 at the FUSED(41) allNone exit and carries it through the chain. -/
+theorem wl_ldriver_visit_reg (v : CCReg) (marker : Bool) (tRest : List Bool)
+    (stk : Fin 27 → List Bool) (h5 : stk (5 : Fin 27) = marker :: tRest) :
+    ∃ (N : ℕ) (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit N.succ ⟨some (59 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (59 : Fin 168) ∧
+      cfg₂.stk (5 : Fin 27) = tRest ∧
+      cfg₂.var.2.1 = none := by
+  -- segment 0: driver pop — explicit witness: register carries v.2.1, slot 5 := tRest
+  have hstep₀ := wl_ldriver_some_gen v marker tRest stk h5
+  let cfg₁ : walkPhaseTM.Cfg := ⟨some (60 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update stk (5 : Fin 27) tRest⟩
+  -- segment 1: skeleton step — register pass-through; slot-18 push only (slots 5 untouched)
+  have hskeleton := wl_skeleton_step (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2)
+    (Function.update stk (5 : Fin 27) tRest)
+  let cfg₄₁ : walkPhaseTM.Cfg := ⟨some (41 : Fin 168),
+    (some marker, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update (Function.update stk (5 : Fin 27) tRest) (18 : Fin 27)
+      (false :: true :: false :: (Function.update stk (5 : Fin 27) tRest) (18 : Fin 27))⟩
+  -- segment 2: compute twin — clears pos 2 at the allNone exit, preserves slot 5
+  obtain ⟨N₁, c₄₄, horb₁, hl₄₄, hreg₄₄, hstk₄₄⟩ :=
+    wl_fused_reaches_fin_reg_tmark (cfg := cfg₄₁) rfl
+  -- segment 3: chain twin — carries pos 2 = none and slot 5 across to DRIVER(59)
+  have hchain₄₄ : wlChainLabel c₄₄ := ⟨(44 : Fin 168), hl₄₄, by decide, by decide⟩
+  obtain ⟨N₂, c₅₉, horb₂, hl₅₉, hreg₅₉, hstk₅₉⟩ :=
+    wl_chain_reaches_driver_reg_tmark c₄₄ hchain₄₄ hreg₄₄
+  refine ⟨N₁ + N₂ + 1, c₅₉, ?_, hl₅₉, ?_, hreg₅₉⟩
+  · -- orbit composition: peel driver pop + skeleton step, then add-compose the two twins
+    have e0 := wl_orbit_succ hstep₀ (N₁ + N₂ + 1)
+    have e1 := wl_orbit_succ hskeleton (N₁ + N₂)
+    have e2 := wl_orbit_add (M := N₂) horb₁
+    exact Eq.trans e0 (Eq.trans e1 (Eq.trans e2 horb₂))
+  · -- slot-5: tRest carried through all four segments (two explicit updates, two twins)
+    have hs1 : cfg₁.stk (5 : Fin 27) = tRest := rfl
+    have hs2 : cfg₄₁.stk (5 : Fin 27) = cfg₁.stk (5 : Fin 27) := rfl
+    exact Eq.trans hstk₅₉ (Eq.trans hstk₄₄ (Eq.trans hs2 hs1))
+
+#print axioms wl_fused_reaches_fin_reg_tmark
+#print axioms wl_chain_reaches_driver_reg_tmark
+#print axioms wl_ldriver_visit_reg
