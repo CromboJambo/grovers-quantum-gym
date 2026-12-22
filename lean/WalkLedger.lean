@@ -24004,3 +24004,88 @@ theorem wl_a_fused_reaches_newctr {cfg : walkPhaseTM.Cfg} (h61 : cfg.l = some (6
 #print axioms wl_A_restore_s_rs_empty
 #print axioms wl_a_fin_reaches_newctr
 #print axioms wl_a_fused_reaches_newctr
+-- ================= B.2 inc G1-4a — NEWCTR(68) SumC@21 drain → E1(69) + cycle-return leg (Gap #2 increment 4a) =================
+-- **Goal.** `wl_A_newctr_sumc_empty`: from any NEWCTR(68) config, some orbit reaches E1(69).
+-- G1-1's `wl_a_newctr_reaches_e1` is conditioned on SumC@21 = [] (shape `wlNCStk [] o S`); this
+-- increment lands the nonempty drain — the third single-slot family (RESTORE_C/S, GEN chain twins).
+--
+-- **δ structure (WalkPhase:701-717).** Some-branch: pop SumC@21 → push Ctr@17, self-loop; the
+-- register head goes to position 1 (`some b`) and the drained head threads into @17 (`o → b :: o`),
+-- invisible to the label-only conclusion — the IH's universal `o` absorbs it (RESTORE_S pattern).
+-- Exhaustion: carry reset (D/E := false, position 1 := none) → E1(69) via wl_a_newctr_none.
+--
+-- **K-projection discipline** (G1-3b-ii lesson): the mirror bridge is proved over a bare
+-- `Fin 27 → List Bool` binder and instantiated at cfg.stk by defeq application; ite-sensitive
+-- tactics never see the walkPhaseTM.K projection.
+
+set_option maxRecDepth 8000 in
+/-- **NEWCTR SumC-emptying, list induction.** Any 68 config with stack shaped `wlNCStk sc o S`
+    reaches E1(69). The some-branch threads the drained head into @17 (`o → b :: o`) and loads it
+    into register position 1 — both invisible to the label-only conclusion; the IH's universal `o`
+    absorbs the threading. -/
+theorem wl_A_newctr_sumc_empty_aux : ∀ (sc : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (68 : Fin 168) → cfg.stk = wlNCStk sc o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (69 : Fin 168) := by
+  intro sc
+  induction sc with
+  | nil =>
+    intro o S cfg h68 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (68 : Fin 168) := by simpa using h68
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_newctr_none v o S)
+    exact ⟨1, _, horb, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h68 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (68 : Fin 168) := by simpa using h68
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_newctr_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl''⟩ :=
+      ih (b :: o) S ⟨some (68 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    exact ⟨1 + k', _, Eq.trans hadd horbit', hl''⟩
+
+/-- **Mirror-shape bridge for wlNCStk** over a plain stack variable (G1-3b-ii K-projection
+    discipline: proved over a bare binder, instantiated at cfg.stk by defeq application). -/
+theorem wl_mirror_NCStk (S : Fin 27 → List Bool) :
+    S = wlNCStk (S (21 : Fin 27)) (S (17 : Fin 27)) S := by
+  funext k
+  by_cases h21 : k = (21 : Fin 27)
+  · subst h21; simp [wlNCStk]
+  · by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlNCStk, h21]
+    · simp [wlNCStk, h21, h17]
+
+/-- **NEWCTR SumC-emptying (config form).** From any NEWCTR(68) config, some orbit reaches E1(69).
+    Composes with G1-1's exhaustion entry and G1-2's E-chain composition to close the cycle-return
+    leg for arbitrary SumC contents. -/
+theorem wl_A_newctr_sumc_empty {cfg : walkPhaseTM.Cfg} (h68 : cfg.l = some (68 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (69 : Fin 168) :=
+  wl_A_newctr_sumc_empty_aux (cfg.stk (21 : Fin 27)) (cfg.stk (17 : Fin 27)) cfg.stk cfg h68
+    (wl_mirror_NCStk cfg.stk)
+
+-- The cycle-return leg from NEWCTR with arbitrary SumC: 68 →[THIS]→ 69 →[G1-2 E-chain]→ 116.
+-- Orbit-form composition, A-4e witness pattern. (G1-4b consumption point.)
+/-- **NEWCTR → MAT_SEL (arbitrary SumC).** From any NEWCTR(68) config, some orbit reaches
+    MAT_SEL(116): the SumC drain (THIS) composed with the G1-2 E-chain composition. -/
+theorem wl_a_newctr_reaches_mat_sel {cfg : walkPhaseTM.Cfg} (h68 : cfg.l = some (68 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₆₉, horb₁, hl₆₉⟩ := wl_A_newctr_sumc_empty h68
+  obtain ⟨k₂, c₁₁₆, horb₂, hl₁₁₆⟩ := wl_a_e_chain_reaches_mat_sel hl₆₉
+  have hadd := wl_orbit_add (M := k₂) horb₁
+  exact ⟨k₁ + k₂, _, Eq.trans hadd horb₂, hl₁₁₆⟩
+
+#print axioms wl_A_newctr_sumc_empty_aux
+#print axioms wl_mirror_NCStk
+#print axioms wl_A_newctr_sumc_empty
+#print axioms wl_a_newctr_reaches_mat_sel
