@@ -26321,3 +26321,467 @@ theorem wl_a_fin_reaches_newctr_stk10_reg {cfg : walkPhaseTM.Cfg}
   refine ⟨1 + (1 + (k₁ + k₂)), _, Eq.trans hA (Eq.trans hB (Eq.trans hC horb₂')), hl₆₈, ?_, ?_⟩
   · exact h10₂'.trans (h10₁.trans (h10₃.trans h10₂))
   · exact hreg₂'.trans (hreg₁.trans (hreg₃.trans hreg₂))
+
+/-! ### Increment 11b-iii-a — drain-library mirrors: NEWCTR SumC + E3/E5/E8/E10 with @10 + pos-2
+
+Every single-slot drain family used by the NEWCTR→MAT_SEL leg gets a twin carrying
+`c'.stk 10 = cfg.stk 10 ∧ c'.var.2.1 = cfg.var.2.1`. Templates (wlNCStk 21/17,
+wlE3Stk 23/18, wlE5Stk 20/18, wlE8Stk 22/18, wlE10Stk 19/18) touch only slots ≠ 10;
+every step witness carries pos-2 verbatim. Green on first run. -/
+
+/-- **NEWCTR SumC-drain, @10 + pos-2 mirror.** -/
+theorem wl_A_newctr_sumc_empty_stk10_reg_aux : ∀ (sc : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (68 : Fin 168) → cfg.stk = wlNCStk sc o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (69 : Fin 168) ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro sc
+  induction sc with
+  | nil =>
+    intro o S cfg h68 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (68 : Fin 168) := by simpa using h68
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_newctr_none v o S)
+    exact ⟨1, _, horb, rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h68 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlNCStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (68 : Fin 168) := by simpa using h68
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_newctr_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl'', h10, hreg⟩ :=
+      ih (b :: o) S ⟨some (68 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlNCStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    refine ⟨1 + k', _, Eq.trans hadd horbit', hl'', ?_, ?_⟩
+    · exact h10
+    · exact hreg
+
+/-- **NEWCTR SumC-drain headline, @10 + pos-2 mirror.** -/
+theorem wl_A_newctr_sumc_empty_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h68 : cfg.l = some (68 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (69 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_newctr_sumc_empty_stk10_reg_aux (cfg.stk (21 : Fin 27)) (cfg.stk (17 : Fin 27))
+    cfg.stk cfg h68 (wl_mirror_NCStk cfg.stk)
+
+theorem wl_a_e3_drain_step_gen_stk10_reg (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h23 : S (23 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (71 : Fin 168) ∧
+      cfg₂.stk (23 : Fin 27) = rest ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE3Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, h23]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE3Stk, hk]
+      · simp [wlE3Stk, hk, hk']
+  have hraw := wl_a_e3_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ =
+      some ⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (71 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk rest (false :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE3Stk rest (false :: S (18 : Fin 27)) S (23 : Fin 27) = rest
+    simp [wlE3Stk]
+  · show wlE3Stk rest (false :: S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE3Stk] <;> rfl
+  · rfl
+
+theorem wl_a_e3_exhaust_gen_stk10_reg (v : CCReg) (S : Fin 27 → List Bool)
+    (h23 : S (23 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (72 : Fin 168) ∧
+      cfg₂.stk (23 : Fin 27) = [] ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE3Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, h23]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE3Stk, hk]
+      · simp [wlE3Stk, hk, hk']
+  have hraw := wl_a_e3_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ =
+      some ⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (71 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE3Stk [] (S (18 : Fin 27)) S (23 : Fin 27) = []
+    simp [wlE3Stk]
+  · show wlE3Stk [] (S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE3Stk] <;> rfl
+  · rfl
+
+set_option maxRecDepth 8000 in
+theorem wl_A_e3_lenS_empty_stk10_reg_aux : ∀ (lenS : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (71 : Fin 168) → cfg.stk (23 : Fin 27) = lenS →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (72 : Fin 168) ∧
+        cfg'.stk (23 : Fin 27) = [] ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro lenS
+  induction lenS with
+  | nil =>
+    intro cfg h71 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (71 : Fin 168) := by simpa using h71
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ := wl_a_e3_exhaust_gen_stk10_reg v S hstk
+    have horb : wlOrbit 1 ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk, hc₂10, hc₂reg⟩
+  | cons marker tRest ih =>
+    intro cfg h71 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (71 : Fin 168) := by simpa using h71
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ :=
+      wl_a_e3_drain_step_gen_stk10_reg v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''10, hc''reg⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk, ?_, ?_⟩
+    · have hadd := wl_orbit_add (M := k') horb1
+      exact Eq.trans hadd horbit'
+    · exact hc''10.trans hc₂10
+    · exact hc''reg.trans hc₂reg
+
+theorem wl_A_e3_lenS_empty_stk10_reg {cfg : walkPhaseTM.Cfg} (h71 : cfg.l = some (71 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (72 : Fin 168) ∧
+      cfg'.stk (23 : Fin 27) = [] ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_e3_lenS_empty_stk10_reg_aux (cfg.stk (23 : Fin 27)) cfg h71 rfl
+
+theorem wl_a_e5_drain_step_gen_stk10_reg (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h20 : S (20 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (73 : Fin 168) ∧
+      cfg₂.stk (20 : Fin 27) = rest ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE5Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, h20]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE5Stk, hk]
+      · simp [wlE5Stk, hk, hk']
+  have hraw := wl_a_e5_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ =
+      some ⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (73 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk rest (b :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE5Stk rest (b :: S (18 : Fin 27)) S (20 : Fin 27) = rest
+    simp [wlE5Stk]
+  · show wlE5Stk rest (b :: S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE5Stk] <;> rfl
+  · rfl
+
+theorem wl_a_e5_exhaust_gen_stk10_reg (v : CCReg) (S : Fin 27 → List Bool)
+    (h20 : S (20 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (74 : Fin 168) ∧
+      cfg₂.stk (20 : Fin 27) = [] ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE5Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, h20]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE5Stk, hk]
+      · simp [wlE5Stk, hk, hk']
+  have hraw := wl_a_e5_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ =
+      some ⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (73 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE5Stk [] (S (18 : Fin 27)) S (20 : Fin 27) = []
+    simp [wlE5Stk]
+  · show wlE5Stk [] (S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE5Stk] <;> rfl
+  · rfl
+
+set_option maxRecDepth 8000 in
+theorem wl_A_e5_sumS_empty_stk10_reg_aux : ∀ (sumS : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (73 : Fin 168) → cfg.stk (20 : Fin 27) = sumS →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (74 : Fin 168) ∧
+        cfg'.stk (20 : Fin 27) = [] ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro sumS
+  induction sumS with
+  | nil =>
+    intro cfg h73 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (73 : Fin 168) := by simpa using h73
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ := wl_a_e5_exhaust_gen_stk10_reg v S hstk
+    have horb : wlOrbit 1 ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk, hc₂10, hc₂reg⟩
+  | cons marker tRest ih =>
+    intro cfg h73 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (73 : Fin 168) := by simpa using h73
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ :=
+      wl_a_e5_drain_step_gen_stk10_reg v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''10, hc''reg⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk, ?_, ?_⟩
+    · have hadd := wl_orbit_add (M := k') horb1
+      exact Eq.trans hadd horbit'
+    · exact hc''10.trans hc₂10
+    · exact hc''reg.trans hc₂reg
+
+theorem wl_A_e5_sumS_empty_stk10_reg {cfg : walkPhaseTM.Cfg} (h73 : cfg.l = some (73 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (74 : Fin 168) ∧
+      cfg'.stk (20 : Fin 27) = [] ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_e5_sumS_empty_stk10_reg_aux (cfg.stk (20 : Fin 27)) cfg h73 rfl
+
+theorem wl_a_e8_drain_step_gen_stk10_reg (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h22 : S (22 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (76 : Fin 168) ∧
+      cfg₂.stk (22 : Fin 27) = rest ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE8Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, h22]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE8Stk, hk]
+      · simp [wlE8Stk, hk, hk']
+  have hraw := wl_a_e8_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ =
+      some ⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (76 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk rest (false :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE8Stk rest (false :: S (18 : Fin 27)) S (22 : Fin 27) = rest
+    simp [wlE8Stk]
+  · show wlE8Stk rest (false :: S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE8Stk] <;> rfl
+  · rfl
+
+theorem wl_a_e8_exhaust_gen_stk10_reg (v : CCReg) (S : Fin 27 → List Bool)
+    (h22 : S (22 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (77 : Fin 168) ∧
+      cfg₂.stk (22 : Fin 27) = [] ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE8Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, h22]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE8Stk, hk]
+      · simp [wlE8Stk, hk, hk']
+  have hraw := wl_a_e8_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ =
+      some ⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (76 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE8Stk [] (S (18 : Fin 27)) S (22 : Fin 27) = []
+    simp [wlE8Stk]
+  · show wlE8Stk [] (S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE8Stk] <;> rfl
+  · rfl
+
+set_option maxRecDepth 8000 in
+theorem wl_A_e8_lenH_empty_stk10_reg_aux : ∀ (lenH : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (76 : Fin 168) → cfg.stk (22 : Fin 27) = lenH →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (77 : Fin 168) ∧
+        cfg'.stk (22 : Fin 27) = [] ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro lenH
+  induction lenH with
+  | nil =>
+    intro cfg h76 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (76 : Fin 168) := by simpa using h76
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ := wl_a_e8_exhaust_gen_stk10_reg v S hstk
+    have horb : wlOrbit 1 ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk, hc₂10, hc₂reg⟩
+  | cons marker tRest ih =>
+    intro cfg h76 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (76 : Fin 168) := by simpa using h76
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ :=
+      wl_a_e8_drain_step_gen_stk10_reg v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''10, hc''reg⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk, ?_, ?_⟩
+    · have hadd := wl_orbit_add (M := k') horb1
+      exact Eq.trans hadd horbit'
+    · exact hc''10.trans hc₂10
+    · exact hc''reg.trans hc₂reg
+
+theorem wl_A_e8_lenH_empty_stk10_reg {cfg : walkPhaseTM.Cfg} (h76 : cfg.l = some (76 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (77 : Fin 168) ∧
+      cfg'.stk (22 : Fin 27) = [] ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_e8_lenH_empty_stk10_reg_aux (cfg.stk (22 : Fin 27)) cfg h76 rfl
+
+theorem wl_a_e10_drain_step_gen_stk10_reg (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h19 : S (19 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (78 : Fin 168) ∧
+      cfg₂.stk (19 : Fin 27) = rest ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE10Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, h19]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE10Stk, hk]
+      · simp [wlE10Stk, hk, hk']
+  have hraw := wl_a_e10_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ =
+      some ⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (78 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk rest (b :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE10Stk rest (b :: S (18 : Fin 27)) S (19 : Fin 27) = rest
+    simp [wlE10Stk]
+  · show wlE10Stk rest (b :: S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE10Stk] <;> rfl
+  · rfl
+
+theorem wl_a_e10_exhaust_gen_stk10_reg (v : CCReg) (S : Fin 27 → List Bool)
+    (h19 : S (19 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (116 : Fin 168) ∧
+      cfg₂.stk (19 : Fin 27) = [] ∧
+      cfg₂.stk (10 : Fin 27) = S (10 : Fin 27) ∧
+      cfg₂.var.2.1 = v.2.1 := by
+  have hshape : S = wlE10Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, h19]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE10Stk, hk]
+      · simp [wlE10Stk, hk, hk']
+  have hraw := wl_a_e10_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ =
+      some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (78 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_, ?_, ?_⟩
+  · show wlE10Stk [] (S (18 : Fin 27)) S (19 : Fin 27) = []
+    simp [wlE10Stk]
+  · show wlE10Stk [] (S (18 : Fin 27)) S (10 : Fin 27) = S (10 : Fin 27)
+    simp [wlE10Stk] <;> rfl
+  · rfl
+
+set_option maxRecDepth 8000 in
+theorem wl_A_e10_head_empty_stk10_reg_aux : ∀ (head : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (78 : Fin 168) → cfg.stk (19 : Fin 27) = head →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.stk (19 : Fin 27) = [] ∧
+        cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+        cfg'.var.2.1 = cfg.var.2.1 := by
+  intro head
+  induction head with
+  | nil =>
+    intro cfg h78 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (78 : Fin 168) := by simpa using h78
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ := wl_a_e10_exhaust_gen_stk10_reg v S hstk
+    have horb : wlOrbit 1 ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk, hc₂10, hc₂reg⟩
+  | cons marker tRest ih =>
+    intro cfg h78 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (78 : Fin 168) := by simpa using h78
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk, hc₂10, hc₂reg⟩ :=
+      wl_a_e10_drain_step_gen_stk10_reg v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''10, hc''reg⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk, ?_, ?_⟩
+    · have hadd := wl_orbit_add (M := k') horb1
+      exact Eq.trans hadd horbit'
+    · exact hc''10.trans hc₂10
+    · exact hc''reg.trans hc₂reg
+
+theorem wl_A_e10_head_empty_stk10_reg {cfg : walkPhaseTM.Cfg} (h78 : cfg.l = some (78 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+      cfg'.stk (19 : Fin 27) = [] ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 :=
+  wl_A_e10_head_empty_stk10_reg_aux (cfg.stk (19 : Fin 27)) cfg h78 rfl
