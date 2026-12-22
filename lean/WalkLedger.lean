@@ -24214,3 +24214,57 @@ theorem wl_fused_reaches_fin_reg {cfg : walkPhaseTM.Cfg}
 #print axioms wl_fused_exit_contra
 #print axioms wl_fused_exit_reg
 #print axioms wl_fused_reaches_fin_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 2 — compute-class → FIN(44) with reg.B = none (battery step 2) =================
+-- **What this probe lands.** The register-carrying twin of `wl_compute_reaches_fin`: from any
+-- compute-class config (label 41/42/43), some orbit reaches FIN(44) with `var.2.1 = none` at the
+-- reached config. RETAIN/COMPUTE entry routes first (explicit step ties), then probe 1's
+-- FUSED assembly applies — the invariant survives the routing because the allNone exit clears
+-- position 2 regardless of intermediate register contents (the routing preserves nothing it needs
+-- to preserve: clearing is unconditional at the exit).
+--
+-- **Architecture.** Explicit successor witnesses throughout (owner directive): the routing ties
+-- `wl_retain_routes_compute` / `wl_compute_routes_fused` give step equations with explicit
+-- successors; orbit composition goes through type-directed Eq.trans chains of `wl_orbit_succ`
+-- peels (rw on orbit equations hits the Λ/Fin 168 implicit-transparency boundary — probe 1 lesson,
+-- wl_L_fuel_iterate_aux discipline). Original WF machinery UNTOUCHED (additive twin).
+
+set_option maxRecDepth 8000 in
+/-- **Compute-class → FIN with the register invariant (battery step 2).** From any compute-phase
+    config (wlComputeLabel: label 41, 42, or 43), some orbit reaches FIN(44) with `var.2.1 = none`
+    at the reached config. Config-form twin of `wl_compute_reaches_fin`; the original WF machinery
+    is untouched. -/
+theorem wl_compute_reaches_fin_reg {cfg : walkPhaseTM.Cfg} (hcomp : wlComputeLabel cfg) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (44 : Fin 168) ∧ c'.var.2.1 = none := by
+  obtain ⟨l, hl, hrng⟩ := hcomp
+  have hcases : l = (41 : Fin 168) ∨ l = (42 : Fin 168) ∨ l = (43 : Fin 168) := by
+    rcases hrng with h | h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr (by omega))
+  rcases hcases with rfl | rfl | rfl
+  · -- FUSED(41): probe 1 directly
+    exact wl_fused_reaches_fin_reg hl
+  · -- RETAIN(42): route ×2 then probe 1; compose via Eq.trans peels
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (42 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₂, stk₂, hr1, _⟩ := wl_retain_routes_compute v S
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_compute_routes_fused reg₂ stk₂
+    obtain ⟨N', c'', horb, hl44, hreg⟩ :=
+      wl_fused_reaches_fin_reg (cfg := ⟨some (41 : Fin 168), reg₃, stk₃⟩) rfl
+    refine ⟨N'.succ.succ, c'', ?_, hl44, hreg⟩
+    have e1 := wl_orbit_succ hr1 N'.succ
+    have e2 := wl_orbit_succ hr2 N'
+    exact Eq.trans e1 (Eq.trans e2 horb)
+  · -- COMPUTE(43): route ×1 then probe 1; single peel
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (43 : Fin 168) := by simpa using hl
+    subst hl0
+    obtain ⟨reg₃, stk₃, hr2, _⟩ := wl_compute_routes_fused v S
+    obtain ⟨N', c'', horb, hl44, hreg⟩ :=
+      wl_fused_reaches_fin_reg (cfg := ⟨some (41 : Fin 168), reg₃, stk₃⟩) rfl
+    refine ⟨N'.succ, c'', ?_, hl44, hreg⟩
+    exact Eq.trans (wl_orbit_succ hr2 N') horb
+
+#print axioms wl_compute_reaches_fin_reg
