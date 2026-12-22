@@ -30735,3 +30735,13 @@ theorem wl_A_terminates_all (cfg : walkPhaseTM.Cfg)
   · exact wl_A_term_164 hl hnone
   · exact wl_A_term_165 hl hnone
   · exact wl_A_term_166 hl hnone
+
+-- ============================================================================
+-- Inc 11g-xi: CAPSTONE — unconditional walk termination. wl_walk_terminates_of_A
+-- takes only hA; inc 11g-x proved hA's shape (wl_A_terminates_all). Instantiating
+-- closes the descent WF item-7 assembly leg: no hypotheses, axiom-clean.
+-- ============================================================================
+
+theorem wl_walk_full_termination (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
+    wlWalkTerminates M T n w residue :=
+  wl_walk_terminates_of_A M T n w residue wl_A_terminates_all
