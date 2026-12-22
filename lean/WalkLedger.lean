@@ -22269,24 +22269,35 @@ theorem wl_A_drain_pipeline_exit {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87
   obtain ⟨k₁, cfg₁, horb₁, hl₁, _⟩ := wl_A_rfwd_empty h87
   -- Phase 2: SCR drain (AW_B 88 → BF_B 86)
   obtain ⟨k₂, cfg₂, horb₂, hl₂, _⟩ := wl_A_scr_empty hl₁
-  -- Phase 3: BF_B single push step (BF_B 86 → BF_A 85)
-  -- Destruct cfg₂ to apply wl_bf_b_step (needs syntactic ⟨some 86, v, S⟩ form)
-  have hcfg₂ : cfg₂ = ⟨some (86 : Fin 168), cfg₂.var, cfg₂.stk⟩ := by
-    cases cfg₂; simp_all
-  subst hcfg₂
-  -- Now cfg₂ is syntactically ⟨some 86, cfg₂.var, cfg₂.stk⟩
-  obtain ⟨cfg₃, hstep₃⟩ := wl_bf_b_step cfg₂.var cfg₂.stk
-  -- Phase 3 orbit: wlOrbit 1 cfg₂ = some cfg₃
-  have horb₃ : wlOrbit 1 cfg₂ = some cfg₃ := by
-    have h1 := wl_orbit_succ hstep₃ 0
-    exact Eq.trans h1 (rfl : wlOrbit 0 cfg₃ = some cfg₃)
-  -- Phase 4: RUNW drain (BF_A 85 → MAT_SEL 116)
-  obtain ⟨k₄, cfg₄, horb₄, hl₄, _⟩ := wl_A_runw_empty hstep₃ ▸ rfl
-  -- Compose all four phases: k₁ + k₂ + 1 + k₄
-  refine ⟨k₁ + k₂ + 1 + k₄, cfg₄, ?_, hl₄⟩
-  -- wlOrbit (k₁+k₂+1+k₄) cfg = wlOrbit (k₂+1+k₄) cfg₁  [phase 1 peel]
-  have h_add1 := wl_orbit_add (M := k₂ + 1 + k₄) horb₁
-  -- wlOrbit (k₂+1+k₄) cfg₁ = wlOrbit (1+k₄) cfg₂  [phase 2 peel]
+  -- Phase 3: BF_B single push step (BF_B 86 → BF_A 85).
+  -- Concrete shape of cfg₂ via structure eta + the label equality hl₂ — no `cases` on cfg₂,
+  -- no circular `subst` (cfg₂ never occurs in its own rewriting RHS through projections;
+  -- the transport is a single congrArg on the label component).
+  have hcfg₂ : cfg₂ = ⟨some (86 : Fin 168), cfg₂.var, cfg₂.stk⟩ :=
+    Eq.trans (rfl : cfg₂ = ⟨cfg₂.l, cfg₂.var, cfg₂.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg₂.var, cfg₂.stk⟩ : walkPhaseTM.Cfg)) hl₂)
+  -- The BF_B step equation, transported to cfg₂ by congruence on the label:
+  have hstep₃ : walkPhaseTM.step cfg₂ =
+      some ⟨some (85 : Fin 168), cfg₂.var,
+        Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step hcfg₂) (wl_bf_b_step cfg₂.var cfg₂.stk)
+  -- Phase 3 orbit: wlOrbit 1 cfg₂ = some cfg₃ (peel-at-one, file-established idiom)
+  have horb₃ : wlOrbit 1 cfg₂ =
+      some ⟨some (85 : Fin 168), cfg₂.var,
+        Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ := by
+    have hp := wl_orbit_succ hstep₃ 0
+    simpa [wlOrbit] using hp
+  -- Phase 4: RUNW drain (BF_A 85 → MAT_SEL 116) at the reached config
+  have h85 : (⟨some (85 : Fin 168), cfg₂.var,
+      Function.update cfg₂.stk (10 : Fin 27) (true :: cfg₂.stk (10 : Fin 27))⟩ :
+      walkPhaseTM.Cfg).l = some (85 : Fin 168) := rfl
+  obtain ⟨k₄, cfg₄, horb₄, hl₄, _⟩ := wl_A_runw_empty h85
+  -- Compose all four phases: k₁ + (k₂ + (1 + k₄)) steps — right-associated so the three
+  -- wl_orbit_add peels match the goal syntactically (same total as k₁+k₂+1+k₄).
+  refine ⟨k₁ + (k₂ + (1 + k₄)), cfg₄, ?_, hl₄⟩
+  -- wlOrbit (k₁+(k₂+(1+k₄))) cfg = wlOrbit (k₂+(1+k₄)) cfg₁  [phase 1 peel]
+  have h_add1 := wl_orbit_add (M := k₂ + (1 + k₄)) horb₁
+  -- wlOrbit (k₂+(1+k₄)) cfg₁ = wlOrbit (1+k₄) cfg₂  [phase 2 peel]
   have h_add2 := wl_orbit_add (M := 1 + k₄) horb₂
   -- wlOrbit (1+k₄) cfg₂ = wlOrbit k₄ cfg₃  [phase 3 peel]
   have h_add3 := wl_orbit_add (M := k₄) horb₃
