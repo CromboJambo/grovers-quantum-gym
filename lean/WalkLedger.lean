@@ -24678,3 +24678,74 @@ theorem wl_ldriver_visit_reg (v : CCReg) (marker : Bool) (tRest : List Bool)
 #print axioms wl_fused_reaches_fin_reg_tmark
 #print axioms wl_chain_reaches_driver_reg_tmark
 #print axioms wl_ldriver_visit_reg
+
+-- ================= B.2 inc G1-4b REG PROBE 6 — TMARK fuel iteration with the register invariant (battery step 6) =================
+-- **What this probe lands.** `wl_L_fuel_iterate_reg_aux` / `wl_L_fuel_iterate_reg`: from any
+-- DRIVER(59) config with `var.2.1 = none`, some orbit reaches a DRIVER config with TMARK@5 = []
+-- AND `var.2.1 = none`. Register-carrying twins of `wl_L_fuel_iterate_aux` / `wl_L_fuel_iterate`;
+-- the original machinery is untouched.
+--
+-- **Why the invariant survives every visit.** `wl_ldriver_visit_reg` (probe 5) clears position 2
+-- UNCONDITIONALLY at the FUSED(41) allNone exit — the visit path never needs the entry register to
+-- be clean, so the IH re-applies at each visited config without carrying the gate through δ. The
+-- nil case is the identity orbit (k = 0); the cons case composes visit + IH orbits via the landed
+-- iterate_add/comp_apply pattern (safe rws — generic patterns; the Λ/Fin 168 boundary only fires on
+-- literal-config LHS against abstract-typed targets).
+
+set_option maxRecDepth 8000 in
+/-- **TMARK fuel iteration with the register invariant (battery step 6).** Induction over TMARK:
+    from any DRIVER(59) config with `var.2.1 = none` and TMARK@5 = tmark, some orbit reaches a
+    DRIVER config with TMARK@5 = [] and `var.2.1 = none`. -/
+theorem wl_L_fuel_iterate_reg_aux : ∀ (tmark : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (59 : Fin 168) → cfg.stk (5 : Fin 27) = tmark →
+      cfg.var.2.1 = none →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (59 : Fin 168) ∧
+        cfg'.stk (5 : Fin 27) = [] ∧ cfg'.var.2.1 = none := by
+  intro tmark
+  induction tmark with
+  | nil =>
+    intro cfg h59 hstk hnone
+    refine ⟨0, cfg, ?_, h59, hstk, hnone⟩
+    show wlOrbit 0 cfg = some cfg
+    rfl
+  | cons marker tRest ih =>
+    intro cfg h59 hstk hnone
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (59 : Fin 168) := by simpa using h59
+    subst hl0
+    -- one visit: consumes the marker; pos 2 cleared UNCONDITIONALLY at the allNone exit
+    obtain ⟨N, cfg₂, horbit, hc₂l, hc₂stk, hc₂reg⟩ := wl_ldriver_visit_reg v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk, hc''reg⟩ := ih cfg₂ hc₂l hc₂stk hc₂reg
+    -- Orbit composition WITHOUT rw on horbit (Λ/Fin 168 discipline — landed-aux pattern):
+    -- iterate_add + comp_apply rws are safe (generic patterns); Eq.trans/congrArg chain instead.
+    have hcomp : wlOrbit (k' + N.succ) ⟨some (59 : Fin 168), v, S⟩ = some c'' := by
+      have h2 : (flip bind walkPhaseTM.step)^[N.succ]
+          (some ⟨some (59 : Fin 168), v, S⟩) = some cfg₂ := horbit
+      have h3 : (flip bind walkPhaseTM.step)^[k'] (some cfg₂) = some c'' := horbit'
+      have h4 : (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (59 : Fin 168), v, S⟩)) = some c'' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k' + N.succ]
+          (some ⟨some (59 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k']
+          ((flip bind walkPhaseTM.step)^[N.succ]
+            (some ⟨some (59 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k' + N.succ, c'', hcomp, hc''l, hc''stk, hc''reg⟩
+
+set_option maxRecDepth 8000 in
+/-- **Fuel iteration (config form) with the register invariant (battery step 6).** From any
+    DRIVER(59) config with `var.2.1 = none`, some orbit reaches a DRIVER config with TMARK@5 = []
+    and `var.2.1 = none`. -/
+theorem wl_L_fuel_iterate_reg {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (59 : Fin 168))
+    (hnone : cfg.var.2.1 = none) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (59 : Fin 168) ∧
+      cfg'.stk (5 : Fin 27) = [] ∧ cfg'.var.2.1 = none :=
+  wl_L_fuel_iterate_reg_aux (cfg.stk (5 : Fin 27)) cfg h59 rfl hnone
+
+#print axioms wl_L_fuel_iterate_reg_aux
+#print axioms wl_L_fuel_iterate_reg
