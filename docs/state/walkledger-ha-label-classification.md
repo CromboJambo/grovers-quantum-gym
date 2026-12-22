@@ -1,7 +1,7 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: classification complete; dispatch layer at 15/62 covered labels.
-Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split).
+Status: classification complete; dispatch layer at 16/62 covered labels (batch 2 landed `09d70ec`).
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -9,8 +9,8 @@ this pass (see per-table notes).
 
 ## Terminal corridors and covered set
 
-**Covered labels (15)** — `wlATerminates` proved at each:
-{61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 89, 92, 102, 116}.
+**Covered labels (16)** — `wlATerminates` proved at each:
+{61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 89, 92, 102, 116, 161}.
 
 Two terminal corridors close every route:
 
@@ -106,17 +106,18 @@ SC tail (shared): 99 →[sv_pass]→ 101 →[fin_sv]→ 102 [term_102].
 | 165 | →[gen_mt_b_scr_empty_stk10_reg]→ 166 → 61 | carry + @10 | self-loop inside drain |
 | 166 | →[wl_a_gen_skel_step]→ 61 [term_61] | carry (verbatim) | verified |
 
-### Corridor CD — CONST_DRAIN_A (1 label) — THE ONLY GAP
+### Corridor CD — CONST_DRAIN_A (1 label) — CLOSED in inc 11g-iv (`09d70ec`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
-| 161 | self-loop (@16 drain) + exit → 79 [term_79] | raw facts carry pos-2 verbatim: `wl_a_const_drain_a_some_gen` register `(some b, v.2.1, …)`, `wl_a_const_drain_a_none_gen` register `(none, v.2.1, …)` — both verified | **orbit lemma `wl_const_drain_a_reaches_79` lacks a pos-2 conjunct** |
+| 161 | →[wl_A_const_drain_a_reaches_79_reg]→ 79 [term_79] | carry (orbit-level, strengthened) | self-loop (@16 drain) inside the strengthened induction |
 
-**Gap plan (inc 11g-iv)**: strengthen via the established `_aux_reg` pattern —
-re-prove the @16-drain induction over the concrete some/none_gen facts with a pos-2 carry
-conjunct (`wl_A_const_drain_a_reaches_79_reg`), then `wl_A_term_161` = route + term_79.
-Identical shape to the rfwd/scr/runw strengthening in inc 11g-i. This is the only new
-proof work anywhere in the A-region graph.
+**Resolved (inc 11g-iv, `09d70ec`)**: `wl_A_const_drain_a_reaches_79_aux_reg` re-proves the
+@16-drain induction over the concrete some/none_gen facts with a pos-2 carry conjunct
+(identify-form iterate proof mirrored from the original; both conjuncts close by rfl/defeq),
+plus `wl_A_const_drain_a_reaches_79_reg` corollary and `wl_A_term_161` dispatch. Axiom-clean,
+BUILD GREEN, olean-verified. Covered set now **16 labels**: {61, 64, 66, 67, 68, 69, 79, 85,
+86, 87, 88, 89, 92, 102, 116, **161**}.
 
 ## Cycle-risk analysis
 
@@ -124,8 +125,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 
 - Every self-loop label (66, 67, 68, 71, 73, 76, 78, 80–83, 90, 91, 97, 98, 104, 106,
   109, 111, 113, 115, 161–165) has a landed slot-drain induction proving its orbit exits
-  to the next corridor label — except 161's orbit-level strengthening (gap above; raw
-  facts already carry).
+  to the next corridor label — 161's orbit-level strengthening landed in inc 11g-iv.
 - The δ graph funnels every uncovered label into the covered set; the covered set
   terminates via cycle_iteration (116 → 130) or post_89 (89 → 130, or pipeline → 116).
 - Determinism note: each config has exactly one successor; "branching" in the tables is
@@ -136,7 +136,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 
 | Batch | Labels | Work |
 |---|---|---|
-| 2 | 161 | const-drain strengthening + term_161 (the gap) |
+| 2 ✓ `09d70ec` | 161 | const-drain strengthening + term_161 (the gap — CLOSED) |
 | 3 | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — step-hop dispatches |
 | 4 | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split |
 | 5 | 93–101 | SC interior — compute/restore/newctr/sv routes |
