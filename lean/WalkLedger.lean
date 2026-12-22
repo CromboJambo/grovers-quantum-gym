@@ -25963,3 +25963,211 @@ theorem wl_a_fused_reaches_fin_reg {cfg : walkPhaseTM.Cfg}
         exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_some v' x y z a b c S') hdep
           (by simp [wlDepletionL_fusedStk] <;> omega)
   exact key (wlDepletionL S + 1) v S (Nat.lt_succ_self _)
+
+/-! ### Increment 11b-i — touches10 family + slot-10-neutral routing twins + FUSED @10 strengthening
+
+Foundation for the cycle-iteration lemma: @10 (GENFUEL) is the outer WF measure;
+only MAT_SEL(116) touches it inside the cycle. `touches10`/`stepAux_stk_10` twin
+the inc 9c-1 @26 family; routing twins reuse the landed routing lemmas + determinism
+(`Option.some.inj`) + per-label `decide` discharge of `touches10 (m l) = false`.
+`wl_a_fused_reaches_fin_reg10` strengthens increment 11a with the @10 conjunct. -/
+
+/-- Slot-10 touch predicate (twin of `touches26`). -/
+def touches10 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
+  | .push k _ q => decide (k = (10 : Fin 27)) || touches10 q
+  | .peek k _ q => decide (k = (10 : Fin 27)) || touches10 q
+  | .pop k _ q => decide (k = (10 : Fin 27)) || touches10 q
+  | .load _ q => touches10 q
+  | .branch _ q₁ q₂ => touches10 q₁ || touches10 q₂
+  | .goto _ => false
+  | .halt => false
+
+/-- Generic preservation (twin of `stepAux_stk_26`): an arm that never mentions
+slot 10 preserves the @10 read exactly. Induction on Stmt. -/
+theorem stepAux_stk_10 (stmt : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg) :
+    ∀ (v : CCReg) (S : Fin 27 → List Bool), touches10 stmt = false →
+      (stepAux stmt v S).stk (10 : Fin 27) = S (10 : Fin 27) := by
+  induction stmt with
+  | push k f q ih =>
+    intro v S h
+    have h' : (decide (k = (10 : Fin 27)) || touches10 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk10 : k ≠ (10 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    rw [ih v (Function.update S k (f v :: S k)) hq]
+    exact Function.update_of_ne (Ne.symm hk10) _ _
+  | peek k f q ih =>
+    intro v S h
+    have h' : (decide (k = (10 : Fin 27)) || touches10 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk10 : k ≠ (10 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    exact ih (f v (S k).head?) S hq
+  | pop k f q ih =>
+    intro v S h
+    have h' : (decide (k = (10 : Fin 27)) || touches10 q) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨hk, hq⟩ := h'
+    have hk10 : k ≠ (10 : Fin 27) := by intro hc; rw [hc] at hk; simp at hk
+    simp only [stepAux]
+    rw [ih (f v (S k).head?) (Function.update S k (S k).tail) hq]
+    exact Function.update_of_ne (Ne.symm hk10) _ _
+  | load a q ih =>
+    intro v S h
+    simp only [stepAux]
+    exact ih (a v) S h
+  | branch f q₁ q₂ ih₁ ih₂ =>
+    intro v S h
+    have h' : (touches10 q₁ || touches10 q₂) = false := h
+    rw [Bool.or_eq_false_eq_eq_false_and_eq_false] at h'
+    obtain ⟨h1, h2⟩ := h'
+    simp only [stepAux]
+    generalize hf : f v = c
+    cases c
+    · simpa using ih₂ v S h2
+    · simpa using ih₁ v S h1
+  | goto f =>
+    intro v S _
+    simp only [stepAux]
+  | halt =>
+    intro v S _
+    simp only [stepAux]
+
+/-- **RETAIN routing, slot-10 neutral.** -/
+theorem wl_a_retain_routes_compute_stk10 (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (62 : Fin 168), v, S⟩ =
+        some ⟨some (63 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionL stk' = wlDepletionL S ∧ stk' (10 : Fin 27) = S (10 : Fin 27) := by
+  obtain ⟨reg', stk', hstep, hdep⟩ := wl_a_retain_routes_compute v S
+  refine ⟨reg', stk', hstep, hdep, ?_⟩
+  have ht : touches10 (walkPhaseTM.m (62 : Fin 168)) = false := by decide
+  have hred : walkPhaseTM.step ⟨some (62 : Fin 168), v, S⟩ =
+      some (stepAux (walkPhaseTM.m (62 : Fin 168)) v S) := rfl
+  have hEq : (⟨some (63 : Fin 168), reg', stk'⟩ : walkPhaseTM.Cfg) =
+      stepAux (walkPhaseTM.m (62 : Fin 168)) v S :=
+    Option.some.inj (Eq.trans hstep.symm hred)
+  have hst : stk' = (stepAux (walkPhaseTM.m (62 : Fin 168)) v S).stk :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.stk) hEq
+  rw [hst]
+  exact stepAux_stk_10 _ v S ht
+
+/-- **COMPUTE routing, slot-10 neutral.** -/
+theorem wl_a_compute_routes_fused_stk10 (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (reg' : CCReg) (stk' : Fin 27 → List Bool),
+      walkPhaseTM.step ⟨some (63 : Fin 168), v, S⟩ =
+        some ⟨some (61 : Fin 168), reg', stk'⟩ ∧
+      wlDepletionL stk' = wlDepletionL S ∧ stk' (10 : Fin 27) = S (10 : Fin 27) := by
+  obtain ⟨reg', stk', hstep, hdep⟩ := wl_a_compute_routes_fused v S
+  refine ⟨reg', stk', hstep, hdep, ?_⟩
+  have ht : touches10 (walkPhaseTM.m (63 : Fin 168)) = false := by decide
+  have hred : walkPhaseTM.step ⟨some (63 : Fin 168), v, S⟩ =
+      some (stepAux (walkPhaseTM.m (63 : Fin 168)) v S) := rfl
+  have hEq : (⟨some (61 : Fin 168), reg', stk'⟩ : walkPhaseTM.Cfg) =
+      stepAux (walkPhaseTM.m (63 : Fin 168)) v S :=
+    Option.some.inj (Eq.trans hstep.symm hred)
+  have hst : stk' = (stepAux (walkPhaseTM.m (63 : Fin 168)) v S).stk :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.stk) hEq
+  rw [hst]
+  exact stepAux_stk_10 _ v S ht
+
+/-- **FUSED continuation-case helper, @10 strengthening.** -/
+theorem wl_a_fused_cont_reaches_fin_reg10
+    {d : ℕ}
+    (ih : ∀ (m : ℕ), m < d → ∀ (v' : CCReg) (S' : Fin 27 → List Bool),
+      wlDepletionL S' < m →
+      ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none ∧
+        c'.stk (10 : Fin 27) = S' (10 : Fin 27))
+    {v : CCReg} {stk_cur stk_e : Fin 27 → List Bool} {reg_e : CCReg}
+    (hstep : walkPhaseTM.step ⟨some (61 : Fin 168), v, stk_cur⟩ =
+      some ⟨some (62 : Fin 168), reg_e, stk_e⟩)
+    (hdep : wlDepletionL stk_cur < d)
+    (hdec : wlDepletionL stk_e < wlDepletionL stk_cur) :
+    ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v, stk_cur⟩ = some c' ∧
+      c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none ∧
+      c'.stk (10 : Fin 27) = stk_cur (10 : Fin 27) := by
+  obtain ⟨reg₂, stk₂, hr₁, hdep₁, h10₁⟩ := wl_a_retain_routes_compute_stk10 reg_e stk_e
+  obtain ⟨reg₃, stk₃, hr₂, hdep₂, h10₂⟩ := wl_a_compute_routes_fused_stk10 reg₂ stk₂
+  have hlt : wlDepletionL stk₃ < wlDepletionL stk_cur := by
+    rw [hdep₂, hdep₁]
+    exact hdec
+  obtain ⟨N, c'', horb, hl'', hreg, h10ih⟩ :=
+    ih (wlDepletionL stk_cur) hdep reg₃ stk₃ hlt
+  -- @10 chain: stk_e 10 = stk_cur 10 via determinism at label 61 (no @10 touch)
+  have ht61 : touches10 (walkPhaseTM.m (61 : Fin 168)) = false := by decide
+  have hred61 : walkPhaseTM.step ⟨some (61 : Fin 168), v, stk_cur⟩ =
+      some (stepAux (walkPhaseTM.m (61 : Fin 168)) v stk_cur) := rfl
+  have hEq61 : (⟨some (62 : Fin 168), reg_e, stk_e⟩ : walkPhaseTM.Cfg) =
+      stepAux (walkPhaseTM.m (61 : Fin 168)) v stk_cur :=
+    Option.some.inj (Eq.trans hstep.symm hred61)
+  have h10e : stk_e (10 : Fin 27) = stk_cur (10 : Fin 27) := by
+    have hst : stk_e = (stepAux (walkPhaseTM.m (61 : Fin 168)) v stk_cur).stk :=
+      congrArg (fun (c : walkPhaseTM.Cfg) => c.stk) hEq61
+    rw [hst]
+    exact stepAux_stk_10 _ v stk_cur ht61
+  have h10chain : c''.stk (10 : Fin 27) = stk_cur (10 : Fin 27) := by
+    rw [h10ih, h10₂, h10₁, h10e]
+  have A := wl_orbit1_of_step_eq hstep
+  have B := wl_orbit1_of_step_eq hr₁
+  have C := wl_orbit1_of_step_eq hr₂
+  have e₁ := wl_orbit_add (M := 2 + N) A
+  rw [show (1 : ℕ) + (2 + N) = 3 + N by omega] at e₁
+  have e₂ := wl_orbit_add (M := 1 + N) B
+  rw [show (1 : ℕ) + (1 + N) = 2 + N by omega] at e₂
+  have e₃ := wl_orbit_add (M := N) C
+  exact ⟨3 + N, c'', e₁.trans (e₂.trans (e₃.trans horb)), hl'', hreg, h10chain⟩
+
+/-- **FUSED-loop register+fuel twin (region A).** From any FUSED(61) config, some
+orbit reaches FIN(64) with pos-2 cleared to `none` AND the @10 (GENFUEL) read
+preserved. Strengthens `wl_a_fused_reaches_fin_reg` (increment 11a). -/
+theorem wl_a_fused_reaches_fin_reg10 {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (61 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (64 : Fin 168) ∧
+      c'.var.2.1 = none ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (61 : Fin 168) := by simpa using h41
+  subst hl0
+  have key : ∀ (d : ℕ), ∀ (v' : CCReg) (S' : Fin 27 → List Bool), wlDepletionL S' < d →
+      ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none ∧
+        c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro v' S' hdep
+      have hshape : S' = wlFusedStk (S' (17 : Fin 27)) (S' (16 : Fin 27)) (S' (14 : Fin 27)) S' := by
+        funext k
+        by_cases h17 : k = (17 : Fin 27)
+        · subst h17; simp [wlFusedStk]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlFusedStk, h17]
+          · by_cases h14 : k = (14 : Fin 27)
+            · subst h14; simp [wlFusedStk, h17, h16]
+            · simp [wlFusedStk, h17, h16, h14]
+      rw [hshape] at hdep ⊢
+      generalize ha17 : S' (17 : Fin 27) = A17
+      generalize ha16 : S' (16 : Fin 27) = A16
+      generalize ha14 : S' (14 : Fin 27) = A14
+      rw [ha17, ha16, ha14] at hdep
+      rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+      · -- (nil, nil, nil): all-none exit — explicit FIN(64) successor; @10 untouched by wlFusedStk
+        exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_fused_allnone v' S'), rfl, rfl,
+          by simp [wlFusedStk] <;> rfl⟩
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_str_only v' z c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_const_only v' y b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_const_str v' y z b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_passthrough_ctr v' x a S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_ctr_str v' x z a c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_ctr_const v' x y a b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · exact wl_a_fused_cont_reaches_fin_reg10 ih (wl_a_fused_some v' x y z a b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+  exact key (wlDepletionL S + 1) v S (Nat.lt_succ_self _)
