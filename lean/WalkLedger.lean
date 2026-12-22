@@ -17428,7 +17428,8 @@ spec must pin it to none or the phantom divergence is reachable in real executio
 
 Zero-sorry shape policy (inc 4q): this is a statement shape, not evidence. The future A nested
 dual-fuel WF argument (item-6 decision (ii)) fills hypothesis `hA : ∀ cfg, regionOf-region A →
-wlATerminates cfg` at the region boundary; 9c composes it with the B-entry dispatch below into
+cfg.var.2.1 = none → wlATerminates cfg` (GATED per increment 10 — the ungated form is unprovable;
+see the tombstone where the inc 9c-3 assembly stood) at the region boundary; 9c composes it with the B-entry dispatch below into
 the conditional `walk_terminates`. -/
 def wlATerminates (cfg : walkPhaseTM.Cfg) : Prop :=
   ∃ N c', wlOrbit N cfg = some c' ∧
@@ -19938,68 +19939,20 @@ theorem orbit_26_nonempty {cfg : walkPhaseTM.Cfg} (hne : cfg.stk (26 : Fin 27) �
 
    Zero new machinery: pure orbit-additivity composition (term-mode Eq.trans chains riding
    wl_orbit_add, inferred types — no entry-literal transcription) over landed legs + the hA
-   slot. The single hypothesis is the A-region termination slot (item-6 decision (iii));
+   slot. The single hypothesis is the GATED A-region termination slot (item-6 decision (iii),
+   gated per increment 10: clean-register invariant at the application site);
    WalkInstanceValid turned out NOT to gate any leg — termination mechanics are
    instance-shape-independent (it remains a B.4 ledger-bound concern). -/
 
-theorem wl_walk_terminates_of_A (M : SimpleTM) (T n : ℕ) (w residue : List Bool)
-    (hA : ∀ cfg, (∃ l : Fin 168, cfg.l = some l ∧ regionOf l = .A) → wlATerminates cfg) :
-    wlWalkTerminates M T n w residue := by
-  show ∃ N c, wlOrbit N (cfgWalkPhase M T n w residue) = some c ∧ wlHalted c
-  have hpin := wl_cfgWalkPhase_peel_pin M T n w residue
-  -- Leg 1: prelude → MAT(36), config-level with the @26 seed shape
-  obtain ⟨n₁, c₁, hor1, hc₁l, hc₁₂₆⟩ :=
-    wl_prelude_reaches_mat_p26 M.q M.blank residue [] (none, none, none, false, false)
-      (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
-        (List.replicate w.length false) (List.replicate M.start.val false) []
-        (List.reverse w) (List.replicate T false)
-        (List.replicate (n - (2 * w.length + 1)) false))
-  -- Leg 2: MAT cluster + CTR_SEED → L-DRIVER(59); gate = leg 1's @26 shape
-  obtain ⟨n₂, c₂, hor2, hc₂l⟩ := wl_mat_ctr_seed_reaches_driver hc₁l M.blank _ hc₁₂₆
-  -- Leg 3: L fuel iteration + driver-none → CONST_DRAIN_A(161) ∈ region A
-  obtain ⟨n₃, hlab3⟩ := wl_L_exit_reaches_161 hc₂l
-  obtain ⟨c₃, hor3, hc₃l⟩ := wl_orbit_label_eq_some hlab3
-  -- Leg 4: A handoff via the hypothesis slot (regionOf 161 = .A)
-  obtain ⟨N', cA, horA, hdisj, hbA⟩ := hA c₃ ⟨(161 : Fin 168), hc₃l, by decide⟩
-  -- Orbit-additivity composition chains (term-mode Eq.trans; inferred types ride the entry literal)
-  have hor12 := (wl_orbit_add (M := n₂) hor1).trans hor2
-  have hor123 := (wl_orbit_add (M := n₃) hor12).trans hor3
-  have hor123A := (wl_orbit_add (M := N') hor123).trans horA
-  rcases hdisj with hhaltA | ⟨lB, hcAl, hregB⟩
-  · -- A terminates at HALTED
-    refine ⟨n₁ + n₂ + n₃ + N', cA, ?_, hhaltA⟩
-    rw [hpin]
-    exact hor123A
-  · -- B branch: dispatch → handoff → rMat gate → R exit
-    obtain ⟨n₄, c₁₃₀, hor4, hc₁₃₀l, hc₁₃₀b⟩ :=
-      wl_B_entry_dispatch_cfg (cfg := cA) ⟨lB, hcAl, hregB⟩ hbA
-    obtain ⟨n₅, c₁₃₂, hor5, hc₁₃₂l⟩ := wl_B_handoff_to_rmat hc₁₃₀l hc₁₃₀b
-    -- rMat gate: @26 seeded by the prelude, preserved along the whole sub-orbit (9c-1 lift)
-    have hne1 : c₁.stk (26 : Fin 27) ≠ [] := by
-      rw [hc₁₂₆]
-      intro h
-      cases h
-    have g23 := (wl_orbit_add (M := n₃) hor2).trans hor3
-    have g23A := (wl_orbit_add (M := N') g23).trans horA
-    have g23AB := (wl_orbit_add (M := n₄) g23A).trans hor4
-    have gateOrbit := (wl_orbit_add (M := n₅) g23AB).trans hor5
-    have hgate : c₁₃₂.stk (26 : Fin 27) ≠ [] := orbit_26_nonempty hne1 gateOrbit
-    -- Leg 8: rMat → R-DRIVER(155); wlRMatLabel at 132 by range
-    obtain ⟨n₆, hlab6⟩ :=
-      wl_rmat_reaches_driver (cfg := c₁₃₂)
-        ⟨(132 : Fin 168), hc₁₃₂l, by decide, by decide⟩ (fun _ => hgate)
-    obtain ⟨c₁₅₅, hor6, hc₁₅₅l⟩ := wl_orbit_label_eq_some hlab6
-    -- Leg 9: R unconditional exit → HALTED
-    obtain ⟨n₇, cH, hor7, hhalt⟩ := wl_R_unconditional_exit hc₁₅₅l
-    have hor123AB := (wl_orbit_add (M := n₄) hor123A).trans hor4
-    have hor123ABC := (wl_orbit_add (M := n₅) hor123AB).trans hor5
-    have horFull := (wl_orbit_add (M := n₆) hor123ABC).trans hor6
-    have horEnd := (wl_orbit_add (M := n₇) horFull).trans hor7
-    refine ⟨n₁ + n₂ + n₃ + N' + n₄ + n₅ + n₆ + n₇, cH, ?_, hhalt⟩
-    rw [hpin]
-    exact horEnd
-
-#print axioms wl_walk_terminates_of_A
+-- TOMBSTONE (inc G1-4c / increment 10): the inc 9c-3 assembly that stood here was restated.
+-- Its hA slot — `∀ cfg, regionOf-region A → wlATerminates cfg` — is unprovable as stated: the
+-- counterexample class is arbitrary region-A entry configs whose orbits exit with pos-2 ≠ none
+-- (nothing in region A is forced to clear it). The architectural fix (owner-directed, option 1):
+-- GATE hA on a clean-register invariant and wire the application site through the register
+-- battery. The restated theorem keeps this name and lives at the end of the file, after the
+-- probe 8/9a/9b/10 appendices (Lean is order-dependent; the register lemmas postdate this block):
+--   wl_walk_terminates_of_A (gated hA) := ... → cfg.var.2.1 = none → wlATerminates cfg,
+--   with legs 1'-3' carrying pos-2 = none from entry through CONST_DRAIN_A(161).
 
 -- ================= A dual-fuel item 4 — RFWD-emptying pin ==
 -- The header's explicit grounding obligation (WalkLedger.lean:65-68): the RFWD@6-emptying gap
@@ -25789,3 +25742,125 @@ theorem wl_mat_ctr_seed_reaches_driver_reg {cfg : walkPhaseTM.Cfg}
 #print axioms wl_mat_cluster_reaches_159_reg
 #print axioms wl_ctr_seed_reaches_59_reg
 #print axioms wl_mat_ctr_seed_reaches_driver_reg
+
+
+-- ================= B.2 inc G1-4c REG PROBE 10 — leg-1 register composition + gated assembly restatement =================
+/-!
+# increment 10 — the architectural fix: gated hA wired through the register battery
+
+`wl_prelude_reaches_mat_p26_reg`: leg 1 with the register conclusion `c'.var.2.1 = none` at
+MAT(36). Composition: entry-peel → QLOOP → conv-chain (9a's fuel variant, giving FUEL@8 ≠ []
+at label 32) → psv loop twin 8c (whose cons branch fires on the fuel fact and CLEARS pos-2 —
+the clearing is unconditional on every real orbit, so no entry-register analysis is needed for
+the peel/QLOOP/conv segments). @26 threads through all three legs' preservation conjuncts.
+
+The restated assembly (`wl_walk_terminates_of_A`, replacing the inc 9c-3 version whose hA slot
+was unprovable as stated — the counterexample class: arbitrary region-A entry configs can exit
+with pos-2 ≠ none) now runs the full register chain:
+  leg 1' (clearing at 36) → leg 2' (preservation 36 → 59) → leg 3' (gated exit contract,
+  pos-2 = none at 161) → gated hA slot → { HALTED | B-entry with reg.B = none } → unchanged.
+
+The gate on hA is the architectural correction: the A nested dual-fuel WF argument (item 6)
+now proves termination UNDER a clean-register invariant (clean in → clean out), which is what
+FUSED_B(117)'s phantom-operand audit actually needs — region B never writes reg.B, so B entry
+sees whatever region A's steps left; with the invariant, that is none by construction.
+-/
+
+theorem wl_prelude_reaches_mat_p26_reg : ∀ (j : ℕ) (b : Bool) (t acc0 : List Bool) (v : CCReg)
+    (S : Fin 27 → List Bool),
+    ∃ (n : ℕ) (c' : walkPhaseTM.Cfg),
+      wlOrbit n ⟨some (0 : Fin 168), v,
+        wlRunStk (List.replicate j false ++ [true, true, b] ++ t) acc0 S⟩ = some c' ∧
+      c'.l = some (36 : Fin 168) ∧
+      c'.stk (26 : Fin 27) = b :: S (26 : Fin 27) ∧
+      c'.var.2.1 = none := by
+  intro j b t acc0 v S
+  have hpeel := wl_entry_peel j b t acc0 v S
+  let entry : walkPhaseTM.Cfg := ⟨some (0 : Fin 168), v,
+    wlRunStk (List.replicate j false ++ [true, true, b] ++ t) acc0 S⟩
+  let cfg₃ : walkPhaseTM.Cfg := ⟨some (3 : Fin 168), (some b, v.2),
+    wlBlankStk t (List.replicate j false ++ acc0) b S⟩
+  have hp : wlOrbit (j + 3) entry = some cfg₃ := hpeel
+  have hc₃l : cfg₃.l = some (3 : Fin 168) := rfl
+  obtain ⟨k₁, c₇, h₁, hc₇l, hp₁⟩ := wl_qloop_reaches_7_p26 (cfg₃.stk (8 : Fin 27)) cfg₃ hc₃l rfl
+  obtain ⟨k₂, c₃₂, h₂, hc₃₂l, hc₃₂₂₆, hfuel⟩ := wl_conv_chain_reaches_32_fuel c₇ hc₇l
+  obtain ⟨k₃, c₃₆, h₃, hc₃₆l, hp₃, hclear⟩ :=
+    wl_psv_loop_reaches_36_p26_reg (c₃₂.stk (8 : Fin 27)) c₃₂ hc₃₂l rfl
+  have hN₁ : wlOrbit ((j + 3) + k₁) entry = some c₇ := by
+    rw [wl_orbit_add hp, h₁]
+  have hN₂ : wlOrbit ((j + 3) + k₁ + k₂) entry = some c₃₂ := by
+    rw [wl_orbit_add hN₁, h₂]
+  have hN₃ : wlOrbit ((j + 3) + k₁ + k₂ + k₃) entry = some c₃₆ := by
+    rw [wl_orbit_add hN₂, h₃]
+  -- @26 threads: c₃₆ ← c₃₂ ← c₇ ← cfg₃; wlBlankStk reads b :: S 26 at slot 26 (rfl).
+  have h26 : c₃₆.stk (26 : Fin 27) = b :: S (26 : Fin 27) := by
+    rw [hp₃, hc₃₂₂₆, hp₁]
+    rfl
+  -- register: the conv-chain fuel fact fires twin 8c's cons branch — pos-2 cleared at MAT(36)
+  have hnone : c₃₆.var.2.1 = none := hclear hfuel
+  exact ⟨_, c₃₆, hN₃, hc₃₆l, h26, hnone⟩
+
+#print axioms wl_prelude_reaches_mat_p26_reg
+
+theorem wl_walk_terminates_of_A (M : SimpleTM) (T n : ℕ) (w residue : List Bool)
+    (hA : ∀ cfg, (∃ l : Fin 168, cfg.l = some l ∧ regionOf l = .A) →
+      cfg.var.2.1 = none → wlATerminates cfg) :
+    wlWalkTerminates M T n w residue := by
+  show ∃ N c, wlOrbit N (cfgWalkPhase M T n w residue) = some c ∧ wlHalted c
+  have hpin := wl_cfgWalkPhase_peel_pin M T n w residue
+  -- Leg 1 (register): prelude → MAT(36), @26 seed shape AND pos-2 = none
+  -- (conv-chain fuel fact fires twin 8c's cons branch — the clearing is unconditional on this orbit)
+  obtain ⟨n₁, c₁, hor1, hc₁l, hc₁₂₆, hnone1⟩ :=
+    wl_prelude_reaches_mat_p26_reg M.q M.blank residue [] (none, none, none, false, false)
+      (wpStk (encLenUnary M.q ++ [true, M.blank] ++ residue)
+        (List.replicate w.length false) (List.replicate M.start.val false) []
+        (List.reverse w) (List.replicate T false)
+        (List.replicate (n - (2 * w.length + 1)) false))
+  -- Leg 2 (register): MAT cluster + CTR_SEED → L-DRIVER(59); pos-2 PRESERVED along 36 → 159 → 59
+  obtain ⟨n₂, c₂, hor2, hc₂l, hreg2⟩ :=
+    wl_mat_ctr_seed_reaches_driver_reg hc₁l M.blank _ hc₁₂₆
+  have hnone2 : c₂.var.2.1 = none := Eq.trans hreg2 hnone1
+  -- Leg 3 (gated exit contract): L fuel iteration + driver-none → CONST_DRAIN_A(161) ∈ region A,
+  -- pos-2 = none carried through; gate discharged by the legs 1+2 register battery
+  obtain ⟨n₃, c₃, hor3, hc₃l, hnone3⟩ := wl_L_exit_reaches_161_reg hc₂l hnone2
+  -- Leg 4: A handoff via the GATED hypothesis slot (regionOf 161 = .A; pos-2 clean at c₃)
+  obtain ⟨N', cA, horA, hdisj, hbA⟩ := hA c₃ ⟨(161 : Fin 168), hc₃l, by decide⟩ hnone3
+  -- Orbit-additivity composition chains (term-mode Eq.trans; inferred types ride the entry literal)
+  have hor12 := (wl_orbit_add (M := n₂) hor1).trans hor2
+  have hor123 := (wl_orbit_add (M := n₃) hor12).trans hor3
+  have hor123A := (wl_orbit_add (M := N') hor123).trans horA
+  rcases hdisj with hhaltA | ⟨lB, hcAl, hregB⟩
+  · -- A terminates at HALTED
+    refine ⟨n₁ + n₂ + n₃ + N', cA, ?_, hhaltA⟩
+    rw [hpin]
+    exact hor123A
+  · -- B branch: dispatch → handoff → rMat gate → R exit
+    obtain ⟨n₄, c₁₃₀, hor4, hc₁₃₀l, hc₁₃₀b⟩ :=
+      wl_B_entry_dispatch_cfg (cfg := cA) ⟨lB, hcAl, hregB⟩ hbA
+    obtain ⟨n₅, c₁₃₂, hor5, hc₁₃₂l⟩ := wl_B_handoff_to_rmat hc₁₃₀l hc₁₃₀b
+    -- rMat gate: @26 seeded by the prelude, preserved along the whole sub-orbit (9c-1 lift)
+    have hne1 : c₁.stk (26 : Fin 27) ≠ [] := by
+      rw [hc₁₂₆]
+      intro h
+      cases h
+    have g23 := (wl_orbit_add (M := n₃) hor2).trans hor3
+    have g23A := (wl_orbit_add (M := N') g23).trans horA
+    have g23AB := (wl_orbit_add (M := n₄) g23A).trans hor4
+    have gateOrbit := (wl_orbit_add (M := n₅) g23AB).trans hor5
+    have hgate : c₁₃₂.stk (26 : Fin 27) ≠ [] := orbit_26_nonempty hne1 gateOrbit
+    -- Leg 8: rMat → R-DRIVER(155); wlRMatLabel at 132 by range
+    obtain ⟨n₆, hlab6⟩ :=
+      wl_rmat_reaches_driver (cfg := c₁₃₂)
+        ⟨(132 : Fin 168), hc₁₃₂l, by decide, by decide⟩ (fun _ => hgate)
+    obtain ⟨c₁₅₅, hor6, hc₁₅₅l⟩ := wl_orbit_label_eq_some hlab6
+    -- Leg 9: R unconditional exit → HALTED
+    obtain ⟨n₇, cH, hor7, hhalt⟩ := wl_R_unconditional_exit hc₁₅₅l
+    have hor123AB := (wl_orbit_add (M := n₄) hor123A).trans hor4
+    have hor123ABC := (wl_orbit_add (M := n₅) hor123AB).trans hor5
+    have horFull := (wl_orbit_add (M := n₆) hor123ABC).trans hor6
+    have horEnd := (wl_orbit_add (M := n₇) horFull).trans hor7
+    refine ⟨n₁ + n₂ + n₃ + N' + n₄ + n₅ + n₆ + n₇, cH, ?_, hhalt⟩
+    rw [hpin]
+    exact horEnd
+
+#print axioms wl_walk_terminates_of_A
