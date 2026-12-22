@@ -24089,3 +24089,128 @@ theorem wl_a_newctr_reaches_mat_sel {cfg : walkPhaseTM.Cfg} (h68 : cfg.l = some 
 #print axioms wl_mirror_NCStk
 #print axioms wl_A_newctr_sumc_empty
 #print axioms wl_a_newctr_reaches_mat_sel
+
+-- ================= B.2 inc G1-4b REG PROBE 1 — FUSED(41) → FIN(44) with reg.B = none (battery step 1) =================
+-- **What this probe lands.** The register-carrying twin of `wl_fused_reaches_fin`: from any
+-- FUSED(41) config, some orbit reaches FIN(44) with `var.2.1 = none` at the reached config.
+-- This is the clearing point of the leg-3 register battery: the allNone exit is the ONLY δ
+-- predecessor of label 44 (WalkPhase:489 — grep-verified), and it writes position 2 := none as
+-- part of the empty-pop triple (`wl_fused_allnone`'s explicit successor witness).
+--
+-- **Architecture (owner directive).** The invariant is carried by EXPLICIT successor witnesses,
+-- not inferred from label reachability. Three declarations:
+--   1. `wl_fused_exit_contra` — label-inversion contradiction: two step equations from the same
+--      FUSED config with results at labels 44 and 42 are incompatible (Fin decidability).
+--   2. `wl_fused_exit_reg` — step inversion: any step from 41 landing at label 44 has position-2
+--      successor = none. Mirror-shape case split (8 patterns): the all-empty pattern reads the
+--      explicit witness off `wl_fused_allnone` via projection congruence; the seven non-empty
+--      patterns contradict via (1).
+--   3. `wl_fused_reaches_fin_reg` — strong-induction mirror of `wl_fused_reaches_fin` in config
+--      form: exit case uses (2); continuation cases compose the retain/compute routing ties with
+--      the IH via type-directed Eq.trans chains (the Λ/Fin 168 implicit-transparency boundary
+--      blocks rw on orbit equations — wl_L_fuel_iterate_aux discipline). The original WF machinery
+--      is UNTOUCHED (additive twin).
+
+set_option maxRecDepth 8000 in
+/-- **Exit-route contradiction.** A step from a FUSED(41) config cannot land at both label 44 and
+    label 42: the two route equations force `(44 : Fin 168) = 42`. Used by the seven non-empty
+    operand patterns of `wl_fused_exit_reg` (all route to RETAIN(42)). -/
+theorem wl_fused_exit_contra {v : CCReg} {reg' : CCReg} {stk' : Fin 27 → List Bool}
+    {Sx : Fin 27 → List Bool} {C₂ : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step ⟨some (41 : Fin 168), v, Sx⟩ =
+      some ⟨some (44 : Fin 168), reg', stk'⟩)
+    (hstep₂ : walkPhaseTM.step ⟨some (41 : Fin 168), v, Sx⟩ = some C₂)
+    (hCl : C₂.l = some (42 : Fin 168)) : False := by
+  have hinv := hstep.symm.trans hstep₂   -- some ⟨some 44, reg', stk'⟩ = some C₂
+  injection hinv with hX                 -- ⟨some 44, reg', stk'⟩ = C₂
+  have h1 : some (44 : Fin 168) = C₂.l := congrArg (fun c : walkPhaseTM.Cfg => c.l) hX
+  rw [hCl] at h1                         -- some 44 = some 42
+  injection h1 with h2                   -- 44 = 42
+  exact absurd h2 (by decide)
+
+set_option maxRecDepth 8000 in
+/-- **FUSED exit inversion.** Any step from a FUSED(41) config whose result carries label 44 has
+    `var.2.1 = none`: the allNone exit writes position 2 := none (empty CONST pop), and it is the
+    only δ route to 44 — the seven non-empty operand patterns all route to RETAIN(42). -/
+theorem wl_fused_exit_reg {v : CCReg} {S : Fin 27 → List Bool}
+    {reg' : CCReg} {stk' : Fin 27 → List Bool}
+    (hstep : walkPhaseTM.step ⟨some (41 : Fin 168), v, S⟩ =
+      some ⟨some (44 : Fin 168), reg', stk'⟩) :
+    reg'.2.1 = none := by
+  have hshape : S = wlFusedStk (S 17) (S 16) (S 14) S := by
+    funext k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, h17]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, h17, h16]
+        · simp [wlFusedStk, h17, h16, h14]
+  rw [hshape] at hstep
+  generalize ha17 : S (17 : Fin 27) = A17 at hstep
+  generalize ha16 : S (16 : Fin 27) = A16 at hstep
+  generalize ha14 : S (14 : Fin 27) = A14 at hstep
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- (nil, nil, nil): allNone exit — explicit witness via wl_fused_allnone + projection congruence
+    have ht := wl_fused_allnone v S
+    have hinv := hstep.symm.trans ht     -- some C₁ = some C₂ with C₂'s register explicit
+    injection hinv with hX               -- C₁ = C₂ (structure equality)
+    have hproj : reg'.2.1 = (none, none, none, v.2.2.2.1, v.2.2.2.2).2.1 :=
+      congrArg (fun c : walkPhaseTM.Cfg => c.var.2.1) hX
+    simpa using hproj
+  · -- seven non-empty patterns: tie equations route to RETAIN(42); label contradiction
+    exact (wl_fused_exit_contra hstep (wl_fused_str_only v z c S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_const_only v y b S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_const_str v y z b c S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_passthrough_ctr v x a S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_ctr_str v x z a c S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_ctr_const v x y a b S) rfl).elim
+  · exact (wl_fused_exit_contra hstep (wl_fused_some v x y z a b c S) rfl).elim
+
+set_option maxRecDepth 8000 in
+/-- **FUSED → FIN with the register invariant (battery step 1).** From any FUSED(41) config, some
+    orbit reaches FIN(44) with `var.2.1 = none` at the reached config. Config-form twin of
+    `wl_fused_reaches_fin`; the original WF machinery is untouched. -/
+theorem wl_fused_reaches_fin_reg {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (41 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (44 : Fin 168) ∧ c'.var.2.1 = none := by
+  have key : ∀ (d : ℕ), ∀ (cfg' : walkPhaseTM.Cfg), cfg'.l = some (41 : Fin 168) →
+      wlDepletionL cfg'.stk < d →
+      ∃ N c'', wlOrbit N cfg' = some c'' ∧ c''.l = some (44 : Fin 168) ∧ c''.var.2.1 = none := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro cfg' h41' hdep'
+      rcases cfg' with ⟨l0, v, S⟩
+      have hl0 : l0 = some (41 : Fin 168) := by simpa using h41'
+      subst hl0
+      obtain ⟨l', reg', stk', hstep, hdesc⟩ := wl_fused_step_cases v S
+      cases hdesc with
+      | inl hexit =>
+        -- exit: l' = 44; position-2 clearing by the inversion lemma (explicit witness route)
+        subst hexit
+        have hreg : reg'.2.1 = none := wl_fused_exit_reg hstep
+        refine ⟨1, ⟨some (44 : Fin 168), reg', stk'⟩, ?_, rfl, hreg⟩
+        -- wlOrbit 1 cfg = wlOrbit 0 c' = some c' — defeq chain, no rw (Λ boundary)
+        exact wl_orbit_succ hstep 0
+      | inr hcont =>
+        obtain ⟨h42', hdec⟩ := hcont
+        subst h42'
+        obtain ⟨reg₂, stk₂, hr1, hdep1⟩ := wl_retain_routes_compute reg' stk'
+        obtain ⟨reg₃, stk₃, hr2, hdep2⟩ := wl_compute_routes_fused reg₂ stk₂
+        have hlt : wlDepletionL stk₃ < wlDepletionL S := by
+          rw [hdep2, hdep1]; exact hdec
+        obtain ⟨N', c'', horbit', hl'', hreg''⟩ :=
+          ih (wlDepletionL S) hdep' ⟨some (41 : Fin 168), reg₃, stk₃⟩ rfl hlt
+        -- compose: cfg →(hstep)→ 42cfg →(hr1)→ 43cfg →(hr2)→ 41cfg →[N']→ c''
+        -- Type-directed Eq.trans chain (rw on orbit equations hits the Λ/Fin 168 boundary).
+        refine ⟨N'.succ.succ.succ, c'', ?_, hl'', hreg''⟩
+        have e1 := wl_orbit_succ hstep N'.succ.succ
+        have e2 := wl_orbit_succ hr1 N'.succ
+        have e3 := wl_orbit_succ hr2 N'
+        exact Eq.trans e1 (Eq.trans e2 (Eq.trans e3 horbit'))
+  exact key (wlDepletionL cfg.stk + 1) cfg h41 (Nat.lt_succ_self _)
+
+#print axioms wl_fused_exit_contra
+#print axioms wl_fused_exit_reg
+#print axioms wl_fused_reaches_fin_reg
