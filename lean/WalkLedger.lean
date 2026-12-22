@@ -26785,3 +26785,196 @@ theorem wl_A_e10_head_empty_stk10_reg {cfg : walkPhaseTM.Cfg} (h78 : cfg.l = som
       cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
       cfg'.var.2.1 = cfg.var.2.1 :=
   wl_A_e10_head_empty_stk10_reg_aux (cfg.stk (19 : Fin 27)) cfg h78 rfl
+
+/-!
+### Increment 11b-iii-b — E-chain composition mirror: 69 → MAT_SEL(116) with @10 invariant + pos-2 carried
+
+Re-runs `wl_a_e_chain_reaches_mat_sel` (G1-2) with the conclusion strengthened by
+`c'.stk 10 = cfg.stk 10 ∧ c'.var.2.1 = cfg.var.2.1`. Structure: ∃-form single-step
+mirrors (`_step_explicit`) carry a config-equality conjunct so every intermediate is a
+named variable rewriting to its explicit δ form; drain segments use the inc 11b-iii-a
+headline mirrors (conjuncts at drain endpoints); @18-update readbacks and iota register
+links chain the conjuncts back to `cfg`. Probe: green run 6, axioms clean.
+-/
+
+/-- Single @18-update readback at slot 10. -/
+theorem wl_upd18_stk10_single (S : Fin 27 → List Bool) (x : List Bool) :
+    (Function.update S (18 : Fin 27) x) (10 : Fin 27) = S (10 : Fin 27) :=
+  Function.update_of_ne (show (10 : Fin 27) ≠ (18 : Fin 27) by decide) _ _
+
+/-- Double @18-update readback at slot 10. -/
+theorem wl_upd18_stk10 (S : Fin 27 → List Bool) (x y : List Bool) :
+    (Function.update (Function.update S (18 : Fin 27) x) (18 : Fin 27) y)
+      (10 : Fin 27) = S (10 : Fin 27) :=
+  (wl_upd18_stk10_single _ _).trans (wl_upd18_stk10_single _ _)
+
+/-- **E1 step, explicit form.** -/
+theorem wl_a_e1_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (69 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (70 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: true :: false :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e1_step v S, rfl⟩
+
+/-- **E2 step, explicit form.** -/
+theorem wl_a_e2_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (70 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (71 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e2_step v S, rfl⟩
+
+/-- **E4 step, explicit form.** -/
+theorem wl_a_e4_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (72 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (73 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e4_step v S, rfl⟩
+
+/-- **E6 step, explicit form.** -/
+theorem wl_a_e6_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (74 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (75 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: false :: false :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e6_step v S, rfl⟩
+
+/-- **E7 step, explicit form.** -/
+theorem wl_a_e7_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (75 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (76 : Fin 168), v,
+        Function.update S (18 : Fin 27) (false :: false :: false :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e7_step v S, rfl⟩
+
+/-- **E9 step, explicit form.** -/
+theorem wl_a_e9_step_explicit (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (77 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂ = ⟨some (78 : Fin 168), v,
+        Function.update S (18 : Fin 27) (true :: S (18 : Fin 27))⟩ :=
+  ⟨_, wl_a_e9_step v S, rfl⟩
+
+/-- **E-chain mirror: 69 → MAT_SEL(116), @10 invariant + pos-2 carried.** -/
+theorem wl_a_e_chain_reaches_mat_sel_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h69 : cfg.l = some (69 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+      cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
+      cfg'.var.2.1 = cfg.var.2.1 := by
+  -- Concrete shape of cfg via structure eta + the label equality h69 (A-4d repair pattern)
+  have hcfg : cfg = ⟨some (69 : Fin 168), cfg.var, cfg.stk⟩ :=
+    Eq.trans (rfl : cfg = ⟨cfg.l, cfg.var, cfg.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg.var, cfg.stk⟩ : walkPhaseTM.Cfg)) h69)
+  rw [hcfg]
+  -- Segment e1: 69 → 70
+  obtain ⟨c₇₀, hstep₁, hc₇₀⟩ := wl_a_e1_step_explicit cfg.var cfg.stk
+  have horb₁ := wl_orbit1_of_step_eq hstep₁
+  rw [hc₇₀] at horb₁
+  -- Segment e2: 70 → 71 (stack argument = e1's explicit successor stack)
+  obtain ⟨c₇₁, hstep₂, hc₇₁⟩ :=
+    wl_a_e2_step_explicit cfg.var
+      (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27)))
+  have horb₂ := wl_orbit1_of_step_eq hstep₂
+  have horb₁₂ := Eq.trans (wl_orbit_add (M := 1) horb₁) horb₂
+  -- Conjunct links at c₇₁ (term-mode; iota defeq closes the ascriptions)
+  have hc₇₁₁₀ : c₇₁.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.stk (10 : Fin 27)) hc₇₁).trans
+      (wl_upd18_stk10 cfg.stk
+        (false :: true :: false :: cfg.stk (18 : Fin 27))
+        (false :: false :: false ::
+          (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27)))
+            (18 : Fin 27)))
+  have hc₇₁reg : c₇₁.var.2.1 = cfg.var.2.1 := by
+    rw [hc₇₁] <;> rfl
+  -- e3 drain at c₇₁
+  have hl₂ : c₇₁.l = some (71 : Fin 168) :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.l) hc₇₁
+  obtain ⟨k₃, c₇₂, horb₃, hl₃, hstk₃, h10₃, hreg₃⟩ := wl_A_e3_lenS_empty_stk10_reg hl₂
+  -- Segment e4: 72 → 73 (eta-bridge transport at c₇₂)
+  have hcfg₄ : c₇₂ = ⟨some (72 : Fin 168), c₇₂.var, c₇₂.stk⟩ :=
+    Eq.trans (rfl : c₇₂ = ⟨c₇₂.l, c₇₂.var, c₇₂.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₂.var, c₇₂.stk⟩ : walkPhaseTM.Cfg)) hl₃)
+  obtain ⟨c₇₃, hstep₄, hc₇₃⟩ := wl_a_e4_step_explicit c₇₂.var c₇₂.stk
+  have horb₄ : wlOrbit 1 c₇₂ = some c₇₃ :=
+    wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₄) hstep₄)
+  -- Conjunct links at c₇₃
+  have hc₇₃₁₀ : c₇₃.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.stk (10 : Fin 27)) hc₇₃).trans
+      ((wl_upd18_stk10_single c₇₂.stk (true :: c₇₂.stk (18 : Fin 27))).trans
+        (h10₃.trans hc₇₁₁₀))
+  have hc₇₃reg : c₇₃.var.2.1 = cfg.var.2.1 :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.var.2.1) hc₇₃).trans (hreg₃.trans hc₇₁reg)
+  -- e5 drain at c₇₃
+  have hl₄ : c₇₃.l = some (73 : Fin 168) :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.l) hc₇₃
+  obtain ⟨k₅, c₇₄, horb₅, hl₅, hstk₅, h10₅, hreg₅⟩ := wl_A_e5_sumS_empty_stk10_reg hl₄
+  -- Segments e6/e7: 74 → 75 → 76
+  have hcfg₆ : c₇₄ = ⟨some (74 : Fin 168), c₇₄.var, c₇₄.stk⟩ :=
+    Eq.trans (rfl : c₇₄ = ⟨c₇₄.l, c₇₄.var, c₇₄.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₄.var, c₇₄.stk⟩ : walkPhaseTM.Cfg)) hl₅)
+  obtain ⟨c₇₅, hstep₆, hc₇₅⟩ := wl_a_e6_step_explicit c₇₄.var c₇₄.stk
+  have horb₆ : wlOrbit 1 c₇₄ = some c₇₅ :=
+    wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₆) hstep₆)
+  have hc₇₅l : c₇₅.l = some (75 : Fin 168) :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.l) hc₇₅
+  have hcfg₇ : c₇₅ = ⟨some (75 : Fin 168), c₇₅.var, c₇₅.stk⟩ :=
+    Eq.trans (rfl : c₇₅ = ⟨c₇₅.l, c₇₅.var, c₇₅.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₅.var, c₇₅.stk⟩ : walkPhaseTM.Cfg)) hc₇₅l)
+  obtain ⟨c₇₆, hstep₇, hc₇₆⟩ := wl_a_e7_step_explicit c₇₅.var c₇₅.stk
+  have horb₇ : wlOrbit 1 c₇₅ = some c₇₆ :=
+    wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₇) hstep₇)
+  -- Conjunct links at c₇₆
+  have hc₇₆₁₀ : c₇₆.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.stk (10 : Fin 27)) hc₇₆).trans
+      ((wl_upd18_stk10_single c₇₅.stk
+          (false :: false :: false :: c₇₅.stk (18 : Fin 27))).trans
+        ((congrArg (fun (c : walkPhaseTM.Cfg) => c.stk (10 : Fin 27)) hc₇₅).trans
+          ((wl_upd18_stk10_single c₇₄.stk
+              (true :: false :: false :: c₇₄.stk (18 : Fin 27))).trans
+            (h10₅.trans hc₇₃₁₀))))
+  have hc₇₆reg : c₇₆.var.2.1 = cfg.var.2.1 :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.var.2.1) hc₇₆).trans
+      ((congrArg (fun (c : walkPhaseTM.Cfg) => c.var.2.1) hc₇₅).trans
+        (hreg₅.trans hc₇₃reg))
+  -- e8 drain at c₇₆
+  have hl₆ : c₇₆.l = some (76 : Fin 168) :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.l) hc₇₆
+  obtain ⟨k₈, c₇₇, horb₈, hl₇, hstk₈, h10₈, hreg₈⟩ := wl_A_e8_lenH_empty_stk10_reg hl₆
+  -- Segment e9: 77 → 78
+  have hcfg₉ : c₇₇ = ⟨some (77 : Fin 168), c₇₇.var, c₇₇.stk⟩ :=
+    Eq.trans (rfl : c₇₇ = ⟨c₇₇.l, c₇₇.var, c₇₇.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₇.var, c₇₇.stk⟩ : walkPhaseTM.Cfg)) hl₇)
+  obtain ⟨c₇₈, hstep₉, hc₇₈⟩ := wl_a_e9_step_explicit c₇₇.var c₇₇.stk
+  have horb₉ : wlOrbit 1 c₇₇ = some c₇₈ :=
+    wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₉) hstep₉)
+  -- Conjunct links at c₇₈
+  have hc₇₈₁₀ : c₇₈.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.stk (10 : Fin 27)) hc₇₈).trans
+      ((wl_upd18_stk10_single c₇₇.stk (true :: c₇₇.stk (18 : Fin 27))).trans
+        (h10₈.trans hc₇₆₁₀))
+  have hc₇₈reg : c₇₈.var.2.1 = cfg.var.2.1 :=
+    (congrArg (fun (c : walkPhaseTM.Cfg) => c.var.2.1) hc₇₈).trans (hreg₈.trans hc₇₆reg)
+  -- e10 drain at c₇₈ → MAT_SEL(116)
+  have hl₉ : c₇₈.l = some (78 : Fin 168) :=
+    congrArg (fun (c : walkPhaseTM.Cfg) => c.l) hc₇₈
+  obtain ⟨k₁₀, c₁₁₆, horb₁₀, hl₁₀, hstk₁₀, h10₁₀, hreg₁₀⟩ :=
+    wl_A_e10_head_empty_stk10_reg hl₉
+  -- Final conjuncts
+  have h10fin : c₁₁₆.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) :=
+    h10₁₀.trans hc₇₈₁₀
+  have hregfin : c₁₁₆.var.2.1 = cfg.var.2.1 :=
+    hreg₁₀.trans hc₇₈reg
+  -- Peel chain: right-associated total
+  refine ⟨(1 + 1) + (k₃ + (1 + (k₅ + (1 + (1 + (k₈ + (1 + k₁₀))))))), c₁₁₆, ?_, hl₁₀, h10fin, hregfin⟩
+  have h_add1 := wl_orbit_add (M := k₃ + (1 + (k₅ + (1 + (1 + (k₈ + (1 + k₁₀))))))) horb₁₂
+  have h_add2 := wl_orbit_add (M := 1 + (k₅ + (1 + (1 + (k₈ + (1 + k₁₀)))))) horb₃
+  have h_add3 := wl_orbit_add (M := k₅ + (1 + (1 + (k₈ + (1 + k₁₀))))) horb₄
+  have h_add4 := wl_orbit_add (M := 1 + (1 + (k₈ + (1 + k₁₀)))) horb₅
+  have h_add5 := wl_orbit_add (M := 1 + (k₈ + (1 + k₁₀))) horb₆
+  have h_add6 := wl_orbit_add (M := k₈ + (1 + k₁₀)) horb₇
+  have h_add7 := wl_orbit_add (M := 1 + k₁₀) horb₈
+  have h_add8 := wl_orbit_add (M := k₁₀) horb₉
+  rw [h_add1, h_add2, h_add3, h_add4, h_add5, h_add6, h_add7, h_add8]
+  exact horb₁₀
