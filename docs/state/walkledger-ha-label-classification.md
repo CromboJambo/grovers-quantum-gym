@@ -1,0 +1,149 @@
+# hA label classification — A-region route graph (Spec 1, item 7)
+
+Status: classification complete; dispatch layer at 15/62 covered labels.
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split).
+Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
+(concrete statements — ground truth for single-step behavior); multi-step routes from
+landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
+this pass (see per-table notes).
+
+## Terminal corridors and covered set
+
+**Covered labels (15)** — `wlATerminates` proved at each:
+{61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 89, 92, 102, 116}.
+
+Two terminal corridors close every route:
+
+- `wl_A_term_116` — cycle_iteration consumes GENFUEL bits at @10 → 130 ∈ region B.
+- `wl_A_post_89_terminates` — @10 true/[] → 130; false → drain pipeline → 116 → cycle_iteration.
+
+Invariant distinction that matters for the wrapper:
+
+- **carry**: route concludes `cfg'.var.2.1 = cfg.var.2.1` (pos-2 threaded from entry gate).
+- **RESET-none**: route concludes `cfg'.var.2.1 = none` outright (entry gate unused):
+  61 via `wl_A_cycle_body_reaches_mat_sel`, 92 via `wl_A_cluster_span_reaches_89_reg`
+  (SvPass reset at 101), 99→101 via `wl_A_sv_pass_reaches_101_reg`.
+
+## Graph-coverage invariant (tracked)
+
+For every A-region label N ∈ {61..116} ∪ {161..166} and every config `cfg` with
+`cfg.l = some N` and `cfg.var.2.1 = none`: `wlATerminates cfg`.
+
+Maintained by dispatch batches extending the covered set. Acceptance gate per increment:
+
+1. Axiom audit shows `[propext, Classical.choice, Quot.sound]` only — **no sorryAx**.
+   (Regression note: one implicit-arg mistake — positional config passed to a lemma whose
+   first explicit argument is the label hypothesis — cascaded sorryAx through 13 downstream
+   declarations in probe run 1 of inc 11g-ii. Rule: apply such lemmas with named
+   `(cfg := c_M)` arguments.)
+2. `lake build WalkLedger` green + olean import smoke check.
+3. New route lemmas follow the house pattern: explicit-list `_aux` + `{cfg} (hN)` corollary.
+
+## Classification — all 47 uncovered labels
+
+Notation: `→[lemma]→` = landed orbit route; `→[step fact]→` = raw single-step fact
+(dispatch via rcases + `wl_orbit1_of_step_eq`). "carry" = pos-2 preserved verbatim by the
+hop; COMPUTE-family steps recompute pos-4/5 (faCarryO) but preserve pos-2 — only pos-2
+matters for hA. Self-loops are drain iterations handled inside landed slot-empty inductions.
+
+### Corridor F1 — FUSED/FIN front (3 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 62 | →[wl_a_retain_step]→ 63 →[wl_a_compute_step]→ 61 [term_61] | carry (register verbatim; then v.2.1) | both hops single-successor, verified |
+| 63 | →[wl_a_compute_step]→ 61 [term_61] | carry (v.2.1) | verified |
+| 65 | →[wl_a_fin_c_true + companions]→ 66 [term_66] | carry (register verbatim) | fact conditioned on pos-5 = true; δ(65) single goto 66 across register shapes — dispatch case-splits, all branches land 66 |
+
+### Corridor E — E-chain interior (5 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 70 | →[wl_a_e2_step]→ 71 →[e3_lenS_empty_stk10_reg]→ 72 →[step]→ 73 →[e5_sumS_empty_stk10_reg]→ 74 →[step]→ 75 →[step]→ 76 →[e8_lenH_empty_stk10_reg]→ 77 →[step]→ 78 →[e10_head_empty_stk10_reg]→ 116 [term_116] | drain legs: carry + @10; step hops (70/72/74/75/77): register verbatim `v` — all verified | self-loops at 71/73/76/78 inside eN drain inductions |
+| 72, 74, 75, 77 | tail of the same chain to 116 | as above | |
+
+### Corridor EN — entry corridor (7 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 80 | →[entry_mf_a_pf_empty_stk10_reg]→ 81 →[entry_mf_b_scr_empty_stk10_reg]→ 84 | carry + @10 (both verified) | self-loop at 80 inside mf_a drain induction |
+| 81 | →[entry_mf_b_scr_empty_stk10_reg]→ 84 | carry + @10 | self-loop inside drain |
+| 82 | →[entry_mt_a_pt_empty_stk10_reg]→ 83 →[entry_mt_b_scr_empty_stk10_reg]→ 84 | carry + @10 | |
+| 83 | →[entry_mt_b_scr_empty_stk10_reg]→ 84 | carry + @10 | self-loop inside drain |
+| 84 | case-split @10: cons →[wl_skel_g_step_pack]→ 90; nil →[wl_a_skel_g_none_gen]→ 61 [term_61] | both branches carry (verified: pack has pos-2 conjunct; none_gen register `(none, v.2.1, …)`) | then 90 →[cc_a]→ 91 →[cc_b]→ 92 [term_92] |
+| 90 | →[entry_cc_a_ctr_empty_stk10_reg]→ 91 →[entry_cc_b_scr_empty_stk10_reg]→ 92 [term_92] | carry + @10 (verified) | self-loop at 90 inside drain |
+| 91 | →[entry_cc_b_scr_empty_stk10_reg]→ 92 [term_92] | carry + @10 | self-loop inside drain |
+
+### Corridor SC — special-cluster interior (9 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 93 | →[wl_a_retain_s_some + companions]→ 94 →[wl_a_compute_step_sc]→ 92 [term_92] | carry (verbatim; then v.2.1) — verified | fact conditioned on pos-1..3 = some; δ(93) single goto 94 across shapes |
+| 94 | →[wl_a_compute_step_sc]→ 92 [term_92] | carry (v.2.1) | verified |
+| 95 | →[wl_A_fin_sc_reaches_99_reg]→ 99 (alt: fin_legs_sc → 97) | carry + @10 | orbit lemma encapsulates pos-4 branch |
+| 96 | →[wl_a_fin_c_true_sc + companions]→ 97 →[restore_s_rs_empty_stk10_reg_sc]→ 98 →[newctr_sumc_empty_stk10_reg_sc]→ 99 → tail below | carry + @10 (verified) | |
+| 97 | →[restore_s_sc]→ 98 → tail | carry + @10 | self-loop inside restore_s_sc induction |
+| 98 | →[newctr_sc]→ 99 → tail | carry + @10 | self-loop inside newctr_sc induction |
+| 99 | →[wl_A_sv_pass_reaches_101_reg]→ 101 →[wl_A_fin_sv_reaches_102_reg]→ 102 [term_102] | **RESET-none** + @10 at sv_pass; carry + @10 at fin_sv | verified |
+| 100 | →[step fact]→ 99 → tail | carry (pos-2 via `.2.1` projection; pos-4/5 recomputed by faCarryO — irrelevant) | verified |
+| 101 | →[wl_A_fin_sv_reaches_102_reg]→ 102 [term_102] | carry + @10 | verified |
+
+SC tail (shared): 99 →[sv_pass]→ 101 →[fin_sv]→ 102 [term_102].
+
+### Corridor SE — SE-chain interior (7 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 103 | →[wl_a_se2_step]→ 104 →[se3_drain_reaches_105_reg]→ 105 →[step]→ 106 →[se5_drain_reaches_107_reg]→ 107 →[step]→ 108 →[step]→ 109 →[se8_drain_reaches_110_reg]→ 110 →[step]→ 111 →[se10_drain_reaches_112_reg]→ 112 →[step]→ 113 →[se12_drain_reaches_114_reg]→ 114 →[step]→ 115 →[se14_drain_reaches_89_reg]→ 89 [post_89] | seN legs: carry + @10 (verified); step hops (103/105/107/108/110/112/114): register verbatim `v` — all verified | self-loops at 104/106/109/111/113/115 inside seN drain inductions |
+| 105, 107, 108, 110, 112, 114 | tail of the same chain to 89 | as above | |
+
+### Corridor GEN — GEN chain (5 labels)
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 162 | →[gen_mf_a_pf_empty_stk10_reg]→ 163 →[gen_mf_b_scr_empty_stk10_reg]→ 166 →[wl_a_gen_skel_step]→ 61 [term_61] | drains: carry + @10 (verified); skel step: register verbatim `v` (verified) | self-loops at 162/163 inside GEN drain inductions |
+| 163 | →[gen_mf_b_scr_empty_stk10_reg]→ 166 → 61 | carry + @10 | |
+| 164 | →[gen_mt_a_pt_empty_stk10_reg]→ 165 →[gen_mt_b_scr_empty_stk10_reg]→ 166 → 61 | carry + @10 | self-loop inside drain |
+| 165 | →[gen_mt_b_scr_empty_stk10_reg]→ 166 → 61 | carry + @10 | self-loop inside drain |
+| 166 | →[wl_a_gen_skel_step]→ 61 [term_61] | carry (verbatim) | verified |
+
+### Corridor CD — CONST_DRAIN_A (1 label) — THE ONLY GAP
+
+| Label | Route | Invariants | Notes |
+|---|---|---|---|
+| 161 | self-loop (@16 drain) + exit → 79 [term_79] | raw facts carry pos-2 verbatim: `wl_a_const_drain_a_some_gen` register `(some b, v.2.1, …)`, `wl_a_const_drain_a_none_gen` register `(none, v.2.1, …)` — both verified | **orbit lemma `wl_const_drain_a_reaches_79` lacks a pos-2 conjunct** |
+
+**Gap plan (inc 11g-iv)**: strengthen via the established `_aux_reg` pattern —
+re-prove the @16-drain induction over the concrete some/none_gen facts with a pos-2 carry
+conjunct (`wl_A_const_drain_a_reaches_79_reg`), then `wl_A_term_161` = route + term_79.
+Identical shape to the rfwd/scr/runw strengthening in inc 11g-i. This is the only new
+proof work anywhere in the A-region graph.
+
+## Cycle-risk analysis
+
+No uncovered label is trapped in a cycle among uncovered labels:
+
+- Every self-loop label (66, 67, 68, 71, 73, 76, 78, 80–83, 90, 91, 97, 98, 104, 106,
+  109, 111, 113, 115, 161–165) has a landed slot-drain induction proving its orbit exits
+  to the next corridor label — except 161's orbit-level strengthening (gap above; raw
+  facts already carry).
+- The δ graph funnels every uncovered label into the covered set; the covered set
+  terminates via cycle_iteration (116 → 130) or post_89 (89 → 130, or pipeline → 116).
+- Determinism note: each config has exactly one successor; "branching" in the tables is
+  register/stack-shape case analysis, with companion facts for every shape and a single
+  goto label per branch group.
+
+## Dispatch plan (batches)
+
+| Batch | Labels | Work |
+|---|---|---|
+| 2 | 161 | const-drain strengthening + term_161 (the gap) |
+| 3 | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — step-hop dispatches |
+| 4 | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split |
+| 5 | 93–101 | SC interior — compute/restore/newctr/sv routes |
+| 6 | 103, 105, 107, 108, 110, 112, 114 | SE interior — seN chain composition |
+| 7 | 162–166 | GEN chain — drain routes + gen_skel hop |
+| 8 | — | universal wrapper: `wl_A_label_cases` (5f51369) + 62-way rcases dispatch |
+
+Each batch lands as its own increment with the acceptance gate above. The wrapper (batch 8)
+is blocked until batches 2–7 complete — every A-region label must show a terminating route
+before the universal ∀ statement is attempted.
