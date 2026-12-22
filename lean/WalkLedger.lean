@@ -24816,3 +24816,380 @@ theorem wl_L_exit_reaches_161_reg {cfg : walkPhaseTM.Cfg} (h59 : cfg.l = some (5
 
 #print axioms wl_ldriver_none_step_reg
 #print axioms wl_L_exit_reaches_161_reg
+
+-- ================= B.2 inc G1-4c REG PROBE 8 — entry-path register battery (increment 8) =================
+-- **What this probe lands.** Four register-carrying twins of the psv-loop section family:
+--   8a. `wl_adv_psv_reaches_34_p26_reg` — ADV(33) drain twin: EVERY orbit from label 33 that
+--       reaches FIN(34) ends with pos-2 = none. The nil/nil base witness shows the exit step's
+--       @9-pop handler writing pos-2 := (popped none); every other case is a self-loop whose
+--       endpoint is the IH's, so the conjunct rides the induction unchanged.
+--   8b'. `wl_flip_psv_reaches_32_p26_reg` — FLIP(35) drain twin: pos-2 PRESERVED (the @10-pop
+--       handler writes pos-1 only; base witness carries v.2.1 explicitly).
+--   8b. `wl_fin_flip_psv_reaches_32_p26_reg` — FIN(34)+FLIP composite twin: pos-2 preserved
+--       (step34_false/true keep the register in both carry branches; rides 8b').
+--   8c. `wl_psv_loop_reaches_36_p26_reg` — the section lemma with the CONDITIONAL register
+--       conclusion: from any config at LOOP(32) with FUEL@8 = o, some orbit reaches MAT(36) with
+--       @26 preserved and **o ≠ [] → pos-2 = none at 36**. The cons case runs one increment cycle
+--       (32→33 via step32_cons; ADV drain clears pos-2 via 8a; FIN/FLIP preserve via 8b), then
+--       either the nil-step at c₃ carries the cleared value (rest = []) or the IH's conditional
+--       conjunct fires (rest ≠ []).
+--
+-- **Why this matters.** The gated `hA` restatement needs pos-2 = none at L entry (label 59). Leg 1
+-- of the assembly ends at MAT(36) via this section; PUSH_ONE(31) guarantees FUEL@8 ≠ [] on every
+-- real orbit, so the cons branch fires and pos-2 = none at 36. Increment 9 carries it through
+-- MAT/CTR_SEED (pos-2 preserving) to label 59; increment 10 does the restatement.
+-- Original WF machinery UNTOUCHED (additive twins).
+
+set_option maxRecDepth 8000 in
+/-- **ADV(33) drain with the pos-2 clearing conjunct (battery twin 8a).** From any config at
+    ADV_PSV(33), some orbit reaches FIN(34) with @8/@26 preserved AND `var.2.1 = none` — every
+    maximal ADV run ends with the exiting step, whose @9-pop handler writes pos-2 := the popped
+    (none) value. -/
+theorem wl_adv_psv_reaches_34_p26_reg : ∀ (oa ob : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (33 : Fin 168) →
+      cfg.stk (15 : Fin 27) = oa → cfg.stk (9 : Fin 27) = ob →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (34 : Fin 168) ∧
+        c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) ∧
+        c'.var.2.1 = none := by
+  intro oa
+  induction oa with
+  | nil =>
+    intro ob
+    induction ob with
+    | nil =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = [] := h15
+      have h9' : S (9 : Fin 27) = [] := h9
+      have hstep := wl_adv_psv_both_nil_gen v S h15' h9'
+      refine ⟨1, ⟨some (34 : Fin 168), (none, none, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        Function.update (Function.update S (15 : Fin 27) []) (9 : Fin 27) []⟩, ?_, rfl, rfl, rfl,
+        rfl⟩
+      have hpeel : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (33 : Fin 168), v, S⟩) =
+        walkPhaseTM.step ⟨some (33 : Fin 168), v, S⟩ := rfl
+      show (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (33 : Fin 168), v, S⟩) = _
+      rw [hpeel, hstep]
+    | cons b rb ih =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = [] := h15
+      have h9' : S (9 : Fin 27) = b :: rb := h9
+      have hstep₀ := wl_adv_psv_nil_cons_gen v b rb S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (none, some b, v.2.2.1, faCarry false b v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) [])
+            (9 : Fin 27) rb)
+          (10 : Fin 27) (faSum false b v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = [] := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = rb := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26, hreg⟩ := ih cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26, hreg⟩
+  | cons a ra ih =>
+    intro ob
+    cases ob with
+    | nil =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = a :: ra := h15
+      have h9' : S (9 : Fin 27) = [] := h9
+      have hstep₀ := wl_adv_psv_cons_nil_gen v a ra S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (some a, none, v.2.2.1, faCarry a false v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) ra)
+            (9 : Fin 27) [])
+          (10 : Fin 27) (faSum a false v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = ra := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = [] := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26, hreg⟩ := ih [] cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26, hreg⟩
+    | cons b rb =>
+      intro cfg hL h15 h9
+      rcases cfg with ⟨l0, v, S⟩
+      have hl0 : l0 = some (33 : Fin 168) := by simpa using hL
+      subst hl0
+      have h15' : S (15 : Fin 27) = a :: ra := h15
+      have h9' : S (9 : Fin 27) = b :: rb := h9
+      have hstep₀ := wl_adv_psv_cons_cons_gen v a b ra rb S h15' h9'
+      let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+        (some a, some b, v.2.2.1, faCarry a b v.2.2.2.1, v.2.2.2.2),
+        Function.update
+          (Function.update (Function.update S (15 : Fin 27) ra)
+            (9 : Fin 27) rb)
+          (10 : Fin 27) (faSum a b v.2.2.2.1 :: S (10 : Fin 27))⟩
+      have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+      have hc₁stk15 : cfg₁.stk (15 : Fin 27) = ra := rfl
+      have hc₁stk9 : cfg₁.stk (9 : Fin 27) = rb := rfl
+      obtain ⟨k, c', horbit, hc'l, hp8, hp26, hreg⟩ := ih rb cfg₁ hc₁l hc₁stk15 hc₁stk9
+      have hcomp : wlOrbit (k + 1) ⟨some (33 : Fin 168), v, S⟩ = some c' := by
+        have h2 : (flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (33 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+        have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+        have h4 : (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) = some c' :=
+          Eq.trans (congrArg _ h2) h3
+        have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+            (some ⟨some (33 : Fin 168), v, S⟩) =
+          (flip bind walkPhaseTM.step)^[k]
+            ((flip bind walkPhaseTM.step)^[1]
+              (some ⟨some (33 : Fin 168), v, S⟩)) := by
+          rw [Function.iterate_add, Function.comp_apply]
+        exact Eq.trans h1 h4
+      refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26, hreg⟩
+
+set_option maxRecDepth 8000 in
+/-- **FLIP(35) drain with the pos-2 preservation conjunct (battery twin 8b').** From any config at
+    FLIP_PSV(35), some orbit reaches LOOP(32) with @8/@26 preserved AND `var.2.1` carried — the
+    @10-pop handler writes pos-1 only, so position 2 rides through untouched. -/
+theorem wl_flip_psv_reaches_32_p26_reg : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (35 : Fin 168) → cfg.stk (10 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
+        c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) ∧
+        c'.var.2.1 = cfg.var.2.1 := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = [] := hstk
+    have hstep := wl_flip_psv_none_gen v S h10'
+    refine ⟨1, ⟨some (32 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (10 : Fin 27) []⟩, ?_, rfl, rfl, rfl, rfl⟩
+    have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) =
+      walkPhaseTM.step ⟨some (35 : Fin 168), v, S⟩ := rfl
+    show (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (35 : Fin 168), v, S⟩) = _
+    rw [hpeel, hstep]
+  | cons b rest ih =>
+    intro cfg hL hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (35 : Fin 168) := by simpa using hL
+    subst hl0
+    have h10' : S (10 : Fin 27) = b :: rest := hstk
+    have hstep₀ := wl_flip_psv_some_gen v b rest S h10'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (35 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (10 : Fin 27) rest)
+        (15 : Fin 27) (b :: S (15 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (35 : Fin 168) := rfl
+    have hc₁stk : cfg₁.stk (10 : Fin 27) = rest := rfl
+    obtain ⟨k, c', horbit, hc'l, hp8, hp26, hreg⟩ := ih cfg₁ hc₁l hc₁stk
+    have hcomp : wlOrbit (k + 1) ⟨some (35 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (35 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (35 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (35 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26, ?_⟩
+    -- cfg₁.var.2.1 iota-reduces to v.2.1 = (rcases'd) cfg.var.2.1
+    exact hreg
+
+set_option maxRecDepth 8000 in
+/-- **FIN(34)+FLIP composite with the pos-2 preservation conjunct (battery twin 8b).** From any
+    config at FIN_PSV(34), some orbit reaches LOOP(32) with @8/@26 preserved AND `var.2.1` carried
+    — step34 keeps the register in both carry branches; rides twin 8b'. -/
+theorem wl_fin_flip_psv_reaches_32_p26_reg : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (34 : Fin 168) →
+    ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
+      c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) ∧
+        c'.var.2.1 = cfg.var.2.1 := by
+  intro cfg hL
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (34 : Fin 168) := by simpa using hL
+  subst hl0
+  rcases v with ⟨A, B, C, E, F⟩
+  cases E with
+  | false =>
+    have hstep₀ := wl_step34_false A B C F S
+    obtain ⟨k₂, c₃, h₃, hc₃l, hp₃, hp₂₆, hreg⟩ :=
+      wl_flip_psv_reaches_32_p26_reg (S (10 : Fin 27))
+        ⟨some (35 : Fin 168), (A, B, C, false, F), S⟩ rfl rfl
+    have hcomp : wlOrbit (1 + k₂) ⟨some (34 : Fin 168), (A, B, C, false, F), S⟩ = some c₃ := by
+      have hp : wlOrbit 1 ⟨some (34 : Fin 168), (A, B, C, false, F), S⟩ =
+          some ⟨some (35 : Fin 168), (A, B, C, false, F), S⟩ := by
+        have hp' := wl_orbit_succ hstep₀ 0
+        simpa [wlOrbit] using hp'
+      rw [wl_orbit_add hp, h₃]
+    refine ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆, ?_⟩
+    -- both sides iota-reduce to B: step34_false carries the register, twin 8b' carries it again
+    exact hreg
+  | true =>
+    have hstep₀ := wl_step34_true A B C F S
+    obtain ⟨k₂, c₃, h₃, hc₃l, hp₃, hp₂₆, hreg⟩ :=
+      wl_flip_psv_reaches_32_p26_reg (true :: S (10 : Fin 27))
+        ⟨some (35 : Fin 168), (A, B, C, true, F),
+          Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ rfl rfl
+    have hcomp : wlOrbit (1 + k₂) ⟨some (34 : Fin 168), (A, B, C, true, F), S⟩ = some c₃ := by
+      have hp : wlOrbit 1 ⟨some (34 : Fin 168), (A, B, C, true, F), S⟩ =
+          some ⟨some (35 : Fin 168), (A, B, C, true, F),
+            Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ := by
+        have hp' := wl_orbit_succ hstep₀ 0
+        simpa [wlOrbit] using hp'
+      rw [wl_orbit_add hp, h₃]
+    refine ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆, ?_⟩
+    exact hreg
+
+set_option maxRecDepth 8000 in
+/-- **Config-level nil-step tie at LOOP(32) (probe-8 helper).** The component-level `wl_step32_nil`
+    forces rcases + explicit label terms into orbit equations, which breaks `rw` matching under
+    implicit transparency (`Option (Fin 168)` vs `Option walkPhaseTM.Λ`). This config-form twin
+    keeps the endpoint opaque and carries the register/@26 conjuncts directly — the pattern the
+    landed visit-contract probes use. -/
+theorem wl_step32_nil_cfg {cfg : walkPhaseTM.Cfg} (hl : cfg.l = some (32 : Fin 168))
+    (h8 : cfg.stk (8 : Fin 27) = []) :
+    ∃ W : walkPhaseTM.Cfg, walkPhaseTM.step cfg = some W ∧ W.l = some (36 : Fin 168) ∧
+      W.var.2.1 = cfg.var.2.1 ∧ W.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (32 : Fin 168) := by simpa using hl
+  subst hl0
+  have hstep := wl_step32_nil v S h8
+  refine ⟨⟨some (36 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+    Function.update S (8 : Fin 27) []⟩, hstep, rfl, rfl, ?_⟩
+  -- W.stk 26 = cfg.stk 26: the nil-step updates slot 8 only; 26 ≠ 8
+  rfl
+
+set_option maxRecDepth 8000 in
+/-- **PSV-loop section with the conditional register conclusion (battery twin 8c).** From any
+    config at LOOP(32) with FUEL@8 = o, some orbit reaches MAT(36) with @26 preserved and pos-2
+    carried when o = [], and **pos-2 = none when o ≠ []** — the cons case runs one increment cycle
+    (ADV drain clears pos-2 via twin 8a; FIN/FLIP preserve via twin 8b), then the nil-step carries
+    the cleared value (rest = []) or the IH's conjunct fires (rest ≠ []). -/
+theorem wl_psv_loop_reaches_36_p26_reg : ∀ (o : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (32 : Fin 168) → cfg.stk (8 : Fin 27) = o →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (36 : Fin 168) ∧
+        c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) ∧
+        (o ≠ [] → c'.var.2.1 = none) := by
+  intro o
+  induction o with
+  | nil =>
+    intro cfg hL h8
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (32 : Fin 168) := by simpa using hL
+    subst hl0
+    have hstep := wl_step32_nil v S h8
+    refine ⟨1, ⟨some (36 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (8 : Fin 27) []⟩, ?_, rfl, rfl, ?_⟩
+    · have hpeel : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (32 : Fin 168), v, S⟩) =
+        walkPhaseTM.step ⟨some (32 : Fin 168), v, S⟩ := rfl
+      show (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (32 : Fin 168), v, S⟩) = _
+      rw [hpeel, hstep]
+    · intro hcontra
+      exact (hcontra rfl).elim
+  | cons b rest ih =>
+    intro cfg hL h8
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (32 : Fin 168) := by simpa using hL
+    subst hl0
+    have hstep₀ := wl_step32_cons v b rest S h8
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (33 : Fin 168),
+      (some b, v.2.1, v.2.2.1, false, v.2.2.2.2),
+      Function.update (Function.update S (8 : Fin 27) rest)
+        (9 : Fin 27) (true :: S (9 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (33 : Fin 168) := rfl
+    -- twin 8a: ADV drain from cfg₁ reaches FIN(34) with pos-2 = none
+    obtain ⟨k₁, c₂, h₂, hc₂l, hp₂, hp₂', hreg₂⟩ :=
+      wl_adv_psv_reaches_34_p26_reg (cfg₁.stk (15 : Fin 27)) (cfg₁.stk (9 : Fin 27)) cfg₁
+        hc₁l rfl rfl
+    -- twin 8b: FIN/FLIP composite carries pos-2 from c₂ to the next LOOP(32) config c₃
+    obtain ⟨k₃, c₃, h₃, hc₃l, hp₃, hp₃', hreg₃⟩ := wl_fin_flip_psv_reaches_32_p26_reg c₂ hc₂l
+    have hp₁ : wlOrbit 1 ⟨some (32 : Fin 168), v, S⟩ = some cfg₁ := by
+      have hp' := wl_orbit_succ hstep₀ 0
+      simpa [wlOrbit] using hp'
+    have hN₂ : wlOrbit (1 + k₁) ⟨some (32 : Fin 168), v, S⟩ = some c₂ := by
+      rw [wl_orbit_add hp₁, h₂]
+    have hN₃ : wlOrbit (1 + k₁ + k₃) ⟨some (32 : Fin 168), v, S⟩ = some c₃ := by
+      rw [wl_orbit_add hN₂, h₃]
+    have hc₁stk8 : cfg₁.stk (8 : Fin 27) = rest := rfl
+    have hc₃stk : c₃.stk (8 : Fin 27) = rest := by rw [hp₃, hp₂, hc₁stk8]
+    -- pos-2 at c₃: carried from the cleared c₂
+    have hc₃reg : c₃.var.2.1 = none := Eq.trans hreg₃ hreg₂
+    by_cases hr : rest = []
+    · -- rest = []: one config-level nil-step at c₃ carries pos-2 (= none) straight to MAT(36).
+      -- Opaque-config discipline (probe 5-7 pattern): no rcases on c₃, no explicit label terms —
+      -- component-level ties put `Option (Fin 168)` where `Option walkPhaseTM.Λ` is expected and
+      -- break rw matching under implicit transparency.
+      have h₈' : c₃.stk (8 : Fin 27) = [] := Eq.trans hc₃stk hr
+      obtain ⟨c₄, hstep₄, hc₄l, hc₄reg, hc₄₂₆⟩ := wl_step32_nil_cfg hc₃l h₈'
+      have hp₄ : wlOrbit 1 c₃ = some c₄ := by
+        have hp' := wl_orbit_succ hstep₄ 0
+        simpa [wlOrbit] using hp'
+      have hN₄ : wlOrbit (1 + k₁ + k₃ + 1) ⟨some (32 : Fin 168), v, S⟩ = some c₄ := by
+        rw [wl_orbit_add hN₃, hp₄]
+      refine ⟨1 + k₁ + k₃ + 1, c₄, hN₄, hc₄l, ?_, ?_⟩
+      · -- @26: chain c₄ ← c₃ ← c₂ ← cfg₁; the let-bound cfg₁ stack is S outside slots {8, 9}
+        have h26 : c₄.stk (26 : Fin 27) = S (26 : Fin 27) := by
+          rw [hc₄₂₆, hp₃', hp₂']
+          rfl
+        exact h26
+      · intro _
+        exact Eq.trans hc₄reg hc₃reg
+    · -- rest ≠ []: the IH's conditional conjunct fires at c₃
+      obtain ⟨k₄, c₄, h₄, hc₄l, hp₄, hreg₄⟩ := ih c₃ hc₃l hc₃stk
+      have hN₄ : wlOrbit (1 + k₁ + k₃ + k₄) ⟨some (32 : Fin 168), v, S⟩ = some c₄ := by
+        rw [wl_orbit_add hN₃, h₄]
+      have h26 : c₄.stk (26 : Fin 27) = S (26 : Fin 27) := by rw [hp₄, hp₃', hp₂']; rfl
+      exact ⟨1 + k₁ + k₃ + k₄, c₄, hN₄, hc₄l, h26, fun _ => hreg₄ hr⟩
+
+#print axioms wl_step32_nil_cfg
+#print axioms wl_adv_psv_reaches_34_p26_reg
+#print axioms wl_flip_psv_reaches_32_p26_reg
+#print axioms wl_fin_flip_psv_reaches_32_p26_reg
+#print axioms wl_psv_loop_reaches_36_p26_reg
