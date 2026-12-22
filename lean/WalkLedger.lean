@@ -23816,3 +23816,191 @@ theorem wl_a_fused_reaches_fin {cfg : walkPhaseTM.Cfg}
 #print axioms wl_a_retain_routes_compute
 #print axioms wl_a_compute_routes_fused
 #print axioms wl_a_fused_reaches_fin
+
+-- ================= B.2 inc G1-3b-ii — FIN(64) → NEWCTR(68) path + full G1-3b headline (Gap #2 increment 3b-ii) =================
+-- **Goal.** `wl_a_fin_reaches_newctr` (64 → 68) and `wl_a_fused_reaches_newctr` (61 → 68, composing
+-- the G1-3b-i loop exit). Closes Gap #2 increment 3: FUSED(61) → NEWCTR(68) is now a proved orbit.
+--
+-- **Structure.** FIN case-split on carry-out digit D (fin_true/false, straight-line ×2) → FIN_C
+-- case-split on E (×2) → RESTORE_C drain (@24 self-loop; region-A divergence: heads DISCARDED, no
+-- CONST@16 push) → RESTORE_S drain (@25 self-loop, pushes @14) → 68. Drain families ride the
+-- G1-2/G1-3a single-slot template over the shaped stacks wlRCStk/wlRSStk (mirror-shape bridge at the
+-- headline; list induction on the fuel slot with the second slot + ambient universally quantified).
+-- The loop exit composes in reaches-form via wl_orbit_label_eq_some unpack → orbit form.
+--
+-- **K-projection pitfall (found the hard way).** `cfg.stk`'s domain is the projection
+-- `walkPhaseTM.K` (≡ Fin 27 but not syntactically), so funext/by_cases/rw/simp over a goal
+-- mentioning `cfg.stk` fail to match ite conditions against Fin 27 literals (symptom: simp
+-- reports hypotheses "unused", rw reports no occurrence + a deep `walkPhaseTM.Γ j` mismatch).
+-- Fix: prove the mirror-shape bridge (`wl_mirror_RCStk`/`wl_mirror_RSStk`) over a bare
+-- `Fin 27 → List Bool` binder — the wl_fused_step_cases hshape situation — and instantiate at
+-- `cfg.stk` by defeq application. Never run ite-sensitive tactics on terms containing cfg.stk.
+
+set_option maxRecDepth 8000 in
+/-- **RESTORE_C Rc-emptying, list induction.** Any 66 config with stack shaped `wlRCStk rc o S`
+    reaches RESTORE_S(67). Region-A divergence: the some-branch DISCARDS the popped head (single-slot
+    @24 update), so the drain measure is |rc| alone. -/
+theorem wl_A_restore_c_rc_empty_aux : ∀ (rc : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (66 : Fin 168) → cfg.stk = wlRCStk rc o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (67 : Fin 168) := by
+  intro rc
+  induction rc with
+  | nil =>
+    intro o S cfg h66 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRCStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (66 : Fin 168) := by simpa using h66
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_restore_c_none v o S)
+    exact ⟨1, _, horb, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h66 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRCStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (66 : Fin 168) := by simpa using h66
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_restore_c_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl''⟩ :=
+      ih o S ⟨some (66 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRCStk rest o S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    exact ⟨1 + k', _, Eq.trans hadd horbit', hl''⟩
+
+/-- **Mirror-shape bridge for wlRCStk** over a plain stack variable — the template idiom from
+    `wl_fused_step_cases`' hshape: every stack is `wlRCStk` of its own @24/@16 reads. Proved over a
+    bare `Fin 27 → List Bool` binder so funext/by_cases/simp never see the `walkPhaseTM.K`
+    projection (whose syntax breaks ite-condition matching); instantiated at `cfg.stk` by defeq
+    application in the headline. -/
+theorem wl_mirror_RCStk (S : Fin 27 → List Bool) :
+    S = wlRCStk (S (24 : Fin 27)) (S (16 : Fin 27)) S := by
+  funext k
+  by_cases h24 : k = (24 : Fin 27)
+  · subst h24; simp [wlRCStk]
+  · by_cases h16 : k = (16 : Fin 27)
+    · subst h16; simp [wlRCStk, h24]
+    · simp [wlRCStk, h24, h16]
+
+/-- **RESTORE_C Rc-emptying (config form).** From any RESTORE_C(66) config, some orbit reaches 67. -/
+theorem wl_A_restore_c_rc_empty {cfg : walkPhaseTM.Cfg} (h66 : cfg.l = some (66 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (67 : Fin 168) :=
+  wl_A_restore_c_rc_empty_aux (cfg.stk (24 : Fin 27)) (cfg.stk (16 : Fin 27)) cfg.stk cfg h66
+    (wl_mirror_RCStk cfg.stk)
+
+set_option maxRecDepth 8000 in
+/-- **RESTORE_S Rs-emptying, list induction.** Any 67 config with stack shaped `wlRSStk rs o S`
+    reaches NEWCTR(68). The some-branch threads the drained head into @14 (`o → b :: o`) — invisible
+    to the label-only conclusion; the IH's universal `o` absorbs it. -/
+theorem wl_A_restore_s_rs_empty_aux : ∀ (rs : List Bool),
+    ∀ (o : List Bool) (S : Fin 27 → List Bool) (cfg : walkPhaseTM.Cfg),
+      cfg.l = some (67 : Fin 168) → cfg.stk = wlRSStk rs o S →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) := by
+  intro rs
+  induction rs with
+  | nil =>
+    intro o S cfg h67 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk [] o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (67 : Fin 168) := by simpa using h67
+    subst hl0
+    have horb := wl_orbit1_of_step_eq (wl_a_restore_s_none v o S)
+    exact ⟨1, _, horb, rfl⟩
+  | cons b rest ih =>
+    intro o S cfg h67 hstk
+    rcases cfg with ⟨l0, v, S'⟩
+    have hS' : S' = wlRSStk (b :: rest) o S := by simpa using hstk
+    subst hS'
+    have hl0 : l0 = some (67 : Fin 168) := by simpa using h67
+    subst hl0
+    have horb1 := wl_orbit1_of_step_eq (wl_a_restore_s_some v b rest o S)
+    obtain ⟨k', c'', horbit', hl''⟩ :=
+      ih (b :: o) S ⟨some (67 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlRSStk rest (b :: o) S⟩ rfl rfl
+    have hadd := wl_orbit_add (M := k') horb1
+    exact ⟨1 + k', _, Eq.trans hadd horbit', hl''⟩
+
+/-- **Mirror-shape bridge for wlRSStk** over a plain stack variable (see `wl_mirror_RCStk` for the
+    K-projection rationale). -/
+theorem wl_mirror_RSStk (S : Fin 27 → List Bool) :
+    S = wlRSStk (S (25 : Fin 27)) (S (14 : Fin 27)) S := by
+  funext k
+  by_cases h25 : k = (25 : Fin 27)
+  · subst h25; simp [wlRSStk]
+  · by_cases h14 : k = (14 : Fin 27)
+    · subst h14; simp [wlRSStk, h25]
+    · simp [wlRSStk, h25, h14]
+
+/-- **RESTORE_S Rs-emptying (config form).** From any RESTORE_S(67) config, some orbit reaches 68. -/
+theorem wl_A_restore_s_rs_empty {cfg : walkPhaseTM.Cfg} (h67 : cfg.l = some (67 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) :=
+  wl_A_restore_s_rs_empty_aux (cfg.stk (25 : Fin 27)) (cfg.stk (14 : Fin 27)) cfg.stk cfg h67
+    (wl_mirror_RSStk cfg.stk)
+
+/-- **FIN → NEWCTR path.** From any FIN(64) config, some orbit reaches NEWCTR(68): carry-out digit
+    case-split ×2 at FIN(64), ×2 at FIN_C(65), then the RESTORE_C and RESTORE_S drains. Labels-only
+    (AC-5d): the @20/@23/@21 pushes and the @14 re-population are invisible here. -/
+theorem wl_a_fin_reaches_newctr {cfg : walkPhaseTM.Cfg} (h64 : cfg.l = some (64 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (64 : Fin 168) := by simpa using h64
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  -- FIN leg: case-split on the sym carry-out digit D
+  have hfin : ∃ (cfg₂ : walkPhaseTM.Cfg),
+      wlOrbit 1 ⟨some (64 : Fin 168), (A, B, C, D, E), S⟩ = some cfg₂ ∧
+      cfg₂.l = some (65 : Fin 168) := by
+    cases D with
+    | false => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_false A B C E S), rfl⟩
+    | true => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_true A B C E S), rfl⟩
+  obtain ⟨cfg₂, horb₂, hl₂⟩ := hfin
+  rcases cfg₂ with ⟨l₂, v₂, S₂⟩
+  have hl₂' : l₂ = some (65 : Fin 168) := by simpa using hl₂
+  subst hl₂'
+  rcases v₂ with ⟨A₂, B₂, C₂, D₂, E₂⟩
+  -- FIN_C leg: case-split on the advance carry-out digit E₂
+  have hfc : ∃ (cfg₃ : walkPhaseTM.Cfg),
+      wlOrbit 1 ⟨some (65 : Fin 168), (A₂, B₂, C₂, D₂, E₂), S₂⟩ = some cfg₃ ∧
+      cfg₃.l = some (66 : Fin 168) := by
+    cases E₂ with
+    | false => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_c_false A₂ B₂ C₂ D₂ S₂), rfl⟩
+    | true => exact ⟨_, wl_orbit1_of_step_eq (wl_a_fin_c_true A₂ B₂ C₂ D₂ S₂), rfl⟩
+  obtain ⟨cfg₃, horb₃, hl₃⟩ := hfc
+  -- RESTORE_C drain → 67, RESTORE_S drain → 68
+  obtain ⟨k₁, c₆₇, horb₁, hl₆₇⟩ := wl_A_restore_c_rc_empty hl₃
+  obtain ⟨k₂, c₆₈, horb₂', hl₆₈⟩ := wl_A_restore_s_rs_empty hl₆₇
+  -- compose: 1 (FIN) + 1 (FIN_C) + k₁ (RC drain) + k₂ (RS drain)
+  have hA := wl_orbit_add (M := 1 + (k₁ + k₂)) horb₂
+  have hB := wl_orbit_add (M := k₁ + k₂) horb₃
+  have hC := wl_orbit_add (M := k₂) horb₁
+  exact ⟨1 + (1 + (k₁ + k₂)), _, Eq.trans hA (Eq.trans hB (Eq.trans hC horb₂')), hl₆₈⟩
+
+/-- **G1-3b headline: FUSED → NEWCTR.** From any FUSED(61) config, some orbit reaches NEWCTR(68):
+    the G1-3b-i nested-depletion loop exit to FIN(64) (reaches-form, unpacked via
+    `wl_orbit_label_eq_some`) composed with the FIN → NEWCTR path. With G1-3a this completes the
+    forward half of the generic cell loop: 162/164 →[traverse]→ 61 →[THIS]→ 68. -/
+theorem wl_a_fused_reaches_newctr {cfg : walkPhaseTM.Cfg} (h61 : cfg.l = some (61 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (68 : Fin 168) := by
+  obtain ⟨N, hN⟩ :=
+    (wl_a_fused_reaches_fin h61 : ∃ N, wlOrbitLabel N cfg = some (64 : Fin 168))
+  obtain ⟨c₆₄, horbN, hl₆₄⟩ := wl_orbit_label_eq_some hN
+  obtain ⟨k, c₆₈, horbK, hl₆₈⟩ := wl_a_fin_reaches_newctr hl₆₄
+  have hadd := wl_orbit_add (M := k) horbN
+  exact ⟨N + k, _, Eq.trans hadd horbK, hl₆₈⟩
+
+#print axioms wl_A_restore_c_rc_empty_aux
+#print axioms wl_mirror_RCStk
+#print axioms wl_A_restore_c_rc_empty
+#print axioms wl_A_restore_s_rs_empty_aux
+#print axioms wl_mirror_RSStk
+#print axioms wl_A_restore_s_rs_empty
+#print axioms wl_a_fin_reaches_newctr
+#print axioms wl_a_fused_reaches_newctr
