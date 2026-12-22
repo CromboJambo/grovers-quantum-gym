@@ -1,7 +1,7 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: classification complete; dispatch layer at 40/62 covered labels (batches 2–5 landed `09d70ec`, `6fa056a`, `d661c12`, `6073bba`).
-Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3), `d661c12` (batch 4), `6073bba` (batch 5).
+Status: classification complete; dispatch layer at 57/62 covered labels (batches 2–6 landed `09d70ec`, `6fa056a`, `d661c12`, `6073bba`, `03a8776`).
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3), `d661c12` (batch 4), `6073bba` (batch 5), `03a8776` (batch 6).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -9,8 +9,8 @@ this pass (see per-table notes).
 
 ## Terminal corridors and covered set
 
-**Covered labels (40)** — `wlATerminates` proved at each:
-{61–70, 72, 74, 75, 77, 79–89, 90–92, 93–101, 102, 116, 161}.
+**Covered labels (57)** — `wlATerminates` proved at each:
+{61, …, 116} (the entire A-band) ∪ {161}. Remaining: GEN chain {162–166} (batch 7).
 
 Two terminal corridors close every route:
 
@@ -120,12 +120,21 @@ import check — verify the batch label list against the doc before generating.
 
 SC tail (shared): 99 →[sv_pass]→ 101 →[fin_sv]→ 102 [term_102].
 
-### Corridor SE — SE-chain interior (7 labels)
+### Corridor SE — SE-chain interior (7 labels + 6 self-loop tails) — CLOSED in inc 11g-viii (`03a8776`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
 | 103 | →[wl_a_se2_step]→ 104 →[se3_drain_reaches_105_reg]→ 105 →[step]→ 106 →[se5_drain_reaches_107_reg]→ 107 →[step]→ 108 →[step]→ 109 →[se8_drain_reaches_110_reg]→ 110 →[step]→ 111 →[se10_drain_reaches_112_reg]→ 112 →[step]→ 113 →[se12_drain_reaches_114_reg]→ 114 →[step]→ 115 →[se14_drain_reaches_89_reg]→ 89 [post_89] | seN legs: carry + @10 (verified); step hops (103/105/107/108/110/112/114): register verbatim `v` — all verified | self-loops at 104/106/109/111/113/115 inside seN drain inductions |
 | 105, 107, 108, 110, 112, 114 | tail of the same chain to 89 | as above | |
+
+**Resolved (inc 11g-viii, `03a8776`)**: the full SE chain 103 → … → 115 → POST_S(89) is
+composed — seN drain legs (6 binders: orbit ∧ l ∧ pos-2 ∧ @10) alternate with seN step
+hops (register verbatim `v`, slot-18 pushes only). se14 exits at 89; term_115 hands off to
+`wl_A_post_89_terminates`. ALSO landed: E-tail terms 71/73/76/78 — the eN drain legs are
+themselves entry-point lemmas (`{cfg} (h71)` etc.), so each tail is a one-obtain compose.
+Scope note: the original batch table undercounted — self-loop labels (71/73/76/78 and
+104/106/109/111/113/115) are A-region entry points too and need their own term lemmas;
+all 22 remaining labels were folded into batches 6–7.
 
 ### Corridor GEN — GEN chain (5 labels)
 
@@ -171,7 +180,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 | 3 ✓ `6fa056a` | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — reginv fact + step lifts + compositions (CLOSED) |
 | 4 ✓ `d661c12` | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split (CLOSED) |
 | 5 ✓ `6073bba` | 93–101 | SC interior — reginv δ(93) + leg chains + SvPass two-hop (CLOSED) |
-| 6 | 103, 105, 107, 108, 110, 112, 114 | SE interior — seN chain composition |
+| 6 ✓ `03a8776` | 71, 73, 76, 78, 103–115 | E tails + SE chain (CLOSED; scope corrected to include self-loop tails) |
 | 7 | 162–166 | GEN chain — drain routes + gen_skel hop |
 | 8 | — | universal wrapper: `wl_A_label_cases` (5f51369) + 62-way rcases dispatch |
 
