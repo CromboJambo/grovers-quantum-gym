@@ -29037,3 +29037,210 @@ end FinDrainsSc
 #print axioms wl_A_newctr_sumc_empty_stk10_reg_sc
 #print axioms wl_A_fin_legs_sc_reaches_97_reg
 #print axioms wl_A_fin_sc_reaches_99_reg
+
+section SeDrains
+
+-- ============================================================================
+-- inc 11f-ii-c-i — SE-chain drain inductions (six drains: @23/@20/@22/@19/@9/@8).
+-- Each drain: pop head → pos-1, push value to @18, self-loop; exit when the
+-- slot is empty. Induction on the slot's list length via the hypothesis-driven
+-- _none_gen/_some_gen raw facts (arbitrary S, no mirror needed — unlike the
+-- RESTORE_S/NEWCTR drains). Pos-2 carried (only pos-1 written); @10 untouched
+-- (pushes at 18 only). δ(115)'s exit goto is POST_S(89): the chain terminus.
+-- ============================================================================
+-- ============================================================================
+-- Inc 11f-ii-c-i: SE-chain drain inductions (six drains: @23/@20/@22/@19/@9/@8).
+-- Each drain: pop head → pos-1, push value to @18, self-loop; exit when the
+-- slot is empty. Induction on the slot's list length via the hypothesis-driven
+-- _none_gen/_some_gen raw facts (arbitrary S, no mirror needed). Pos-2 carried
+-- (only pos-1 written); @10 untouched (pushes at 18 only).
+-- ============================================================================
+
+theorem wl_A_se3_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (23 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (104 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (105 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se3_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se3_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (23 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se3_drain_reaches_105_reg {cfg : walkPhaseTM.Cfg}
+    (h104 : cfg.l = some (104 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (105 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (104 : Fin 168) := by simpa using h104
+  subst hl0
+  exact wl_A_se3_drain_aux (S (23 : Fin 27)) v S rfl
+
+theorem wl_A_se5_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (20 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (106 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (107 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se5_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se5_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (20 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se5_drain_reaches_107_reg {cfg : walkPhaseTM.Cfg}
+    (h106 : cfg.l = some (106 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (107 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (106 : Fin 168) := by simpa using h106
+  subst hl0
+  exact wl_A_se5_drain_aux (S (20 : Fin 27)) v S rfl
+
+theorem wl_A_se8_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (22 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (109 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (110 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se8_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se8_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (22 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se8_drain_reaches_110_reg {cfg : walkPhaseTM.Cfg}
+    (h109 : cfg.l = some (109 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (110 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (109 : Fin 168) := by simpa using h109
+  subst hl0
+  exact wl_A_se8_drain_aux (S (22 : Fin 27)) v S rfl
+
+theorem wl_A_se10_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (19 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (111 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (112 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se10_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se10_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (19 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se10_drain_reaches_112_reg {cfg : walkPhaseTM.Cfg}
+    (h111 : cfg.l = some (111 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (112 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (111 : Fin 168) := by simpa using h111
+  subst hl0
+  exact wl_A_se10_drain_aux (S (19 : Fin 27)) v S rfl
+
+theorem wl_A_se12_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (9 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (113 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (114 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se12_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se12_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (9 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se12_drain_reaches_114_reg {cfg : walkPhaseTM.Cfg}
+    (h113 : cfg.l = some (113 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (114 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (113 : Fin 168) := by simpa using h113
+  subst hl0
+  exact wl_A_se12_drain_aux (S (9 : Fin 27)) v S rfl
+
+theorem wl_A_se14_drain_aux : ∀ (L : List Bool),
+    ∀ (v' : CCReg) (S' : Fin 27 → List Bool), S' (8 : Fin 27) = L →
+    ∃ N c', wlOrbit N ⟨some (115 : Fin 168), v', S'⟩ = some c' ∧
+      c'.l = some (89 : Fin 168) ∧ c'.var.2.1 = v'.2.1 ∧
+      c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+  intro L
+  induction L with
+  | nil =>
+    intro v' S' hL
+    exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_se14_none_gen v' S' hL), rfl, rfl, rfl⟩
+  | cons b rest ih =>
+    intro v' S' hL
+    have horb₁ := wl_orbit1_of_step_eq (wl_a_se14_some_gen v' b rest S' hL)
+    obtain ⟨N', c'', horb', hl', hreg', h10'⟩ :=
+      ih (some b, v'.2.1, v'.2.2.1, v'.2.2.2.1, v'.2.2.2.2)
+        (Function.update (Function.update S' (8 : Fin 27) rest)
+          (18 : Fin 27) (b :: S' (18 : Fin 27)))
+        (by simp [Function.update])
+    exact ⟨1 + N', c'', Eq.trans (wl_orbit_add horb₁) horb', hl', hreg', h10'⟩
+
+theorem wl_A_se14_drain_reaches_89_reg {cfg : walkPhaseTM.Cfg}
+    (h115 : cfg.l = some (115 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) ∧
+      c'.var.2.1 = cfg.var.2.1 ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (115 : Fin 168) := by simpa using h115
+  subst hl0
+  exact wl_A_se14_drain_aux (S (8 : Fin 27)) v S rfl
+
+end SeDrains
+
+#print axioms wl_A_se3_drain_aux
+#print axioms wl_A_se5_drain_aux
+#print axioms wl_A_se8_drain_aux
+#print axioms wl_A_se10_drain_aux
+#print axioms wl_A_se12_drain_aux
+#print axioms wl_A_se14_drain_aux
+#print axioms wl_A_se3_drain_reaches_105_reg
+#print axioms wl_A_se5_drain_reaches_107_reg
+#print axioms wl_A_se8_drain_reaches_110_reg
+#print axioms wl_A_se10_drain_reaches_112_reg
+#print axioms wl_A_se12_drain_reaches_114_reg
+#print axioms wl_A_se14_drain_reaches_89_reg
