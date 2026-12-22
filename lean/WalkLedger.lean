@@ -29244,3 +29244,123 @@ end SeDrains
 #print axioms wl_A_se10_drain_reaches_112_reg
 #print axioms wl_A_se12_drain_reaches_114_reg
 #print axioms wl_A_se14_drain_reaches_89_reg
+
+section SeChain
+
+-- ============================================================================
+-- inc 11f-ii-c-ii — SE-chain composition 102 → POST_S(89).
+-- Six marker-push steps + six slot drains (@23/@20/@22/@19/@9/@8), composed
+-- from the 11f-ii-c-i drain lemmas and the se1–se14 raw step facts. Drain
+-- lemmas apply directly to the concrete step-fact RHS configs (label rfl);
+-- opaque drain endpoints carry pos-2/@10 conjuncts that normalize by defeq
+-- (tower reads at 18 ≠ 10 reduce definitionally). Final composition =
+-- right-associated wl_orbit_add peels + Eq.trans chain — defeq handles the
+-- C-term form mismatches, so no rw syntactic matching is needed.
+-- ============================================================================
+-- ============================================================================
+-- Inc 11f-ii-c-ii: SE-chain composition 102 → POST_S(89).
+-- Six marker-push steps + six slot drains (@23/@20/@22/@19/@9/@8). Drain
+-- lemmas apply directly to the concrete step-fact RHS configs (label rfl);
+-- opaque drain endpoints carry pos-2/@10 conjuncts that normalize by defeq;
+-- final composition = right-associated wl_orbit_add peels + Eq.trans chain
+-- (defeq handles C-term form mismatches; no rw syntactic matching needed).
+-- ============================================================================
+
+theorem wl_A_se_chain_reaches_89_reg {cfg : walkPhaseTM.Cfg}
+    (h102 : cfg.l = some (102 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (89 : Fin 168) ∧
+      cfg'.var.2.1 = cfg.var.2.1 ∧ cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  -- eta-bridge to concrete config
+  have hcfg : cfg = ⟨some (102 : Fin 168), cfg.var, cfg.stk⟩ :=
+    Eq.trans (rfl : cfg = ⟨cfg.l, cfg.var, cfg.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg.var, cfg.stk⟩ : walkPhaseTM.Cfg)) h102)
+  rw [hcfg]
+  -- run 1: se1 + se2 (102 → 104), concrete
+  have horb₁ := wl_orbit1_of_step_eq (wl_a_se1_step cfg.var cfg.stk)
+  have horb₂ := wl_orbit1_of_step_eq
+    (wl_a_se2_step cfg.var (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27))))
+  have horb₁₂ := Eq.trans (wl_orbit_add (M := 1) horb₁) horb₂
+  -- drain @23: 104 → 105, applied to run-1's concrete endpoint (label rfl)
+  obtain ⟨k₁, c₁₀₅, horb_d₁, hl₁₀₅, hreg_d₁, h10_d₁⟩ :=
+    wl_A_se3_drain_reaches_105_reg (cfg := ⟨some (104 : Fin 168), cfg.var, (Function.update (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27))) (18 : Fin 27) (false :: false :: false :: (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27))) (18 : Fin 27)))⟩) rfl
+  have hreg₁ : c₁₀₅.var.2.1 = cfg.var.2.1 := hreg_d₁
+  have h10₁ : c₁₀₅.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := h10_d₁
+  have hcfg_c₁₀₅ : c₁₀₅ = ⟨some (105 : Fin 168), c₁₀₅.var, c₁₀₅.stk⟩ :=
+    Eq.trans (rfl : c₁₀₅ = ⟨c₁₀₅.l, c₁₀₅.var, c₁₀₅.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₀₅.var, c₁₀₅.stk⟩ : walkPhaseTM.Cfg)) hl₁₀₅)
+  have horb₄ := wl_orbit1_of_step_eq
+    (Eq.trans (congrArg walkPhaseTM.step hcfg_c₁₀₅) (wl_a_se4_step c₁₀₅.var c₁₀₅.stk))
+  obtain ⟨k₂, c₁₀₇, horb_d₂, hl₁₀₇, hreg_d₂, h10_d₂⟩ :=
+    wl_A_se5_drain_reaches_107_reg (cfg := ⟨some (106 : Fin 168), c₁₀₅.var, (Function.update c₁₀₅.stk (18 : Fin 27) (true :: c₁₀₅.stk (18 : Fin 27)))⟩) rfl
+  have hreg₂ : c₁₀₇.var.2.1 = c₁₀₅.var.2.1 := hreg_d₂
+  have h10₂ : c₁₀₇.stk (10 : Fin 27) = c₁₀₅.stk (10 : Fin 27) := h10_d₂
+  have hcfg_c₁₀₇ : c₁₀₇ = ⟨some (107 : Fin 168), c₁₀₇.var, c₁₀₇.stk⟩ :=
+    Eq.trans (rfl : c₁₀₇ = ⟨c₁₀₇.l, c₁₀₇.var, c₁₀₇.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₀₇.var, c₁₀₇.stk⟩ : walkPhaseTM.Cfg)) hl₁₀₇)
+  have horb₆ := wl_orbit1_of_step_eq
+    (Eq.trans (congrArg walkPhaseTM.step hcfg_c₁₀₇) (wl_a_se6_step c₁₀₇.var c₁₀₇.stk))
+  have horb₇ := wl_orbit1_of_step_eq
+    (wl_a_se7_step c₁₀₇.var (Function.update c₁₀₇.stk (18 : Fin 27) (false :: true :: false :: c₁₀₇.stk (18 : Fin 27))))
+  have horb₆₇ := Eq.trans (wl_orbit_add (M := 1) horb₆) horb₇
+  obtain ⟨k₃, c₁₁₀, horb_d₃, hl₁₁₀, hreg_d₃, h10_d₃⟩ :=
+    wl_A_se8_drain_reaches_110_reg (cfg := ⟨some (109 : Fin 168), c₁₀₇.var, (Function.update (Function.update c₁₀₇.stk (18 : Fin 27) (false :: true :: false :: c₁₀₇.stk (18 : Fin 27))) (18 : Fin 27) (false :: false :: false :: (Function.update c₁₀₇.stk (18 : Fin 27) (false :: true :: false :: c₁₀₇.stk (18 : Fin 27))) (18 : Fin 27)))⟩) rfl
+  have hreg₃ : c₁₁₀.var.2.1 = c₁₀₇.var.2.1 := hreg_d₃
+  have h10₃ : c₁₁₀.stk (10 : Fin 27) = c₁₀₇.stk (10 : Fin 27) := h10_d₃
+  have hcfg_c₁₁₀ : c₁₁₀ = ⟨some (110 : Fin 168), c₁₁₀.var, c₁₁₀.stk⟩ :=
+    Eq.trans (rfl : c₁₁₀ = ⟨c₁₁₀.l, c₁₁₀.var, c₁₁₀.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₁₀.var, c₁₁₀.stk⟩ : walkPhaseTM.Cfg)) hl₁₁₀)
+  have horb₉ := wl_orbit1_of_step_eq
+    (Eq.trans (congrArg walkPhaseTM.step hcfg_c₁₁₀) (wl_a_se9_step c₁₁₀.var c₁₁₀.stk))
+  obtain ⟨k₄, c₁₁₂, horb_d₄, hl₁₁₂, hreg_d₄, h10_d₄⟩ :=
+    wl_A_se10_drain_reaches_112_reg (cfg := ⟨some (111 : Fin 168), c₁₁₀.var, (Function.update c₁₁₀.stk (18 : Fin 27) (true :: c₁₁₀.stk (18 : Fin 27)))⟩) rfl
+  have hreg₄ : c₁₁₂.var.2.1 = c₁₁₀.var.2.1 := hreg_d₄
+  have h10₄ : c₁₁₂.stk (10 : Fin 27) = c₁₁₀.stk (10 : Fin 27) := h10_d₄
+  have hcfg_c₁₁₂ : c₁₁₂ = ⟨some (112 : Fin 168), c₁₁₂.var, c₁₁₂.stk⟩ :=
+    Eq.trans (rfl : c₁₁₂ = ⟨c₁₁₂.l, c₁₁₂.var, c₁₁₂.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₁₂.var, c₁₁₂.stk⟩ : walkPhaseTM.Cfg)) hl₁₁₂)
+  have horb₁₁ := wl_orbit1_of_step_eq
+    (Eq.trans (congrArg walkPhaseTM.step hcfg_c₁₁₂) (wl_a_se11_step c₁₁₂.var c₁₁₂.stk))
+  obtain ⟨k₅, c₁₁₄, horb_d₅, hl₁₁₄, hreg_d₅, h10_d₅⟩ :=
+    wl_A_se12_drain_reaches_114_reg (cfg := ⟨some (113 : Fin 168), c₁₁₂.var, (Function.update c₁₁₂.stk (18 : Fin 27) (false :: false :: false :: c₁₁₂.stk (18 : Fin 27)))⟩) rfl
+  have hreg₅ : c₁₁₄.var.2.1 = c₁₁₂.var.2.1 := hreg_d₅
+  have h10₅ : c₁₁₄.stk (10 : Fin 27) = c₁₁₂.stk (10 : Fin 27) := h10_d₅
+  have hcfg_c₁₁₄ : c₁₁₄ = ⟨some (114 : Fin 168), c₁₁₄.var, c₁₁₄.stk⟩ :=
+    Eq.trans (rfl : c₁₁₄ = ⟨c₁₁₄.l, c₁₁₄.var, c₁₁₄.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₁₄.var, c₁₁₄.stk⟩ : walkPhaseTM.Cfg)) hl₁₁₄)
+  have horb₁₃ := wl_orbit1_of_step_eq
+    (Eq.trans (congrArg walkPhaseTM.step hcfg_c₁₁₄) (wl_a_se13_step c₁₁₄.var c₁₁₄.stk))
+  obtain ⟨k₆, c₈₉, horb_d₆, hl₈₉, hreg_d₆, h10_d₆⟩ :=
+    wl_A_se14_drain_reaches_89_reg (cfg := ⟨some (115 : Fin 168), c₁₁₄.var, (Function.update c₁₁₄.stk (18 : Fin 27) (true :: c₁₁₄.stk (18 : Fin 27)))⟩) rfl
+  have hreg₆ : c₈₉.var.2.1 = c₁₁₄.var.2.1 := hreg_d₆
+  have h10₆ : c₈₉.stk (10 : Fin 27) = c₁₁₄.stk (10 : Fin 27) := h10_d₆
+  have p1 := wl_orbit_add (M := k₁ + (1 + (k₂ + ((1 + 1) + (k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆))))))))))) horb₁₂
+  have p2 := wl_orbit_add (M := 1 + (k₂ + ((1 + 1) + (k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆)))))))))) horb_d₁
+  have p3 := wl_orbit_add (M := k₂ + ((1 + 1) + (k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆))))))))) horb₄
+  have p4 := wl_orbit_add (M := (1 + 1) + (k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆)))))))) horb_d₂
+  have p5 := wl_orbit_add (M := k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆))))))) horb₆₇
+  have p6 := wl_orbit_add (M := 1 + (k₄ + (1 + (k₅ + (1 + (k₆)))))) horb_d₃
+  have p7 := wl_orbit_add (M := k₄ + (1 + (k₅ + (1 + (k₆))))) horb₉
+  have p8 := wl_orbit_add (M := 1 + (k₅ + (1 + (k₆)))) horb_d₄
+  have p9 := wl_orbit_add (M := k₅ + (1 + (k₆))) horb₁₁
+  have p10 := wl_orbit_add (M := 1 + (k₆)) horb_d₅
+  have p11 := wl_orbit_add (M := k₆) horb₁₃
+  have t1 := Eq.trans p1 p2
+  have t2 := Eq.trans t1 p3
+  have t3 := Eq.trans t2 p4
+  have t4 := Eq.trans t3 p5
+  have t5 := Eq.trans t4 p6
+  have t6 := Eq.trans t5 p7
+  have t7 := Eq.trans t6 p8
+  have t8 := Eq.trans t7 p9
+  have t9 := Eq.trans t8 p10
+  have t10 := Eq.trans t9 p11
+  refine ⟨(1 + 1) + (k₁ + (1 + (k₂ + ((1 + 1) + (k₃ + (1 + (k₄ + (1 + (k₅ + (1 + (k₆))))))))))), c₈₉, Eq.trans t10 horb_d₆, hl₈₉, ?_, ?_⟩
+  · rw [hreg₆, hreg₅, hreg₄, hreg₃, hreg₂, hreg₁]
+  · rw [h10₆, h10₅, h10₄, h10₃, h10₂, h10₁]
+
+#print axioms wl_A_se_chain_reaches_89_reg
+
+end SeChain
+
+
