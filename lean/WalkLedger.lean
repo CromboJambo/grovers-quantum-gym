@@ -22409,3 +22409,507 @@ theorem wl_a_newctr_reaches_e1 (v : CCReg) (o : List Bool) (S : Fin 27 → List 
   exact wl_reaches_of_exit hstep rfl
 
 #print axioms wl_a_newctr_reaches_e1
+
+-- ================= B.2 inc G1-2 — Region-A E-chain composition: E1(69) → MAT_SEL(116) (Gap #2 increment 2) =================
+-- ================= B.2 inc G1-2 PROBE — Region-A E-chain composition (Gap #2 increment 2) =================
+-- **Goal.** `wl_a_e_chain_reaches_mat_sel`: from any E1(69) config, some orbit reaches MAT_SEL(116).
+-- Closes the cycle-return leg: NEWCTR(68) →[G1-1]→ E1(69) →[THIS]→ MAT_SEL(116).
+--
+-- **Structure.** Four drain families (E3 lenS@23→72, E5 sumS@20→74, E8 lenH@22→77, E10 head@19→116),
+-- each = packaged cons/exhaust wrappers (plain-stack, inline wlE*Stk shape bridge) + list induction
+-- + config headline — the validated wl_A_rfwd_empty template. Composition: eta-bridge entry, single
+-- steps via wl_orbit_succ + simpa [wlOrbit] with INFERRED successors, label unpack via
+-- wl_orbit_label_eq_some binds intermediates as variables, drains apply at variables, right-associated
+-- peel chain (wl_A_drain_pipeline_exit pattern). Labels-only (AC-5d): no slot-10 tracking yet —
+-- that is the G1-4 cycle lemma's _pN re-run work.
+
+
+set_option maxRecDepth 8000 in
+/-- **E3 drain step, packaged (cons).** One drain step from a plain-stack config with lenS@23 =
+    b :: rest reaches cfg₂ with label still 71 and slot 23 = rest. Bridges S into wlE3Stk form
+    pointwise (accumulator := S 18), rides wl_a_e3_some, reads back at the plain type. -/
+theorem wl_a_e3_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h23 : S (23 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (71 : Fin 168) ∧
+      cfg₂.stk (23 : Fin 27) = rest := by
+  have hshape : S = wlE3Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, h23]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE3Stk, hk]
+      · simp [wlE3Stk, hk, hk']
+  have hraw := wl_a_e3_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ =
+      some ⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk rest (false :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (71 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (71 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk rest (false :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE3Stk rest (false :: S (18 : Fin 27)) S (23 : Fin 27) = rest
+  simp [wlE3Stk]
+
+/-- **E3 exhaustion step, packaged.** lenS@23 = [] routes to E4(72); the reached config has slot
+    23 = []. Plain-stack read-back, as in wl_a_e3_drain_step_gen. -/
+theorem wl_a_e3_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h23 : S (23 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (72 : Fin 168) ∧
+      cfg₂.stk (23 : Fin 27) = [] := by
+  have hshape : S = wlE3Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (23 : Fin 27)
+    · subst hk; simp [wlE3Stk, h23]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE3Stk, hk]
+      · simp [wlE3Stk, hk, hk']
+  have hraw := wl_a_e3_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (71 : Fin 168), v, S⟩ =
+      some ⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE3Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (71 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (72 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE3Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE3Stk [] (S (18 : Fin 27)) S (23 : Fin 27) = []
+  simp [wlE3Stk]
+
+/-- **E3 lenS-emptying, list induction.** For every lenS list, any E3(71) config with slot 23 = it
+    has an orbit reaching E4(72) with slot 23 = []. Template: wl_A_rfwd_empty_aux. -/
+theorem wl_A_e3_lenS_empty_aux : ∀ (lenS : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (71 : Fin 168) → cfg.stk (23 : Fin 27) = lenS →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (72 : Fin 168) ∧
+        cfg'.stk (23 : Fin 27) = [] := by
+  intro lenS
+  induction lenS with
+  | nil =>
+    intro cfg h71 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (71 : Fin 168) := by simpa using h71
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e3_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h71 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (71 : Fin 168) := by simpa using h71
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e3_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (71 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **E3 lenS-emptying (config form).** From any E3(71) config, some orbit reaches E4(72) with
+    lenS@23 = []. -/
+theorem wl_A_e3_lenS_empty {cfg : walkPhaseTM.Cfg} (h71 : cfg.l = some (71 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (72 : Fin 168) ∧
+      cfg'.stk (23 : Fin 27) = [] :=
+  wl_A_e3_lenS_empty_aux (cfg.stk (23 : Fin 27)) cfg h71 rfl
+
+set_option maxRecDepth 8000 in
+/-- **E5 drain step, packaged (cons).** sumS@20 = b :: rest at E5(73): self-loop with slot 20 = rest. -/
+theorem wl_a_e5_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h20 : S (20 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (73 : Fin 168) ∧
+      cfg₂.stk (20 : Fin 27) = rest := by
+  have hshape : S = wlE5Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, h20]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE5Stk, hk]
+      · simp [wlE5Stk, hk, hk']
+  have hraw := wl_a_e5_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ =
+      some ⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk rest (b :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (73 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (73 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk rest (b :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE5Stk rest (b :: S (18 : Fin 27)) S (20 : Fin 27) = rest
+  simp [wlE5Stk]
+
+/-- **E5 exhaustion step, packaged.** sumS@20 = [] routes to E6(74). -/
+theorem wl_a_e5_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h20 : S (20 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (74 : Fin 168) ∧
+      cfg₂.stk (20 : Fin 27) = [] := by
+  have hshape : S = wlE5Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (20 : Fin 27)
+    · subst hk; simp [wlE5Stk, h20]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE5Stk, hk]
+      · simp [wlE5Stk, hk, hk']
+  have hraw := wl_a_e5_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (73 : Fin 168), v, S⟩ =
+      some ⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE5Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (73 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (74 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE5Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE5Stk [] (S (18 : Fin 27)) S (20 : Fin 27) = []
+  simp [wlE5Stk]
+
+/-- **E5 sumS-emptying, list induction.** Any E5(73) config reaches E6(74) with slot 20 = []. -/
+theorem wl_A_e5_sumS_empty_aux : ∀ (sumS : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (73 : Fin 168) → cfg.stk (20 : Fin 27) = sumS →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (74 : Fin 168) ∧
+        cfg'.stk (20 : Fin 27) = [] := by
+  intro sumS
+  induction sumS with
+  | nil =>
+    intro cfg h73 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (73 : Fin 168) := by simpa using h73
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e5_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h73 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (73 : Fin 168) := by simpa using h73
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e5_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (73 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **E5 sumS-emptying (config form).** From any E5(73) config, some orbit reaches E6(74) with
+    sumS@20 = []. -/
+theorem wl_A_e5_sumS_empty {cfg : walkPhaseTM.Cfg} (h73 : cfg.l = some (73 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (74 : Fin 168) ∧
+      cfg'.stk (20 : Fin 27) = [] :=
+  wl_A_e5_sumS_empty_aux (cfg.stk (20 : Fin 27)) cfg h73 rfl
+
+set_option maxRecDepth 8000 in
+/-- **E8 drain step, packaged (cons).** lenH@22 = b :: rest at E8(76): self-loop with slot 22 = rest. -/
+theorem wl_a_e8_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h22 : S (22 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (76 : Fin 168) ∧
+      cfg₂.stk (22 : Fin 27) = rest := by
+  have hshape : S = wlE8Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, h22]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE8Stk, hk]
+      · simp [wlE8Stk, hk, hk']
+  have hraw := wl_a_e8_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ =
+      some ⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk rest (false :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (76 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (76 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk rest (false :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE8Stk rest (false :: S (18 : Fin 27)) S (22 : Fin 27) = rest
+  simp [wlE8Stk]
+
+/-- **E8 exhaustion step, packaged.** lenH@22 = [] routes to E9(77). -/
+theorem wl_a_e8_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h22 : S (22 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (77 : Fin 168) ∧
+      cfg₂.stk (22 : Fin 27) = [] := by
+  have hshape : S = wlE8Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (22 : Fin 27)
+    · subst hk; simp [wlE8Stk, h22]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE8Stk, hk]
+      · simp [wlE8Stk, hk, hk']
+  have hraw := wl_a_e8_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (76 : Fin 168), v, S⟩ =
+      some ⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE8Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (76 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (77 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE8Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE8Stk [] (S (18 : Fin 27)) S (22 : Fin 27) = []
+  simp [wlE8Stk]
+
+/-- **E8 lenH-emptying, list induction.** Any E8(76) config reaches E9(77) with slot 22 = []. -/
+theorem wl_A_e8_lenH_empty_aux : ∀ (lenH : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (76 : Fin 168) → cfg.stk (22 : Fin 27) = lenH →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (77 : Fin 168) ∧
+        cfg'.stk (22 : Fin 27) = [] := by
+  intro lenH
+  induction lenH with
+  | nil =>
+    intro cfg h76 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (76 : Fin 168) := by simpa using h76
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e8_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h76 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (76 : Fin 168) := by simpa using h76
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e8_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (76 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **E8 lenH-emptying (config form).** From any E8(76) config, some orbit reaches E9(77) with
+    lenH@22 = []. -/
+theorem wl_A_e8_lenH_empty {cfg : walkPhaseTM.Cfg} (h76 : cfg.l = some (76 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (77 : Fin 168) ∧
+      cfg'.stk (22 : Fin 27) = [] :=
+  wl_A_e8_lenH_empty_aux (cfg.stk (22 : Fin 27)) cfg h76 rfl
+
+set_option maxRecDepth 8000 in
+/-- **E10 drain step, packaged (cons).** head@19 = b :: rest at E10(78): self-loop with slot 19 = rest. -/
+theorem wl_a_e10_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (S : Fin 27 → List Bool) (h19 : S (19 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (78 : Fin 168) ∧
+      cfg₂.stk (19 : Fin 27) = rest := by
+  have hshape : S = wlE10Stk (b :: rest) (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, h19]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE10Stk, hk]
+      · simp [wlE10Stk, hk, hk']
+  have hraw := wl_a_e10_some v b rest (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ =
+      some ⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk rest (b :: S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (78 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (78 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk rest (b :: S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE10Stk rest (b :: S (18 : Fin 27)) S (19 : Fin 27) = rest
+  simp [wlE10Stk]
+
+/-- **E10 exhaustion step, packaged.** head@19 = [] routes to MAT_SEL(116) — the region-A E-chain
+    exit (δ WalkPhase.lean:776; REGION-A DIVERGENCE from L's DRIVER(59) exit). -/
+theorem wl_a_e10_exhaust_gen (v : CCReg) (S : Fin 27 → List Bool)
+    (h19 : S (19 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ ∧
+      cfg₂.l = some (116 : Fin 168) ∧
+      cfg₂.stk (19 : Fin 27) = [] := by
+  have hshape : S = wlE10Stk [] (S (18 : Fin 27)) S := by
+    funext k
+    by_cases hk : k = (19 : Fin 27)
+    · subst hk; simp [wlE10Stk, h19]
+    · by_cases hk' : k = (18 : Fin 27)
+      · subst hk'; simp [wlE10Stk, hk]
+      · simp [wlE10Stk, hk, hk']
+  have hraw := wl_a_e10_none v (S (18 : Fin 27)) S
+  have hstep : walkPhaseTM.step ⟨some (78 : Fin 168), v, S⟩ =
+      some ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+        wlE10Stk [] (S (18 : Fin 27)) S⟩ :=
+    Eq.trans (congrArg walkPhaseTM.step
+      (congrArg (fun T => (⟨some (78 : Fin 168), v, T⟩ : walkPhaseTM.Cfg)) hshape)) hraw
+  refine ⟨⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      wlE10Stk [] (S (18 : Fin 27)) S⟩, hstep, rfl, ?_⟩
+  show wlE10Stk [] (S (18 : Fin 27)) S (19 : Fin 27) = []
+  simp [wlE10Stk]
+
+/-- **E10 head-emptying, list induction.** Any E10(78) config reaches MAT_SEL(116) with slot 19 = []. -/
+theorem wl_A_e10_head_empty_aux : ∀ (head : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (78 : Fin 168) → cfg.stk (19 : Fin 27) = head →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+        cfg'.stk (19 : Fin 27) = [] := by
+  intro head
+  induction head with
+  | nil =>
+    intro cfg h78 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (78 : Fin 168) := by simpa using h78
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e10_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h78 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (78 : Fin 168) := by simpa using h78
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_e10_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (78 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **E10 head-emptying (config form).** From any E10(78) config, some orbit reaches MAT_SEL(116)
+    with head@19 = []. -/
+theorem wl_A_e10_head_empty {cfg : walkPhaseTM.Cfg} (h78 : cfg.l = some (78 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) ∧
+      cfg'.stk (19 : Fin 27) = [] :=
+  wl_A_e10_head_empty_aux (cfg.stk (19 : Fin 27)) cfg h78 rfl
+
+/-- **Orbit-1 packaging.** A step equation yields the one-step orbit claim with the successor
+    INFERRED from the equation (no literal transcription). Packages the landed idiom
+    `have hp := wl_orbit_succ h 0; simpa [wlOrbit] using hp` (WalkLedger.lean:3563 pattern) as a
+    reusable fact. -/
+theorem wl_orbit1_of_step_eq {cfg cfg' : walkPhaseTM.Cfg}
+    (h : walkPhaseTM.step cfg = some cfg') : wlOrbit 1 cfg = some cfg' := by
+  have hp := wl_orbit_succ h 0
+  simpa [wlOrbit] using hp
+
+set_option maxRecDepth 40000 in
+/-- **Region-A E-chain composition — cycle-return leg.** From any E1(69) config, some orbit reaches
+    MAT_SEL(116). Chain: E1→E2 (2 steps) → E3 lenS drain → E4 (1) → E5 sumS drain → E6→E7 (2) →
+    E8 lenH drain → E9 (1) → E10 head drain → MAT_SEL. With G1-1 (NEWCTR(68) → E1), this closes the
+    generic cell loop's return path: 116 →[GEN chain]→ ... → 68 →[G1-1]→ 69 →[THIS]→ 116.
+    Labels-only (AC-5d): no GENFUEL@10 tracking — the WF cycle lemma (G1-4) re-runs these legs with
+    slot-preservation conjuncts (_pN pattern).
+
+    Proof structure: eta-bridge the entry config (A-4d pattern); single-step legs ride
+    wl_orbit1_of_step_eq with INFERRED successors; label unpack via wl_orbit_label_eq_some binds
+    intermediates as VARIABLES; drains apply at variables; right-associated peel chain
+    (wl_A_drain_pipeline_exit pattern). The only literal transcription is e1's successor stack
+    (shallow tower), needed as e2's argument. -/
+theorem wl_a_e_chain_reaches_mat_sel {cfg : walkPhaseTM.Cfg}
+    (h69 : cfg.l = some (69 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (116 : Fin 168) := by
+  -- Concrete shape of cfg via structure eta + the label equality h69 (A-4d repair pattern)
+  have hcfg : cfg = ⟨some (69 : Fin 168), cfg.var, cfg.stk⟩ :=
+    Eq.trans (rfl : cfg = ⟨cfg.l, cfg.var, cfg.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, cfg.var, cfg.stk⟩ : walkPhaseTM.Cfg)) h69)
+  rw [hcfg]
+  -- Legs E1→E2: single steps; successors INFERRED via wl_orbit1_of_step_eq
+  have hstep₁ := wl_a_e1_step cfg.var cfg.stk
+  have horb₁ := wl_orbit1_of_step_eq hstep₁
+  have hstep₂ := wl_a_e2_step cfg.var
+    (Function.update cfg.stk (18 : Fin 27) (false :: true :: false :: cfg.stk (18 : Fin 27)))
+  have horb₂ := wl_orbit1_of_step_eq hstep₂
+  have horb₁₂ := Eq.trans (wl_orbit_add (M := 1) horb₁) horb₂
+  -- Unpack the label: intermediate config bound as a VARIABLE (no deep literals anywhere)
+  have hlabel₇₁ : wlOrbitLabel (1 + 1) ⟨some (69 : Fin 168), cfg.var, cfg.stk⟩ = some (71 : Fin 168) := by
+    show (wlOrbit (1 + 1) ⟨some (69 : Fin 168), cfg.var, cfg.stk⟩).bind (fun c => c.l)
+        = some (71 : Fin 168)
+    rw [horb₁₂]
+    rfl
+  obtain ⟨c₇₁, horb₂', hl₂⟩ := wl_orbit_label_eq_some hlabel₇₁
+  -- E3 lenS drain at c₇₁ (variable)
+  obtain ⟨k₃, c₇₂, horb₃, hl₃, _⟩ := wl_A_e3_lenS_empty hl₂
+  -- Leg E4: single step at c₇₂ (variable); eta-bridge + congrArg transport
+  have hcfg₄ : c₇₂ = ⟨some (72 : Fin 168), c₇₂.var, c₇₂.stk⟩ :=
+    Eq.trans (rfl : c₇₂ = ⟨c₇₂.l, c₇₂.var, c₇₂.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₂.var, c₇₂.stk⟩ : walkPhaseTM.Cfg)) hl₃)
+  have hstep₄ := wl_a_e4_step c₇₂.var c₇₂.stk
+  have horb₄ := wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₄) hstep₄)
+  have hlabel₇₃ : wlOrbitLabel 1 c₇₂ = some (73 : Fin 168) := by
+    show (wlOrbit 1 c₇₂).bind (fun c => c.l) = some (73 : Fin 168)
+    rw [horb₄]
+    rfl
+  obtain ⟨c₇₃, horb₄', hl₄⟩ := wl_orbit_label_eq_some hlabel₇₃
+  -- E5 sumS drain at c₇₃ (variable)
+  obtain ⟨k₅, c₇₄, horb₅, hl₅, _⟩ := wl_A_e5_sumS_empty hl₄
+  -- Legs E6→E7: two single steps at c₇₄ (variable)
+  have hcfg₆ : c₇₄ = ⟨some (74 : Fin 168), c₇₄.var, c₇₄.stk⟩ :=
+    Eq.trans (rfl : c₇₄ = ⟨c₇₄.l, c₇₄.var, c₇₄.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₄.var, c₇₄.stk⟩ : walkPhaseTM.Cfg)) hl₅)
+  have hstep₆ := wl_a_e6_step c₇₄.var c₇₄.stk
+  have horb₆ := wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₆) hstep₆)
+  have hstep₇ := wl_a_e7_step c₇₄.var
+    (Function.update c₇₄.stk (18 : Fin 27) (true :: false :: false :: c₇₄.stk (18 : Fin 27)))
+  have horb₇ := wl_orbit1_of_step_eq hstep₇
+  have horb₆₇ := Eq.trans (wl_orbit_add (M := 1) horb₆) horb₇
+  have hlabel₇₆ : wlOrbitLabel (1 + 1) c₇₄ = some (76 : Fin 168) := by
+    show (wlOrbit (1 + 1) c₇₄).bind (fun c => c.l) = some (76 : Fin 168)
+    rw [horb₆₇]
+    rfl
+  obtain ⟨c₇₆, horb₆₇', hl₆⟩ := wl_orbit_label_eq_some hlabel₇₆
+  -- E8 lenH drain at c₇₆ (variable)
+  obtain ⟨k₈, c₇₇, horb₈, hl₈, _⟩ := wl_A_e8_lenH_empty hl₆
+  -- Leg E9: single step at c₇₇ (variable)
+  have hcfg₉ : c₇₇ = ⟨some (77 : Fin 168), c₇₇.var, c₇₇.stk⟩ :=
+    Eq.trans (rfl : c₇₇ = ⟨c₇₇.l, c₇₇.var, c₇₇.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₇₇.var, c₇₇.stk⟩ : walkPhaseTM.Cfg)) hl₈)
+  have hstep₉ := wl_a_e9_step c₇₇.var c₇₇.stk
+  have horb₉ := wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg₉) hstep₉)
+  have hlabel₇₈ : wlOrbitLabel 1 c₇₇ = some (78 : Fin 168) := by
+    show (wlOrbit 1 c₇₇).bind (fun c => c.l) = some (78 : Fin 168)
+    rw [horb₉]
+    rfl
+  obtain ⟨c₇₈, horb₉', hl₉⟩ := wl_orbit_label_eq_some hlabel₇₈
+  -- E10 head drain at c₇₈ (variable) → MAT_SEL(116)
+  obtain ⟨k₁₀, c₁₁₆, horb₁₀, hl₁₀, _⟩ := wl_A_e10_head_empty hl₉
+  -- Peel chain: right-associated total ((1+1) segments match the inferred orbit equations exactly)
+  refine ⟨(1 + 1) + (k₃ + (1 + (k₅ + ((1 + 1) + (k₈ + (1 + k₁₀)))))), c₁₁₆, ?_, hl₁₀⟩
+  have h_add1 := wl_orbit_add (M := k₃ + (1 + (k₅ + ((1 + 1) + (k₈ + (1 + k₁₀)))))) horb₂'
+  have h_add2 := wl_orbit_add (M := 1 + (k₅ + ((1 + 1) + (k₈ + (1 + k₁₀))))) horb₃
+  have h_add3 := wl_orbit_add (M := k₅ + ((1 + 1) + (k₈ + (1 + k₁₀)))) horb₄'
+  have h_add4 := wl_orbit_add (M := (1 + 1) + (k₈ + (1 + k₁₀))) horb₅
+  have h_add5 := wl_orbit_add (M := k₈ + (1 + k₁₀)) horb₆₇'
+  have h_add6 := wl_orbit_add (M := 1 + k₁₀) horb₈
+  have h_add7 := wl_orbit_add (M := k₁₀) horb₉'
+  rw [h_add1, h_add2, h_add3, h_add4, h_add5, h_add6, h_add7]
+  exact horb₁₀
+
+#print axioms wl_orbit1_of_step_eq
+#print axioms wl_a_e3_drain_step_gen
+#print axioms wl_a_e3_exhaust_gen
+#print axioms wl_A_e3_lenS_empty_aux
+#print axioms wl_A_e3_lenS_empty
+#print axioms wl_a_e5_drain_step_gen
+#print axioms wl_a_e5_exhaust_gen
+#print axioms wl_A_e5_sumS_empty_aux
+#print axioms wl_A_e5_sumS_empty
+#print axioms wl_a_e8_drain_step_gen
+#print axioms wl_a_e8_exhaust_gen
+#print axioms wl_A_e8_lenH_empty_aux
+#print axioms wl_A_e8_lenH_empty
+#print axioms wl_a_e10_drain_step_gen
+#print axioms wl_a_e10_exhaust_gen
+#print axioms wl_A_e10_head_empty_aux
+#print axioms wl_A_e10_head_empty
+#print axioms wl_a_e_chain_reaches_mat_sel
