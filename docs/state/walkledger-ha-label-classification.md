@@ -1,7 +1,7 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: classification complete; dispatch layer at 24/62 covered labels (batches 2–3 landed `09d70ec`, `6fa056a`).
-Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3).
+Status: classification complete; dispatch layer at 31/62 covered labels (batches 2–4 landed `09d70ec`, `6fa056a`, `d661c12`).
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3), `d661c12` (batch 4).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -9,8 +9,8 @@ this pass (see per-table notes).
 
 ## Terminal corridors and covered set
 
-**Covered labels (24)** — `wlATerminates` proved at each:
-{61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 74, 75, 77, 79, 85, 86, 87, 88, 89, 92, 102, 116, 161}.
+**Covered labels (31)** — `wlATerminates` proved at each:
+{61–70, 72, 74, 75, 77, 79–84, 85–89, 90–92, 102, 116, 161}.
 
 Two terminal corridors close every route:
 
@@ -75,7 +75,7 @@ Bool `cases` order is false-first; tuple registers must keep all five components
 composition hypothesis names must be ASCII-consistent; definition order matters for
 term_62 → term_63.
 
-### Corridor EN — entry corridor (7 labels)
+### Corridor EN — entry corridor (7 labels) — CLOSED in inc 11g-vi (`d661c12`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
@@ -86,6 +86,15 @@ term_62 → term_63.
 | 84 | case-split @10: cons →[wl_skel_g_step_pack]→ 90; nil →[wl_a_skel_g_none_gen]→ 61 [term_61] | both branches carry (verified: pack has pos-2 conjunct; none_gen register `(none, v.2.1, …)`) | then 90 →[cc_a]→ 91 →[cc_b]→ 92 [term_92] |
 | 90 | →[entry_cc_a_ctr_empty_stk10_reg]→ 91 →[entry_cc_b_scr_empty_stk10_reg]→ 92 [term_92] | carry + @10 (verified) | self-loop at 90 inside drain |
 | 91 | →[entry_cc_b_scr_empty_stk10_reg]→ 92 [term_92] | carry + @10 | self-loop inside drain |
+
+**Resolved (inc 11g-vi, `d661c12`)**: all six entry drains are uniform opaque-friendly
+corollaries (`{cfg} (hN)` → ∃ orbit to next label with slot-empty + @10 carry + pos-2
+carry); term lemmas chain them with `Eq.trans hg hnone` threading. 84's @10 split uses the
+repo idiom `cases hstk : S (10 : Fin 27) with | nil | cons b rest`; nil branch rides the
+verbatim-register `wl_a_skel_g_none_gen` step fact into term_61, cons branch rides
+`wl_skel_g_step_pack` (orbit-1 to 90, pos-2 carry) into term_90. Pitfall: extracted RHS
+configs must be cut at `:= by` — the statement regex spans the proof body when no blank
+line separates them.
 
 ### Corridor SC — special-cluster interior (9 labels)
 
@@ -152,7 +161,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 |---|---|---|
 | 2 ✓ `09d70ec` | 161 | const-drain strengthening + term_161 (the gap — CLOSED) |
 | 3 ✓ `6fa056a` | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — reginv fact + step lifts + compositions (CLOSED) |
-| 4 | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split |
+| 4 ✓ `d661c12` | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split (CLOSED) |
 | 5 | 93–101 | SC interior — compute/restore/newctr/sv routes |
 | 6 | 103, 105, 107, 108, 110, 112, 114 | SE interior — seN chain composition |
 | 7 | 162–166 | GEN chain — drain routes + gen_skel hop |
