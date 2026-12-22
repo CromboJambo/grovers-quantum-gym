@@ -29909,3 +29909,17 @@ theorem wl_A_term_79 {cfg : walkPhaseTM.Cfg} (h79 : cfg.l = some (79 : Fin 168))
   obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_92 (cfg := c₉₂) hl₁ hreg₁'
   have p := wl_orbit_add (M := N) horb₁
   exact ⟨k + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+-- ============================================================================
+-- Inc 11g-iii: A-region label case split for the universal hA wrapper.
+-- regionOf l = .A forces l into the two concrete bands {61..116} ∪ {161..166};
+-- kernel `decide` over Fin 168 (maxRecDepth raised — 62-way disjunction).
+-- Wrapper use: rcases wl_A_label_cases hreg with rfl | … (62 alternatives),
+-- then dispatch each concrete label through its wl_A_term_N lemma.
+-- ============================================================================
+
+set_option maxRecDepth 20000 in
+theorem wl_A_label_cases {l : Fin 168} (hreg : regionOf l = .A) :
+    l = 61 ∨ l = 62 ∨ l = 63 ∨ l = 64 ∨ l = 65 ∨ l = 66 ∨ l = 67 ∨ l = 68 ∨ l = 69 ∨ l = 70 ∨ l = 71 ∨ l = 72 ∨ l = 73 ∨ l = 74 ∨ l = 75 ∨ l = 76 ∨ l = 77 ∨ l = 78 ∨ l = 79 ∨ l = 80 ∨ l = 81 ∨ l = 82 ∨ l = 83 ∨ l = 84 ∨ l = 85 ∨ l = 86 ∨ l = 87 ∨ l = 88 ∨ l = 89 ∨ l = 90 ∨ l = 91 ∨ l = 92 ∨ l = 93 ∨ l = 94 ∨ l = 95 ∨ l = 96 ∨ l = 97 ∨ l = 98 ∨ l = 99 ∨ l = 100 ∨ l = 101 ∨ l = 102 ∨ l = 103 ∨ l = 104 ∨ l = 105 ∨ l = 106 ∨ l = 107 ∨ l = 108 ∨ l = 109 ∨ l = 110 ∨ l = 111 ∨ l = 112 ∨ l = 113 ∨ l = 114 ∨ l = 115 ∨ l = 116 ∨ l = 161 ∨ l = 162 ∨ l = 163 ∨ l = 164 ∨ l = 165 ∨ l = 166 := by
+  revert l hreg
+  decide
