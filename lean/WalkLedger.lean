@@ -25864,3 +25864,102 @@ theorem wl_walk_terminates_of_A (M : SimpleTM) (T n : ℕ) (w residue : List Boo
     exact horEnd
 
 #print axioms wl_walk_terminates_of_A
+
+/-! ### Increment 11a — FUSED-loop register twin (region A): pos-2 = none at FIN(64)
+
+Item-6 integration leg: register-carrying twin of `wl_a_fused_reaches_fin`.
+The allNone exit clears pos-2 explicitly (`wl_a_fused_allnone` successor witness);
+continuation cases ride the IH endpoint conjunct through the orbit prefix.
+Eight-pattern wlFusedStk split runs at NON-dependent stack level (Cfg's stk field
+is dependent; shaped-stack simp hits transparency walls otherwise). -/
+
+/-- **FUSED continuation-case helper (region A, non-dependent form).** Given an
+explicit FUSED(61) step to RETAIN(62) with `wlDepletionL` strictly dropped, the
+orbit reaches FIN(64) with pos-2 = none — composing the neutral RETAIN→COMPUTE
+routing with the strong-induction hypothesis at the next FUSED config. -/
+theorem wl_a_fused_cont_reaches_fin_reg
+    {d : ℕ}
+    (ih : ∀ (m : ℕ), m < d → ∀ (v' : CCReg) (S' : Fin 27 → List Bool),
+      wlDepletionL S' < m →
+      ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none)
+    {v : CCReg} {stk_cur stk_e : Fin 27 → List Bool} {reg_e : CCReg}
+    (hstep : walkPhaseTM.step ⟨some (61 : Fin 168), v, stk_cur⟩ =
+      some ⟨some (62 : Fin 168), reg_e, stk_e⟩)
+    (hdep : wlDepletionL stk_cur < d)
+    (hdec : wlDepletionL stk_e < wlDepletionL stk_cur) :
+    ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v, stk_cur⟩ = some c' ∧
+      c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none := by
+  obtain ⟨reg₂, stk₂, hr₁, hdep₁⟩ := wl_a_retain_routes_compute reg_e stk_e
+  obtain ⟨reg₃, stk₃, hr₂, hdep₂⟩ := wl_a_compute_routes_fused reg₂ stk₂
+  have hlt : wlDepletionL stk₃ < wlDepletionL stk_cur := by
+    rw [hdep₂, hdep₁]
+    exact hdec
+  obtain ⟨N, c'', horb, hl'', hreg⟩ := ih (wlDepletionL stk_cur) hdep reg₃ stk₃ hlt
+  have A := wl_orbit1_of_step_eq hstep
+  have B := wl_orbit1_of_step_eq hr₁
+  have C := wl_orbit1_of_step_eq hr₂
+  have e₁ := wl_orbit_add (M := 2 + N) A
+  rw [show (1 : ℕ) + (2 + N) = 3 + N by omega] at e₁
+  have e₂ := wl_orbit_add (M := 1 + N) B
+  rw [show (1 : ℕ) + (1 + N) = 2 + N by omega] at e₂
+  have e₃ := wl_orbit_add (M := N) C
+  exact ⟨3 + N, c'', e₁.trans (e₂.trans (e₃.trans horb)), hl'', hreg⟩
+
+/-- **FUSED-loop register twin (region A).** From any FUSED(61) config — arbitrary
+stack, no lockstep assumption — some orbit reaches FIN(64) with position 2 of the
+register cleared to `none`. Register-carrying twin of `wl_a_fused_reaches_fin`:
+the allNone exit clears pos-2 explicitly (`wl_a_fused_allnone` successor witness);
+continuation cases ride the IH endpoint conjunct through the orbit prefix. -/
+theorem wl_a_fused_reaches_fin_reg {cfg : walkPhaseTM.Cfg}
+    (h41 : cfg.l = some (61 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (61 : Fin 168) := by simpa using h41
+  subst hl0
+  have key : ∀ (d : ℕ), ∀ (v' : CCReg) (S' : Fin 27 → List Bool), wlDepletionL S' < d →
+      ∃ N c', wlOrbit N ⟨some (61 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (64 : Fin 168) ∧ c'.var.2.1 = none := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro v' S' hdep
+      have hshape : S' = wlFusedStk (S' (17 : Fin 27)) (S' (16 : Fin 27)) (S' (14 : Fin 27)) S' := by
+        funext k
+        by_cases h17 : k = (17 : Fin 27)
+        · subst h17; simp [wlFusedStk]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlFusedStk, h17]
+          · by_cases h14 : k = (14 : Fin 27)
+            · subst h14; simp [wlFusedStk, h17, h16]
+            · simp [wlFusedStk, h17, h16, h14]
+      rw [hshape] at hdep ⊢
+      generalize ha17 : S' (17 : Fin 27) = A17
+      generalize ha16 : S' (16 : Fin 27) = A16
+      generalize ha14 : S' (14 : Fin 27) = A14
+      rw [ha17, ha16, ha14] at hdep
+      rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+      · -- (nil, nil, nil): all-none exit — the explicit FIN(64) successor carries pos-2 = none
+        exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_fused_allnone v' S'), rfl, rfl⟩
+      · -- (nil, nil, z::c): STR only → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_str_only v' z c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (nil, y::b, nil): CONST only → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_const_only v' y b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (nil, y::b, z::c): CONST+STR → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_const_str v' y z b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (x::a, nil, nil): Ctr only → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_passthrough_ctr v' x a S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (x::a, nil, z::c): Ctr+STR → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_ctr_str v' x z a c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (x::a, y::b, nil): Ctr+CONST → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_ctr_const v' x y a b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+      · -- (x::a, y::b, z::c): all nonempty → RETAIN(62), measure drops
+        exact wl_a_fused_cont_reaches_fin_reg ih (wl_a_fused_some v' x y z a b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega)
+  exact key (wlDepletionL S + 1) v S (Nat.lt_succ_self _)
