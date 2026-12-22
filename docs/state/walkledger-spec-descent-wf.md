@@ -32,8 +32,13 @@ DRIVER_B(130) config via first-reach unpack + the 8f range closure). Inc 9c-3 la
 full chain composition — `wl_walk_terminates_of_A` proves `wlWalkTerminates` from the A hypothesis
 slot alone (zero new machinery: orbit-additivity Eq.trans chains over the landed legs; rMat gate via
 the 9c-1 lift from the post-prelude config; audit finding — WalkInstanceValid gates no leg). Item-7
-assembly complete modulo hA. Next: item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`)
-fills the slot → unconditional `walk_terminates`.
+assembly was complete modulo hA — **hA DISCHARGED 2026-12-22**: dispatch layer 62/62 A-region
+labels (`wl_A_term_N` + post_89, batches 1–7 `663050f`…`0ecacc4`), universal wrapper
+`wl_A_terminates_all` (inc 11g-x `8ce7614`: 62-disjunct decide + per-label dispatch tower),
+capstone `wl_walk_full_termination` (inc 11g-xi `cd34b92`) — unconditional
+`wlWalkTerminates M T n w residue`, axiom-clean `[propext, Classical.choice, Quot.sound]`.
+**Item-7 assembly CLOSED.** Item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`)
+remains a separate future track (measure refinement, not termination).
 
 **Design doc:** `docs/state/walkledger-b2-measure-design.md` §4–§7 authoritative; this spec scopes the
 work, does not restate it. Skill references: `termination-measure-lex.md`, `walkledger-compute-wf.md`.

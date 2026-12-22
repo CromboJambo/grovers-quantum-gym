@@ -1,6 +1,6 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: **DISPATCH LAYER COMPLETE — 62/62 A-region labels have proved termination routes** (batches 1–7 landed `663050f`, `09d70ec`, `6fa056a`, `d661c12`, `6073bba`, `03a8776`, `0ecacc4`). Next: batch 8 = universal wrapper (hA).
+Status: **COMPLETE — dispatch layer (62/62), universal wrapper (`wl_A_terminates_all`, `8ce7614`), and capstone (`wl_walk_full_termination`, `cd34b92`) all landed.** Batches 1–8: `663050f`, `09d70ec`, `6fa056a`, `d661c12`, `6073bba`, `03a8776`, `0ecacc4`, `8ce7614`. The descent WF item-7 assembly leg is CLOSED: unconditional walk termination, axiom-clean `[propext, Classical.choice, Quot.sound]`.
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -186,6 +186,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 | 5 ✓ `6073bba` | 93–101 | SC interior — reginv δ(93) + leg chains + SvPass two-hop (CLOSED) |
 | 6 ✓ `03a8776` | 71, 73, 76, 78, 103–115 | E tails + SE chain (CLOSED; scope corrected to include self-loop tails) |
 | 7 ✓ `0ecacc4` | 162–166 | GEN chain — drains → 166 → gen_skel → 61 (CLOSED; **62/62 complete**) |
+| 8 ✓ `8ce7614` | — | universal wrapper `wl_A_terminates_all` (62-branch decide dispatch) + capstone `wl_walk_full_termination` (`cd34b92`) |
 | 8 | — | universal wrapper: `wl_A_label_cases` (5f51369) + 62-way rcases dispatch |
 
 Each batch lands as its own increment with the acceptance gate above. The wrapper (batch 8)
