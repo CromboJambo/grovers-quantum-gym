@@ -29364,3 +29364,148 @@ theorem wl_A_se_chain_reaches_89_reg {cfg : walkPhaseTM.Cfg}
 end SeChain
 
 
+
+section FusedScStk10
+
+-- ============================================================================
+-- inc 11f-ii-d-i — @10-strengthened FUSED special loop 92 → 95.
+-- The ii-a headline tracks only pos-2 = none; the span composition needs @10
+-- carried too (δ(89) consumes the mode bit). Every loop step preserves @10:
+--   • δ(93) RETAIN_S pushes @19/@22(/@25): preservation from the step eq by
+--     case-split + congrArg pattern-match readback (wl_a_retain_s_stk10);
+--   • δ(94) COMPUTE: bypasses the ∃-routing, uses the concrete wl_a_compute_step_sc
+--     whose RHS stack is the named mirror wlComputeStk (falls through at 10);
+--   • δ(92) FUSED shape facts: RHS stacks are wlFusedStk mirrors over the same
+--     base → @10 readback is rfl at each of the 7 cont call sites.
+-- ============================================================================
+-- ============================================================================
+-- Inc 11f-ii-d-i: @10-strengthened FUSED special loop 92 → 95.
+-- The landed ii-a headline (wl_a_fused_sc_reaches_fin_reg) tracks only
+-- pos-2 = none; the span composition needs @10 carried too (δ(89) consumes
+-- the mode bit). Strengthening route: every loop step preserves @10 —
+--   • δ(93) RETAIN_S pushes @19/@22(/@25): preservation from the step eq by
+--     case-split + congrArg-bind readback (wl_a_retain_s_stk10);
+--   • δ(94) COMPUTE: bypass the ∃-routing, use the concrete wl_a_compute_step_sc
+--     whose RHS stack is the named mirror wlComputeStk (falls through at 10);
+--   • δ(92) FUSED shape facts: RHS stacks are wlFusedStk mirrors over the same
+--     base → @10 readback is rfl at each of the 7 cont call sites.
+-- ============================================================================
+
+theorem wl_a_retain_s_stk10 (v : CCReg) (S S' : Fin 27 → List Bool) (reg' : CCReg)
+    (h : walkPhaseTM.step ⟨some (93 : Fin 168), v, S⟩ = some ⟨some (94 : Fin 168), reg', S'⟩) :
+    S' (10 : Fin 27) = S (10 : Fin 27) := by
+  rcases v with ⟨oa, ob, oc, c4, c5⟩
+  rcases oa with _ | d <;> rcases oc with _ | z
+  all_goals
+    exact (congrArg (fun (o : Option walkPhaseTM.Cfg) =>
+      match o with | some c => c.stk (10 : Fin 27) | none => []) h).symm
+
+theorem wl_a_compute_stk10 (v : CCReg) (S : Fin 27 → List Bool) :
+    (wlComputeStk v S) (10 : Fin 27) = S (10 : Fin 27) := rfl
+
+theorem wl_a_fused_sc_cont_reaches_fin_stk10_reg
+    {d : ℕ}
+    (ih : ∀ (m : ℕ), m < d → ∀ (v' : CCReg) (S' : Fin 27 → List Bool),
+      wlDepletionL S' < m →
+      ∃ N c', wlOrbit N ⟨some (92 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (95 : Fin 168) ∧ c'.var.2.1 = none ∧ c'.stk (10 : Fin 27) = S' (10 : Fin 27))
+    {v : CCReg} {stk_cur stk_e : Fin 27 → List Bool} {reg_e : CCReg}
+    (hstep : walkPhaseTM.step ⟨some (92 : Fin 168), v, stk_cur⟩ =
+      some ⟨some (93 : Fin 168), reg_e, stk_e⟩)
+    (hdep : wlDepletionL stk_cur < d)
+    (hdec : wlDepletionL stk_e < wlDepletionL stk_cur)
+    (h10step : stk_e (10 : Fin 27) = stk_cur (10 : Fin 27)) :
+    ∃ N c', wlOrbit N ⟨some (92 : Fin 168), v, stk_cur⟩ = some c' ∧
+      c'.l = some (95 : Fin 168) ∧ c'.var.2.1 = none ∧ c'.stk (10 : Fin 27) = stk_cur (10 : Fin 27) := by
+  obtain ⟨reg₂, stk₂, hr₁, hdep₁⟩ := wl_a_retain_s_routes_compute reg_e stk_e
+  have h10₁ : stk₂ (10 : Fin 27) = stk_e (10 : Fin 27) :=
+    wl_a_retain_s_stk10 reg_e stk_e stk₂ reg₂ hr₁
+  -- concrete compute step: RHS stack is the named mirror wlComputeStk (no ∃ opacity)
+  have hr₂ : walkPhaseTM.step ⟨some (94 : Fin 168), reg₂, stk₂⟩ =
+      some ⟨some (92 : Fin 168),
+        (reg₂.1, reg₂.2.1, reg₂.2.2.1, faCarryO reg₂.1 reg₂.2.1 reg₂.2.2.2.1,
+         faCarryO reg₂.1 reg₂.2.2.1 reg₂.2.2.2.2),
+        wlComputeStk reg₂ stk₂⟩ := wl_a_compute_step_sc reg₂ stk₂
+  have hdep₂ : wlDepletionL (wlComputeStk reg₂ stk₂) = wlDepletionL stk₂ := by
+    simp [wlDepletionL, wlComputeStk]
+  have hlt : wlDepletionL (wlComputeStk reg₂ stk₂) < wlDepletionL stk_cur := by
+    rw [hdep₂, hdep₁]
+    exact hdec
+  obtain ⟨N, c'', horb, hl'', hreg, h10⟩ :=
+    ih (wlDepletionL stk_cur) hdep
+      (reg₂.1, reg₂.2.1, reg₂.2.2.1, faCarryO reg₂.1 reg₂.2.1 reg₂.2.2.2.1,
+       faCarryO reg₂.1 reg₂.2.2.1 reg₂.2.2.2.2)
+      (wlComputeStk reg₂ stk₂) hlt
+  have A := wl_orbit1_of_step_eq hstep
+  have B := wl_orbit1_of_step_eq hr₁
+  have C := wl_orbit1_of_step_eq hr₂
+  have e₁ := wl_orbit_add (M := 2 + N) A
+  rw [show (1 : ℕ) + (2 + N) = 3 + N by omega] at e₁
+  have e₂ := wl_orbit_add (M := 1 + N) B
+  rw [show (1 : ℕ) + (1 + N) = 2 + N by omega] at e₂
+  have e₃ := wl_orbit_add (M := N) C
+  have h10chain : c''.stk (10 : Fin 27) = stk_cur (10 : Fin 27) :=
+    Eq.trans h10 (Eq.trans (wl_a_compute_stk10 reg₂ stk₂) (Eq.trans h10₁ h10step))
+  exact ⟨3 + N, c'', e₁.trans (e₂.trans (e₃.trans horb)), hl'', hreg, h10chain⟩
+
+theorem wl_a_fused_sc_reaches_fin_stk10_reg {cfg : walkPhaseTM.Cfg}
+    (h92 : cfg.l = some (92 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (95 : Fin 168) ∧
+      c'.var.2.1 = none ∧ c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (92 : Fin 168) := by simpa using h92
+  subst hl0
+  have key : ∀ (d : ℕ), ∀ (v' : CCReg) (S' : Fin 27 → List Bool), wlDepletionL S' < d →
+      ∃ N c', wlOrbit N ⟨some (92 : Fin 168), v', S'⟩ = some c' ∧
+        c'.l = some (95 : Fin 168) ∧ c'.var.2.1 = none ∧
+        c'.stk (10 : Fin 27) = S' (10 : Fin 27) := by
+    intro d
+    induction d using Nat.strong_induction_on with
+    | _ d ih =>
+      intro v' S' hdep
+      have hshape : S' = wlFusedStk (S' (17 : Fin 27)) (S' (16 : Fin 27)) (S' (14 : Fin 27)) S' := by
+        funext k
+        by_cases h17 : k = (17 : Fin 27)
+        · subst h17; simp [wlFusedStk]
+        · by_cases h16 : k = (16 : Fin 27)
+          · subst h16; simp [wlFusedStk, h17]
+          · by_cases h14 : k = (14 : Fin 27)
+            · subst h14; simp [wlFusedStk, h17, h16]
+            · simp [wlFusedStk, h17, h16, h14]
+      rw [hshape] at hdep ⊢
+      generalize ha17 : S' (17 : Fin 27) = A17
+      generalize ha16 : S' (16 : Fin 27) = A16
+      generalize ha14 : S' (14 : Fin 27) = A14
+      rw [ha17, ha16, ha14] at hdep
+      rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+      · -- (nil, nil, nil): all-none exit — stack unchanged by the explicit FIN(95) successor
+        exact ⟨1, _, wl_orbit1_of_step_eq (wl_a_fused_allnone_sc v' S'), rfl, rfl, rfl⟩
+      · -- (nil, nil, z::c): STR only → RETAIN(93), measure drops; @10 preserved (mirror readback)
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_str_only_sc v' z c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (nil, y::b, nil): CONST only → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_const_only_sc v' y b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (nil, y::b, z::c): CONST+STR → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_const_str_sc v' y z b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (x::a, nil, nil): Ctr only → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_passthrough_ctr_sc v' x a S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (x::a, nil, z::c): Ctr+STR → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_ctr_str_sc v' x z a c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (x::a, y::b, nil): Ctr+CONST → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_ctr_const_sc v' x y a b S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+      · -- (x::a, y::b, z::c): all nonempty → RETAIN(93), measure drops
+        exact wl_a_fused_sc_cont_reaches_fin_stk10_reg ih (wl_a_fused_some_sc v' x y z a b c S') hdep
+          (by simp [wlDepletionL_fusedStk] <;> omega) rfl
+  exact key (wlDepletionL S + 1) v S (Nat.lt_succ_self _)
+
+end FusedScStk10
+
+#print axioms wl_a_retain_s_stk10
+#print axioms wl_a_compute_stk10
+#print axioms wl_a_fused_sc_cont_reaches_fin_stk10_reg
+#print axioms wl_a_fused_sc_reaches_fin_stk10_reg
