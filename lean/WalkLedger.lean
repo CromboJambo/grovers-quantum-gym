@@ -22913,3 +22913,353 @@ theorem wl_a_e_chain_reaches_mat_sel {cfg : walkPhaseTM.Cfg}
 #print axioms wl_A_e10_head_empty_aux
 #print axioms wl_A_e10_head_empty
 #print axioms wl_a_e_chain_reaches_mat_sel
+
+-- ================= B.2 inc G1-3a — GEN chain traversal: 162/164 → FUSED(61) (Gap #2 increment 3a) =================
+-- ================= B.2 inc G1-3a PROBE — GEN chain traversal: 162/164 → FUSED(61) (Gap #2 increment 3a) =================
+-- **Goal.** `wl_a_gen_mf_traverse` / `wl_a_gen_mt_traverse`: from any GEN_MF_A(162) or
+-- GEN_MT_A(164) config, some orbit reaches FUSED(61). Forward half of the generic cell loop:
+-- MAT_SEL(116) →[dispatch]→ 162/164 →[THIS]→ 61 →[G1-3b]→ NEWCTR(68) →[G1-1]→ E-chain → MAT_SEL.
+--
+-- **Structure.** Four drain families on the GEN slots, each = thin ∃-packagers over the landed
+-- equation facts (wl_a_gen_*_some/none_gen — already plain-stack with slot hypotheses, no shape
+-- bridge needed) + list induction + config headline: MF_A PF@12→163, MF_B SCR@11→166, MT_A PT@13→
+-- 165, MT_B SCR@11→166. Traverses compose drain → drain → skel single step (wl_orbit1_of_step_eq +
+-- A-4e `exact ⟨_, h, rfl⟩` witness pattern). Labels-only (AC-5d): GEN_MF_B/MT_B dual-push the popped
+-- bit back onto @12/@13 — fuel duplication is a G1-4 WF-measure concern, irrelevant here.
+
+
+set_option maxRecDepth 8000 in
+/-- **GEN_MF_A drain step, packaged (cons).** PF@12 = b :: rest at 162: self-loop with slot 12 = rest.
+    Thin ∃-packaging of wl_a_gen_mf_a_some_gen (equation → existential with slot readback). -/
+theorem wl_a_gen_mf_a_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h12 : stk (12 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (162 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (162 : Fin 168) ∧
+      cfg₂.stk (12 : Fin 27) = rest := by
+  refine ⟨⟨some (162 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (12 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩,
+    wl_a_gen_mf_a_some_gen v b rest stk h12, rfl, ?_⟩
+  show (Function.update (Function.update stk (12 : Fin 27) rest)
+      (11 : Fin 27) (b :: stk (11 : Fin 27))) (12 : Fin 27) = rest
+  simp [Function.update]
+
+/-- **GEN_MF_A exhaustion step, packaged.** PF@12 = [] routes to GEN_MF_B(163). -/
+theorem wl_a_gen_mf_a_exhaust_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h12 : stk (12 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (162 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (163 : Fin 168) ∧
+      cfg₂.stk (12 : Fin 27) = [] := by
+  refine ⟨⟨some (163 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (12 : Fin 27) []⟩,
+    wl_a_gen_mf_a_none_gen v stk h12, rfl, ?_⟩
+  show (Function.update stk (12 : Fin 27) []) (12 : Fin 27) = []
+  simp [Function.update]
+
+/-- **GEN_MF_A PF-emptying, list induction.** Any 162 config reaches 163 with PF@12 = []. -/
+theorem wl_A_gen_mf_a_pf_empty_aux : ∀ (pf : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (162 : Fin 168) → cfg.stk (12 : Fin 27) = pf →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (163 : Fin 168) ∧
+        cfg'.stk (12 : Fin 27) = [] := by
+  intro pf
+  induction pf with
+  | nil =>
+    intro cfg h162 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (162 : Fin 168) := by simpa using h162
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mf_a_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (162 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h162 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (162 : Fin 168) := by simpa using h162
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mf_a_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (162 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **GEN_MF_A PF-emptying (config form).** From any 162 config, some orbit reaches 163 with PF@12 = []. -/
+theorem wl_A_gen_mf_a_pf_empty {cfg : walkPhaseTM.Cfg} (h162 : cfg.l = some (162 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (163 : Fin 168) ∧
+      cfg'.stk (12 : Fin 27) = [] :=
+  wl_A_gen_mf_a_pf_empty_aux (cfg.stk (12 : Fin 27)) cfg h162 rfl
+
+set_option maxRecDepth 8000 in
+/-- **GEN_MF_B drain step, packaged (cons).** SCR@11 = b :: rest at 163: self-loop with slot 11 = rest
+    (dual-push CONST@16 + PF@12 — the @12 re-population is invisible to this induction). -/
+theorem wl_a_gen_mf_b_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (163 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (163 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = rest := by
+  refine ⟨⟨some (163 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (12 : Fin 27) (b :: stk (12 : Fin 27))⟩,
+    wl_a_gen_mf_b_some_gen v b rest stk h11, rfl, ?_⟩
+  show (Function.update
+      (Function.update (Function.update stk (11 : Fin 27) rest)
+        (16 : Fin 27) (b :: stk (16 : Fin 27)))
+      (12 : Fin 27) (b :: stk (12 : Fin 27))) (11 : Fin 27) = rest
+  simp [Function.update]
+
+/-- **GEN_MF_B exhaustion step, packaged.** SCR@11 = [] routes to GEN_SKEL(166). -/
+theorem wl_a_gen_mf_b_exhaust_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (163 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (166 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = [] := by
+  refine ⟨⟨some (166 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩,
+    wl_a_gen_mf_b_none_gen v stk h11, rfl, ?_⟩
+  show (Function.update stk (11 : Fin 27) []) (11 : Fin 27) = []
+  simp [Function.update]
+
+/-- **GEN_MF_B SCR-emptying, list induction.** Any 163 config reaches 166 with SCR@11 = []. -/
+theorem wl_A_gen_mf_b_scr_empty_aux : ∀ (scr : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (163 : Fin 168) → cfg.stk (11 : Fin 27) = scr →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (166 : Fin 168) ∧
+        cfg'.stk (11 : Fin 27) = [] := by
+  intro scr
+  induction scr with
+  | nil =>
+    intro cfg h163 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (163 : Fin 168) := by simpa using h163
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mf_b_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (163 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h163 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (163 : Fin 168) := by simpa using h163
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mf_b_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (163 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **GEN_MF_B SCR-emptying (config form).** From any 163 config, some orbit reaches 166 with SCR@11 = []. -/
+theorem wl_A_gen_mf_b_scr_empty {cfg : walkPhaseTM.Cfg} (h163 : cfg.l = some (163 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (166 : Fin 168) ∧
+      cfg'.stk (11 : Fin 27) = [] :=
+  wl_A_gen_mf_b_scr_empty_aux (cfg.stk (11 : Fin 27)) cfg h163 rfl
+
+set_option maxRecDepth 8000 in
+/-- **GEN_MT_A drain step, packaged (cons).** PT@13 = b :: rest at 164: self-loop with slot 13 = rest. -/
+theorem wl_a_gen_mt_a_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h13 : stk (13 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (164 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (164 : Fin 168) ∧
+      cfg₂.stk (13 : Fin 27) = rest := by
+  refine ⟨⟨some (164 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update stk (13 : Fin 27) rest)
+        (11 : Fin 27) (b :: stk (11 : Fin 27))⟩,
+    wl_a_gen_mt_a_some_gen v b rest stk h13, rfl, ?_⟩
+  show (Function.update (Function.update stk (13 : Fin 27) rest)
+      (11 : Fin 27) (b :: stk (11 : Fin 27))) (13 : Fin 27) = rest
+  simp [Function.update]
+
+/-- **GEN_MT_A exhaustion step, packaged.** PT@13 = [] routes to GEN_MT_B(165). -/
+theorem wl_a_gen_mt_a_exhaust_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h13 : stk (13 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (164 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (165 : Fin 168) ∧
+      cfg₂.stk (13 : Fin 27) = [] := by
+  refine ⟨⟨some (165 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (13 : Fin 27) []⟩,
+    wl_a_gen_mt_a_none_gen v stk h13, rfl, ?_⟩
+  show (Function.update stk (13 : Fin 27) []) (13 : Fin 27) = []
+  simp [Function.update]
+
+/-- **GEN_MT_A PT-emptying, list induction.** Any 164 config reaches 165 with PT@13 = []. -/
+theorem wl_A_gen_mt_a_pt_empty_aux : ∀ (pt : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (164 : Fin 168) → cfg.stk (13 : Fin 27) = pt →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (165 : Fin 168) ∧
+        cfg'.stk (13 : Fin 27) = [] := by
+  intro pt
+  induction pt with
+  | nil =>
+    intro cfg h164 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (164 : Fin 168) := by simpa using h164
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mt_a_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (164 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h164 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (164 : Fin 168) := by simpa using h164
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mt_a_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (164 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **GEN_MT_A PT-emptying (config form).** From any 164 config, some orbit reaches 165 with PT@13 = []. -/
+theorem wl_A_gen_mt_a_pt_empty {cfg : walkPhaseTM.Cfg} (h164 : cfg.l = some (164 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (165 : Fin 168) ∧
+      cfg'.stk (13 : Fin 27) = [] :=
+  wl_A_gen_mt_a_pt_empty_aux (cfg.stk (13 : Fin 27)) cfg h164 rfl
+
+set_option maxRecDepth 8000 in
+/-- **GEN_MT_B drain step, packaged (cons).** SCR@11 = b :: rest at 165: self-loop with slot 11 = rest
+    (dual-push CONST@16 + PT@13). -/
+theorem wl_a_gen_mt_b_drain_step_gen (v : CCReg) (b : Bool) (rest : List Bool)
+    (stk : Fin 27 → List Bool) (h11 : stk (11 : Fin 27) = b :: rest) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (165 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (165 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = rest := by
+  refine ⟨⟨some (165 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update stk (11 : Fin 27) rest)
+          (16 : Fin 27) (b :: stk (16 : Fin 27)))
+        (13 : Fin 27) (b :: stk (13 : Fin 27))⟩,
+    wl_a_gen_mt_b_some_gen v b rest stk h11, rfl, ?_⟩
+  show (Function.update
+      (Function.update (Function.update stk (11 : Fin 27) rest)
+        (16 : Fin 27) (b :: stk (16 : Fin 27)))
+      (13 : Fin 27) (b :: stk (13 : Fin 27))) (11 : Fin 27) = rest
+  simp [Function.update]
+
+/-- **GEN_MT_B exhaustion step, packaged.** SCR@11 = [] routes to GEN_SKEL(166). -/
+theorem wl_a_gen_mt_b_exhaust_gen (v : CCReg) (stk : Fin 27 → List Bool)
+    (h11 : stk (11 : Fin 27) = []) :
+    ∃ (cfg₂ : walkPhaseTM.Cfg),
+      walkPhaseTM.step ⟨some (165 : Fin 168), v, stk⟩ = some cfg₂ ∧
+      cfg₂.l = some (166 : Fin 168) ∧
+      cfg₂.stk (11 : Fin 27) = [] := by
+  refine ⟨⟨some (166 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update stk (11 : Fin 27) []⟩,
+    wl_a_gen_mt_b_none_gen v stk h11, rfl, ?_⟩
+  show (Function.update stk (11 : Fin 27) []) (11 : Fin 27) = []
+  simp [Function.update]
+
+/-- **GEN_MT_B SCR-emptying, list induction.** Any 165 config reaches 166 with SCR@11 = []. -/
+theorem wl_A_gen_mt_b_scr_empty_aux : ∀ (scr : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (165 : Fin 168) → cfg.stk (11 : Fin 27) = scr →
+      ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+        wlOrbit k cfg = some cfg' ∧ cfg'.l = some (166 : Fin 168) ∧
+        cfg'.stk (11 : Fin 27) = [] := by
+  intro scr
+  induction scr with
+  | nil =>
+    intro cfg h165 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (165 : Fin 168) := by simpa using h165
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mt_b_exhaust_gen v S hstk
+    have horb : wlOrbit 1 ⟨some (165 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    exact ⟨1, cfg₂, horb, hc₂l, hc₂stk⟩
+  | cons marker tRest ih =>
+    intro cfg h165 hstk
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (165 : Fin 168) := by simpa using h165
+    subst hl0
+    obtain ⟨cfg₂, hstep, hc₂l, hc₂stk⟩ := wl_a_gen_mt_b_drain_step_gen v marker tRest S hstk
+    obtain ⟨k', c'', horbit', hc''l, hc''stk⟩ := ih cfg₂ hc₂l hc₂stk
+    have horb1 : wlOrbit 1 ⟨some (165 : Fin 168), v, S⟩ = some cfg₂ := by
+      have h1 := wl_orbit_succ hstep 0
+      exact Eq.trans h1 (rfl : wlOrbit 0 cfg₂ = some cfg₂)
+    refine ⟨1 + k', c'', ?_, hc''l, hc''stk⟩
+    have hadd := wl_orbit_add (M := k') horb1
+    exact Eq.trans hadd horbit'
+
+/-- **GEN_MT_B SCR-emptying (config form).** From any 165 config, some orbit reaches 166 with SCR@11 = []. -/
+theorem wl_A_gen_mt_b_scr_empty {cfg : walkPhaseTM.Cfg} (h165 : cfg.l = some (165 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (166 : Fin 168) ∧
+      cfg'.stk (11 : Fin 27) = [] :=
+  wl_A_gen_mt_b_scr_empty_aux (cfg.stk (11 : Fin 27)) cfg h165 rfl
+
+/-- **GEN_MF traversal.** From any GEN_MF_A(162) config, some orbit reaches FUSED(61):
+    PF@12 drain → GEN_MF_B(163) → SCR@11 drain → GEN_SKEL(166) → one skel step → 61. -/
+theorem wl_a_gen_mf_traverse {cfg : walkPhaseTM.Cfg} (h162 : cfg.l = some (162 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (61 : Fin 168) := by
+  obtain ⟨k₁₂, c₁₆₃, horb₁₂, hl₁₂, _⟩ := wl_A_gen_mf_a_pf_empty h162
+  obtain ⟨k₁₁, c₁₆₆, horb₁₁, hl₁₁, _⟩ := wl_A_gen_mf_b_scr_empty hl₁₂
+  -- skel single step at c₁₆₆ (variable): eta-bridge + congrArg transport + orbit-1 packaging
+  have hcfg : c₁₆₆ = ⟨some (166 : Fin 168), c₁₆₆.var, c₁₆₆.stk⟩ :=
+    Eq.trans (rfl : c₁₆₆ = ⟨c₁₆₆.l, c₁₆₆.var, c₁₆₆.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₆₆.var, c₁₆₆.stk⟩ : walkPhaseTM.Cfg)) hl₁₁)
+  have hstep := wl_a_gen_skel_step c₁₆₆.var c₁₆₆.stk
+  have horbS := wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg) hstep)
+  -- peel chain + A-4e witness pattern: successor inferred from the peeled equation, label by rfl
+  have h_add1 := wl_orbit_add (M := k₁₁ + 1) horb₁₂
+  have h_add2 := wl_orbit_add (M := 1) horb₁₁
+  exact ⟨k₁₂ + (k₁₁ + 1), _, Eq.trans h_add1 (Eq.trans h_add2 horbS), rfl⟩
+
+/-- **GEN_MT traversal.** From any GEN_MT_A(164) config, some orbit reaches FUSED(61):
+    PT@13 drain → GEN_MT_B(165) → SCR@11 drain → GEN_SKEL(166) → one skel step → 61. -/
+theorem wl_a_gen_mt_traverse {cfg : walkPhaseTM.Cfg} (h164 : cfg.l = some (164 : Fin 168)) :
+    ∃ (k : ℕ) (cfg' : walkPhaseTM.Cfg),
+      wlOrbit k cfg = some cfg' ∧ cfg'.l = some (61 : Fin 168) := by
+  obtain ⟨k₁₃, c₁₆₅, horb₁₃, hl₁₃, _⟩ := wl_A_gen_mt_a_pt_empty h164
+  obtain ⟨k₁₁, c₁₆₆, horb₁₁, hl₁₁, _⟩ := wl_A_gen_mt_b_scr_empty hl₁₃
+  have hcfg : c₁₆₆ = ⟨some (166 : Fin 168), c₁₆₆.var, c₁₆₆.stk⟩ :=
+    Eq.trans (rfl : c₁₆₆ = ⟨c₁₆₆.l, c₁₆₆.var, c₁₆₆.stk⟩)
+      (congrArg (fun (l : Option (Fin 168)) => (⟨l, c₁₆₆.var, c₁₆₆.stk⟩ : walkPhaseTM.Cfg)) hl₁₁)
+  have hstep := wl_a_gen_skel_step c₁₆₆.var c₁₆₆.stk
+  have horbS := wl_orbit1_of_step_eq (Eq.trans (congrArg walkPhaseTM.step hcfg) hstep)
+  have h_add1 := wl_orbit_add (M := k₁₁ + 1) horb₁₃
+  have h_add2 := wl_orbit_add (M := 1) horb₁₁
+  exact ⟨k₁₃ + (k₁₁ + 1), _, Eq.trans h_add1 (Eq.trans h_add2 horbS), rfl⟩
+
+#print axioms wl_a_gen_mf_a_drain_step_gen
+#print axioms wl_a_gen_mf_a_exhaust_gen
+#print axioms wl_A_gen_mf_a_pf_empty_aux
+#print axioms wl_A_gen_mf_a_pf_empty
+#print axioms wl_a_gen_mf_b_drain_step_gen
+#print axioms wl_a_gen_mf_b_exhaust_gen
+#print axioms wl_A_gen_mf_b_scr_empty_aux
+#print axioms wl_A_gen_mf_b_scr_empty
+#print axioms wl_a_gen_mt_a_drain_step_gen
+#print axioms wl_a_gen_mt_a_exhaust_gen
+#print axioms wl_A_gen_mt_a_pt_empty_aux
+#print axioms wl_A_gen_mt_a_pt_empty
+#print axioms wl_a_gen_mt_b_drain_step_gen
+#print axioms wl_a_gen_mt_b_exhaust_gen
+#print axioms wl_A_gen_mt_b_scr_empty_aux
+#print axioms wl_A_gen_mt_b_scr_empty
+#print axioms wl_a_gen_mf_traverse
+#print axioms wl_a_gen_mt_traverse
