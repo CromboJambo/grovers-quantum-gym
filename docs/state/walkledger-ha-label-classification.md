@@ -1,7 +1,7 @@
 # hA label classification — A-region route graph (Spec 1, item 7)
 
-Status: classification complete; dispatch layer at 16/62 covered labels (batch 2 landed `09d70ec`).
-Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2).
+Status: classification complete; dispatch layer at 24/62 covered labels (batches 2–3 landed `09d70ec`, `6fa056a`).
+Basis commits: `663050f` (dispatch batch 1), `5f51369` (label case split), `09d70ec` (batch 2), `6fa056a` (batch 3).
 Method: δ-successor edges extracted from landed raw step facts in `WalkLedger.lean`
 (concrete statements — ground truth for single-step behavior); multi-step routes from
 landed orbit lemmas. Every hop's pos-2 invariant verified against the actual statement
@@ -9,8 +9,8 @@ this pass (see per-table notes).
 
 ## Terminal corridors and covered set
 
-**Covered labels (16)** — `wlATerminates` proved at each:
-{61, 64, 66, 67, 68, 69, 79, 85, 86, 87, 88, 89, 92, 102, 116, 161}.
+**Covered labels (24)** — `wlATerminates` proved at each:
+{61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 74, 75, 77, 79, 85, 86, 87, 88, 89, 92, 102, 116, 161}.
 
 Two terminal corridors close every route:
 
@@ -46,20 +46,34 @@ Notation: `→[lemma]→` = landed orbit route; `→[step fact]→` = raw single
 hop; COMPUTE-family steps recompute pos-4/5 (faCarryO) but preserve pos-2 — only pos-2
 matters for hA. Self-loops are drain iterations handled inside landed slot-empty inductions.
 
-### Corridor F1 — FUSED/FIN front (3 labels)
+### Corridor F1 — FUSED/FIN front (3 labels) — CLOSED in inc 11g-v (`6fa056a`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
-| 62 | →[wl_a_retain_step]→ 63 →[wl_a_compute_step]→ 61 [term_61] | carry (register verbatim; then v.2.1) | both hops single-successor, verified |
-| 63 | →[wl_a_compute_step]→ 61 [term_61] | carry (v.2.1) | verified |
-| 65 | →[wl_a_fin_c_true + companions]→ 66 [term_66] | carry (register verbatim) | fact conditioned on pos-5 = true; δ(65) single goto 66 across register shapes — dispatch case-splits, all branches land 66 |
+| 62 | →[wl_a_retain_step_reginv]→ 63 [term_63] | carry (register untouched by δ(62), all 8 push branches) | verified |
+| 63 | →[wl_a_compute_step]→ 61 [term_61] | carry (v.2.1 verbatim; pos-4/5 recomputed — irrelevant) | verified |
+| 65 | →[wl_a_fin_c_true/false]→ 66 [term_66] | carry (register verbatim, both pos-5 branches) | cases E splits false-first |
 
-### Corridor E — E-chain interior (5 labels)
+**Resolved (inc 11g-v, `6fa056a`)**: `wl_a_retain_step_reginv` proves δ(62)'s register
+invariance via the 8-way push pattern (slot 19 always; 22 always false; 24 iff B=some;
+25 iff C=some) — the retain branch never touches the register, so pos-2 carries in every
+shape. `wl_A_term_63` rides the unconditional COMPUTE step fact; `wl_A_term_65` case-splits
+pos-5 (Bool constructor order: false first).
+
+### Corridor E — E-chain interior (5 labels) — CLOSED in inc 11g-v (`6fa056a`)
 
 | Label | Route | Invariants | Notes |
 |---|---|---|---|
-| 70 | →[wl_a_e2_step]→ 71 →[e3_lenS_empty_stk10_reg]→ 72 →[step]→ 73 →[e5_sumS_empty_stk10_reg]→ 74 →[step]→ 75 →[step]→ 76 →[e8_lenH_empty_stk10_reg]→ 77 →[step]→ 78 →[e10_head_empty_stk10_reg]→ 116 [term_116] | drain legs: carry + @10; step hops (70/72/74/75/77): register verbatim `v` — all verified | self-loops at 71/73/76/78 inside eN drain inductions |
-| 72, 74, 75, 77 | tail of the same chain to 116 | as above | |
+| 70 | →[lift e2]→ 71 →[e3_lenS_empty_stk10_reg]→ 72 →[lift e4]→ 73 →[e5_sumS_empty_stk10_reg]→ 74 →[lift e6]→ 75 →[lift e7]→ 76 →[e8_lenH_empty_stk10_reg]→ 77 →[lift e9]→ 78 →[e10_head_empty_stk10_reg]→ 116 [term_116] | drain legs: carry + @10; lifts (e2/e4/e6/e7/e9): register verbatim `v` — all verified | self-loops at 71/73/76/78 inside eN drain inductions |
+| 72, 74, 75, 77 | tails of the same chain to 116 | as above | |
+
+**Resolved (inc 11g-v, `6fa056a`)**: raw step facts can't apply to opaque intermediates,
+so each single-successor hop got an opaque-friendly lift (`wl_A_eX_reaches_Y_reg`,
+rcases + orbit1 + rfl conjuncts); term lemmas compose lifts + landed `_stk10_reg` drain
+legs with calc-threaded pos-2 and iterated `wl_orbit_add`. Pitfalls hit (probe runs 1–2):
+Bool `cases` order is false-first; tuple registers must keep all five components;
+composition hypothesis names must be ASCII-consistent; definition order matters for
+term_62 → term_63.
 
 ### Corridor EN — entry corridor (7 labels)
 
@@ -137,7 +151,7 @@ No uncovered label is trapped in a cycle among uncovered labels:
 | Batch | Labels | Work |
 |---|---|---|
 | 2 ✓ `09d70ec` | 161 | const-drain strengthening + term_161 (the gap — CLOSED) |
-| 3 | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — step-hop dispatches |
+| 3 ✓ `6fa056a` | 62, 63, 65, 70, 72, 74, 75, 77 | F1 + E corridors — reginv fact + step lifts + compositions (CLOSED) |
 | 4 | 80–84, 90, 91 | EN corridor — drain routes + skel_g case-split |
 | 5 | 93–101 | SC interior — compute/restore/newctr/sv routes |
 | 6 | 103, 105, 107, 108, 110, 112, 114 | SE interior — seN chain composition |
