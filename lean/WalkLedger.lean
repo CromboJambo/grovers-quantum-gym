@@ -30652,3 +30652,86 @@ theorem wl_A_term_162 {cfg : walkPhaseTM.Cfg} (h162 : cfg.l = some (162 : Fin 16
   obtain ⟨N, c_end, horb₂, hdisj, hreg₂⟩ := wl_A_term_163 (cfg := c_next) hl1 (Eq.trans hg1 hnone)
   have p := wl_orbit_add (M := N) h1
   exact ⟨k1 + N, c_end, Eq.trans p horb₂, hdisj, hreg₂⟩
+
+-- ============================================================================
+-- Inc 11g-x (batch 8): UNIVERSAL WRAPPER — wlATerminates for EVERY A-region
+-- entry config. Case-split via wl_A_label_cases (kernel decide, 62 disjuncts),
+-- dispatch each to its per-label lemma (89 → post_89). Stated with explicit cfg
+-- to match hA's shape: ∀ cfg, (∃ l, cfg.l = some l ∧ regionOf l = .A) →
+-- cfg.var.2.1 = none → wlATerminates cfg. The dispatch layer is complete.
+-- ============================================================================
+
+-- ============================================================================
+-- Inc 11g-x (batch 8): UNIVERSAL WRAPPER — wlATerminates for every A-region entry.
+-- ============================================================================
+
+theorem wl_A_terminates_all (cfg : walkPhaseTM.Cfg)
+    (hentry : ∃ l : Fin 168, cfg.l = some l ∧ regionOf l = .A)
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  -- Universal wrapper: case-split the A-region label (kernel decide), dispatch each
+  -- disjunct to its per-label termination lemma. Stated with explicit cfg to match
+  -- hA's shape exactly for downstream application.
+  rcases hentry with ⟨l, hl, hreg⟩
+  rcases wl_A_label_cases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact wl_A_term_61 hl hnone
+  · exact wl_A_term_62 hl hnone
+  · exact wl_A_term_63 hl hnone
+  · exact wl_A_term_64 hl hnone
+  · exact wl_A_term_65 hl hnone
+  · exact wl_A_term_66 hl hnone
+  · exact wl_A_term_67 hl hnone
+  · exact wl_A_term_68 hl hnone
+  · exact wl_A_term_69 hl hnone
+  · exact wl_A_term_70 hl hnone
+  · exact wl_A_term_71 hl hnone
+  · exact wl_A_term_72 hl hnone
+  · exact wl_A_term_73 hl hnone
+  · exact wl_A_term_74 hl hnone
+  · exact wl_A_term_75 hl hnone
+  · exact wl_A_term_76 hl hnone
+  · exact wl_A_term_77 hl hnone
+  · exact wl_A_term_78 hl hnone
+  · exact wl_A_term_79 hl hnone
+  · exact wl_A_term_80 hl hnone
+  · exact wl_A_term_81 hl hnone
+  · exact wl_A_term_82 hl hnone
+  · exact wl_A_term_83 hl hnone
+  · exact wl_A_term_84 hl hnone
+  · exact wl_A_term_85 hl hnone
+  · exact wl_A_term_86 hl hnone
+  · exact wl_A_term_87 hl hnone
+  · exact wl_A_term_88 hl hnone
+  · exact wl_A_post_89_terminates hl hnone
+  · exact wl_A_term_90 hl hnone
+  · exact wl_A_term_91 hl hnone
+  · exact wl_A_term_92 hl hnone
+  · exact wl_A_term_93 hl hnone
+  · exact wl_A_term_94 hl hnone
+  · exact wl_A_term_95 hl hnone
+  · exact wl_A_term_96 hl hnone
+  · exact wl_A_term_97 hl hnone
+  · exact wl_A_term_98 hl hnone
+  · exact wl_A_term_99 hl hnone
+  · exact wl_A_term_100 hl hnone
+  · exact wl_A_term_101 hl hnone
+  · exact wl_A_term_102 hl hnone
+  · exact wl_A_term_103 hl hnone
+  · exact wl_A_term_104 hl hnone
+  · exact wl_A_term_105 hl hnone
+  · exact wl_A_term_106 hl hnone
+  · exact wl_A_term_107 hl hnone
+  · exact wl_A_term_108 hl hnone
+  · exact wl_A_term_109 hl hnone
+  · exact wl_A_term_110 hl hnone
+  · exact wl_A_term_111 hl hnone
+  · exact wl_A_term_112 hl hnone
+  · exact wl_A_term_113 hl hnone
+  · exact wl_A_term_114 hl hnone
+  · exact wl_A_term_115 hl hnone
+  · exact wl_A_term_116 hl hnone
+  · exact wl_A_term_161 hl hnone
+  · exact wl_A_term_162 hl hnone
+  · exact wl_A_term_163 hl hnone
+  · exact wl_A_term_164 hl hnone
+  · exact wl_A_term_165 hl hnone
+  · exact wl_A_term_166 hl hnone
