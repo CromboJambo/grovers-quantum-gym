@@ -30745,3 +30745,1202 @@ theorem wl_A_terminates_all (cfg : walkPhaseTM.Cfg)
 theorem wl_walk_full_termination (M : SimpleTM) (T n : ℕ) (w residue : List Bool) :
     wlWalkTerminates M T n w residue :=
   wl_walk_terminates_of_A M T n w residue wl_A_terminates_all
+
+-- ============================================================================
+-- Inc 12b (item-6 nested dual-fuel WF arc): Carrier v2 + per-constructor tie
+-- family. Landed from the 12b scratch assembly — compiles clean, zero sorryAx,
+-- deps within [propext, Classical.choice, Quot.sound]. Three obligations kept
+-- separate: scope assignment (§1), legal transitions (§0), WF (§2). F5 boundary
+-- (.getD 0 discipline) + F6 carrier revision recorded below; O-1/O-2/O-3 are the
+-- handoff obligations for the 12c WellFounded.fix assembly.
+-- ============================================================================
+/-
+Probe 12b — item-6 nested dual-fuel WF: the per-constructor tie family.
+
+OWNER REQUIREMENTS (2026-12-22, post-12a verdict):
+| Requirement                                  | Where honored                          |
+|----------------------------------------------|----------------------------------------|
+| Scope assignment is configuration-determined | `wlAScopeOf` — pure def on cfg fields  |
+| Payloads reflect actual machine state        | every tie's succ-assignment conjunct   |
+| Every constructor has its landed orbit tie   | tie family below, one theorem per edge |
+| Pipeline fuel uses `.getD 0`                 | F5 discipline: descent over bare ℕ only|
+
+THREE OBLIGATIONS, KEPT SEPARATE (owner directive):
+1. Scope ASSIGNMENT (`wlAScopeOf`, §1): where the machine is. Pure
+   configuration-determined definition; no proof-directed selection anywhere.
+2. Legal transitions (`WlAScopeStep`, §0): the inductive relation. Hypothesis-
+   carrying constructors make illegal transitions unprovable (12a discipline).
+3. WF (§2): those transitions cannot continue indefinitely. Nested Acc proof,
+   local ℕ ingredients only; no cross-scope order ever defined.
+
+TIE FAMILY (§4–§7): for every relation edge, a theorem that the actual machine
+realizes it — orbit witness from a landed lemma + successor scope assignment
+(obligation 1 at the landing point) + descent inequality where the edge carries
+one. Form per edge:  actual transition ──► scope assignment ──► descent witness.
+
+F6 (NEW, discovered during 12b grounding — carrier revision):
+The 12a carrier treated AW_B(88) as a measure-less transit hop
+(`pipe_mid88_mid86`, single step). The δ facts contradict this:
+`wl_aw_b_some_gen` (WalkLedger.lean:20821) is an 88 SELF-LOOP draining SCR@11,
+and `wl_aw_b_none_gen` (:20833) / `wl_aw_b_exhaust_gen` (:22140) fire only at
+@11 = []. The landed A-4e docstring already sanctions this: "SCR@11 decreases
+during intermediate". So mid88 IS a drain position with SCR@11 fuel. Carrier v2
+replaces `pipe_mid88_mid86` with `pipe_mid88_drain {n m} (h : m < n)` +
+`pipe_mid88_exhaust {n} (h : n = 0)`, and `pipe_rfwd_exhaust` now targets
+`.pipeline .mid88 (some j)` (SCR content at arrival, config-determined). This
+is an HONEST EXTENSION of wlAFuelRemaining's two-slot tracking with the @11
+slot A-4e already names — owner requirement 2 forbids both inventing descent
+AND omitting real descent; F6 is the latter.
+
+F5 DISCIPLINE (preserved, not weakened): Option ℕ has no WellFounded instance
+(12a gate 2b). All fuel/dep descent lives in constructor hypotheses over bare
+ℕ. The landed ties' `.getD 0` projection (wl_a_rfwd_drain_descent :21990 /
+wl_a_runw_drain_descent :21999) is cited as witness; no Option order invoked.
+
+HYPOTHESIS DISCIPLINE (F3/F4 — δ-dead branches):
+SKEL_G(84)-nil and POST_S-[] are δ-dead on the entry path (ENTRY always pushes
+a mode marker; materialization drains @12/@13/@11, never @10). Landed inc-11e
+discipline: "'mode bit is some' stays an entry-path invariant carried as a
+hypothesis-side case split, never asserted about arbitrary configurations at
+label 84" (:27643). Accordingly the {80..84} corridor ties are stated
+DISJUNCTIVELY: `(∃ orbit to 89) ∨ cfg.stk 10 = []` — the right disjunct is
+exactly F3's δ-dead condition. OBLIGATION O-1 (for 12c): the fix body carries
+the entry-path marker invariant as a hypothesis, discharging it.
+
+OBLIGATION O-2 (for 12c): the fix body case-splits on cfg.l inside the
+.corridor / .chainTraverse cases and applies the per-label tie lemmas below.
+The carrier stays at ~5 scope constructors; label case-splits live only inside
+tie discharges (owner requirement 3).
+
+OBLIGATION O-3 (for 12c): cycle fuel accounting — @10-carry conjuncts are
+exposed by the landed _stk10_reg legs and threaded through compositions; the
+tie conclusions here are minimal (orbit + landing label + assignment match),
+carry-threading happens in the fix body.
+
+Landed as item-6 inc 12b (Carrier v2 + per-constructor tie family) into this module.
+-/
+
+/-! =====================================================================
+    §0 — Carrier v2 (F6 revision) + scope-step relation  [OBLIGATION 2]
+     =====================================================================-/
+
+/-- Innermost scope: work owned within one GENFUEL cycle iteration (cell visit). -/
+inductive WlAIterationWork where
+  /-- GEN-chain traversal (162–166): bounded drain loops over GEN materialization slots. -/
+  | genTraverse
+  /-- Compute loop (61⇄62⇄63): `wlDepletionL` authoritative; drops per FUSED→RETAIN→COMPUTE
+      round-trip. Exits to FIN(64) or descends. -/
+  | compute (dep : ℕ)
+  /-- Chain traversal (64–78): FIN → NEWCTR →[SumC drain]→ E-chain drain loops (@23 lenS,
+      @20 sumS, lenH slot — DISJOINT from wlDepletionL's @14/@16/@17; finding F2). -/
+  | chainTraverse
+
+/-- Pipeline position enum: the dual-fuel drain sub-chain in δ-code execution order,
+    87 → 88 → 86 → 85. Forward-only; no backward edge exists in the machine.
+    F6 REVISION: mid88 is a DRAIN position (SCR@11 self-loop), not a transit hop. -/
+inductive WlAPipePos where
+  /-- AW_A(87): self-loop draining RFWD@6 → SCR@11. Fuel authoritative. -/
+  | rfwd
+  /-- AW_B(88): self-loop draining SCR@11 → GENFUEL@10 (F6). Fuel authoritative. -/
+  | mid88
+  /-- BF_B(86): push true @10 (transit; single step wl_bf_b_step — no local measure). -/
+  | mid86
+  /-- BF_A(85): self-loop draining RUNW@1 → GENFUEL@10. Fuel authoritative. -/
+  | runw
+
+/-- Region-A descent scopes (carrier v2). Pipeline fuel discipline: `some k` at the
+    drain positions (87: |RFWD@6|, 88: |SCR@11| — F6; 85: |RUNW@1|), `none` at the
+    push-only position (86). -/
+inductive WlAScope where
+  /-- Pre-pipeline corridor (79–84, 90–115, 161): bounded drain corridors → POST_S(89). -/
+  | corridor
+  /-- POST_S(89) boundary: payload = GENFUEL@10 head at the pop. -/
+  | postS (marker : Option Bool)
+  /-- Dual-fuel drain pipeline (87→88→86→85). -/
+  | pipeline (pos : WlAPipePos) (fuel : Option ℕ)
+  /-- GENFUEL cycle loop (MAT_SEL 116 + iteration work). -/
+  | cycle (fuelList : List Bool) (work : Option WlAIterationWork)
+  /-- Region exit reached (DRIVER 130 / halt). Terminal. -/
+  | exited
+
+/-- Scope-step relation v2 — F6 edges replace `pipe_mid88_mid86`. -/
+inductive WlAScopeStep : WlAScope → WlAScope → Prop where
+  /-- Corridor boundary hop: bounded drain corridors terminate at POST_S(89)
+      (disjunctively for {80..84}: F3 δ-dead nil branch excluded by entry discipline). -/
+  | corridor_postS {m : Option Bool} : WlAScopeStep .corridor (.postS m)
+  /-- postS zero-width exit: @10 head = true → DRIVER(130), one step. -/
+  | postS_true_exited : WlAScopeStep (.postS (some true)) .exited
+  /-- postS empty exit: @10 = [] → DRIVER(130), one step. δ-dead on entry path (F4). -/
+  | postS_none_exited : WlAScopeStep (.postS none) .exited
+  /-- postS dual-fuel entry: @10 head = false → AW_A(87); fuel payload config-determined. -/
+  | postS_false_rfwd {k : ℕ} : WlAScopeStep (.postS (some false)) (.pipeline .rfwd (some k))
+  /-- rfwd drain self-loop (87): one bit RFWD@6 → SCR@11; fuel drops. -/
+  | pipe_rfwd_drain {n m : ℕ} (h : m < n) :
+      WlAScopeStep (.pipeline .rfwd (some n)) (.pipeline .rfwd (some m))
+  /-- rfwd exhaustion hop 87→88: guard n = 0 (@6 = []). Target SCR fuel j config-determined. -/
+  | pipe_rfwd_exhaust {n j : ℕ} (h : n = 0) :
+      WlAScopeStep (.pipeline .rfwd (some n)) (.pipeline .mid88 (some j))
+  /-- F6: mid88 drain self-loop (88): one bit SCR@11 → GENFUEL@10; fuel drops. -/
+  | pipe_mid88_drain {n m : ℕ} (h : m < n) :
+      WlAScopeStep (.pipeline .mid88 (some n)) (.pipeline .mid88 (some m))
+  /-- F6: mid88 exhaustion hop 88→86: guard n = 0 (@11 = []). -/
+  | pipe_mid88_exhaust {n : ℕ} (h : n = 0) :
+      WlAScopeStep (.pipeline .mid88 (some n)) (.pipeline .mid86 none)
+  /-- mid86→85 entry: RUNW fuel initializes to |RUNW@1| (config-determined). -/
+  | pipe_mid86_runw {n : ℕ} : WlAScopeStep (.pipeline .mid86 none) (.pipeline .runw (some n))
+  /-- runw drain self-loop (85): one bit RUNW@1 → GENFUEL@10; fuel drops. -/
+  | pipe_runw_drain {n m : ℕ} (h : m < n) :
+      WlAScopeStep (.pipeline .runw (some n)) (.pipeline .runw (some m))
+  /-- runw exhaustion hop 85→116: guard n = 0 (@1 = []). -/
+  | pipe_runw_exhaust {n : ℕ} (h : n = 0) {f : List Bool} :
+      WlAScopeStep (.pipeline .runw (some n)) (.cycle f none)
+  /-- cycle pop edge: one GENFUEL bit consumed at MAT_SEL(116), iteration work activates. -/
+  | cycle_pop {b : Bool} {t : List Bool} :
+      WlAScopeStep (.cycle (b :: t) none) (.cycle t (some .genTraverse))
+  /-- cycle nil exit: @10 = [] at 116 → DRIVER(130), one step. -/
+  | cycle_nil_exit : WlAScopeStep (.cycle [] none) .exited
+  /-- iteration start: GEN traversal completes at FUSED(61); compute enters with
+      dep = wlDepletionL of the reached config (config-determined). -/
+  | cycle_gen_compute {f : List Bool} {d : ℕ} :
+      WlAScopeStep (.cycle f (some .genTraverse)) (.cycle f (some (.compute d)))
+  /-- compute self-loop: wlDepletionL drops per FUSED→RETAIN→COMPUTE round-trip. -/
+  | cycle_compute_drain {f : List Bool} {d e : ℕ} (h : e < d) :
+      WlAScopeStep (.cycle f (some (.compute d))) (.cycle f (some (.compute e)))
+  /-- compute exit → FIN(64)/chain traversal. -/
+  | cycle_compute_chain {f : List Bool} {d : ℕ} :
+      WlAScopeStep (.cycle f (some (.compute d))) (.cycle f (some .chainTraverse))
+  /-- E-chain completion → back to MAT_SEL(116) with @10 carried (return boundary). -/
+  | cycle_chain_none {f : List Bool} :
+      WlAScopeStep (.cycle f (some .chainTraverse)) (.cycle f none)
+
+/-! =====================================================================
+    §1 — OBLIGATION 1: scope assignment (configuration-determined)
+    Bands are disjoint:
+      exited   : l = none ∨ l.val = 130
+      corridor : 79..84 ∪ 90..115 ∪ {161}
+      postS    : 89
+      pipeline : 85..88
+      cycle    : 116 ∪ 61..63 ∪ 64..78 ∪ 162..166
+      none     : everything else (outside the A-arc)
+     =====================================================================-/
+
+def wlAPipePosOf (l : Fin 168) : WlAPipePos :=
+  if l.val = 87 then .rfwd
+  else if l.val = 88 then .mid88
+  else if l.val = 86 then .mid86
+  else .runw
+
+/-- Pipeline fuel payload (F6 discipline): |RFWD@6| at 87, |SCR@11| at 88,
+    |RUNW@1| at 85; none at the push-only position 86. -/
+def wlAPipeFuelOf (cfg : walkPhaseTM.Cfg) : Option ℕ :=
+  match cfg.l with
+  | some l =>
+    if l.val = 87 then some (cfg.stk (6 : Fin 27)).length
+    else if l.val = 88 then some (cfg.stk (11 : Fin 27)).length
+    else if l.val = 85 then some (cfg.stk (1 : Fin 27)).length
+    else none
+  | none => none
+
+/-- **Scope assignment** — where the machine is, from configuration alone. -/
+def wlAScopeOf (cfg : walkPhaseTM.Cfg) : Option WlAScope :=
+  match cfg.l with
+  | none => some .exited
+  | some l =>
+    let v := l.val
+    if v = 130 then some .exited
+    else if (79 ≤ v ∧ v ≤ 84) ∨ (90 ≤ v ∧ v ≤ 115) ∨ v = 161 then some .corridor
+    else if v = 89 then some (.postS (cfg.stk (10 : Fin 27)).head?)
+    else if 85 ≤ v ∧ v ≤ 88 then some (.pipeline (wlAPipePosOf l) (wlAPipeFuelOf cfg))
+    else if v = 116 then some (.cycle (cfg.stk (10 : Fin 27)) none)
+    else if 61 ≤ v ∧ v ≤ 63 then
+      some (.cycle (cfg.stk (10 : Fin 27)) (some (.compute (wlDepletionL cfg.stk))))
+    else if 64 ≤ v ∧ v ≤ 78 then some (.cycle (cfg.stk (10 : Fin 27)) (some .chainTraverse))
+    else if 162 ≤ v ∧ v ≤ 166 then some (.cycle (cfg.stk (10 : Fin 27)) (some .genTraverse))
+    else none
+
+/-- Band pins — obligation 1 demonstrated: assignment is rfl-level on labels. -/
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (87 : Fin 168), v, S⟩ = some (.pipeline .rfwd (some (S (6 : Fin 27)).length)) := by
+  simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (88 : Fin 168), v, S⟩ = some (.pipeline .mid88 (some (S (11 : Fin 27)).length)) := by
+  simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (86 : Fin 168), v, S⟩ = some (.pipeline .mid86 none) := by
+  simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (85 : Fin 168), v, S⟩ = some (.pipeline .runw (some (S (1 : Fin 27)).length)) := by
+  simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (89 : Fin 168), v, S⟩ = some (.postS (S (10 : Fin 27)).head?) := by
+  simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (116 : Fin 168), v, S⟩ = some (.cycle (S (10 : Fin 27)) none) := by
+  simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (61 : Fin 168), v, S⟩ =
+      some (.cycle (S (10 : Fin 27)) (some (.compute (wlDepletionL S)))) := by
+  simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (64 : Fin 168), v, S⟩ = some (.cycle (S (10 : Fin 27)) (some .chainTraverse)) := by
+  simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (162 : Fin 168), v, S⟩ = some (.cycle (S (10 : Fin 27)) (some .genTraverse)) := by
+  simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (79 : Fin 168), v, S⟩ = some .corridor := by simp [wlAScopeOf] <;> try rfl
+example (v : CCReg) (S : Fin 27 → List Bool) :
+    wlAScopeOf ⟨some (130 : Fin 168), v, S⟩ = some .exited := by simp [wlAScopeOf] <;> try rfl
+
+/-! =====================================================================
+    §2 — OBLIGATION 3: WF proof v2 (F6 mid88 layer)
+     =====================================================================-/
+
+/-- Descent orientation: `wlAScopeDesc succ pred` ⟺ `pred` steps to `succ`. -/
+def wlAScopeDesc : WlAScope → WlAScope → Prop := fun succ pred => WlAScopeStep pred succ
+
+theorem wlAScopeStep_wf : WellFounded (fun succ pred => WlAScopeStep pred succ) :=
+  WellFounded.intro fun x => by
+  -- ===== Layer 0: exited is terminal =====
+  have acc_exited : Acc wlAScopeDesc .exited :=
+    Acc.intro _ fun y hy => by cases hy
+  -- ===== Layer 1: cycle scope =====
+  have acc_cycle : ∀ (f : List Bool) (w : Option WlAIterationWork),
+      Acc wlAScopeDesc (.cycle f w) := by
+    intro f
+    induction f with
+    | nil =>
+      intro w
+      have hNone : Acc wlAScopeDesc (.cycle [] none) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_nil_exit => exact acc_exited
+      have hChain : Acc wlAScopeDesc (.cycle [] (some .chainTraverse)) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_chain_none => exact hNone
+      have hComp : ∀ d, Acc wlAScopeDesc (.cycle [] (some (.compute d))) := by
+        intro d
+        induction d using Nat.strong_induction_on with
+        | _ d ihd =>
+          refine Acc.intro _ fun y hy => ?_
+          cases hy with
+          | cycle_compute_drain h => exact ihd _ h
+          | cycle_compute_chain => exact hChain
+      have hGen : Acc wlAScopeDesc (.cycle [] (some .genTraverse)) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_gen_compute => exact hComp _
+      cases w with
+      | none => exact hNone
+      | some w' =>
+        cases w' with
+        | genTraverse => exact hGen
+        | compute d => exact hComp d
+        | chainTraverse => exact hChain
+    | cons b t ih =>
+      intro w
+      have hNone : Acc wlAScopeDesc (.cycle (b :: t) none) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_pop => exact ih (some .genTraverse)
+      have hChain : Acc wlAScopeDesc (.cycle (b :: t) (some .chainTraverse)) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_chain_none => exact hNone
+      have hComp : ∀ d, Acc wlAScopeDesc (.cycle (b :: t) (some (.compute d))) := by
+        intro d
+        induction d using Nat.strong_induction_on with
+        | _ d ihd =>
+          refine Acc.intro _ fun y hy => ?_
+          cases hy with
+          | cycle_compute_drain h => exact ihd _ h
+          | cycle_compute_chain => exact hChain
+      have hGen : Acc wlAScopeDesc (.cycle (b :: t) (some .genTraverse)) := by
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | cycle_gen_compute => exact hComp _
+      cases w with
+      | none => exact hNone
+      | some w' =>
+        cases w' with
+        | genTraverse => exact hGen
+        | compute d => exact hComp d
+        | chainTraverse => exact hChain
+  -- ===== Layer 2: pipeline scope (F6: mid88 is a strong induction) =====
+  have acc_runw : ∀ n, Acc wlAScopeDesc (.pipeline .runw (some n)) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ihn =>
+      refine Acc.intro _ fun y hy => ?_
+      cases hy with
+      | pipe_runw_drain h => exact ihn _ h
+      | pipe_runw_exhaust h => exact acc_cycle _ none
+  have acc_mid86 : Acc wlAScopeDesc (.pipeline .mid86 none) := by
+    refine Acc.intro _ fun y hy => ?_
+    cases hy with
+    | pipe_mid86_runw => exact acc_runw _
+  -- F6: mid88 drain self-loops + exhaustion into mid86.
+  have acc_mid88 : ∀ n, Acc wlAScopeDesc (.pipeline .mid88 (some n)) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ihn =>
+      refine Acc.intro _ fun y hy => ?_
+      cases hy with
+      | pipe_mid88_drain h => exact ihn _ h
+      | pipe_mid88_exhaust h => exact acc_mid86
+  have acc_rfwd : ∀ n, Acc wlAScopeDesc (.pipeline .rfwd (some n)) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ihn =>
+      refine Acc.intro _ fun y hy => ?_
+      cases hy with
+      | pipe_rfwd_drain h => exact ihn _ h
+      | pipe_rfwd_exhaust h => exact acc_mid88 _
+  -- ===== Layer 3: postS boundary =====
+  have acc_postS : ∀ m, Acc wlAScopeDesc (.postS m) := by
+    intro m
+    cases m with
+    | none =>
+      refine Acc.intro _ fun y hy => ?_
+      cases hy with
+      | postS_none_exited => exact acc_exited
+    | some b =>
+      cases b with
+      | true =>
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | postS_true_exited => exact acc_exited
+      | false =>
+        refine Acc.intro _ fun y hy => ?_
+        cases hy with
+        | postS_false_rfwd => exact acc_rfwd _
+  -- ===== Layer 4: corridor =====
+  have acc_corridor : Acc wlAScopeDesc .corridor := by
+    refine Acc.intro _ fun y hy => ?_
+    cases hy with
+    | corridor_postS => exact acc_postS _
+  -- ===== master assembly =====
+  cases x with
+  | corridor => exact acc_corridor
+  | postS m => exact acc_postS m
+  | pipeline p fuel =>
+    cases p with
+    | rfwd =>
+      cases fuel with
+      | none => exact Acc.intro _ fun y hy => by cases hy
+      | some n => exact acc_rfwd n
+    | mid88 =>
+      cases fuel with
+      | none => exact Acc.intro _ fun y hy => by cases hy  -- F6: assignment never yields (mid88, none)
+      | some n => exact acc_mid88 n
+    | mid86 =>
+      cases fuel with
+      | none => exact acc_mid86
+      | some k => exact Acc.intro _ fun y hy => by cases hy
+    | runw =>
+      cases fuel with
+      | none => exact Acc.intro _ fun y hy => by cases hy
+      | some n => exact acc_runw n
+  | cycle f w => exact acc_cycle f w
+  | exited => exact acc_exited
+
+/-! =====================================================================
+    §3 — Composition helpers
+     =====================================================================-/
+
+/-- Orbit segment transitivity: N steps to c₁, then M steps from c₁. -/
+private theorem orbit_seg {cfg c₁ c₂ : walkPhaseTM.Cfg} {N M : ℕ}
+    (h₁ : wlOrbit N cfg = some c₁) (h₂ : wlOrbit M c₁ = some c₂) :
+    ∃ k, wlOrbit k cfg = some c₂ :=
+  ⟨N + M, Eq.trans (wl_orbit_add (M := M) h₁) h₂⟩
+
+/-- Single step as an orbit-1 segment. -/
+private theorem orbit1_step {cfg cfg' : walkPhaseTM.Cfg}
+    (h : walkPhaseTM.step cfg = some cfg') : wlOrbit 1 cfg = some cfg' :=
+  wl_orbit1_of_step_eq h
+
+/-! =====================================================================
+    §4 — Tie family: postS boundary (3 edges)
+     =====================================================================-/
+
+/-- postS_true_exited ⟵ wl_post_s_true_gen (:20925): @10 = true::rest → 130, one step. -/
+theorem wlATie_postS_true {cfg : walkPhaseTM.Cfg}
+    (h89 : cfg.l = some (89 : Fin 168))
+    (rest : List Bool) (v : CCReg)
+    (h10 : cfg.stk (10 : Fin 27) = true :: rest) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧
+      wlAScopeOf c' = some .exited := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (89 : Fin 168) := by simpa using h89
+  subst hl0
+  exact ⟨_, wl_post_s_true_gen rest v S h10, by simp [wlAScopeOf] <;> try rfl⟩
+
+/-- postS_none_exited ⟵ wl_post_s_none_gen (:20945): @10 = [] → 130, one step. δ-dead (F4). -/
+theorem wlATie_postS_none {cfg : walkPhaseTM.Cfg}
+    (h89 : cfg.l = some (89 : Fin 168)) (v : CCReg)
+    (h10 : cfg.stk (10 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧
+      wlAScopeOf c' = some .exited := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (89 : Fin 168) := by simpa using h89
+  subst hl0
+  exact ⟨_, wl_post_s_none_gen v S h10, by simp [wlAScopeOf] <;> try rfl⟩
+
+/-- postS_false_rfwd ⟵ wl_post_s_false_gen (:20935): @10 = false::rest → 87, one step. -/
+theorem wlATie_postS_false {cfg : walkPhaseTM.Cfg}
+    (h89 : cfg.l = some (89 : Fin 168))
+    (rest : List Bool) (v : CCReg)
+    (h10 : cfg.stk (10 : Fin 27) = false :: rest) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧
+      wlAScopeOf c' = some (.pipeline .rfwd ((c'.stk (6 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (89 : Fin 168) := by simpa using h89
+  subst hl0
+  exact ⟨_, wl_post_s_false_gen rest v S h10, by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf] <;> try rfl⟩
+
+/-! =====================================================================
+    §5 — Tie family: pipeline (7 edges; F6 mid88 drain/exhaust included)
+    Descent discipline (F5): inequalities over bare ℕ lengths; the landed
+    .getD 0 ties are the cited witnesses for -1-per-step behavior.
+     =====================================================================-/
+
+/-- pipe_rfwd_drain ⟵ wl_aw_a_some_gen (:19981): 87 self-loop, @6 drops by one.
+    Witness: wl_a_rfwd_drain_descent states exactly this -1 via .getD 0. -/
+theorem wlATie_pipe_rfwd_drain {cfg : walkPhaseTM.Cfg}
+    (h87 : cfg.l = some (87 : Fin 168)) (hne : cfg.stk (6 : Fin 27) ≠ []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (87 : Fin 168) ∧
+      (c'.stk (6 : Fin 27)).length < (cfg.stk (6 : Fin 27)).length ∧
+      wlAScopeOf c' = some (.pipeline .rfwd ((c'.stk (6 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+  subst hl0
+  obtain ⟨b, rest, hS⟩ := List.exists_cons_of_ne_nil hne
+  refine ⟨_, wl_aw_a_some_gen v b rest S hS, rfl, ?_,
+    by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+  · -- descent: the @11 push misses slot 6, so SUCC.stk 6 = rest; cfg.stk 6 = b :: rest
+    have hS' : S (6 : Fin 27) = b :: rest := by simpa using hS
+    have hupd : (Function.update (Function.update S (6 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))) (6 : Fin 27) = rest := by
+      simp only [Function.update]
+      split
+      · exfalso; exact absurd ‹(6 : Fin 27) = 11› (by decide)
+      · rfl
+    simp [hupd, hS', List.length_cons] <;> omega
+
+/-- pipe_rfwd_exhaust ⟵ wl_aw_a_exhaust_gen (:20026): @6 = [] → 88, one step. -/
+theorem wlATie_pipe_rfwd_exhaust {cfg : walkPhaseTM.Cfg}
+    (h87 : cfg.l = some (87 : Fin 168))
+    (h6 : cfg.stk (6 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (88 : Fin 168) ∧
+      wlAScopeOf c' = some (.pipeline .mid88 ((c'.stk (11 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (87 : Fin 168) := by simpa using h87
+  subst hl0
+  refine ⟨_, wl_aw_a_none_gen v S h6, rfl, by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+
+/-- F6: pipe_mid88_drain ⟵ wl_aw_b_some_gen (:20821): 88 self-loop, @11 drops by one. -/
+theorem wlATie_pipe_mid88_drain {cfg : walkPhaseTM.Cfg}
+    (h88 : cfg.l = some (88 : Fin 168)) (hne : cfg.stk (11 : Fin 27) ≠ []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (88 : Fin 168) ∧
+      (c'.stk (11 : Fin 27)).length < (cfg.stk (11 : Fin 27)).length ∧
+      wlAScopeOf c' = some (.pipeline .mid88 ((c'.stk (11 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+  subst hl0
+  obtain ⟨b, rest, hS⟩ := List.exists_cons_of_ne_nil hne
+  refine ⟨_, wl_aw_b_some_gen v b rest S hS, rfl, ?_,
+    by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+  · -- descent: the @10 push misses slot 11, so SUCC.stk 11 = rest; cfg.stk 11 = b :: rest
+    have hS' : S (11 : Fin 27) = b :: rest := by simpa using hS
+    have hupd : (Function.update (Function.update S (11 : Fin 27) rest)
+        (10 : Fin 27) (b :: S (10 : Fin 27))) (11 : Fin 27) = rest := by
+      simp only [Function.update]
+      split
+      · exfalso; exact absurd ‹(11 : Fin 27) = 10› (by decide)
+      · rfl
+    simp [hupd, hS', List.length_cons] <;> omega
+
+/-- F6: pipe_mid88_exhaust ⟵ wl_aw_b_exhaust_gen (:22140): @11 = [] → 86, one step. -/
+theorem wlATie_pipe_mid88_exhaust {cfg : walkPhaseTM.Cfg}
+    (h88 : cfg.l = some (88 : Fin 168))
+    (h11 : cfg.stk (11 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (86 : Fin 168) ∧
+      wlAScopeOf c' = some (.pipeline .mid86 none) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (88 : Fin 168) := by simpa using h88
+  subst hl0
+  refine ⟨_, wl_aw_b_none_gen v S h11, rfl, by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+
+/-- pipe_mid86_runw ⟵ wl_bf_b_step (:20859): 86 → 85 push-only single step. -/
+theorem wlATie_pipe_mid86_runw {cfg : walkPhaseTM.Cfg}
+    (h86 : cfg.l = some (86 : Fin 168)) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (85 : Fin 168) ∧
+      wlAScopeOf c' = some (.pipeline .runw ((c'.stk (1 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (86 : Fin 168) := by simpa using h86
+  subst hl0
+  refine ⟨_, wl_bf_b_step v S, rfl, by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+
+/-- pipe_runw_drain ⟵ wl_bf_a_some_gen (:20868): 85 self-loop, @1 drops by one.
+    Witness: wl_a_runw_drain_descent states exactly this -1 via .getD 0. -/
+theorem wlATie_pipe_runw_drain {cfg : walkPhaseTM.Cfg}
+    (h85 : cfg.l = some (85 : Fin 168)) (hne : cfg.stk (1 : Fin 27) ≠ []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (85 : Fin 168) ∧
+      (c'.stk (1 : Fin 27)).length < (cfg.stk (1 : Fin 27)).length ∧
+      wlAScopeOf c' = some (.pipeline .runw ((c'.stk (1 : Fin 27)).length)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+  subst hl0
+  obtain ⟨b, rest, hS⟩ := List.exists_cons_of_ne_nil hne
+  refine ⟨_, wl_bf_a_some_gen v b rest S hS, rfl, ?_,
+    by simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]⟩
+  · -- descent: the @10 false-push misses slot 1, so SUCC.stk 1 = rest; cfg.stk 1 = b :: rest
+    have hS' : S (1 : Fin 27) = b :: rest := by simpa using hS
+    have hupd : (Function.update (Function.update S (1 : Fin 27) rest)
+        (10 : Fin 27) (false :: S (10 : Fin 27))) (1 : Fin 27) = rest := by
+      simp only [Function.update]
+      split
+      · exfalso; exact absurd ‹(1 : Fin 27) = 10› (by decide)
+      · rfl
+    simp [hupd, hS', List.length_cons] <;> omega
+
+/-- pipe_runw_exhaust ⟵ wl_bf_a_none_gen (:20882): @1 = [] → 116, one step. -/
+theorem wlATie_pipe_runw_exhaust {cfg : walkPhaseTM.Cfg}
+    (h85 : cfg.l = some (85 : Fin 168))
+    (h1 : cfg.stk (1 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧ c'.l = some (116 : Fin 168) ∧
+      wlAScopeOf c' = some (.cycle (c'.stk (10 : Fin 27)) none) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (85 : Fin 168) := by simpa using h85
+  subst hl0
+  refine ⟨_, wl_bf_a_none_gen v S h1, rfl, by simp [wlAScopeOf]⟩
+
+/-! =====================================================================
+    §6 — Tie family: cycle scope
+     =====================================================================-/
+
+/-- cycle_pop ⟵ wl_mat_sel_mf/mt_stk10_reg (:27423/:27436): MAT_SEL pops one @10 bit
+    and routes to the GEN chain (162 on false / 164 on true); @10 = tail. -/
+theorem wlATie_cycle_pop {cfg : walkPhaseTM.Cfg}
+    (h116 : cfg.l = some (116 : Fin 168)) (hne : cfg.stk (10 : Fin 27) ≠ []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧
+      (c'.l = some (162 : Fin 168) ∨ c'.l = some (164 : Fin 168)) ∧
+      c'.stk (10 : Fin 27) = (cfg.stk (10 : Fin 27)).tail ∧
+      wlAScopeOf c' = some (.cycle ((cfg.stk (10 : Fin 27)).tail) (some .genTraverse)) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (116 : Fin 168) := by simpa using h116
+  subst hl0
+  obtain ⟨b, rest, hS⟩ := List.exists_cons_of_ne_nil hne
+  -- The successor's @10 stack is `update S 10 rest`, whose slot-10 entry is `rest`;
+  -- and `(S 10).tail = rest` since `S 10 = b :: rest`. Hence the two agree.
+  have hS' : S (10 : Fin 27) = b :: rest := by simpa using hS
+  have hstk : Function.update S (10 : Fin 27) rest (10 : Fin 27) = (S (10 : Fin 27)).tail := by
+    simp [hS', Function.update]
+    rfl
+  cases b with
+  | false =>
+    exact ⟨_, wl_mat_sel_gen_mf_gen v rest S hS, Or.inl rfl, hstk,
+      by simp [wlAScopeOf, hstk]⟩
+  | true =>
+    exact ⟨_, wl_mat_sel_gen_mt_gen v rest S hS, Or.inr rfl, hstk,
+      by simp [wlAScopeOf, hstk]⟩
+
+/-- cycle_nil_exit ⟵ wl_mat_sel_exit_bdriver_gen: @10 = [] at 116 → 130. -/
+theorem wlATie_cycle_nil_exit {cfg : walkPhaseTM.Cfg}
+    (h116 : cfg.l = some (116 : Fin 168))
+    (h10 : cfg.stk (10 : Fin 27) = []) :
+    ∃ c', walkPhaseTM.step cfg = some c' ∧
+      wlAScopeOf c' = some .exited := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (116 : Fin 168) := by simpa using h116
+  subst hl0
+  refine ⟨_, wl_mat_sel_exit_bdriver_gen v S h10, by simp [wlAScopeOf]⟩
+
+/-- cycle_gen_compute (GEN band {162..166} → FUSED 61). Per-label composition. -/
+theorem wlATie_cycle_gen_compute {cfg : walkPhaseTM.Cfg}
+    (hgen : cfg.l = some (162 : Fin 168) ∨ cfg.l = some (163 : Fin 168) ∨
+      cfg.l = some (164 : Fin 168) ∨ cfg.l = some (165 : Fin 168) ∨
+      cfg.l = some (166 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (61 : Fin 168) := by
+  rcases hgen with h | h | h | h | h
+  · obtain ⟨N, c', ho, hl, _, _⟩ := wl_a_gen_mf_traverse_stk10_reg h
+    exact ⟨N, c', ho, hl⟩
+  · -- 163: mf_b_scr drain → 166, then GEN_SKEL step → 61
+    obtain ⟨k₁, c₁, ho₁, hl₁, _, _, _⟩ := wl_A_gen_mf_b_scr_empty_stk10_reg h
+    rcases c₁ with ⟨l₁, v₁, S₁⟩
+    have hl₁' : l₁ = some (166 : Fin 168) := by simpa using hl₁
+    subst hl₁'
+    obtain ⟨SUCC, hskel_step, hSUCC_l⟩ :
+        ∃ SUCC, walkPhaseTM.step ⟨some (166 : Fin 168), v₁, S₁⟩ = some SUCC ∧
+          SUCC.l = some (61 : Fin 168) :=
+      ⟨_, wl_a_gen_skel_step v₁ S₁, rfl⟩
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ (orbit1_step hskel_step)
+    exact ⟨k, SUCC, ho, hSUCC_l⟩
+  · obtain ⟨N, c', ho, hl, _, _⟩ := wl_a_gen_mt_traverse_stk10_reg h
+    exact ⟨N, c', ho, hl⟩
+  · -- 165: mt_b_scr drain → 166, then GEN_SKEL step → 61
+    obtain ⟨k₁, c₁, ho₁, hl₁, _, _, _⟩ := wl_A_gen_mt_b_scr_empty_stk10_reg h
+    rcases c₁ with ⟨l₁, v₁, S₁⟩
+    have hl₁' : l₁ = some (166 : Fin 168) := by simpa using hl₁
+    subst hl₁'
+    obtain ⟨SUCC, hskel_step, hSUCC_l⟩ :
+        ∃ SUCC, walkPhaseTM.step ⟨some (166 : Fin 168), v₁, S₁⟩ = some SUCC ∧
+          SUCC.l = some (61 : Fin 168) :=
+      ⟨_, wl_a_gen_skel_step v₁ S₁, rfl⟩
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ (orbit1_step hskel_step)
+    exact ⟨k, SUCC, ho, hSUCC_l⟩
+  · -- 166: GEN_SKEL step → 61
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (166 : Fin 168) := by simpa using h
+    subst hl0
+    refine ⟨1, _, orbit1_step (wl_a_gen_skel_step v S), rfl⟩
+
+/-- cycle_compute_drain ⟵ wl_a_fused_step_cases (:23426) shape decomposition:
+    FUSED(61) with non-empty operands steps to RETAIN(62) with strictly smaller
+    wlDepletionL. (dep = 0 is exactly the all-none exit case → chain edge.) -/
+theorem wlATie_cycle_compute_drain {v : CCReg} {S : Fin 27 → List Bool}
+    (hdep : 0 < wlDepletionL S) :
+    ∃ c', walkPhaseTM.step ⟨some (61 : Fin 168), v, S⟩ = some c' ∧
+      c'.l = some (62 : Fin 168) ∧ wlDepletionL c'.stk < wlDepletionL S := by
+  have hshape : S = wlFusedStk (S (17 : Fin 27)) (S (16 : Fin 27)) (S (14 : Fin 27)) S := by
+    funext k
+    by_cases h17 : k = (17 : Fin 27)
+    · subst h17; simp [wlFusedStk]
+    · by_cases h16 : k = (16 : Fin 27)
+      · subst h16; simp [wlFusedStk, h17]
+      · by_cases h14 : k = (14 : Fin 27)
+        · subst h14; simp [wlFusedStk, h17, h16]
+        · simp [wlFusedStk, h17, h16, h14]
+  rw [hshape] at hdep ⊢
+  generalize ha17 : S (17 : Fin 27) = A17 at hdep ⊢
+  generalize ha16 : S (16 : Fin 27) = A16 at hdep ⊢
+  generalize ha14 : S (14 : Fin 27) = A14 at hdep ⊢
+  rw [wlDepletionL_fusedStk] at hdep
+  rcases A17 with _ | ⟨x, a⟩ <;> rcases A16 with _ | ⟨y, b⟩ <;> rcases A14 with _ | ⟨z, c⟩
+  · -- all nil: dep S = 0 contradicts hdep : 0 < dep S
+    exfalso; simp [wlDepletionL_fusedStk] at hdep <;> omega
+  · exact ⟨_, wl_a_fused_str_only v z c S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_const_only v y b S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_const_str v y z b c S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_passthrough_ctr v x a S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_ctr_str v x z a c S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_ctr_const v x y a b S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+  · exact ⟨_, wl_a_fused_some v x y z a b c S, rfl, by simp [wlDepletionL_fusedStk] <;> omega⟩
+
+/-- cycle_compute_chain ⟵ wl_a_fused_reaches_fin_reg10 (:26126) + μ-neutral hops:
+    any compute-label config has an orbit to FIN(64) with @10 carried. -/
+theorem wlATie_cycle_compute_chain {cfg : walkPhaseTM.Cfg}
+    (hcomp : cfg.l = some (61 : Fin 168) ∨ cfg.l = some (62 : Fin 168) ∨
+      cfg.l = some (63 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (64 : Fin 168) ∧
+      c'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) := by
+  rcases hcomp with h61 | h62 | h63
+  · obtain ⟨N, c', ho, hl, hreg, h₁₀⟩ := wl_a_fused_reaches_fin_reg10 h61
+    exact ⟨N, c', ho, hl, h₁₀⟩
+  · -- 62 →(retain)→ 63 →(compute)→ 61 → fused_reaches_fin.
+    -- The `_stk10` variants carry @10 preservation through each step, so the @10
+    -- conjunct chains: c₆₁.stk 10 = stk₃ 10 = stk₂ 10 = S 10 = cfg.stk 10.
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (62 : Fin 168) := by simpa using h62
+    subst hl0
+    obtain ⟨reg₂, stk₂, hr1, _, h₁₀r⟩ := wl_a_retain_routes_compute_stk10 v S
+    obtain ⟨reg₃, stk₃, hr2, _, h₁₀c⟩ := wl_a_compute_routes_fused_stk10 reg₂ stk₂
+    obtain ⟨N₁, c₆₁, ho₁, hl₁, _, h₁₀₁⟩ :=
+      wl_a_fused_reaches_fin_reg10 (cfg := ⟨some (61 : Fin 168), reg₃, stk₃⟩) rfl
+    have ho1' : wlOrbit 1 ⟨some (62 : Fin 168), v, S⟩ = some ⟨some (63 : Fin 168), reg₂, stk₂⟩ :=
+      orbit1_step hr1
+    have ho2' : wlOrbit 1 ⟨some (63 : Fin 168), reg₂, stk₂⟩ = some ⟨some (61 : Fin 168), reg₃, stk₃⟩ :=
+      orbit1_step hr2
+    obtain ⟨k_a, ho_a⟩ := orbit_seg ho2' ho₁
+    obtain ⟨k, ho⟩ := orbit_seg ho1' ho_a
+    exact ⟨k, c₆₁, ho, hl₁, by
+      have hchain : c₆₁.stk (10 : Fin 27) = S (10 : Fin 27) :=
+        Eq.trans h₁₀₁ (Eq.trans h₁₀c h₁₀r)
+      simpa using hchain⟩
+  · -- 63 →(compute)→ 61 → fused_reaches_fin; @10 carry via the `_stk10` variant.
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (63 : Fin 168) := by simpa using h63
+    subst hl0
+    obtain ⟨reg₃, stk₃, hr2, _, h₁₀c⟩ := wl_a_compute_routes_fused_stk10 v S
+    obtain ⟨N₁, c₆₁, ho₁, hl₁, _, h₁₀₁⟩ :=
+      wl_a_fused_reaches_fin_reg10 (cfg := ⟨some (61 : Fin 168), reg₃, stk₃⟩) rfl
+    have ho2' : wlOrbit 1 ⟨some (63 : Fin 168), v, S⟩ = some ⟨some (61 : Fin 168), reg₃, stk₃⟩ :=
+      orbit1_step hr2
+    obtain ⟨k, ho⟩ := orbit_seg ho2' ho₁
+    exact ⟨k, c₆₁, ho, hl₁, by
+      have hchain : c₆₁.stk (10 : Fin 27) = S (10 : Fin 27) := Eq.trans h₁₀₁ h₁₀c
+      simpa using hchain⟩
+
+/-! ### cycle_chain_none — per-label composition {64..78} → MAT_SEL(116)
+    Bottom-up chains over the landed segment lemmas (classification doc tables).
+    Minimal conclusions (orbit + landing label); @10-carry threading is O-3. -/
+
+private theorem wlATie_chain_78 {cfg : walkPhaseTM.Cfg} (h78 : cfg.l = some (78 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k, c', ho, hl, _, _, _⟩ := wl_A_e10_head_empty_stk10_reg h78
+  exact ⟨k, c', ho, hl⟩
+
+private theorem wlATie_chain_77 {cfg : walkPhaseTM.Cfg} (h77 : cfg.l = some (77 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _⟩ := wl_A_e9_reaches_78_reg h77
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_78 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_76 {cfg : walkPhaseTM.Cfg} (h76 : cfg.l = some (76 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _, _⟩ := wl_A_e8_lenH_empty_stk10_reg h76
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_77 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_75 {cfg : walkPhaseTM.Cfg} (h75 : cfg.l = some (75 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _⟩ := wl_A_e7_reaches_76_reg h75
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_76 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_74 {cfg : walkPhaseTM.Cfg} (h74 : cfg.l = some (74 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _⟩ := wl_A_e6_reaches_75_reg h74
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_75 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_73 {cfg : walkPhaseTM.Cfg} (h73 : cfg.l = some (73 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _, _⟩ := wl_A_e5_sumS_empty_stk10_reg h73
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_74 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_72 {cfg : walkPhaseTM.Cfg} (h72 : cfg.l = some (72 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _⟩ := wl_A_e4_reaches_73_reg h72
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_73 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_71 {cfg : walkPhaseTM.Cfg} (h71 : cfg.l = some (71 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _, _⟩ := wl_A_e3_lenS_empty_stk10_reg h71
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_72 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_70 {cfg : walkPhaseTM.Cfg} (h70 : cfg.l = some (70 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _⟩ := wl_A_e2_reaches_71_reg h70
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_71 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_69 {cfg : walkPhaseTM.Cfg} (h69 : cfg.l = some (69 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k, c', ho, hl, _, _⟩ := wl_a_e_chain_reaches_mat_sel_stk10_reg h69
+  exact ⟨k, c', ho, hl⟩
+
+private theorem wlATie_chain_68 {cfg : walkPhaseTM.Cfg} (h68 : cfg.l = some (68 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _⟩ := wl_A_newctr_sumc_empty_stk10_reg h68
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_69 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_67 {cfg : walkPhaseTM.Cfg} (h67 : cfg.l = some (67 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _⟩ := wl_A_restore_s_rs_empty_stk10_reg h67
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_68 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_66 {cfg : walkPhaseTM.Cfg} (h66 : cfg.l = some (66 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _⟩ := wl_A_restore_c_rc_empty_stk10_reg h66
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_67 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_65 {cfg : walkPhaseTM.Cfg} (h65 : cfg.l = some (65 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (65 : Fin 168) := by simpa using h65
+  subst hl0
+  rcases v with ⟨A, B, C, D, E⟩
+  cases E
+  · -- false: FIN_C → RESTORE_C(66), explicit successor config
+    have ho1 : wlOrbit 1 ⟨some (65 : Fin 168), (A, B, C, D, false), S⟩ =
+        some ⟨some (66 : Fin 168), (A, B, C, D, false), S⟩ :=
+      orbit1_step (wl_a_fin_c_false A B C D S)
+    obtain ⟨N₂, c₂, ho₂, hl₂⟩ :=
+      wlATie_chain_66 (cfg := ⟨some (66 : Fin 168), (A, B, C, D, false), S⟩) rfl
+    obtain ⟨k, ho⟩ := orbit_seg ho1 ho₂
+    exact ⟨k, c₂, ho, hl₂⟩
+  · -- true: FIN_C → RESTORE_C(66); successor stack is `update S 21 (true :: S 21)`,
+    -- so name the actual successor config rather than annotating it.
+    obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+        ∃ SUCC, walkPhaseTM.step ⟨some (65 : Fin 168), (A, B, C, D, true), S⟩ = some SUCC ∧
+          SUCC.l = some (66 : Fin 168) :=
+      ⟨_, wl_a_fin_c_true A B C D S, rfl⟩
+    obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_66 (cfg := SUCC) hSUCC_l
+    obtain ⟨k, ho⟩ := orbit_seg (orbit1_step hstep) ho₂
+    exact ⟨k, c₂, ho, hl₂⟩
+
+private theorem wlATie_chain_64 {cfg : walkPhaseTM.Cfg} (h64 : cfg.l = some (64 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  obtain ⟨k₁, c₁, ho₁, hl₁, _, _⟩ := wl_a_fin_reaches_newctr_stk10_reg h64
+  obtain ⟨N₂, c₂, ho₂, hl₂⟩ := wlATie_chain_68 hl₁
+  obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+  exact ⟨k, c₂, ho, hl₂⟩
+
+/-- **cycle_chain_none tie** — every chain-band label {64..78} reaches MAT_SEL(116). -/
+theorem wlATie_cycle_chain_none {cfg : walkPhaseTM.Cfg}
+    (hchain : cfg.l = some (64 : Fin 168) ∨ cfg.l = some (65 : Fin 168) ∨
+      cfg.l = some (66 : Fin 168) ∨ cfg.l = some (67 : Fin 168) ∨
+      cfg.l = some (68 : Fin 168) ∨ cfg.l = some (69 : Fin 168) ∨
+      cfg.l = some (70 : Fin 168) ∨ cfg.l = some (71 : Fin 168) ∨
+      cfg.l = some (72 : Fin 168) ∨ cfg.l = some (73 : Fin 168) ∨
+      cfg.l = some (74 : Fin 168) ∨ cfg.l = some (75 : Fin 168) ∨
+      cfg.l = some (76 : Fin 168) ∨ cfg.l = some (77 : Fin 168) ∨
+      cfg.l = some (78 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (116 : Fin 168) := by
+  rcases hchain with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · exact wlATie_chain_64 h
+  · exact wlATie_chain_65 h
+  · exact wlATie_chain_66 h
+  · exact wlATie_chain_67 h
+  · exact wlATie_chain_68 h
+  · exact wlATie_chain_69 h
+  · exact wlATie_chain_70 h
+  · exact wlATie_chain_71 h
+  · exact wlATie_chain_72 h
+  · exact wlATie_chain_73 h
+  · exact wlATie_chain_74 h
+  · exact wlATie_chain_75 h
+  · exact wlATie_chain_76 h
+  · exact wlATie_chain_77 h
+  · exact wlATie_chain_78 h
+
+/-! =====================================================================
+    §7 — Tie family: corridor scope (per-label; F3 disjuncts for {80..84})
+     =====================================================================-/
+
+/-- corridor 79 → POST_S(89): entry path (→92) + cluster span (92→89). -/
+private theorem wlATie_corr_92 {cfg : walkPhaseTM.Cfg} (h92 : cfg.l = some (92 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_cluster_span_reaches_89_reg h92
+  exact ⟨N, c', ho, hl⟩
+
+private theorem wlATie_corr_102 {cfg : walkPhaseTM.Cfg} (h102 : cfg.l = some (102 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se_chain_reaches_89_reg h102
+  exact ⟨N, c', ho, hl⟩
+
+/-- Compose a reach-orbit with a downstream "reaches-POST_S(89)" tie. Avoids passing
+    the tie's `∃` directly into `orbit_seg` (which consumes bare orbit equations). -/
+private theorem corr_comp {cfg c₁ : walkPhaseTM.Cfg} {N : ℕ}
+    (h_reach : wlOrbit N cfg = some c₁)
+    (h_tie : ∃ N' c', wlOrbit N' c₁ = some c' ∧ c'.l = some (89 : Fin 168)) :
+    ∃ N'' c', wlOrbit N'' cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N', c', ho₂, hl₂⟩ := h_tie
+  obtain ⟨k, ho⟩ := orbit_seg h_reach ho₂
+  exact ⟨k, c', ho, hl₂⟩
+
+private theorem wlATie_corr_101 {cfg : walkPhaseTM.Cfg} (h101 : cfg.l = some (101 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_fin_sv_reaches_102_reg h101
+  exact corr_comp ho (wlATie_corr_102 hl)
+
+private theorem wlATie_corr_99 {cfg : walkPhaseTM.Cfg} (h99 : cfg.l = some (99 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_sv_pass_reaches_101_reg cfg h99
+  exact corr_comp ho (wlATie_corr_101 hl)
+
+private theorem wlATie_corr_98 {cfg : walkPhaseTM.Cfg} (h98 : cfg.l = some (98 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_newctr_sumc_empty_stk10_reg_sc h98
+  exact corr_comp ho (wlATie_corr_99 hl)
+
+private theorem wlATie_corr_97 {cfg : walkPhaseTM.Cfg} (h97 : cfg.l = some (97 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_restore_s_rs_empty_stk10_reg_sc h97
+  exact corr_comp ho (wlATie_corr_98 hl)
+
+private theorem wlATie_corr_96 {cfg : walkPhaseTM.Cfg} (h96 : cfg.l = some (96 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (96 : Fin 168) := by simpa using h96
+  subst hl0
+  rcases v with ⟨oa, ob, oc, c4, c5⟩
+  cases c5
+  · have ho1 : wlOrbit 1 ⟨some (96 : Fin 168), (oa, ob, oc, c4, false), S⟩ =
+        some ⟨some (97 : Fin 168), (oa, ob, oc, c4, false), S⟩ :=
+      orbit1_step (wl_a_fin_c_false_sc oa ob oc c4 S)
+    obtain ⟨N₂, c₂, ho₂, hl₂⟩ :=
+      wlATie_corr_97 (cfg := ⟨some (97 : Fin 168), (oa, ob, oc, c4, false), S⟩) rfl
+    obtain ⟨k, ho⟩ := orbit_seg ho1 ho₂
+    exact ⟨k, c₂, ho, hl₂⟩
+  · obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+        ∃ SUCC, walkPhaseTM.step ⟨some (96 : Fin 168), (oa, ob, oc, c4, true), S⟩ = some SUCC ∧
+          SUCC.l = some (97 : Fin 168) :=
+      ⟨_, wl_a_fin_c_true_sc oa ob oc c4 S, rfl⟩
+    exact corr_comp (orbit1_step hstep) (wlATie_corr_97 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_95 {cfg : walkPhaseTM.Cfg} (h95 : cfg.l = some (95 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_fin_sc_reaches_99_reg h95
+  exact corr_comp ho (wlATie_corr_99 hl)
+
+private theorem wlATie_corr_94 {cfg : walkPhaseTM.Cfg} (h94 : cfg.l = some (94 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (94 : Fin 168) := by simpa using h94
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (94 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (92 : Fin 168) :=
+    ⟨_, wl_a_compute_step_sc v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_92 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_93 {cfg : walkPhaseTM.Cfg} (h93 : cfg.l = some (93 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (93 : Fin 168) := by simpa using h93
+  subst hl0
+  obtain ⟨reg', stk', hstep, _⟩ := wl_a_retain_s_step_reginv v S
+  -- hstep's RHS is the literal 94-config; apply corr_94 to it directly (label rfl),
+  -- so corr_comp's two arguments talk about the same config.
+  exact corr_comp (orbit1_step hstep)
+    (wlATie_corr_94 (cfg := ⟨some (94 : Fin 168), reg', stk'⟩) rfl)
+
+private theorem wlATie_corr_91 {cfg : walkPhaseTM.Cfg} (h91 : cfg.l = some (91 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _, _⟩ := wl_A_entry_cc_b_scr_empty_stk10_reg h91
+  exact corr_comp ho (wlATie_corr_92 hl)
+
+private theorem wlATie_corr_90 {cfg : walkPhaseTM.Cfg} (h90 : cfg.l = some (90 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _, _⟩ := wl_A_entry_cc_a_ctr_empty_stk10_reg h90
+  exact corr_comp ho (wlATie_corr_91 hl)
+
+-- SE tails (bottom-up): 115 → 89 direct; each tail composes to the next label's tail.
+private theorem wlATie_corr_115 {cfg : walkPhaseTM.Cfg} (h115 : cfg.l = some (115 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se14_drain_reaches_89_reg h115
+  exact ⟨N, c', ho, hl⟩
+
+private theorem wlATie_corr_114 {cfg : walkPhaseTM.Cfg} (h114 : cfg.l = some (114 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (114 : Fin 168) := by simpa using h114
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (114 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (115 : Fin 168) :=
+    ⟨_, wl_a_se13_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_115 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_113 {cfg : walkPhaseTM.Cfg} (h113 : cfg.l = some (113 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se12_drain_reaches_114_reg h113
+  exact corr_comp ho (wlATie_corr_114 hl)
+
+private theorem wlATie_corr_112 {cfg : walkPhaseTM.Cfg} (h112 : cfg.l = some (112 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (112 : Fin 168) := by simpa using h112
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (112 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (113 : Fin 168) :=
+    ⟨_, wl_a_se11_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_113 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_111 {cfg : walkPhaseTM.Cfg} (h111 : cfg.l = some (111 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se10_drain_reaches_112_reg h111
+  exact corr_comp ho (wlATie_corr_112 hl)
+
+private theorem wlATie_corr_110 {cfg : walkPhaseTM.Cfg} (h110 : cfg.l = some (110 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (110 : Fin 168) := by simpa using h110
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (110 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (111 : Fin 168) :=
+    ⟨_, wl_a_se9_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_111 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_109 {cfg : walkPhaseTM.Cfg} (h109 : cfg.l = some (109 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se8_drain_reaches_110_reg h109
+  exact corr_comp ho (wlATie_corr_110 hl)
+
+private theorem wlATie_corr_108 {cfg : walkPhaseTM.Cfg} (h108 : cfg.l = some (108 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (108 : Fin 168) := by simpa using h108
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (108 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (109 : Fin 168) :=
+    ⟨_, wl_a_se7_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_109 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_107 {cfg : walkPhaseTM.Cfg} (h107 : cfg.l = some (107 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (107 : Fin 168) := by simpa using h107
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (107 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (108 : Fin 168) :=
+    ⟨_, wl_a_se6_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_108 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_106 {cfg : walkPhaseTM.Cfg} (h106 : cfg.l = some (106 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se5_drain_reaches_107_reg h106
+  exact corr_comp ho (wlATie_corr_107 hl)
+
+private theorem wlATie_corr_105 {cfg : walkPhaseTM.Cfg} (h105 : cfg.l = some (105 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (105 : Fin 168) := by simpa using h105
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (105 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (106 : Fin 168) :=
+    ⟨_, wl_a_se4_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_106 (cfg := SUCC) hSUCC_l)
+
+private theorem wlATie_corr_104 {cfg : walkPhaseTM.Cfg} (h104 : cfg.l = some (104 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨N, c', ho, hl, _, _⟩ := wl_A_se3_drain_reaches_105_reg h104
+  exact corr_comp ho (wlATie_corr_105 hl)
+
+private theorem wlATie_corr_103 {cfg : walkPhaseTM.Cfg} (h103 : cfg.l = some (103 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some (103 : Fin 168) := by simpa using h103
+  subst hl0
+  obtain ⟨SUCC, hstep, hSUCC_l⟩ :
+      ∃ SUCC, walkPhaseTM.step ⟨some (103 : Fin 168), v, S⟩ = some SUCC ∧
+        SUCC.l = some (104 : Fin 168) :=
+    ⟨_, wl_a_se2_step v S, rfl⟩
+  exact corr_comp (orbit1_step hstep) (wlATie_corr_104 (cfg := SUCC) hSUCC_l)
+
+-- Entry group: 84 disjunctive (F3); {80..83} compose drains into it.
+private theorem wlATie_corr_84 {cfg : walkPhaseTM.Cfg} (h84 : cfg.l = some (84 : Fin 168)) :
+    (∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168)) ∨
+    cfg.stk (10 : Fin 27) = [] := by
+  cases hS : cfg.stk (10 : Fin 27) with
+  | nil => exact Or.inr rfl
+  | cons b t =>
+    obtain ⟨c₉₀, hl₉₀, ho₁, _⟩ := wl_skel_g_step_pack h84 b t hS
+    obtain ⟨N₁, c₉₁, ho₂, hl₉₁, _, _, _⟩ := wl_A_entry_cc_a_ctr_empty_stk10_reg
+      (cfg := c₉₀) hl₉₀
+    obtain ⟨N₂, c₉₂, ho₃, hl₉₂, _, _, _⟩ := wl_A_entry_cc_b_scr_empty_stk10_reg
+      (cfg := c₉₁) hl₉₁
+    obtain ⟨N₃, c₈₉, ho₄, hl₈₉, _, _⟩ := wl_A_cluster_span_reaches_89_reg
+      (cfg := c₉₂) hl₉₂
+    obtain ⟨k₁, ho₁₂⟩ := orbit_seg ho₁ ho₂
+    obtain ⟨k₂, ho₂₃⟩ := orbit_seg ho₁₂ ho₃
+    obtain ⟨k₃, ho⟩ := orbit_seg ho₂₃ ho₄
+    exact Or.inl ⟨k₃, c₈₉, ho, hl₈₉⟩
+
+private theorem wlATie_corr_83 {cfg : walkPhaseTM.Cfg} (h83 : cfg.l = some (83 : Fin 168)) :
+    (∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168)) ∨
+    cfg.stk (10 : Fin 27) = [] := by
+  obtain ⟨N₁, c₈₄, ho₁, hl₁, _, h₁₀, _⟩ := wl_A_entry_mt_b_scr_empty_stk10_reg h83
+  obtain horb | hdead := wlATie_corr_84 (cfg := c₈₄) hl₁
+  · obtain ⟨N₂, c₂, ho₂, hl₂⟩ := horb
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+    exact Or.inl ⟨k, c₂, ho, hl₂⟩
+  · exact Or.inr (by rw [← h₁₀]; exact hdead)
+
+private theorem wlATie_corr_82 {cfg : walkPhaseTM.Cfg} (h82 : cfg.l = some (82 : Fin 168)) :
+    (∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168)) ∨
+    cfg.stk (10 : Fin 27) = [] := by
+  obtain ⟨N₁, c₈₃, ho₁, hl₁, _, h₁₀, _⟩ := wl_A_entry_mt_a_pt_empty_stk10_reg h82
+  obtain horb | hdead := wlATie_corr_83 (cfg := c₈₃) hl₁
+  · obtain ⟨N₂, c₂, ho₂, hl₂⟩ := horb
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+    exact Or.inl ⟨k, c₂, ho, hl₂⟩
+  · exact Or.inr (by rw [← h₁₀]; exact hdead)
+
+private theorem wlATie_corr_81 {cfg : walkPhaseTM.Cfg} (h81 : cfg.l = some (81 : Fin 168)) :
+    (∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168)) ∨
+    cfg.stk (10 : Fin 27) = [] := by
+  obtain ⟨N₁, c₈₄, ho₁, hl₁, _, h₁₀, _⟩ := wl_A_entry_mf_b_scr_empty_stk10_reg h81
+  obtain horb | hdead := wlATie_corr_84 (cfg := c₈₄) hl₁
+  · obtain ⟨N₂, c₂, ho₂, hl₂⟩ := horb
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+    exact Or.inl ⟨k, c₂, ho, hl₂⟩
+  · exact Or.inr (by rw [← h₁₀]; exact hdead)
+
+private theorem wlATie_corr_80 {cfg : walkPhaseTM.Cfg} (h80 : cfg.l = some (80 : Fin 168)) :
+    (∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168)) ∨
+    cfg.stk (10 : Fin 27) = [] := by
+  obtain ⟨N₁, c₈₁, ho₁, hl₁, _, h₁₀, _⟩ := wl_A_entry_mf_a_pf_empty_stk10_reg h80
+  obtain horb | hdead := wlATie_corr_81 (cfg := c₈₁) hl₁
+  · obtain ⟨N₂, c₂, ho₂, hl₂⟩ := horb
+    obtain ⟨k, ho⟩ := orbit_seg ho₁ ho₂
+    exact Or.inl ⟨k, c₂, ho, hl₂⟩
+  · exact Or.inr (by rw [← h₁₀]; exact hdead)
+
+/-- corridor 79 → POST_S(89): entry path + cluster span. -/
+theorem wlATie_corridor_79 {cfg : walkPhaseTM.Cfg}
+    (h79 : cfg.l = some (79 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨k₁, c₉₂, ho₁, hl₁, _⟩ := wl_A_entry_path_reaches_cluster h79
+  exact corr_comp ho₁ (wlATie_corr_92 hl₁)
+
+/-- corridor 161 → POST_S(89): CONST drain + entry path + cluster span. -/
+theorem wlATie_corridor_161 {cfg : walkPhaseTM.Cfg}
+    (h161 : cfg.l = some (161 : Fin 168)) :
+    ∃ N c', wlOrbit N cfg = some c' ∧ c'.l = some (89 : Fin 168) := by
+  obtain ⟨k₁, c₇₉, ho₁, hl₁, _⟩ := wl_A_const_drain_a_reaches_79_reg h161
+  exact corr_comp ho₁ (wlATie_corridor_79 hl₁)
+
+/-! =====================================================================
+    §8 — Axiom audit + obligations for 12c
+     =====================================================================-/
+
+#print axioms wlAScopeOf
+#print axioms wlAPipeFuelOf
+#print axioms wlAPipePosOf
+#print axioms WlAScopeStep
+#print axioms wlAScopeStep_wf
+#print axioms wlATie_postS_true
+#print axioms wlATie_postS_none
+#print axioms wlATie_postS_false
+#print axioms wlATie_pipe_rfwd_drain
+#print axioms wlATie_pipe_rfwd_exhaust
+#print axioms wlATie_pipe_mid88_drain
+#print axioms wlATie_pipe_mid88_exhaust
+#print axioms wlATie_pipe_mid86_runw
+#print axioms wlATie_pipe_runw_drain
+#print axioms wlATie_pipe_runw_exhaust
+#print axioms wlATie_cycle_pop
+#print axioms wlATie_cycle_nil_exit
+#print axioms wlATie_cycle_gen_compute
+#print axioms wlATie_cycle_compute_drain
+#print axioms wlATie_cycle_compute_chain
+#print axioms wlATie_cycle_chain_none
+#print axioms wlATie_corridor_79
+#print axioms wlATie_corridor_161
+
+/-
+OBLIGATIONS FOR 12C (recorded here, discharged in the assembly):
+- O-1: entry-path marker invariant as fix-body hypothesis (discharges the F3
+  right disjunct in the {80..84} corridor ties; matches inc-11e discipline).
+- O-2: fix-body label dispatch inside .corridor / .chainTraverse cases applies
+  the per-label tie lemmas above (carrier stays at ~5 scope constructors).
+- O-3: cycle fuel accounting — @10-carry conjuncts threaded from the landed
+  _stk10_reg legs through compositions; pipe_runw_exhaust's abstract fuelList
+  f is the @10 content at arrival.
+-/
