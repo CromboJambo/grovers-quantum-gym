@@ -32019,3 +32019,109 @@ theorem wlAScopeTerminates_exited : wlAScopeTerminates .exited := by
 #print axioms wlATerminates_of_orbit
 #print axioms wl_regionOf_130
 #print axioms wlAScopeTerminates_exited
+
+set_option maxHeartbeats 1600000 in
+/-- **12c sub-increment — postS scope inversion.** A `.postS` assignment pins the label to
+89. Peel the `wlAScopeOf` if-chain down to the `v = 89` guard; aesop discharges the
+scope-distinctness contradictions on every residual branch (the landed extraction route). -/
+theorem wlAScopeOf_postS_label {cfg : walkPhaseTM.Cfg} {m : Option Bool}
+    (h : wlAScopeOf cfg = some (.postS m)) : cfg.l = some (89 : Fin 168) := by
+  rcases cfg with ⟨lab, v, S⟩
+  cases lab with
+  | none => simp [wlAScopeOf] at h
+  | some l =>
+    have hv : l.val = 89 := by
+      simp only [wlAScopeOf] at h
+      split at h
+      · exfalso; aesop
+      · split at h
+        · exfalso; aesop
+        · split at h
+          · exact ‹l.val = 89›
+          · exfalso; repeat' split at h <;> aesop
+    exact congrArg some (Fin.eq_of_val_eq hv)
+
+set_option maxHeartbeats 1600000 in
+/-- **12c sub-increment — postS fix body.** Given the WF-IH over `.postS m`'s direct
+successors, `.postS m` terminates. Carry-threading (`var.2.1 = none`, obligation O-3) is
+re-derived *in the body* from the concrete step lemmas: each `wl_post_s_*_gen` preserves
+`var.2.1` verbatim, so the endpoint conjunct rides through untouched. The scope is resolved
+by configuration alone — `m = (@10).head?` via the label-89 band-pin, then a three-way split
+on `@10 = [] / true::rest / false::rest` selects the landed orbit tie. -/
+theorem wlAScopeTerminates_postS (m : Option Bool)
+    (ih : ∀ y, WlAScopeStep (.postS m) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.postS m) := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  -- invert lab = some 89 (configuration-determined scope assignment)
+  have hl0 : lab = some (89 : Fin 168) := by
+    cases lab with
+    | none => simp [wlAScopeOf] at hscope
+    | some l =>
+      have hv : l.val = 89 := by
+        simp only [wlAScopeOf] at hscope
+        split at hscope
+        · exfalso; aesop
+        · split at hscope
+          · exfalso; aesop
+          · split at hscope
+            · exact ‹l.val = 89›
+            · exfalso; repeat' split at hscope <;> aesop
+      exact congrArg some (Fin.eq_of_val_eq hv)
+  subst hl0
+  -- band-pin: wlAScopeOf ⟨some 89, v, S⟩ = some (.postS (@10).head?); pin m = (@10).head?
+  have hband : wlAScopeOf (⟨some (89 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some (.postS (S (10 : Fin 27)).head?) := by simp [wlAScopeOf]
+  have hm : (S (10 : Fin 27)).head? = m := by
+    have hseq := Eq.trans hband.symm hscope
+    have h1 := Option.some.inj hseq
+    injection h1
+  -- three-way split on @10 with explicit equations
+  have hdisj : S (10 : Fin 27) = [] ∨ ∃ b rest, S (10 : Fin 27) = b :: rest := by
+    by_cases h : S (10 : Fin 27) = []
+    · exact Or.inl h
+    · exact Or.inr (List.exists_cons_of_ne_nil h)
+  rcases hdisj with hnil | ⟨b, rest, hcons⟩
+  · -- @10 = [] → m = none → DRIVER(130), one step, scope .exited
+    have hm' : m = none := by rw [← hm, hnil]; rfl
+    subst hm'
+    obtain ⟨c', hstep, hscope'⟩ :=
+      wlATie_postS_none (cfg := ⟨some (89 : Fin 168), v, S⟩) (by rfl) v hnil
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_post_s_none_gen v S hnil
+      have : c' = ⟨some (130 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update S (10 : Fin 27) []⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    exact wlATerminates_of_step hstep
+      (ih .exited WlAScopeStep.postS_none_exited c' hscope' hreg)
+  · cases b with
+    | false =>
+      -- @10 = false::rest → m = some false → AW_A(87), fuel payload config-determined
+      have hm' : m = some false := by rw [← hm, hcons]; rfl
+      subst hm'
+      obtain ⟨c', hstep, hscope'⟩ :=
+        wlATie_postS_false (cfg := ⟨some (89 : Fin 168), v, S⟩) (by rfl) rest v hcons
+      have hreg : c'.var.2.1 = none := by
+        have hc := wl_post_s_false_gen rest v S hcons
+        have : c' = ⟨some (87 : Fin 168), (some false, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+              Function.update S (10 : Fin 27) rest⟩ := Option.some.inj (hstep.symm.trans hc)
+        subst this; simp; exact hnone
+      exact wlATerminates_of_step hstep
+        (ih (.pipeline .rfwd ((c'.stk (6 : Fin 27)).length))
+          WlAScopeStep.postS_false_rfwd c' hscope' hreg)
+    | true =>
+      -- @10 = true::rest → m = some true → DRIVER(130), one step, scope .exited
+      have hm' : m = some true := by rw [← hm, hcons]; rfl
+      subst hm'
+      obtain ⟨c', hstep, hscope'⟩ :=
+        wlATie_postS_true (cfg := ⟨some (89 : Fin 168), v, S⟩) (by rfl) rest v hcons
+      have hreg : c'.var.2.1 = none := by
+        have hc := wl_post_s_true_gen rest v S hcons
+        have : c' = ⟨some (130 : Fin 168), (some true, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+              Function.update S (10 : Fin 27) rest⟩ := Option.some.inj (hstep.symm.trans hc)
+        subst this; simp; exact hnone
+      exact wlATerminates_of_step hstep
+        (ih .exited WlAScopeStep.postS_true_exited c' hscope' hreg)
+
+#print axioms wlAScopeOf_postS_label
+#print axioms wlAScopeTerminates_postS
