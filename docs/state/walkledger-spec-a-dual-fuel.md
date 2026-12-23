@@ -462,17 +462,71 @@ Prelude loops (QLOOP/PSV) are OUT of this arc — descent-spec flag (b) / D-trac
 domain is the 62 A-region labels {61..116} ∪ {161..166}; entry CONST_DRAIN_A(161), exit
 DRIVER(130)/HALTED.
 
-### Proposed increment plan (owner-steerable; numbering provisional)
+### Increment plan (owner-steerable; numbering provisional)
 
-- **12a — measure/order foundation probe.** Define the region-A nested carrier in a throwaway scratch;
-  validate WF synthesis + `WellFounded.fix` elaboration + whether any per-label dispatch is needed at
-  all (three-probe discipline). No lib changes until green.
-- **12b — per-step descent tie family for A (G1/G3).** Dispatched over label classes: drain classes ride
-  the fuel ties; cell-cycle classes ride @10-consumption + cycle-body composition; compute classes ride
-  `wlDepletionL` drops; special-cell CC/SE chains ride their landed step facts.
-- **12c — WF fix assembly (G2/G4).** Compose 12a+12b into the region-level headline via
+- **12a — measure/order foundation probe. ✅ DONE (2026-12-22).** Nested inductive carrier chosen over
+  flat `Prod.Lex` and sum-typed flattening. Negative control: flat `Prod.Lex` cannot express the required
+  ordering over the mode-tagged component; the nested inductive supplies the missing ordering structure
+  (structural, not cosmetic). Three findings preserved into 12b: (i) structural hierarchy of the carrier,
+  (ii) the F5 boundary below, (iii) the 62-label dispatch tower is execution/orbit machinery and NOT the
+  termination carrier. No lib changes at probe stage.
+- **12b — per-step descent tie family for A (G1/G3). ✅ LANDED (2026-12-22).** ~5 scope-level constructors
+  (NOT the 62-label tower); one landed-orbit tie theorem per relation edge, each of the form actual
+  transition → configuration-determined scope assignment → descent witness. Pipeline fuel read via
+  `.getD 0` (F5 discipline). Landed into `WalkLedger.lean` (+1199 lines: Carrier v2 + tie family + §8 axiom
+  audit); compiles clean, zero `sorryAx`, deps within `[propext, Classical.choice, Quot.sound]`. Record
+  below (§"12a/12b landed record").
+- **12c — WF fix assembly (G2/G4). NEXT.** Compose 12a+12b into the region-level headline via
   `WellFounded.fix`; olean import check + census guard re-run (`check_item7_census.py` must stay green —
-  item-7 baseline untouched).
+  item-7 baseline untouched). Handoff obligations O-1/O-2/O-3 below.
+
+### 12a/12b landed record (2026-12-22)
+
+**What landed.** Carrier v2 + the per-constructor tie family, appended to `WalkLedger.lean` as the item-6
+descent arc's foundation layer. The carrier is a nested inductive over ~5 scope-level positions with
+hypothesis-carrying constructors (`WlAScopeStep`), so illegal transitions are unprovable (12a discipline).
+Scope assignment `wlAScopeOf` is a pure configuration-determined definition — no proof-directed selection
+anywhere. The tie family discharges G1/G3: every relation edge has a theorem that the actual machine
+realizes it, riding landed orbit lemmas (`wl_a_*`, `wl_mat_sel_*`, cycle/chain legs) with successor scope
+assignment + descent inequality where the edge carries one.
+
+**Three obligations, kept separate (owner directive).**
+1. Scope ASSIGNMENT (`wlAScopeOf`): where the machine is — pure config-determined def.
+2. Legal transitions (`WlAScopeStep`): the inductive relation — hypothesis-carrying constructors make
+   illegal transitions unprovable.
+3. WF: those transitions cannot continue indefinitely — nested `Acc` proof, local `ℕ` ingredients only;
+   no cross-scope order ever defined.
+
+**F5 boundary (preserved, not weakened).** `Option ℕ` has no `WellFounded` instance (12a gate 2b). All
+fuel/depletion descent lives in constructor hypotheses over bare `ℕ`. The landed ties' `.getD 0`
+projection (`wl_a_rfwd_drain_descent` :21990 / `wl_a_runw_drain_descent` :21999) is cited as witness; no
+`Option` order is invoked. Pipeline fuel uses `.getD 0` — this respects the F5 boundary and does NOT invent
+an order over `Option ℕ`.
+
+**F6 carrier revision (discovered during 12b grounding).** The 12a carrier treated AW_B(88) as a
+measure-less transit hop (`pipe_mid88_mid86`, single step). The δ facts contradict this:
+`wl_aw_b_some_gen` (:20821) is an 88 SELF-LOOP draining SCR@11, and `wl_aw_b_none_gen` (:20833) /
+`wl_aw_b_exhaust_gen` (:22140) fire only at @11 = []. The landed A-4e docstring already sanctions this
+("SCR@11 decreases during intermediate"), so mid88 IS a drain position with SCR@11 fuel. Carrier v2
+replaces `pipe_mid88_mid86` with `pipe_mid88_drain {n m} (h : m < n)` + `pipe_mid88_exhaust {n}
+(h : n = 0)`, and `pipe_rfwd_exhaust` now targets `.pipeline .mid88 (some j)`. This is an HONEST EXTENSION
+of `wlAFuelRemaining`'s two-slot tracking with the @11 slot A-4e already names — owner requirement 2
+forbids both inventing descent AND omitting real descent; F6 is the latter.
+
+**Handoff obligations for 12c.**
+- **O-1** — the fix body carries the entry-path marker invariant (SKEL_G(84)-nil / POST_S-[] are δ-dead on
+  the entry path; ENTRY always pushes a mode marker) as a hypothesis, discharging it. The {80..84} corridor
+  ties are stated DISJUNCTIVELY `(∃ orbit to 89) ∨ cfg.stk 10 = []`; the right disjunct is exactly F3's
+  δ-dead condition.
+- **O-2** — the fix body case-splits on `cfg.l` inside the `.corridor` / `.chainTraverse` cases and applies
+  the per-label tie lemmas. The carrier stays at ~5 scope constructors; label case-splits live only inside
+  tie discharges (owner requirement 3).
+- **O-3** — cycle fuel accounting: @10-carry conjuncts are exposed by the landed `_stk10_reg` legs and
+  threaded through compositions; the tie conclusions here are minimal (orbit + landing label + assignment
+  match), carry-threading happens in the fix body.
+
+**Non-interference.** item-7 baseline untouched: no dispatch-layer or capstone change; census guard must
+stay green. The WF assembly is a structural companion to `wl_A_terminates_all`, not a replacement.
 
 ### Relationship to the closed item-7 arc
 
