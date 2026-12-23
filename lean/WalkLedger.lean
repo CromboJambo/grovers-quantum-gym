@@ -32125,3 +32125,274 @@ theorem wlAScopeTerminates_postS (m : Option Bool)
 
 #print axioms wlAScopeOf_postS_label
 #print axioms wlAScopeTerminates_postS
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeOf_pipeline_rfwd_label {cfg : walkPhaseTM.Cfg} {fuel : Option ℕ}
+    (h : wlAScopeOf cfg = some (.pipeline .rfwd fuel)) :
+    cfg.l = some (87 : Fin 168) := by
+  rcases cfg with ⟨lab, v, S⟩
+  cases lab with
+  | none => simp [wlAScopeOf] at h
+  | some l =>
+    have hv : l.val = 87 := by
+      simp only [wlAScopeOf] at h
+      split at h
+      · exfalso; aesop
+      · split at h
+        · exfalso; aesop
+        · split at h
+          · exfalso; aesop
+          · split at h
+            · have h1 := Option.some.inj h
+              have hpos : wlAPipePosOf l = .rfwd := by injection h1
+              simp only [wlAPipePosOf] at hpos
+              split at hpos
+              · exact ‹l.val = 87›
+              · exfalso; repeat' split at hpos <;> aesop
+            · exfalso; repeat' split at h <;> aesop
+    exact congrArg some (Fin.eq_of_val_eq hv)
+
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeTerminates_pipeline_rfwd (fuel : Option ℕ)
+    (ih : ∀ y, WlAScopeStep (.pipeline .rfwd fuel) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.pipeline .rfwd fuel) := by
+  intro cfg hscope hnone
+  have hl87 : cfg.l = some (87 : Fin 168) := wlAScopeOf_pipeline_rfwd_label hscope
+  rcases cfg with ⟨lab, v, S⟩
+  subst hl87
+  -- fuel = some |@6| via the label-87 band-pin
+  have hband : wlAScopeOf (⟨some (87 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some (.pipeline .rfwd (some (S (6 : Fin 27)).length)) := by
+    simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]
+  have hfuel : fuel = some (S (6 : Fin 27)).length := by
+    have hseq := Eq.trans hband.symm hscope
+    have h1 := Option.some.inj hseq
+    have hf : some (S (6 : Fin 27)).length = fuel := by injection h1
+    exact hf.symm
+  subst hfuel
+  -- case-split on @6
+  by_cases h6 : S (6 : Fin 27) = []
+  · -- exhaust: @6 = [] → fuel = some 0 → hop to .pipeline .mid88
+    obtain ⟨c', hstep, _, hscope'⟩ :=
+      wlATie_pipe_rfwd_exhaust (cfg := ⟨some (87 : Fin 168), v, S⟩) (by rfl) h6
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_aw_a_none_gen v S h6
+      have : c' = ⟨some (88 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update S (6 : Fin 27) []⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    -- successor scope .pipeline .mid88 j; witness pipe_rfwd_exhaust with n = |@6| = 0
+    exact wlATerminates_of_step hstep
+      (ih (.pipeline .mid88 ((c'.stk (11 : Fin 27)).length))
+        (WlAScopeStep.pipe_rfwd_exhaust (by simp [h6])) c' hscope' hreg)
+  · -- drain: @6 = b::rest → self-loop, fuel decreases
+    obtain ⟨b, rest, hcons⟩ := List.exists_cons_of_ne_nil h6
+    obtain ⟨c', hstep, _, hlt, hscope'⟩ :=
+      wlATie_pipe_rfwd_drain (cfg := ⟨some (87 : Fin 168), v, S⟩) (by rfl) h6
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_aw_a_some_gen v b rest S hcons
+      have : c' = ⟨some (87 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update (Function.update S (6 : Fin 27) rest)
+              (11 : Fin 27) (b :: S (11 : Fin 27))⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    -- successor scope .pipeline .rfwd m with m < |@6| = fuel's some-value
+    exact wlATerminates_of_step hstep
+      (ih (.pipeline .rfwd ((c'.stk (6 : Fin 27)).length))
+        (WlAScopeStep.pipe_rfwd_drain hlt) c' hscope' hreg)
+
+#print axioms wlAScopeOf_pipeline_rfwd_label
+#print axioms wlAScopeTerminates_pipeline_rfwd
+
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeTerminates_pipeline_mid86 (fuel : Option ℕ)
+    (ih : ∀ y, WlAScopeStep (.pipeline .mid86 fuel) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.pipeline .mid86 fuel) := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  have hl86 : lab = some (86 : Fin 168) := by
+    cases lab with
+    | none => simp [wlAScopeOf] at hscope
+    | some l =>
+      have hv : l.val = 86 := by
+        simp only [wlAScopeOf] at hscope
+        split at hscope
+        · exfalso; aesop
+        · split at hscope
+          · exfalso; aesop
+          · split at hscope
+            · exfalso; aesop
+            · split at hscope
+              · have h1 := Option.some.inj hscope
+                have hpos : wlAPipePosOf l = .mid86 := by injection h1
+                simp only [wlAPipePosOf] at hpos
+                split at hpos
+                · exfalso; aesop
+                · split at hpos
+                  · exfalso; aesop
+                  · split at hpos
+                    · exact ‹l.val = 86›
+                    · exfalso; aesop
+              · exfalso; repeat' split at hscope <;> aesop
+      exact congrArg some (Fin.eq_of_val_eq hv)
+  subst hl86
+  have hband : wlAScopeOf (⟨some (86 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some (.pipeline .mid86 none) := by
+    simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]
+  have hfuel : fuel = none := by
+    have hseq := Eq.trans hband.symm hscope
+    have h1 := Option.some.inj hseq
+    have hf : none = fuel := by injection h1
+    exact hf.symm
+  subst hfuel
+  obtain ⟨c', hstep, _, hscope'⟩ :=
+    wlATie_pipe_mid86_runw (cfg := ⟨some (86 : Fin 168), v, S⟩) (by rfl)
+  have hreg : c'.var.2.1 = none := by
+    have hc := wl_bf_b_step v S
+    have : c' = ⟨some (85 : Fin 168), v,
+          Function.update S (10 : Fin 27) (true :: S (10 : Fin 27))⟩ :=
+      Option.some.inj (hstep.symm.trans hc)
+    subst this; simp; exact hnone
+  exact wlATerminates_of_step hstep
+    (ih (.pipeline .runw ((c'.stk (1 : Fin 27)).length))
+      (WlAScopeStep.pipe_mid86_runw) c' hscope' hreg)
+
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeTerminates_pipeline_mid88 (fuel : Option ℕ)
+    (ih : ∀ y, WlAScopeStep (.pipeline .mid88 fuel) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.pipeline .mid88 fuel) := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  have hl88 : lab = some (88 : Fin 168) := by
+    cases lab with
+    | none => simp [wlAScopeOf] at hscope
+    | some l =>
+      have hv : l.val = 88 := by
+        simp only [wlAScopeOf] at hscope
+        split at hscope
+        · exfalso; aesop
+        · split at hscope
+          · exfalso; aesop
+          · split at hscope
+            · exfalso; aesop
+            · split at hscope
+              · have h1 := Option.some.inj hscope
+                have hpos : wlAPipePosOf l = .mid88 := by injection h1
+                simp only [wlAPipePosOf] at hpos
+                split at hpos
+                · exfalso; aesop
+                · split at hpos
+                  · exact ‹l.val = 88›
+                  · exfalso; repeat' split at hpos <;> aesop
+              · exfalso; repeat' split at hscope <;> aesop
+      exact congrArg some (Fin.eq_of_val_eq hv)
+  subst hl88
+  have hband : wlAScopeOf (⟨some (88 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some (.pipeline .mid88 (some (S (11 : Fin 27)).length)) := by
+    simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]
+  have hfuel : fuel = some (S (11 : Fin 27)).length := by
+    have hseq := Eq.trans hband.symm hscope
+    have h1 := Option.some.inj hseq
+    have hf : some (S (11 : Fin 27)).length = fuel := by injection h1
+    exact hf.symm
+  subst hfuel
+  by_cases h11 : S (11 : Fin 27) = []
+  · obtain ⟨c', hstep, _, hscope'⟩ :=
+      wlATie_pipe_mid88_exhaust (cfg := ⟨some (88 : Fin 168), v, S⟩) (by rfl) h11
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_aw_b_none_gen v S h11
+      have : c' = ⟨some (86 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update S (11 : Fin 27) []⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    exact wlATerminates_of_step hstep
+      (ih (.pipeline .mid86 none)
+        (WlAScopeStep.pipe_mid88_exhaust (by simp [h11])) c' hscope' hreg)
+  · obtain ⟨b, rest, hcons⟩ := List.exists_cons_of_ne_nil h11
+    obtain ⟨c', hstep, _, hlt, hscope'⟩ :=
+      wlATie_pipe_mid88_drain (cfg := ⟨some (88 : Fin 168), v, S⟩) (by rfl) h11
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_aw_b_some_gen v b rest S hcons
+      have : c' = ⟨some (88 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update (Function.update S (11 : Fin 27) rest)
+              (10 : Fin 27) (b :: S (10 : Fin 27))⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    exact wlATerminates_of_step hstep
+      (ih (.pipeline .mid88 ((c'.stk (11 : Fin 27)).length))
+        (WlAScopeStep.pipe_mid88_drain hlt) c' hscope' hreg)
+
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeTerminates_pipeline_runw (fuel : Option ℕ)
+    (ih : ∀ y, WlAScopeStep (.pipeline .runw fuel) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.pipeline .runw fuel) := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  have hl85 : lab = some (85 : Fin 168) := by
+    cases lab with
+    | none => simp [wlAScopeOf] at hscope
+    | some l =>
+      have hv : l.val = 85 := by
+        simp only [wlAScopeOf] at hscope
+        split at hscope
+        · exfalso; aesop
+        · split at hscope
+          · exfalso; aesop
+          · split at hscope
+            · exfalso; aesop
+            · split at hscope
+              · have h1 := Option.some.inj hscope
+                have hpos : wlAPipePosOf l = .runw := by injection h1
+                simp only [wlAPipePosOf] at hpos
+                split at hpos
+                · exfalso; aesop
+                · split at hpos
+                  · exfalso; aesop
+                  · split at hpos
+                    · exfalso; aesop
+                    · omega
+              · exfalso; repeat' split at hscope <;> aesop
+      exact congrArg some (Fin.eq_of_val_eq hv)
+  subst hl85
+  have hband : wlAScopeOf (⟨some (85 : Fin 168), v, S⟩ : walkPhaseTM.Cfg) =
+      some (.pipeline .runw (some (S (1 : Fin 27)).length)) := by
+    simp [wlAScopeOf, wlAPipePosOf, wlAPipeFuelOf]
+  have hfuel : fuel = some (S (1 : Fin 27)).length := by
+    have hseq := Eq.trans hband.symm hscope
+    have h1 := Option.some.inj hseq
+    have hf : some (S (1 : Fin 27)).length = fuel := by injection h1
+    exact hf.symm
+  subst hfuel
+  by_cases h1 : S (1 : Fin 27) = []
+  · obtain ⟨c', hstep, _, hscope'⟩ :=
+      wlATie_pipe_runw_exhaust (cfg := ⟨some (85 : Fin 168), v, S⟩) (by rfl) h1
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_bf_a_none_gen v S h1
+      have : c' = ⟨some (116 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update S (1 : Fin 27) []⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    exact wlATerminates_of_step hstep
+      (ih (.cycle (c'.stk (10 : Fin 27)) none)
+        (WlAScopeStep.pipe_runw_exhaust (by simp [h1])) c' hscope' hreg)
+  · obtain ⟨b, rest, hcons⟩ := List.exists_cons_of_ne_nil h1
+    obtain ⟨c', hstep, _, hlt, hscope'⟩ :=
+      wlATie_pipe_runw_drain (cfg := ⟨some (85 : Fin 168), v, S⟩) (by rfl) h1
+    have hreg : c'.var.2.1 = none := by
+      have hc := wl_bf_a_some_gen v b rest S hcons
+      have : c' = ⟨some (85 : Fin 168), (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+            Function.update (Function.update S (1 : Fin 27) rest)
+              (10 : Fin 27) (false :: S (10 : Fin 27))⟩ := Option.some.inj (hstep.symm.trans hc)
+      subst this; simp; exact hnone
+    exact wlATerminates_of_step hstep
+      (ih (.pipeline .runw ((c'.stk (1 : Fin 27)).length))
+        (WlAScopeStep.pipe_runw_drain hlt) c' hscope' hreg)
+
+set_option maxHeartbeats 1600000 in
+theorem wlAScopeTerminates_pipeline (pos : WlAPipePos) (fuel : Option ℕ)
+    (ih : ∀ y, WlAScopeStep (.pipeline pos fuel) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.pipeline pos fuel) := by
+  cases pos with
+  | rfwd => exact wlAScopeTerminates_pipeline_rfwd fuel ih
+  | mid88 => exact wlAScopeTerminates_pipeline_mid88 fuel ih
+  | mid86 => exact wlAScopeTerminates_pipeline_mid86 fuel ih
+  | runw => exact wlAScopeTerminates_pipeline_runw fuel ih
+
+#print axioms wlAScopeTerminates_pipeline_mid86
+#print axioms wlAScopeTerminates_pipeline_mid88
+#print axioms wlAScopeTerminates_pipeline_runw
+#print axioms wlAScopeTerminates_pipeline
