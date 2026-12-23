@@ -476,15 +476,19 @@ DRIVER(130)/HALTED.
   `.getD 0` (F5 discipline). Landed into `WalkLedger.lean` (+1199 lines: Carrier v2 + tie family + §8 axiom
   audit); compiles clean, zero `sorryAx`, deps within `[propext, Classical.choice, Quot.sound]`. Record
   below (§"12a/12b landed record").
-- **12c — WF fix assembly (G2/G4). 🔶 IN PROGRESS — foundation + postS fix body LANDED (2026-12-23).** The fix-body
+- **12c — WF fix assembly (G2/G4). 🔶 IN PROGRESS — foundation + postS + pipeline fix bodies LANDED (2026-12-23).** The fix-body
   infrastructure is landed and verified sorry-free: C predicate `wlAScopeTerminates`, orbit glue
   (`wlATerminates_of_step`/`_of_orbit`), region-B anchor `wl_regionOf_130`, and the terminal scope
   `wlAScopeTerminates_exited` (the `wlAScopeOf` label-extraction blocker discharged via if-chain peel + aesop).
   **First non-terminal fix body landed:** `.postS` (`wlAScopeOf_postS_label` inversion +
   `wlAScopeTerminates_postS`, commit `35a80ce`) — validates the full pattern end-to-end (scope inversion →
   band-pin → tie riding via explicit `cfg` → in-body carry-threading O-3 → IH + orbit glue), sorry-free.
-  REMAINING: non-terminal scope fix bodies `.pipeline`/`.cycle`/`.corridor` riding the tie family +
-  orbit glue, discharging O-1/O-2/O-3, then the `WellFounded.fix` assembly into the region-A headline.
+  **Second non-terminal scope landed:** `.pipeline` (`4fb108f`) — all four `WlAPipePos` positions
+  (rfwd/mid86/mid88/runw) + dispatcher `wlAScopeTerminates_pipeline`, sorry-free. Two-layer inversion
+  (wlAScopeOf → pipeline branch → wlAPipePosOf), fuel band-pins via the landed rfl-level examples, runw's
+  else-branch needing the band guard + omega, drain/exhaust fuel-descent witnesses.
+  REMAINING: non-terminal scope fix bodies `.cycle`/`.corridor` riding the tie family + orbit glue,
+  discharging O-1/O-2/O-3, then the `WellFounded.fix` assembly into the region-A headline.
   olean import check + census guard re-run (`check_item7_census.py` must stay green — item-7 baseline
   untouched). Handoff obligations O-1/O-2/O-3 below. Record in §"12c foundation landed record".
 
@@ -567,16 +571,18 @@ of `wlAScopeOf`'s nested if-chain, not a mathematical gap. aesop discharges it s
 the alternative is a ~40-line sequential `by_cases` band split (wl_regionOf_B_range pattern). aesop chosen
 for concision + repo precedent; swap to manual if audit prefers.
 
-**REMAINING for 12c (next sub-increments).** Non-terminal scope fix bodies — `.pipeline`, `.cycle`,
-`.corridor` (`.postS` **landed** `35a80ce`) — each: given `cfg` with `wlAScopeOf cfg = some s`, invert the
+**REMAINING for 12c (next sub-increments).** Non-terminal scope fix bodies — `.cycle`, `.corridor`
+(`.postS` **landed** `35a80ce`; `.pipeline` **landed** `4fb108f`, all four positions + dispatcher) — each:
+given `cfg` with `wlAScopeOf cfg = some s`, invert the
 scope to pin `cfg.l` (if-chain peel + aesop), select the tie for the relevant `WlAScopeStep` edge (passing
 `cfg` explicitly so the implicit argument resolves), re-derive the carry-threading `var.2.1 = none` in-body
 from the concrete step lemmas (O-3), apply orbit glue to reduce to the successor scope's IH, discharge
 O-1/O-2/O-3. The `.postS` body is the worked template: inversion → band-pin (`m = (@10).head?`) → three-way
 `@10` split → tie via explicit `cfg` → `Option.some.inj (hstep.symm.trans hc)` carry-thread → IH + glue.
-`.pipeline` adds a 4-way `WlAPipePos` split with fuel-descent witnesses (`pipe_*_drain {n m} (h : m < n)`,
-`pipe_*_exhaust (h : n = 0)`); `.cycle` adds the `fuelList`/iteration-work edges; `.corridor` is the ~32-label
-orbit-shaped case (ties cite `_reg` legs that already conclude `var.2.1 = none`). Then assemble
+`.pipeline` **landed** with a 4-way `WlAPipePos` split + fuel-descent witnesses (`pipe_*_drain {n m}
+(h : m < n)`, `pipe_*_exhaust (h : n = 0)`); `.cycle` adds the `fuelList`/iteration-work edges;
+`.corridor` is the ~32-label orbit-shaped case (ties cite `_reg` legs that already conclude
+`var.2.1 = none`). Then assemble
 `WellFounded.fix wlAScopeStep_wf` into the region-A headline as a structural companion to
 `wl_A_terminates_all`. Census guard + capstone build must stay green throughout (non-interference).
 
