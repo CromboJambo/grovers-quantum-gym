@@ -1,5 +1,6 @@
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.Data.Fintype.Prod
+import Aesop
 import PvsNP
 import StreamModel
 import WalkPhase
@@ -31943,4 +31944,78 @@ OBLIGATIONS FOR 12C (recorded here, discharged in the assembly):
 - O-3: cycle fuel accounting — @10-carry conjuncts threaded from the landed
   _stk10_reg legs through compositions; pipe_runw_exhaust's abstract fuelList
   f is the @10 content at arrival.
+-/-- ================= item-6 inc 12c — WellFounded.fix assembly FOUNDATION (Spec 1, item 6) =================
+/-!
+**12c foundation** — `WellFounded.fix` fix-body infrastructure over the nested scope carrier
+`wlAScopeStep_wf`, as a structural companion to the dispatch-route `wl_A_terminates_all`.
+
+Landed here, verified sorry-free on baseline axioms `[propext, Classical.choice, Quot.sound]`:
+
+- `wlAScopeTerminates` — the C predicate: scope `s` terminates iff every config assigned
+  scope `s`, carrying the entry-path `var.2.1 = none` discipline (G4/O-1), reaches halt or region B.
+- `wlATerminates_of_step` / `wlATerminates_of_orbit` — orbit glue: one step / an orbit of length N
+  to a terminating successor preserves termination. These are the fix-body's recursion carriers.
+- `wl_regionOf_130` — label 130 sits in region B (regionOf's 117..131 branch).
+- `wlAScopeTerminates_exited` — the terminal scope `.exited` discharges at N = 0: halted
+  (`l = none`) or region B (`l = 130`). The label extraction `wlAScopeOf (some l) = some .exited
+  → l.val = 130` peels the scope if-chain; aesop discharges the residual scope-distinctness
+  contradictions on the non-130 guards (aesop is repo-standard: PvsNP, SimpleTMToFinTM2).
+
+REMAINING (next sub-increment): the non-terminal scope fix bodies (.corridor / .postS / .pipeline /
+.cycle) riding the landed tie family + orbit glue, discharging O-1/O-2/O-3, then the
+`WellFounded.fix` assembly into the region-A headline. Obligations recorded in the block above.
 -/
+
+/-- **C predicate** — scope `s` terminates: every config assigned scope `s`, carrying
+the entry-path `var.2.1 = none` discipline (G4/O-1), reaches halt or region B. -/
+def wlAScopeTerminates (s : WlAScope) : Prop :=
+  ∀ cfg, wlAScopeOf cfg = some s → cfg.var.2.1 = none → wlATerminates cfg
+
+/-- **Orbit glue (single step).** One machine step preserves termination: the orbit of
+`cfg` at `N+1` is the orbit of the successor `c'` at `N`. -/
+theorem wlATerminates_of_step {cfg c' : walkPhaseTM.Cfg}
+    (hstep : walkPhaseTM.step cfg = some c') (h : wlATerminates c') : wlATerminates cfg := by
+  obtain ⟨M, d', horb, hdisj, hreg⟩ := h
+  exact ⟨M.succ, d', by rw [wl_orbit_succ hstep]; exact horb, hdisj, hreg⟩
+
+/-- **Orbit glue (multi-step).** An orbit of length `N` to `c'` preserves termination. -/
+theorem wlATerminates_of_orbit {cfg c' : walkPhaseTM.Cfg} {N : ℕ}
+    (horb : wlOrbit N cfg = some c') (h : wlATerminates c') : wlATerminates cfg := by
+  obtain ⟨M, d', horb₂, hdisj, hreg⟩ := h
+  exact ⟨N + M, d', by rw [wl_orbit_add (M := M) horb]; exact horb₂, hdisj, hreg⟩
+
+/-- Label 130 sits in region B (regionOf's if-chain, 117..131 branch). -/
+theorem wl_regionOf_130 : regionOf (130 : Fin 168) = .B := by decide
+
+set_option maxHeartbeats 1600000 in
+/-- **Terminal scope.** `.exited` configs terminate at N = 0: halted (`l = none`) or
+region B (`l = 130`), with the `var.2.1 = none` endpoint conjunct carried by hypothesis. -/
+theorem wlAScopeTerminates_exited : wlAScopeTerminates .exited := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨l, v, S⟩
+  cases l with
+  | none =>
+    exact ⟨0, ⟨none, v, S⟩, by simp [wlOrbit], Or.inl rfl, by simpa using hnone⟩
+  | some l =>
+    -- wlAScopeOf (some l) = some .exited forces l.val = 130: the if-chain's only
+    -- .exited-producing branch is the `v = 130` guard; every other branch yields a
+    -- distinct non-.exited scope or none. Peel the chain; aesop discharges the
+    -- scope-distinctness contradictions on the residual guards.
+    have hv : l.val = 130 := by
+      simp only [wlAScopeOf] at hscope
+      split at hscope
+      · exact ‹l.val = 130›
+      · exfalso
+        repeat' split at hscope <;> aesop
+    have hreg : regionOf l = .B := by
+      have hn35 : ¬ (l.val ≤ 35) := by omega
+      have hn60 : ¬ (l.val ≤ 60) := by omega
+      have hn116 : ¬ (l.val ≤ 116) := by omega
+      have hb131 : l.val ≤ 131 := by omega
+      simp [regionOf, hn35, hn60, hn116, hb131]
+    exact ⟨0, ⟨some l, v, S⟩, by simp [wlOrbit], Or.inr ⟨l, rfl, hreg⟩, by simpa using hnone⟩
+
+#print axioms wlATerminates_of_step
+#print axioms wlATerminates_of_orbit
+#print axioms wl_regionOf_130
+#print axioms wlAScopeTerminates_exited
