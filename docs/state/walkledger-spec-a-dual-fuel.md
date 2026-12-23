@@ -476,9 +476,14 @@ DRIVER(130)/HALTED.
   `.getD 0` (F5 discipline). Landed into `WalkLedger.lean` (+1199 lines: Carrier v2 + tie family + §8 axiom
   audit); compiles clean, zero `sorryAx`, deps within `[propext, Classical.choice, Quot.sound]`. Record
   below (§"12a/12b landed record").
-- **12c — WF fix assembly (G2/G4). NEXT.** Compose 12a+12b into the region-level headline via
-  `WellFounded.fix`; olean import check + census guard re-run (`check_item7_census.py` must stay green —
-  item-7 baseline untouched). Handoff obligations O-1/O-2/O-3 below.
+- **12c — WF fix assembly (G2/G4). 🔶 IN PROGRESS — foundation LANDED (2026-12-23).** The fix-body
+  infrastructure is landed and verified sorry-free: C predicate `wlAScopeTerminates`, orbit glue
+  (`wlATerminates_of_step`/`_of_orbit`), region-B anchor `wl_regionOf_130`, and the terminal scope
+  `wlAScopeTerminates_exited` (the `wlAScopeOf` label-extraction blocker discharged via if-chain peel + aesop).
+  REMAINING: non-terminal scope fix bodies (.corridor/.postS/.pipeline/.cycle) riding the tie family +
+  orbit glue, discharging O-1/O-2/O-3, then the `WellFounded.fix` assembly into the region-A headline.
+  olean import check + census guard re-run (`check_item7_census.py` must stay green — item-7 baseline
+  untouched). Handoff obligations O-1/O-2/O-3 below. Record in §"12c foundation landed record".
 
 ### 12a/12b landed record (2026-12-22)
 
@@ -527,6 +532,43 @@ forbids both inventing descent AND omitting real descent; F6 is the latter.
 
 **Non-interference.** item-7 baseline untouched: no dispatch-layer or capstone change; census guard must
 stay green. The WF assembly is a structural companion to `wl_A_terminates_all`, not a replacement.
+
+### 12c foundation landed record (2026-12-23)
+
+**What landed.** The `WellFounded.fix` fix-body infrastructure over the nested scope carrier, appended to
+`WalkLedger.lean` (+74 lines; `import Aesop` added — repo-standard, cf. PvsNP/SimpleTMToFinTM2). Verified
+sorry-free on baseline axioms `[propext, Classical.choice, Quot.sound]`:
+
+- `wlAScopeTerminates` (C predicate) — scope `s` terminates iff every config assigned scope `s`, carrying
+  the entry-path `var.2.1 = none` discipline (G4/O-1), reaches halt or region B. Mirrors
+  `wl_A_terminates_all`'s conclusion shape so 12c is a true structural companion (same result via the WF
+  route instead of dispatch).
+- `wlATerminates_of_step` / `wlATerminates_of_orbit` — orbit glue: the fix-body's recursion carriers. A step /
+  an orbit of length N to a terminating successor preserves termination (`wl_orbit_succ` / `wl_orbit_add`).
+- `wl_regionOf_130` — region-B anchor for the terminal scope (regionOf's 117..131 branch).
+- `wlAScopeTerminates_exited` — the terminal scope `.exited` discharges at N = 0: halted (`l = none`, via
+  `wlHalted`) or region B (`l = 130`).
+
+**The wlAScopeOf extraction blocker (discharged).** The terminal case needs
+`wlAScopeOf cfg = some .exited → cfg.l = none ∨ cfg.l.val = 130`. `wlAScopeOf` is a `match` + 8-branch
+if-chain on the label; the `.exited` result comes only from the `v = 130` guard. Navigation findings:
+(i) `interval_cases` over `Fin 168` blows the heartbeat budget (each case re-unfolds the if-chain + stack
+projections — per-case `isDefEq` > 1.6M heartbeats); rejected. (ii) `simp [wlAScopeOf]` on a variable label
+leaves the guards symbolic and `split` hits a `dite`/implication form. (iii) The working discharge:
+`simp only [wlAScopeOf] at h; split at h; · exact ‹v = 130›; · exfalso; repeat' split at h <;> aesop` —
+peel the chain, aesop closes the residual scope-distinctness contradictions. Local `maxHeartbeats 1600000`
+scoped to the terminal theorem only (repo convention: `set_option ... in`).
+
+**Boundary note (recorded, not routed around).** The extraction is a genuine proof-engineering friction point
+of `wlAScopeOf`'s nested if-chain, not a mathematical gap. aesop discharges it soundly (kernel-checked);
+the alternative is a ~40-line sequential `by_cases` band split (wl_regionOf_B_range pattern). aesop chosen
+for concision + repo precedent; swap to manual if audit prefers.
+
+**REMAINING for 12c (next sub-increment).** Non-terminal scope fix bodies — `.corridor`, `.postS`,
+`.pipeline`, `.cycle` — each: given `cfg` with `wlAScopeOf cfg = some s`, select the tie for the relevant
+`WlAScopeStep` edge, apply orbit glue to reduce to the successor scope's IH, discharge O-1/O-2/O-3. Then
+assemble `WellFounded.fix wlAScopeStep_wf` into the region-A headline as a structural companion to
+`wl_A_terminates_all`. Census guard + capstone build must stay green throughout (non-interference).
 
 ### Relationship to the closed item-7 arc
 
