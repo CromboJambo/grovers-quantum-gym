@@ -14547,6 +14547,210 @@ theorem wl_cp_a_none_gen (v : CCReg) (S : Fin 27 → List Bool)
   rw [← hupd]
   rfl
 
+/-! ### START@2 window restoration — the start@2 consumption audit (B.4 gate)
+
+Boundary-grounding §5: `startAtWP = wpM = [f,f]` is pinned at entry (`wp_rmat_entry_false`) and
+at halt (`wp5_final_false`) — START@2 is a preserved resource, not fuel; the hypothesis "PSV
+consumes slot 2" must be resolved with a theorem or counterexample (2026-12-18 ruling: no
+consumption theorem until demonstrated). δ scan (WalkPhase.lean): exactly three `(2 : Fin 27)`
+occurrences — CP_A(29)'s pop, CP_B(30)'s push-back, and the `startAtWP` accessor. The window
+restores START exactly under the walk's TMP-empty discipline; every other arm avoids slot 2
+(`m_touches_2_false`, decide-exhaustive over all 168 labels). Audit resolved: PSV reads START
+without consuming it. -/
+
+set_option maxHeartbeats 1600000 in
+/-- **CP_A drain iteration (start@2 audit, phase 1).** From any config at CP_A(29) with
+START@2 = g and TMP@11 = h, some orbit reaches CP_B(30) with START drained exactly: @2 = []
+and @11 = reverse(g) ++ h. Induction on `g`: nil = one wl_cp_a_none_gen step; cons = one
+transfer step + IH at the intermediate config. -/
+theorem wl_cp_a_drain : ∀ (g h : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (29 : Fin 168) →
+      cfg.stk (2 : Fin 27) = g → cfg.stk (11 : Fin 27) = h →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+        c'.l = some (30 : Fin 168) ∧ c'.stk (2 : Fin 27) = [] ∧
+        c'.stk (11 : Fin 27) = g.reverse ++ h := by
+  intro g
+  induction g with
+  | nil =>
+    intro h cfg hL h2 h11
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (29 : Fin 168) := by simpa using hL
+    subst hl0
+    have h11' : S (11 : Fin 27) = h := h11
+    have hstep := wl_cp_a_none_gen v S h2
+    refine ⟨1, ⟨some (30 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (2 : Fin 27) []⟩, ?_, rfl, rfl, ?_⟩
+    · have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (29 : Fin 168), v, S⟩) =
+        walkPhaseTM.step ⟨some (29 : Fin 168), v, S⟩ := rfl
+      show (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (29 : Fin 168), v, S⟩) = _
+      rw [hpeel, hstep]
+    · exact h11'
+  | cons b rest ih =>
+    intro h cfg hL h2 h11
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (29 : Fin 168) := by simpa using hL
+    subst hl0
+    have h2' : S (2 : Fin 27) = b :: rest := h2
+    have h11' : S (11 : Fin 27) = h := h11
+    have hstep₀ := wl_cp_a_some_gen v b rest S h2'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (29 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update (Function.update S (2 : Fin 27) rest)
+        (11 : Fin 27) (b :: S (11 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (29 : Fin 168) := rfl
+    have hc₁2 : cfg₁.stk (2 : Fin 27) = rest := rfl
+    have hc₁11 : cfg₁.stk (11 : Fin 27) = b :: h := by
+      have hr : cfg₁.stk (11 : Fin 27) = b :: S (11 : Fin 27) := rfl
+      rw [hr, h11']
+    obtain ⟨k, c', horbit, hc'l, hc'2, hc'11⟩ := ih (b :: h) cfg₁ hc₁l hc₁2 hc₁11
+    have hcomp : wlOrbit (k + 1) ⟨some (29 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (29 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (29 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (29 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (29 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l, hc'2, ?_⟩
+    rw [List.reverse_cons, List.append_assoc]
+    exact hc'11
+
+set_option maxHeartbeats 1600000 in
+/-- **CP_B drain iteration with START accounting (start@2 audit, phase 2).** From any config at
+CP_B(30) with TMP@11 = r and START@2 = S₀, some orbit reaches PUSH_ONE(31) with
+START@2 = reverse(r) ++ S₀ — the dual-push restores drained elements in LIFO order (FUEL@8 is
+fed in parallel; not tracked here). Strengthening of `wl_cp_b_reaches_31` (which tracks only the
+landing label). Induction on `r`. -/
+theorem wl_cp_b_restore_track : ∀ (r : List Bool),
+    ∀ (S₀ : List Bool) (cfg : walkPhaseTM.Cfg), cfg.l = some (30 : Fin 168) →
+      cfg.stk (11 : Fin 27) = r → cfg.stk (2 : Fin 27) = S₀ →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+        c'.l = some (31 : Fin 168) ∧ c'.stk (2 : Fin 27) = r.reverse ++ S₀ := by
+  intro r
+  induction r with
+  | nil =>
+    intro S₀ cfg hL h11 h2
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (30 : Fin 168) := by simpa using hL
+    subst hl0
+    have h2' : S (2 : Fin 27) = S₀ := h2
+    have hstep := wl_cp_b_none_gen v S h11
+    refine ⟨1, ⟨some (31 : Fin 168), (none, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update S (11 : Fin 27) []⟩, ?_, rfl, ?_⟩
+    · have hpeel : (flip bind walkPhaseTM.step)^[1]
+        (some ⟨some (30 : Fin 168), v, S⟩) =
+        walkPhaseTM.step ⟨some (30 : Fin 168), v, S⟩ := rfl
+      show (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (30 : Fin 168), v, S⟩) = _
+      rw [hpeel, hstep]
+    · exact h2'
+  | cons b rest ih =>
+    intro S₀ cfg hL h11 h2
+    rcases cfg with ⟨l0, v, S⟩
+    have hl0 : l0 = some (30 : Fin 168) := by simpa using hL
+    subst hl0
+    have h11' : S (11 : Fin 27) = b :: rest := h11
+    have h2' : S (2 : Fin 27) = S₀ := h2
+    have hstep₀ := wl_cp_b_some_gen v b rest S h11'
+    let cfg₁ : walkPhaseTM.Cfg := ⟨some (30 : Fin 168),
+      (some b, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2),
+      Function.update
+        (Function.update (Function.update S (11 : Fin 27) rest)
+          (2 : Fin 27) (b :: S (2 : Fin 27)))
+        (8 : Fin 27) (b :: S (8 : Fin 27))⟩
+    have hc₁l : cfg₁.l = some (30 : Fin 168) := rfl
+    have hc₁11 : cfg₁.stk (11 : Fin 27) = rest := rfl
+    have hc₁2 : cfg₁.stk (2 : Fin 27) = b :: S₀ := by
+      have hr : cfg₁.stk (2 : Fin 27) = b :: S (2 : Fin 27) := rfl
+      rw [hr, h2']
+    obtain ⟨k, c', horbit, hc'l, hc'2⟩ := ih (b :: S₀) cfg₁ hc₁l hc₁11 hc₁2
+    have hcomp : wlOrbit (k + 1) ⟨some (30 : Fin 168), v, S⟩ = some c' := by
+      have h2 : (flip bind walkPhaseTM.step)^[1]
+          (some ⟨some (30 : Fin 168), v, S⟩) = some cfg₁ := hstep₀
+      have h3 : (flip bind walkPhaseTM.step)^[k] (some cfg₁) = some c' := horbit
+      have h4 : (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (30 : Fin 168), v, S⟩)) = some c' :=
+        Eq.trans (congrArg _ h2) h3
+      have h1 : (flip bind walkPhaseTM.step)^[k + 1]
+          (some ⟨some (30 : Fin 168), v, S⟩) =
+        (flip bind walkPhaseTM.step)^[k]
+          ((flip bind walkPhaseTM.step)^[1]
+            (some ⟨some (30 : Fin 168), v, S⟩)) := by
+        rw [Function.iterate_add, Function.comp_apply]
+      exact Eq.trans h1 h4
+    refine ⟨k + 1, c', hcomp, hc'l, ?_⟩
+    rw [List.reverse_cons, List.append_assoc]
+    exact hc'2
+
+set_option maxHeartbeats 1600000 in
+/-- **START@2 window restoration — the start@2 audit's core theorem.** From any config at
+CP_A(29) with START@2 = g and TMP@11 = [], some orbit reaches PUSH_ONE(31) with START@2
+restored exactly. PSV reads START without consuming it: CP_A drains @2 into TMP, CP_B restores
+it via the dual-push (LIFO order → exact restoration); the TMP-empty precondition is the walk's
+scratch-slot discipline. Refutes the "PSV consumes slot 2" hypothesis (boundary-grounding §5)
+with a theorem, per the 2026-12-18 ruling. -/
+theorem wl_cp_window_restores_start : ∀ (g : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (29 : Fin 168) →
+      cfg.stk (2 : Fin 27) = g → cfg.stk (11 : Fin 27) = [] →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+        c'.l = some (31 : Fin 168) ∧ c'.stk (2 : Fin 27) = g := by
+  intro g cfg hL h2 h11
+  obtain ⟨k₁, c₁, ho₁, hc₁l, hc₁2, hc₁11⟩ := wl_cp_a_drain g [] cfg hL h2 h11
+  have hc₁11' : c₁.stk (11 : Fin 27) = g.reverse := by
+    have hr : g.reverse ++ [] = g.reverse := by simp
+    rw [hr] at hc₁11
+    exact hc₁11
+  obtain ⟨k₂, c₂, ho₂, hc₂l, hc₂2⟩ :=
+    wl_cp_b_restore_track g.reverse [] c₁ hc₁l hc₁11' hc₁2
+  refine ⟨k₁ + k₂, c₂, ?_, hc₂l, ?_⟩
+  · -- compose the two orbit segments (inline idiom — `orbit_seg` is private and defined later)
+    have h1 : (flip bind walkPhaseTM.step)^[k₁ + k₂] (some cfg) =
+        (flip bind walkPhaseTM.step)^[k₂]
+          ((flip bind walkPhaseTM.step)^[k₁] (some cfg)) := by
+      rw [Nat.add_comm, Function.iterate_add, Function.comp_apply]
+    have h2 : (flip bind walkPhaseTM.step)^[k₁] (some cfg) = some c₁ := ho₁
+    have h3 : (flip bind walkPhaseTM.step)^[k₂] (some c₁) = some c₂ := ho₂
+    exact Eq.trans h1 (Eq.trans (congrArg _ h2) h3)
+  · have hr : (g.reverse).reverse ++ [] = g := by simp
+    rw [hr] at hc₂2
+    exact hc₂2
+
+/-- Structural "arm mentions stack slot 2" predicate (mirror of `touches26`). -/
+def touches2 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
+  | .push k _ q => decide (k = (2 : Fin 27)) || touches2 q
+  | .peek k _ q => decide (k = (2 : Fin 27)) || touches2 q
+  | .pop k _ q => decide (k = (2 : Fin 27)) || touches2 q
+  | .load _ q => touches2 q
+  | .branch _ q₁ q₂ => touches2 q₁ || touches2 q₂
+  | .goto _ => false
+  | .halt => false
+
+/-- Per-label discharge: every arm outside {29, 30} avoids slot 2 — the formal backing for the
+δ scan (only CP_A pops @2 and CP_B pushes @2). Decide-exhaustive over all 168 labels. -/
+theorem m_touches_2_false (l' : Fin 168) (h29 : l' ≠ (29 : Fin 168))
+    (h30 : l' ≠ (30 : Fin 168)) :
+    touches2 (walkPhaseTM.m l') = false := by
+  fin_cases l'
+  all_goals
+    first
+    | decide
+    | exfalso; simp_all
+
+#print axioms wl_cp_a_drain
+#print axioms wl_cp_b_restore_track
+#print axioms wl_cp_window_restores_start
+#print axioms m_touches_2_false
+
 -- ================= P1 drain inductions (8h template twins) =================
 
 /-- **FLIP_c drain-to-3 iteration.** From any config at label 6 with R@10 = o, some orbit reaches
