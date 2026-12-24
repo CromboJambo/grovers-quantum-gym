@@ -4982,3 +4982,116 @@ compute-phase nested depletion is sub-inc C) and the B.4 ledger bound. The livin
 is `docs/state/walkledger-b2-measure-design.md` §9; the U-7 standing constraint holds throughout
 (Ctr ledger = evidence, not termination argument; 1498 = anchor, not theorem). The 2026-12-18
 session handoff that oriented this work is consumed — archived under `docs/state/historical/`.
+
+### 9.37 Union-composition grounding (:805) — obligation spec + blocking semantic question (F4)
+
+Status: **docs-only + one green probe; no PvsNP.lean changes.** Grounding pass over the queued
+`:805` sorry (`InNP_union.simulates`, "local TM composition") ahead of any design work, per the
+§9.18e item-4 queue. Finding: §9.18a's "self-contained, scoped" label is **falsified** — the goal
+sits on an unresolved semantic question (F4) that gates every construction option. RULING
+REQUESTED (§9.37.F) before further Lean effort is spent here.
+
+Grounding reads (all verified against source 2026-12-24): `PvsNP.lean:680` (`pairEncode` — `c`
+raw, no delimiter/terminator), `:691` (Verifier structure), `:770–786` (`unionVerify` +
+`certBoundUnion` + the padding-consistency docstring), `:793–806` (`InNP_union` statement; sorry
+at `:805`), `:656` (`validTable`), `:6035`/`:6053` (`validTable_eq_iterate` /
+`acceptsInSteps_iff_iterate` — G5Plumbing glue), the `quickAcceptTM` absorbing-accept precedent,
+and `:4473–4489` (the SAT_verify collision docstring — the G3 precedent).
+
+#### A. Goal shape (exact)
+
+`∃ M_u : SimpleTM, ∀ w c, unionVerify L M vL vM w c ↔ acceptsInSteps M_u
+((vL.verifyTime + vM.verifyTime).eval (w.length + c.length)) (pairEncode w c)`.
+
+Two structural facts frame everything below: (1) `verifyTime` is a **witness choice inside the
+proof term** — the completed proof may pick any bound, not just the placeholder sum; (2)
+`acceptsInSteps` unfolds to an iterate-form statement (G5Plumbing), so composition reasoning
+happens on `(Config.step M_u)^[T] (Config.initial M_u x)` — no table construction needed, but
+the run length is **exact** (`T+1` rows, last row accepting).
+
+#### B. F1 — boundary-knowledge wall (tag discovery)
+
+The sub-runs must simulate the selected machine on `pairEncode w rest`, but `M_u`'s tape is
+`pairEncode w c = prefix ++ tag :: rest` with the tag at offset `2|w|+1` — unbounded. Locating it
+requires traversing the initial false run (length `|w|`) and then skipping `w` (another `|w|`
+bits): finite control cannot hold `|w|`, and a single head cannot be in two places. This is the
+same wall family as §9.25/§9.28 (no random access, no duplication, unbounded counting), now in
+SimpleTM. Options: **R1** marker-shuttle phase-0 — write `|w|` down in unary on fresh cells,
+traverse `w` consuming markers, then normalize the tape to `pairEncode w rest` (erase-tag +
+shift-left, or copy-to-scratch), then product-simulate with physical head = virtual head; phase-0
+cost O(|w|²)-ish, absorbed by a generous witness bound (F2). Destructive normalization is safe:
+the original input is never read again. **R2** re-encode — rejected by history (`pairEncode`
+frozen per G2/G5; `Verifier` load-bearing post-G1 repair). **R3** defer.
+
+#### C. F2 — witness-bound freedom + padding arithmetic (helper validated)
+
+Sticky-absorb design: `M_u` enters an absorbing state when the sub-state = accept (δ total,
+absorb loop — the `quickAcceptTM` pattern); acceptance at exactly `T_u` then holds provided
+`s ≤ T_u` for all inputs, where `s` = phase-0 cost + sub-accept time ≤ phase0 + p.eval(|w|+|rest|).
+Since `verifyTime` is free, choose `T := phase-cost-poly + vL.verifyTime + vM.verifyTime`; the
+domination discharges via monotonicity of eval over Polynomial ℕ plus arithmetic. **Helper gap
+closed**: no such monotonicity lemma exists in mathlib at this toolchain; validated in
+`lean/probe-evalmono.lean` (green, zero warnings): `eval_mono_nat (p : Polynomial ℕ) {a b} (h :
+a ≤ b) : p.eval a ≤ p.eval b`, via `eval_eq_sum_range` (x is EXPLICIT — a bare `rw` revised only
+the LHS; instantiate per side) + `Finset.sum_le_sum` (`apply`-from-goal pins the `AddLeftMono`
+instance; `refine`-with-lambda leaves metavars and sticks) + `Nat.mul_le_mul_left` /
+`Nat.pow_le_pow_left`. The probe's third pin tests the exact tag-slack shape
+`p.eval (n-1) ≤ (p+q).eval n`. Degenerate cases (p = q = 0) are handled by the phase-cost term.
+
+#### D. F3 — absorb discipline + reverse direction
+
+Design constraint: absorb fires **only** on sub-accept. Reverse direction: verdict false → the
+sub-run is not accepting at its exact bound (hypothesis mpr side) → fidelity lemma (phase-L
+encoded config ≡ sub-machine config under post-normalization tape alignment, head = 0 start) +
+budget domination (`T_u ≥ phase0 + p.eval`) → `M_u` not accepting at `T_u`; contrapositive gives
+(⇐). Forward direction: hypothesis mp side supplies the exact-length accepting run; mirror +
+absorb + sticky give acceptance at `T_u`. Both directions hinge on F1's normalization being
+correct — which is why F1 gates the construction even if F4 resolves favorably.
+
+#### E. F4 — tape-equivalence collision class (BLOCKING)
+
+`pairEncode` keeps `c` raw (`:680`). Under any blank choice β := M.blank, two certificate strings
+whose encodings agree after stripping trailing β's are **tape-indistinguishable**: `Config.step`
+preserves tapeAt-equivalence together with state/head (`:4482`), so both runs share one state
+sequence — the file's own G3 argument. The G3 precedent (`:4478–4486`): the length-guard version
+of SAT_verify was refuted by exactly this collision (`pairEncode w []` vs `pairEncode w [b]`);
+resolved by dropping the guard, making `verify` invariant ("semantically free" via `getBitAt`'s
+out-of-range default).
+
+`unionVerify` routes on c's head and passes `rest` to **opaque** sub-verifiers. Under β = false
+the all-false chain `c_k = [false]^k` is a single tape class (`prefix ++ false^ω`); the required
+verdicts along it are `vM.verify w []` (k = 0, 1) and `vM.verify w [false]^{k-1}` (k ≥ 1). Those
+values are constrained only by InNP M — and under β_M = true the chain members' tapes are pairwise
+distinct, so they can be adversarial. The shared-run constraint forces ONE state sequence to
+satisfy `acc(s_{T(|w|+k)}) = verdict_k` for all k, with `T = (p+q).eval` opaque: exact-time
+acceptance gives some slack (acceptance steps vary with k), but no fixed δ can track arbitrary
+verdict sequences against opaque bound evaluations — recovering k from elapsed steps would require
+inverting T. Symmetrically under β = true the class {[], [true], …} forces `vL.verify w []` vs
+`vM.verify w []` agreement. The `unionVerify` docstring's padding-consistency claim (`:775–778`)
+covers only the boundary pair; full invariance would require sub-verifier padding-invariance that
+InNP does not supply.
+
+**Status: provability of `InNP_union` as stated is UNDETERMINED at this depth.** Reading (i): F4
+is fatal for adversarial vL/vM → a restatement is needed (padding-invariant sub-verifier
+hypotheses, or a self-delimiting certificate encoding — `pairEncode` frozen). Reading (ii): the
+exact-time semantics + witness freedom conspire to make it provable via a clever M_u — no
+construction found; and F1 must be solved regardless. Either way F4 gates the design pass: do not
+spend Lean effort on :805 until this is ruled.
+
+#### F. Correction + ruling request
+
+**Correction (§9.18a, append-only):** the `:805` row's "no — self-contained, scoped, untouched"
+is falsified by F4 (+ F1). §9.18a text left as historical record. `:232` (upstream mathlib
+`TM2ComputableInPolyTime.comp`) and `:755` (FinTM2→SimpleTM reverse bridge) unchanged this
+session — off critical path, still blocked/queued as recorded.
+
+**Ruling requested:**
+1. **F4 stance** — is `InNP_union` intended to hold as stated? If yes: which resolution
+   (padding-invariant hypotheses / encoding change / other), and what owner-approved restatement
+   shape? If the goal is to be retired or restated, record it here before any design pass.
+2. **Corridor style note** (`8c2f501`) — the `.corridor` fix body rides the item-7 baseline
+   `wl_A_term_*` legs directly instead of `wlATie_corr_*` + orbit glue + IH (ties drop the
+   `var.2.1 = none` conjunct; re-threading would duplicate census-guarded baseline). Approve the
+   deviation, or order the tie-riding rewrite?
+3. **Next increment** — `.cycle` fix body (last non-terminal scope; all six cycle ties landed per
+   the §8 audit list), then the `WellFounded.fix` assembly. Confirm.
