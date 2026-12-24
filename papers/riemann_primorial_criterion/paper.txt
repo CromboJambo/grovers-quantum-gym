@@ -1,0 +1,1000 @@
+                                             Restricted Primorial Criteria and Second-Order Extremal
+                                           Values of the Euler Totient Function Equivalent to the Riemann
+                                                                      Hypothesis
+                                                                                     Abdelhai Doukali
+                                                                                    Independent researcher
+
+
+
+
+arXiv:2612.05104v2 [math.NT] 12 Dec 2026
+                                                                                             Abstract
+                                                   Let φ denote Euler’s totient function, let γ be the Euler–Mascheroni constant, and let
+                                                F be a fixed finite set of primes. Put
+                                                                                                                ∏︂ (︃    1
+                                                                                                                           )︃
+                                                                                                        γF    γ
+                                                           SF = {n ∈ N : p ∤ n for every p ∈ F },      e =e          1−       .
+                                                                                                                         p
+                                                                                                                     p∈F
+
+                                                For n ∈ SF , n ≥ 2, define
+                                                                                    (︃                     )︃
+                                                                                          n      γF
+                                                                                                              √︁
+                                                                         cF (n) =             − e log log n      log n.
+                                                                                         φ(n)
+                                                We establish an exact finite-factor transfer identity relating cF to the unrestricted
+                                                discrepancy studied by Nicolas. Using his second-order extremal theorem, we prove that
+                                                                        {︄
+                                                                          eγF (4 + γ − log(4π)), if the Riemann hypothesis holds,
+                                                       lim sup cF (n) =
+                                                         n→∞              +∞,                    otherwise.
+                                                        n∈SF
+
+                                                If the Riemann hypothesis fails, the restricted discrepancy is also unbounded below along
+                                                restricted primorials formed from the smallest admissible primes. We also generalize
+                                                Nicolas’s first-order primorial criterion: for every fixed finite F , the Riemann hypothesis
+                                                is equivalent to
+                                                                          Qj (F )
+                                                                                    > eγF log log Qj (F )     (j ≥ 1),
+                                                                         φ(Qj (F ))
+                                                where Qj (F ) is the product of the first j primes outside F . Furthermore, a quantitative
+                                                consequence of Nicolas’s estimates under the Riemann hypothesis yields an explicit,
+                                                effectively computable threshold beyond which the restricted discrepancy is strictly
+                                                smaller than its critical second-order constant. The results extend the second-order
+                                                extremal theory of the reciprocal totient function to integers avoiding an arbitrary fixed
+                                                finite set of primes.
+
+                                           Keywords: Euler’s totient function; Riemann hypothesis; primorials; extremal arithmetic
+                                           functions; second-order asymptotics; excluded prime factors.
+                                           MSC (2020): Primary 11N37; Secondary 11M26, 11N56.
+
+
+                                           1   Introduction
+                                           Let φ(n) denote Euler’s totient function and let γ be the Euler–Mascheroni constant. The
+                                           classical theorem of Landau [1] (see also [4, Eq. (1.1)]) states that
+                                                                                                  n
+                                                                              lim sup                      = eγ .                              (1)
+                                                                               n→∞          φ(n) log log n
+
+                                                                                                 1
+   Writing
+                                         p1 = 2 < p2 = 3 < · · ·
+for the increasing sequence of primes, define
+                                              m
+                                              ∏︂
+                                       Nm =         pi ,   N0 = 1.
+                                              i=1
+
+   Nicolas [2] proved that the Riemann hypothesis is equivalent to the inequalities
+
+                               Nm
+                                     > eγ log log Nm           (m ≥ 1).                        (2)
+                              φ(Nm )
+
+     If the Riemann hypothesis fails, the inequalities (2) hold for infinitely many indices and
+fail for infinitely many indices.
+     In subsequent work, Nicolas [3, Eq. (1.2)] introduced the normalized discrepancy
+
+                                      n
+                                (︃                     )︃
+                                             γ
+                                                          √︁
+                       c(n) =             − e log log n      log n,    n ≥ 2.                  (3)
+                                     φ(n)
+
+   Throughout this paper, second-order extremal behavior refers to the limiting upper
+behavior of the√discrepancy obtained by subtracting the leading maximal-order term and
+multiplying by log n.
+   Nicolas proved [3, Theorem 1.1] that, under the Riemann hypothesis,
+
+                                lim sup c(n) = eγ (4 + γ − log(4π)).                           (4)
+                                 n→∞
+
+   Moreover, Nicolas [3, discussion following Eq. (1.10)] established that, if the Riemann
+hypothesis fails, the sequence (c(Nm ))m≥1 is unbounded both above and below.
+   The constant appearing in (4) is
+
+                         δ = eγ (4 + γ − log(4π)) = 3.6444150964 . . . .                       (5)
+
+    More recently, Nicolas [4, Theorem 1.1] established a Robin-type inequality for the
+reciprocal totient function involving this critical constant.
+    The first-order extremal theory extends naturally to integers from which specified prime
+factors are excluded. Indeed, the general theorems of Tóth and Wirsing [5] provide the
+corresponding restricted maximal-order formulas.
+    We extend Nicolas’s classical primorial criterion to integers whose prime factors avoid an
+arbitrary fixed finite set F . When F = {p1 , . . . , pk }, this framework reduces to the exclusion
+of the first k primes.
+    Beyond this first-order criterion, we investigate the second-order extremal behavior of
+the reciprocal totient function over all admissible integers and establish an effective eventual
+upper inequality at the sharp second-order constant. The analytic inputs are Nicolas’s
+classical criterion and his second-order estimates; no new estimates concerning the zeros of
+the Riemann zeta function are asserted.
+                                                                                         ∑︁
+    For comparison, Robin’s criterion concerns the divisor-sum function σ(n) = d|n d [6],
+while explicit reciprocal-totient estimates go back to Rosser and Schoenfeld [7].
+    The purpose of this paper is to establish the generalized first-order criterion and develop
+the corresponding second-order extremal theory under finite prime exclusions.
+    Our approach is based on an exact transfer identity. It permits the application of Nicolas’s
+second-order theorem without reproducing the analytic arguments involving the zeros of the
+Riemann zeta function.
+
+                                                       2
+2     Notation and first-order extremal values
+Throughout the paper, F denotes a fixed finite set of primes; OF permits a constant depending
+only on F . Define
+                             ∏︂
+                      PF =         p,         SF = {n ∈ N : gcd(n, PF ) = 1}.              (6)
+                             p∈F
+
+    We also put
+                                        φ(PF )          1
+                                                 ∏︂              (︃       )︃
+                                   CF =        =     1−                                    (7)
+                                         PF      p∈F
+                                                        p
+
+and
+                                             γF = γ + log CF .                             (8)
+    Thus
+                                                eγF = CF eγ .
+    For the empty set, we use the conventions
+
+                       P∅ = 1,          C∅ = 1,                S∅ = N,         γ∅ = γ.
+
+    Let
+                                               q1 < q2 < · · ·
+be the increasing sequence of primes not belonging to F , and define the restricted primorials
+                                                   j
+                                                  ∏︂
+                                    Qj (F ) =           qi ,      j ≥ 1.                   (9)
+                                                  i=1
+
+    For n ∈ SF , n ≥ 2, define
+                                              n
+                                        (︃                     )︃
+                                                     γF
+                                                                  √︁
+                           cF (n) =               − e log log n     log n.                (10)
+                                             φ(n)
+
+    Finally, let
+                             δF = CF δ = eγF (4 + γ − log(4π)).                           (11)
+
+Proposition 2.1 (Restricted first-order extremal values). For every finite set F of primes,
+the following identities hold unconditionally:
+
+                                                     σ(n)
+                                        lim sup               = eγF ,                     (12)
+                                         n→∞      n log log n
+                                         n∈SF
+                                                     n
+                                   lim sup                    = eγF ,                     (13)
+                                    n→∞        φ(n) log log n
+                                    n∈SF
+                                               φ(n) log log n
+                                   lim
+                                    n→∞
+                                       inf                    = e−γF .                    (14)
+                                    n∈SF
+                                                     n
+
+Proof. Apply the restricted maximal-order theorem of Tóth and Wirsing [5, Corollary 2] to
+the nonnegative multiplicative functions
+
+                                              σ(n)                       n
+                                 f (n) =           ,           g(n) =        .
+                                               n                        φ(n)
+
+
+
+                                                        3
+    For h = f, g, define ρh (p) = supν≥0 h(pν ). Their local suprema satisfy
+                                                                              )︃−1
+                                                                          1
+                                                                (︃
+                                   ρf (p) = ρg (p) = 1 −                             .
+                                                                          p
+Consequently,
+                                  1                1
+                         ∏︂ (︃           )︃  ∏︂                 (︃            )︃
+                               1−   ρf (p) =    1−   ρg (p) = 1.
+                          p       p           p    p
+    Choosing the prime-power exponents equal to 1, the approximation products are
+                              ∏︂ f (p)                                         1
+                                                       (1 − p−2 ) =
+                                                  ∏︂
+                                              =                                    >0
+                              p ρf (p)            p                           ζ(2)
+
+and
+                                                ∏︂ g(p)
+                                                                = 1.
+                                                  p    ρg (p)
+    For either function h = f, g, the restricted product is
+                                                  ∏︂
+                                  RF (h) =             (1 − 1/p)ρh (p) = 1.
+                                                 ∈F
+                                                p/
+
+The restricted approximation products are, respectively,
+                  ∏︂ f (p)                      1                                        ∏︂ g(p)
+                              =                         −2
+                                                           > 0,                                      = 1.
+                                              p∈F (1 − p )
+                                         ∏︁
+                  p/
+                     ρ (p)
+                   ∈F f
+                                  ζ(2)                                                   ρ (p)
+                                                                                       ∈F g
+                                                                                      p/
+
+Corollary 2 of [5], which provides the restricted versions of Theorems 1 and 3, applies here. Its
+hypotheses are satisfied: the local suprema are finite, the restricted product RF (h) converges,
+the restricted approximation product is positive, ep = 1 = po(1) , and p∈F 1/p < ∞ since F
+                                                                         ∑︁
+
+is finite. The local suprema need not be attained. The resulting maximal order constant is
+eγ CF RF (h) = eγF . This proves (12) and (13).
+     Taking reciprocals in (13) gives (14).
+
+
+3     The exact finite-factor transfer identity
+The following identity is the principal elementary ingredient of the paper.
+
+Lemma 3.1 (Exact transfer identity). Let F be a finite set of primes and let n ∈ SF , n ≥ 2.
+Then
+                                                         √︄
+                                                                log n
+                           cF (n) = CF c(PF n)
+                                                              log(PF n)
+                                                                                   log PF
+                                                                     (︃                     )︃
+                                         + eγF
+                                                  √︁
+                                                       log n log 1 +                             .          (15)
+                                                                                    log n
+
+Proof. Since gcd(n, PF ) = 1, multiplicativity gives
+
+                                         φ(PF n) = φ(PF )φ(n).
+
+Therefore,
+                                           n         PF n
+                                               = CF         .
+                                          φ(n)      φ(PF n)
+
+
+                                                          4
+   Using eγF = CF eγ , we obtain
+                   n                           PF n
+                                                        (︃                        )︃
+                       − eγF log log n = CF            − eγ log log(PF n)
+                  φ(n)                        φ(PF n)
+                                         + eγF (log log(PF n) − log log n) .
+                     √
+   Multiplication by log n gives (15).
+
+Corollary 3.2 (Bounds for the correction). Put aF = log PF and t = log n. The correction
+term in (15) satisfies
+                               γF
+                                  √      (︃
+                                              aF
+                                                 )︃
+                                                     eγF aF
+                          0≤e       t log 1 +       ≤ √ .                           (16)
+                                               t         t
+   Moreover,
+                                √       (︃
+                                              aF
+                                                   )︃
+                                                             eγF aF
+                          eγF
+                                    t log 1 +           =      √ + OF (t−3/2 ).               (17)
+                                               t                 t
+Proof. The inequalities follow from
+
+                                    0 ≤ log(1 + u) ≤ u             (u ≥ 0).
+
+The asymptotic expansion follows from the Taylor expansion of log(1 + u) at u = 0.
+
+Remark 3.3. The identity (15) and the bounds in Corollary 3.2 are unconditional. In particular,
+they do not require any hypothesis concerning the zeros of the Riemann zeta function.
+
+3.1   Transfer along restricted primorials
+For a fixed finite set F , every sufficiently large restricted primorial contains all primes up to
+its largest prime factor except those belonging to F .
+
+Lemma 3.4. For every sufficiently large integer j, there exists an integer m = m(j) such
+that
+                                   PF Qj (F ) = Nm .                                 (18)
+Furthermore, as j ranges over all sufficiently large integers, m(j) ranges over all sufficiently
+large integers.
+
+Proof. Let r = |F |. For sufficiently large j, every prime in F is smaller than qj ; this condition
+is vacuous when F = ∅. Hence precisely r of the primes not exceeding qj belong to F .
+    Consequently, qj = pj+r , and
+                                                         ∏︂
+                                      PF Qj (F ) =             p = Nj+r .
+                                                        p≤qj
+
+Thus one may take m(j) = j + r.
+
+Lemma 3.5 (Stability of extended-real limits). If xj ∈ R, αj > 0, αj → 1 and βj → 0, then
+xj and αj xj + βj have identical upper and lower limits in the extended real line.
+
+Proof. Along any subsequence on which xj tends to a finite limit, αj xj + βj tends to the same
+limit. If the limit is +∞ or −∞, the same conclusion follows from αj → 1, eventual positivity
+of αj , and βj → 0. Conversely, writing yj = αj xj + βj , the identity xj = (yj − βj )/αj gives
+the same conclusion for every finite or infinite limit of yj . Thus the two sequences have
+identical extended-real subsequential limits, which proves the assertion.
+
+
+
+                                                         5
+Proposition 3.6 (Primorial transfer principle). For every fixed finite set F ,
+
+                           lim sup cF (Qj (F )) = CF lim sup c(Nm ),                      (19)
+                             j→∞                                m→∞
+
+                            lim inf cF (Qj (F )) = CF lim inf c(Nm ),                     (20)
+                             j→∞                               m→∞
+
+where the limits are understood in the extended real numbers.
+Proof. By Lemma 3.4, for all sufficiently large j we have
+
+                                       PF Qj (F ) = Nj+|F | .
+
+    Applying Lemma 3.1 with n = Qj (F ) gives
+                                                                 √︄
+                                                                      log Qj (F )
+                            cF (Qj (F )) = CF c(Nj+|F | )
+                                                                      log Nj+|F |
+                                                         ⎛                   ⎞
+                                                                  1
+                                              + OF ⎝ √︂                      ⎠.
+                                                               log Qj (F )
+
+    Since
+                               log Nj+|F | = log Qj (F ) + log PF ,
+we have                                √︄
+                                            log Qj (F )
+                                                        −→ 1.
+                                            log Nj+|F |
+    Apply Lemma 3.5 to xj = CF c(Nj+|F | ).
+    The asserted identities follow.
+
+
+4    Restricted second-order maximal values
+We recall the following results of Nicolas [3, Theorem 1.1, Lemma 3.1 and the discussion
+following Eq. (1.10)].
+    Under the Riemann hypothesis,
+
+                               lim sup c(n) = lim sup c(Nm ) = δ.                         (21)
+                                n→∞               m→∞
+
+    If the Riemann hypothesis fails, then
+
+                        lim sup c(Nm ) = +∞,                 lim inf c(Nm ) = −∞.         (22)
+                        m→∞                                  m→∞
+
+    We now establish the restricted analogue.
+Theorem 4.1 (Restricted second-order extremal theorem). Let F be any fixed finite set of
+primes. Then
+                                                {︄
+                                                  δF ,          if RH holds,
+                            lim sup cF (n) =                                              (23)
+                              n→∞
+                              n∈SF
+                                                  +∞,           if RH fails.
+
+    Moreover, under RH,
+                                     lim sup cF (Qj (F )) = δF .                          (24)
+                                      j→∞
+
+    If RH fails, then
+
+                  lim sup cF (Qj (F )) = +∞,                 lim inf cF (Qj (F )) = −∞.   (25)
+                    j→∞                                       j→∞
+
+
+                                                     6
+Proof. Assume first that RH holds.
+   By (21), for every ε > 0 there exists Mε such that
+
+                                c(m) ≤ δ + ε            (m ≥ Mε ).
+
+   For sufficiently large n ∈ SF , the transfer identity (15) therefore gives
+                                               √︄
+                                               log n       eγF log PF
+                        cF (n) ≤ CF (δ + ε)             + √
+                                             log(PF n)         log n
+                                               γ
+                                              e log PF
+                                                F
+                               ≤ CF (δ + ε) + √          .
+                                                  log n
+
+   Here we have used δ + ε > 0 and
+                                          √︄
+                                                 log n
+                                     0<                  ≤ 1.
+                                               log(PF n)
+
+   Taking the upper limit yields
+
+                                 lim sup cF (n) ≤ CF (δ + ε).
+                                   n→∞
+                                   n∈SF
+
+   Letting ε → 0+ gives
+                                      lim sup cF (n) ≤ δF .                               (26)
+                                       n→∞
+                                       n∈SF
+
+   On the other hand, Proposition 3.6 and (21) imply
+
+                               lim sup cF (Qj (F )) = CF δ = δF .
+                                j→∞
+
+   Since Qj (F ) ∈ SF , we conclude that
+
+                                      lim sup cF (n) ≥ δF .
+                                       n→∞
+                                       n∈SF
+
+   Together with (26), this proves (23) under RH.
+   Assume now that RH fails. By (22) and Proposition 3.6,
+
+                                   lim sup cF (Qj (F )) = +∞
+                                    j→∞
+
+and
+                                   lim inf cF (Qj (F )) = −∞.
+                                    j→∞
+
+   The first of these identities immediately implies
+
+                                     lim sup cF (n) = +∞.
+                                      n→∞
+                                      n∈SF
+
+   This completes the proof.
+
+Corollary 4.2. For every fixed finite set F of primes, the following assertions are equivalent:
+
+  1. The Riemann hypothesis holds.
+
+
+
+                                                    7
+   2.
+                                        lim sup cF (n) < +∞.
+                                         n→∞
+                                         n∈SF
+
+   3.
+                                         lim sup cF (n) = δF .
+                                          n→∞
+                                          n∈SF
+
+   4.
+                                      lim sup cF (Qj (F )) = δF .
+                                        j→∞
+
+   5. The sequence cF (Qj (F )) is bounded above.
+Proof. All the equivalences follow directly from Theorem 4.1.
+
+4.1     A generalized restricted Nicolas criterion
+Theorem 4.3 (Generalized restricted Nicolas criterion). For every fixed finite set F of
+primes, the following assertions are equivalent:
+   1. The Riemann hypothesis holds.
+
+   2. For every j ≥ 1,
+                                    Qj (F )
+                                              > eγF log log Qj (F ).                       (27)
+                                   φ(Qj (F ))
+
+   3. Inequality (27) holds for every sufficiently large j.
+
+   4. The sequence cF (Qj (F )) is bounded below.
+
+   5. lim inf cF (Qj (F )) ≥ 0.
+        j→∞
+
+If RH fails, inequality (27) and its strict reverse each hold for infinitely many indices j.
+Proof. Assume RH and fix j ≥ 1. Write qj = pm and put
+
+                                     Fj = {p ∈ F : p ≤ qj }.
+
+By construction, Nm = PFj Qj (F ) and gcd(PFj , Qj (F )) = 1. Multiplicativity of φ and
+Nicolas’s classical criterion (2) give
+
+                           Qj (F )          Nm
+                                     = CFj        > CFj eγ log log Nm .
+                          φ(Qj (F ))       φ(Nm )
+
+Since Fj ⊆ F , we have CFj ≥ CF . If Qj (F ) ≥ 3, then Nm ≥ Qj (F ) and log log Qj (F ) > 0.
+Hence
+                CFj eγ log log Nm ≥ CF eγ log log Qj (F ) = eγF log log Qj (F ).
+If Qj (F ) = 2, which occurs precisely when 2 ∈   / F and j = 1, the desired inequality follows
+immediately from log log 2 < 0. This proves (1)⇒(2), including F = ∅.
+    Inequality (27) is equivalent to cF (Qj (F )) > 0. Thus (2)⇒(3)⇒(5). A sequence with
+nonnegative lower limit is bounded below, since its sufficiently late terms exceed −1 and
+the remaining terms form a finite set. Hence (5)⇒(4). If RH fails, Theorem 4.1, specifically
+(25), gives lim inf j→∞ cF (Qj (F )) = −∞, contradicting (4). This proves (4)⇒(1). The two
+oscillation identities in (25) also give infinitely many positive and infinitely many negative
+values of cF (Qj (F )), proving the final assertion.
+
+                                                 8
+Remark 4.4. For F = ∅, the criterion recovers Nicolas’s classical criterion. For F =
+{p1 , . . . , pk } it gives the criterion for exclusion of the first k primes. The use of Fj in the
+forward implication is essential to cover indices preceding the largest excluded prime.
+Proposition 4.5 (Unconditional lower extremal value). For every finite set F of primes,
+
+                                        lim inf c (n) = −∞.
+                                         n→∞ F
+                                            n∈SF
+
+Proof. Let q tend to infinity through primes not belonging to F . Then
+                                             q
+                                       (︃                     )︃
+                                                   γF
+                                                                 √︁
+                            cF (q) =            − e log log q       log q.
+                                            q−1
+Since
+                                q
+                                   −→ 1,               log log q −→ +∞,
+                               q−1
+we obtain cF (q) → −∞.
+
+
+5    Effective inequalities at the critical constant
+The asymptotic identity in Theorem 4.1 does not by itself determine whether cF (n) is
+eventually smaller than δF .
+    For this purpose, we derive a quantitative upper bound valid for all sufficiently large
+integers from Nicolas’s estimates for primorials [3, Lemma 3.1 and Eq. (3.3)].
+Lemma 5.1 (Quantitative consequence of Nicolas’s estimates). Assume RH. Then
+                                                  b
+                              c(n) ≤ δ −                     (log n ≥ T ),                    (28)
+                                              log log n
+where one may take
+                                 b = 0.035,            T = exp(100).
+Proof. Let ω(n) denote the number of distinct prime divisors of n, and put m = ω(n).
+   Nicolas [3, Lemma 3.1] gives, for n ≥ 2 and m = ω(n),
+
+                                              c(n) ≤ c(Nm ).
+
+    Furthermore, under RH, [3, Proposition 3.1, Eq. (3.3)], specialized to x = pm , gives
+                                                    0.07
+                              c(Nm ) ≤ δ −                    (pm ≥ 109 ).                    (29)
+                                                   log pm
+   Rosser and Schoenfeld’s bound, as quoted in [3, Eq. (1.14)], gives θ(x) > 0.84x for x > 101,
+             ∑︁
+where θ(x) = p≤x log p. In particular, θ(x) > x/2 for x > 101.
+   Since Nm ≤ n, we have
+                                θ(pm ) = log Nm ≤ log n.
+    Consequently, whenever
+                                                pm ≥ 109 ,
+we obtain
+                                              pm ≤ 2 log n.
+    For log n ≥ 2, it follows that
+
+                               log pm ≤ log(2 log n) ≤ 2 log log n.
+
+                                                      9
+   Combining this with (29) gives
+                                                        0.035
+                                      c(n) ≤ δ −                .
+                                                      log log n
+
+    It remains to consider the integers for which pm < 109 .
+    In that case log Nm ≤ 109 log(109 ). For Nm ≥ 6, the Rosser–Schoenfeld bound quoted in
+[3, Eq. (1.1)] gives
+                     n      Nm                         2.51
+                         ≤        ≤ eγ log log Nm +            < 100.
+                    φ(n)   φ(Nm )                   log log Nm
+The last inequality follows from log log 6 > 1/2, log log Nm < 24 and eγ < 2. For m = 1 the
+ratio is at most 2. Thus for log n ≥ exp(100), c(n) < 0, whereas δ − 0.035/ log log n > 0. We
+may therefore take b = 0.035 and T = exp(100).
+
+Theorem 5.2 (Effective restricted second-order upper bound). Let F be a fixed finite set of
+primes, and put
+                       a = log PF ,     b = 0.035,     T = e100 .
+Define                         {︂                        }︂
+                    TF = max T, a, e2 , 16(eγ a/b)4 ,               AF = exp(TF ).
+Assume RH. Then, for every n ∈ SF with n > AF ,
+
+                                           cF (n) < δF ,
+
+or, equivalently,
+                                 n                       δF
+                                     < eγF log log n + √       .                         (30)
+                                φ(n)                     log n
+Conversely, if cF (n) < δF for all sufficiently large n ∈ SF , then RH holds. Thus RH is
+equivalent to the eventual validity of (30), and, under RH, AF is an explicit admissible
+threshold.
+Proof. Assume RH.
+   Write
+                                    t = log n,        a = log PF .
+   By Lemma 5.1, for t ≥ T ,
+                                                           b
+                                    c(PF n) ≤ δ −                .
+                                                      log(t + a)
+   For t ≥ T = exp(100), we have
+                                           b          b
+                                δ−               ≥δ−     > 0.
+                                      log(t + a)     100
+          √︁
+Since 0 < t/(t + a) ≤ 1, the positive upper bound may be multiplied by this factor without
+increasing it.
+    Applying Lemma 3.1 and Corollary 3.2, we obtain
+                                                          )︃ √︄
+                                              b          t   eγF a
+                                      (︃
+                       cF (n) ≤ CF δ −                      + √
+                                         log(t + a)     t+a     t
+                                        CF b        γ
+                                                   e a
+                                                     F
+                              ≤ δF −            + √ .
+                                     log(t + a)       t
+
+                                                 10
+   Since eγF = CF eγ , this becomes
+                                                            b       eγ a
+                                                  (︃                     )︃
+                             cF (n) ≤ δF − CF                     − √ .                  (31)
+                                                       log(t + a)      t
+    For t > TF , we have t + a ≤ 2t. The elementary inequality log x ≤ (4/e)x1/4 for x > 0
+(obtained by maximizing log x/x1/4 ) gives
+
+                                                         4 21/4 1/4
+                            log(t + a) ≤ log(2t) ≤             t < 2t1/4 .
+                                                            e
+If a > 0, the condition t > 16(eγ a/b)4 yields t1/4 > 2eγ a/b, and hence
+                                    eγ a log(t + a)  2eγ a
+                                           √        < 1/4 < b.
+                                             t        t
+For a = 0, the left-hand side is zero, so the same bound holds.
+   It follows from (31) that
+
+                                  cF (n) < δF           (log n > TF ).
+
+   Since AF = exp(TF ), this proves the asserted effective upper bound under RH.
+   Conversely, suppose that (30) holds for all sufficiently large n ∈ SF .
+   Then
+                                       cF (n) < δF
+for all sufficiently large n ∈ SF , so that
+
+                                   lim sup cF (n) ≤ δF < +∞.
+                                     n→∞
+                                     n∈SF
+
+   By Theorem 4.1, this implies RH.
+
+Remark 5.3 (Effectivity and comparison with Nicolas’s bound). The threshold AF is explicit
+but deliberately conservative. In the unrestricted case F = ∅, it reduces to
+
+                                         A∅ = exp(e100 ),
+
+which is substantially larger than the sharp threshold determined by Nicolas [4, Theorem 1.1,
+Eqs. (1.7)–(1.11)]. The purpose of Theorem 5.2 is not to improve Nicolas’s unrestricted bound,
+but to transfer the sharp second-order upper inequality to the restricted domain SF , with an
+explicit threshold depending on the excluded prime factors. Determining substantially smaller
+thresholds, or the optimal threshold for a given finite set F , remains a natural problem.
+Corollary 5.4 (Two-sided restricted primorial criterion). For every fixed finite set F of
+primes, RH is equivalent to
+                                 0 < cF (Qj (F )) < δF
+for every sufficiently large j. Equivalently, for every sufficiently large j,
+                                               Qj (F )
+                     eγF log log Qj (F ) <
+                                              φ(Qj (F ))
+                                                                     δF
+                                        < eγF log log Qj (F ) + √︂            .
+                                                                  log Qj (F )
+
+Proof. Under RH, the lower bound follows from Theorem 4.3 and the upper bound from
+Theorem 5.2, since Qj (F ) → ∞. Conversely, eventual positivity implies RH by Theorem 4.3.
+
+
+                                                   11
+5.1   Optimality of the second-order constant
+Theorem 5.5 (Optimality). Let F be a fixed finite set of primes.
+  Assume RH. For every real number B < δF , there exist infinitely many n ∈ SF such that
+                                     n                        B
+                                         > eγF log log n + √       .
+                                    φ(n)                     log n
+
+    In fact, such integers may be chosen among the restricted primorials Qj (F ).
+    Consequently, under RH, the set of real constants B for which the strict upper bound
+cF (n) < B holds for all sufficiently large n ∈ SF is exactly [δF , +∞). In particular, δF is
+both its infimum and its minimum.
+
+Proof. By Theorem 4.1, under RH,
+
+                                            lim sup cF (Qj (F )) = δF .
+                                             j→∞
+
+    If B < δF , there are infinitely many indices j such that
+
+                                                cF (Qj (F )) > B.
+
+   This is equivalent to the first asserted inequality.
+   Theorem 5.2 establishes an eventual upper bound with B = δF , whereas the preceding
+argument excludes every smaller constant.
+
+Corollary 5.6. For every fixed finite set F and every real number B ≥ δF , the Riemann
+hypothesis is equivalent to the assertion that
+                                      n                        B
+                                          < eγF log log n + √
+                                     φ(n)                     log n
+
+for every sufficiently large n ∈ SF .
+
+Proof. The forward implication follows from Theorem 5.2.
+    The reverse implication follows from the unboundedness of cF under the failure of RH,
+established in Theorem 4.1.
+
+
+6     Applications
+6.1   Exclusion of the first k primes
+We now specialize the preceding results to
+
+                                               Fk = {p1 , . . . , pk }.
+
+    For every integer k ≥ 0, put (with F0 = ∅ and P0 = 1)
+                                k
+                               ∏︂
+                        Pk =         pi ,        Sk = {n ∈ N : gcd(n, Pk ) = 1},
+                               i=1
+
+and
+                                                      k
+                                                            1
+                                                     ∑︂       (︃          )︃
+                                       γk = γ +     log 1 −    .                         (32)
+                                                i=1
+                                                            pi
+
+
+
+                                                         12
+     The corresponding restricted primorials are
+                                                        k+j
+                                              (k)       ∏︂              Nk+j
+                                           Nj       =           pi =         .
+                                                        i=k+1
+                                                                         Pk
+
+                           (k)
+     Since Qj (Fk ) = Nj         and γFk = γk , Theorem 4.3 gives, for each fixed k ≥ 0,
+                                             (k)
+                                        Nj                                (k)
+                      RH     ⇐⇒           (k)
+                                                     > eγk log log Nj            for every j ≥ 1.
+                                       φ(Nj )
+     For n ∈ Sk , n ≥ 2, define
+                                                   n
+                                             (︃                     )︃
+                                                          γk
+                                                                       √︁
+                                  ck (n) =             − e log log n     log n,                     (33)
+                                                  φ(n)
+and
+                                         δk = eγk (4 + γ − log(4π)).                                (34)
+Corollary 6.1. For every fixed integer k ≥ 0,
+                                                         {︄
+                                                              δk ,      if RH holds,
+                                   lim sup ck (n) =
+                                    n→∞
+                                    n∈Sk
+                                                              +∞,       if RH fails.
+
+     Furthermore, there exists an effectively computable constant Ak such that RH is equivalent
+to
+                                        n                        δk
+                                            < eγk log log n + √
+                                       φ(n)                     log n
+for every n ∈ Sk with n > Ak .
+Proof. Apply Theorems 4.1 and 5.2 with F = Fk .
+
+     For k ≥ 1, the constants satisfy the recurrence relations
+
+                                     γk − γk−1 = log(pk − 1) − log pk                               (35)
+
+and
+                                               1
+                                             (︃           )︃
+                                      δk = 1 −                 δk−1 ,      k ≥ 1.                   (36)
+                                               pk
+     In particular,
+                                                         δ0 = δ.
+
+Numerical illustration. The following values were computed using cumulative sums of
+logarithms and Euler factors for the first 200000 admissible primes. The last column records
+the largest tested index j with cF (Qj (F )) > δF ; it is not a certified global last exception.
+                                                               Largest tested index j with
+                       F             δF (rounded)                         cF (Qj (F )) > δF
+                       ∅             3.6444150964                                    120568
+                       {2}           1.8222075482                                    120762
+                       {2, 3}        1.2148050321                                    121115
+                       {2, 3, 5}     0.9718440257                                    172683
+                       {3, 7}        2.0825229122                                    172426
+These finite numerical observations are not used in the proofs. Appendix A provides executable
+reproduction code and records the arithmetic precision and software versions.
+
+                                                           13
+6.2   The odd-integer case
+Taking F = {2}, we have
+                                                       eγ           δ
+                      S1 = {n ∈ N : n is odd},            ,     eγ1 =
+                                                               δ1 = .
+                                                        2           2
+   Thus Theorem 4.1 yields the following criterion involving odd integers only.
+Corollary 6.2 (Odd second-order criterion). The Riemann hypothesis is equivalent to
+                                 n     eγ                      eγ
+                           (︃                      )︃
+                                                      √︁
+                lim sup              −    log log n     log n = (4 + γ − log(4π)).
+                   n→∞          φ(n)   2                       2
+                   n odd
+   If the Riemann hypothesis fails, the upper limit is +∞.
+Proof. Apply Theorem 4.1 with F = {2}.
+Corollary 6.3 (Effective odd-integer inequality). There exists an effectively computable
+constant A1 such that the Riemann hypothesis is equivalent to
+                                 n     eγ                       4 + γ − log(4π)
+                                               (︃                                  )︃
+                                     <              log log n +     √
+                                φ(n)   2                              log n
+for every odd integer n > A1 .
+Proof. Apply Theorem 5.2 with F = {2}.
+
+6.3   A normalized formulation
+It is useful to eliminate the dependence of the critical constant on the excluded set of primes.
+     For n ∈ SF , n ≥ 2, put
+                                     DF (n) = e−γF cF (n).                                  (37)
+   Equivalently,
+                                                        n
+                                          (︃                            )︃
+                                DF (n) = e−γF
+                                                                           √︁
+                                                            − log log n       log n.
+                                                       φ(n)
+   Define
+                                                D(n) = e−γ c(n)
+and
+                                           κ = 4 + γ − log(4π).
+   The transfer identity takes the form
+                                          √︄
+                                                 log n                   log PF
+                                                                            (︃          )︃
+                                                          √︁
+                   DF (n) = D(PF n)                      + log n log 1 +                     .   (38)
+                                               log(PF n)                  log n
+
+Corollary 6.4 (Universal normalized constant). For every fixed finite set F of primes,
+                                                         {︄
+                                                              κ,    if RH holds,
+                                 lim sup DF (n) =
+                                   n→∞
+                                   n∈SF
+                                                              +∞,   if RH fails.
+
+   Moreover, under RH,
+                                                      DF (n) < κ
+for every sufficiently large n ∈ SF .
+Proof. Divide the identities and inequalities in Theorems 4.1 and 5.2 by eγF > 0.
+    This formulation shows that the second-order critical constant is independent of the finite
+set of excluded primes after the natural Euler-product normalization.
+
+                                                          14
+7    Concluding remarks
+The restricted first-order extremal values of the divisor-sum and reciprocal totient functions
+follow from the general theory of Tóth and Wirsing.
+    Theorem 4.3 establishes a first-order primorial criterion for arbitrary fixed finite excluded
+sets. Together with the effective second-order upper inequality, it gives the two-sided primorial
+criterion in Corollary 5.4.
+    The present results also concern the finer second-order behavior of the reciprocal totient
+function. The exact transfer identity (15) shows that excluding a fixed finite set of primes
+introduces, after accounting for the finite Euler-product factor, a multiplicative adjustment
+of the form 1 + OF ((log n)−1 ) and an additive correction of order OF ((log n)−1/2 ). The same
+structure persists in the normalized formulation.
+    Along restricted primorials, this correction preserves the second-order upper and lower
+limits of Nicolas’s classical discrepancy, up to multiplication by the corresponding finite Euler
+product.
+    Under the Riemann hypothesis, the resulting critical constant is
+
+                                   δF = eγF (4 + γ − log(4π)).
+
+    If the Riemann hypothesis fails, the restricted discrepancy is unbounded above and below
+along restricted primorials.
+    Furthermore, the quantitative upper bound derived in Lemma 5.1 from Nicolas’s estimates
+dominates the finite-factor correction and yields an effective restricted inequality at the exact
+critical constant.
+    Under RH, the least admissible positive integer threshold is
+
+                      Amin
+                                   (︁                                     )︁
+                       F   = max {1} ∪ {n ∈ SF : n ≥ 2, cF (n) ≥ δF } .
+
+The set is finite by Theorem 5.2. Determining this threshold and its dependence on F remains
+a natural question. Another direction is to investigate analogous second-order transfer
+principles for other multiplicative arithmetic functions, including the divisor-sum function.
+    All the results established here concern fixed finite sets of excluded primes. Extensions
+to varying or infinite sets require additional uniform estimates and are not addressed in the
+present paper.
+
+
+A     Numerical reproducibility
+For each excluded set F , put Lj = i≤j log qi and Hj = − i≤j log(1 − 1/qi ). The computed
+                                        ∑︁                    ∑︁
+
+difference is                                         √︂
+                            (exp(Hj ) − eγ CF log Lj ) Lj − CF δ.
+The following Python code reproduces the numerical illustration. It was executed with Python
+3.13.5, NumPy 2.3.5 and SymPy 1.14.0, using numpy.longdouble with 63 stored fraction
+bits (64-bit significand precision). All five displayed rows were reproduced. The code uses
+floating-point arithmetic, not certified interval arithmetic; its output is illustrative and is not
+used in any proof.
+
+import sys
+import numpy as np
+import sympy as sp
+from sympy import primerange
+
+D = np.longdouble
+
+
+                                                15
+N = 200_000
+gamma = D(’0.577215664901532860606512090082402431’)
+pi = D(’3.141592653589793238462643383279502884’)
+delta = np.exp(gamma)*(4+gamma-np.log(4*pi))
+primes = np.array(list(primerange(2, 2_800_000)))
+print(sys.version.split()[0], np.__version__, sp.__version__, np.finfo(D).nmant)
+assert np.finfo(D).nmant >= 63
+for F in [(), (2,), (2,3), (2,3,5), (3,7)]:
+    q = primes[~np.isin(primes, F)][:N].astype(D)
+    assert len(q) == N
+    C = np.prod(1-1/np.array(F, dtype=D), dtype=D)
+    L = np.cumsum(np.log(q), dtype=D)
+    H = -np.cumsum(np.log1p(-1/q), dtype=D)
+    E = (np.exp(H)-np.exp(gamma)*C*np.log(L))*np.sqrt(L)-C*delta
+    J = np.flatnonzero(E > 0)[-1]+1
+    value = np.format_float_positional(
+        C*delta, precision=10, fractional=True, unique=False)
+    print(F, value, J, E[J-1], E[J])
+
+
+References
+ [1] E. Landau, Über den Verlauf der zahlentheoretischen Funktion φ(x), Archiv der Mathe-
+     matik und Physik, Ser. 3, 5 (1903), 86–91.
+
+ [2] J.-L. Nicolas, Petites valeurs de la fonction d’Euler, Journal of Number Theory 17
+     (1983), 375–388. doi:10.1016/0022-314X(83)90055-0.
+
+ [3] J.-L. Nicolas, Small values of the Euler function and the Riemann hypothesis, Acta
+     Arithmetica 155 (2012), 311–321. doi:10.4064/aa155-3-7. arXiv:1202.0729.
+
+ [4] J.-L. Nicolas, A Robin inequality for n/φ(n), New Zealand Journal of Mathematics 55
+     (2024), 1–9. doi:10.53733/324.
+
+ [5] L. Tóth and E. Wirsing, The maximal order of a class of multiplicative arithmetical
+     functions, Annales Universitatis Scientiarum Budapestinensis, Sectio Computatorica 22
+     (2003), 353–364. arXiv:math/0610360.
+
+ [6] G. Robin, Grandes valeurs de la fonction somme des diviseurs et hypothèse de Riemann,
+     Journal de Mathématiques Pures et Appliquées 63 (1984), 187–213.
+
+ [7] J. B. Rosser and L. Schoenfeld, Approximate formulas for some functions of prime
+     numbers, Illinois Journal of Mathematics 6 (1962), 64–94. doi:10.1215/ijm/1255631807.
+
+
+
+
+                                           16
+

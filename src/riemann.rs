@@ -618,6 +618,17 @@ pub fn show_riemann_station() {
     println!("remains open. A probability-theory paper (math.PR primary): an RH equivalence,");
     println!("not progress on RH.");
     println!("  Reference: papers/riemann_imprecise_probabilist/paper.pdf");
+
+    println!("\n=== RELATED: RH AS A RESTRICTED PRIMORIAL CRITERION ===");
+    println!("Doukali (arXiv:2612.05104) generalizes Nicolas's first-order primorial criterion:");
+    println!("for every fixed finite set F of primes, RH holds iff Q_j(F)/φ(Q_j(F)) > e^{{γ_F}} log log Q_j(F)");
+    println!("for all j ≥ 1, where Q_j(F) is the product of the first j primes outside F — via an exact");
+    println!("finite-factor transfer identity to Nicolas's unrestricted discrepancy. Second-order: the");
+    println!("restricted totient discrepancy c_F(n) = (n/φ(n) − e^{{γ_F}} log log n)·√(log n) has limsup");
+    println!("e^{{γ_F}}(4+γ−log 4π) under RH and +∞ otherwise. The criterion inequality is finitely");
+    println!("checkable at small j (mechanism demonstration); the equivalence itself is not numerically");
+    println!("testable — RH remains open. A different axis from the Gaussian stories above.");
+    println!("  Reference: papers/riemann_primorial_criterion/paper.pdf");
     println!("=== RIEMANN HYPOTHESIS STATION COMPLETE ===");
 }
 
