@@ -32564,3 +32564,28 @@ theorem wlAScopeTerminates_cycle (f : List Bool) (w : Option WlAIterationWork)
       · exact wl_A_term_166 (by have hl : l = (166 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
 
 #print axioms wlAScopeTerminates_cycle
+
+set_option maxHeartbeats 1600000 in
+/-- **item-6 WF assembly — region-A structural companion.** The five scope-body families
+assemble via `WellFounded.fix` over `wlAScopeStep_wf`: every scope of the nested carrier
+terminates, with descent order exposed as a well-founded recursion on the scope-step relation.
+Structural companion to the dispatch-route `wl_A_terminates_all` (Spec-a §12c: companion, not
+replacement — the census guard and capstone build stay authoritative for termination). -/
+theorem wlAScopeTerminates_wf : ∀ (s : WlAScope), wlAScopeTerminates s := by
+  intro s
+  exact WellFounded.fix wlAScopeStep_wf (C := wlAScopeTerminates)
+    (fun x ih => by
+      cases x with
+      | exited => exact wlAScopeTerminates_exited
+      | corridor => exact wlAScopeTerminates_corridor ih
+      | postS m => exact wlAScopeTerminates_postS m ih
+      | pipeline pos fuel =>
+        cases pos with
+        | rfwd => exact wlAScopeTerminates_pipeline_rfwd fuel ih
+        | mid86 => exact wlAScopeTerminates_pipeline_mid86 fuel ih
+        | mid88 => exact wlAScopeTerminates_pipeline_mid88 fuel ih
+        | runw => exact wlAScopeTerminates_pipeline_runw fuel ih
+      | cycle f w => exact wlAScopeTerminates_cycle f w ih)
+    s
+
+#print axioms wlAScopeTerminates_wf
