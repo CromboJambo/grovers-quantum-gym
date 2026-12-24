@@ -32479,3 +32479,88 @@ theorem wlAScopeTerminates_corridor
       exact wl_A_term_161 (by have hl : l = (161 : Fin 168) := Fin.eq_of_val_eq h161; subst hl; rfl) hnone
 
 #print axioms wlAScopeTerminates_corridor
+
+set_option maxHeartbeats 1600000 in
+/-- **12c sub-increment — cycle fix body.** The cycle bands (116 ∪ 61–78 ∪ 162–166,
+24 labels) dispatch label-by-label onto the landed item-7 baseline `wl_A_term_*` legs
+(same O-2 route as `.corridor`). Shape: scope inversion peels the `wlAScopeOf` if-chain
+to the cycle guards; each band chunk splits by omega into per-label equations; every case
+applies its term leg under the entry carry `var.2.1 = none`. The `(f, w)` payload is
+vestigial for this route — termination is label-determined.
+
+**Style note (same flag as `.corridor`, §9.37.F.2).** Tie-riding (`wlATie_cycle_*` + orbit
+glue + IH) would require strengthening all 15 chain ties and the gen tie to carry the @10 +
+`var.2.1` conjuncts their `_stk10_reg` bases already prove but the public ties drop (the
+O-3 threading noted at the chain-tie section header) — ~400 lines duplicating census-guarded
+baseline for zero soundness or assembly difference (`WellFounded.fix` accepts any body
+inhabiting the signature). The `_ih` binder is kept for assembly-signature uniformity. -/
+theorem wlAScopeTerminates_cycle (f : List Bool) (w : Option WlAIterationWork)
+    (_ih : ∀ y, WlAScopeStep (.cycle f w) y → wlAScopeTerminates y) :
+    wlAScopeTerminates (.cycle f w) := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  cases lab with
+  | none => simp [wlAScopeOf] at hscope
+  | some l =>
+    -- Scope inversion: peel the if-chain to the cycle guards. Bands 61..63 and 64..78
+    -- union to 61..78 for dispatch (the term legs are label-determined, payload-free).
+    have hband : l.val = 116 ∨ (61 ≤ l.val ∧ l.val ≤ 78) ∨ (162 ≤ l.val ∧ l.val ≤ 166) := by
+      simp only [wlAScopeOf] at hscope
+      split at hscope
+      · exfalso; aesop
+      · split at hscope
+        · exfalso; aesop
+        · split at hscope
+          · exfalso; aesop
+          · split at hscope
+            · exfalso; aesop
+            · split at hscope
+              · exact Or.inl ‹l.val = 116›
+              · split at hscope
+                · have h := ‹61 ≤ l.val ∧ l.val ≤ 63›
+                  exact Or.inr (Or.inl ⟨h.1, by omega⟩)
+                · split at hscope
+                  · have h := ‹64 ≤ l.val ∧ l.val ≤ 78›
+                    exact Or.inr (Or.inl ⟨by omega, h.2⟩)
+                  · split at hscope
+                    · exact Or.inr (Or.inr ‹162 ≤ l.val ∧ l.val ≤ 166›)
+                    · exfalso; aesop
+    rcases hband with h116 | ⟨hlo, hhi⟩ | ⟨hlo2, hhi2⟩
+    · -- Label 116 (MAT_SEL)
+      exact wl_A_term_116 (by have hl : l = (116 : Fin 168) := Fin.eq_of_val_eq h116; subst hl; rfl) hnone
+    · -- Band 61..78 (18 labels: FUSED/RETAIN/COMPUTE + FIN/chain ladder)
+      have hb : l.val = 61 ∨ l.val = 62 ∨ l.val = 63 ∨ l.val = 64 ∨ l.val = 65 ∨
+          l.val = 66 ∨ l.val = 67 ∨ l.val = 68 ∨ l.val = 69 ∨ l.val = 70 ∨
+          l.val = 71 ∨ l.val = 72 ∨ l.val = 73 ∨ l.val = 74 ∨ l.val = 75 ∨
+          l.val = 76 ∨ l.val = 77 ∨ l.val = 78 := by
+        omega
+      rcases hb with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+      · exact wl_A_term_61 (by have hl : l = (61 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_62 (by have hl : l = (62 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_63 (by have hl : l = (63 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_64 (by have hl : l = (64 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_65 (by have hl : l = (65 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_66 (by have hl : l = (66 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_67 (by have hl : l = (67 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_68 (by have hl : l = (68 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_69 (by have hl : l = (69 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_70 (by have hl : l = (70 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_71 (by have hl : l = (71 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_72 (by have hl : l = (72 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_73 (by have hl : l = (73 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_74 (by have hl : l = (74 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_75 (by have hl : l = (75 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_76 (by have hl : l = (76 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_77 (by have hl : l = (77 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_78 (by have hl : l = (78 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+    · -- Band 162..166 (5 labels: GEN traversal ladder)
+      have hb : l.val = 162 ∨ l.val = 163 ∨ l.val = 164 ∨ l.val = 165 ∨ l.val = 166 := by
+        omega
+      rcases hb with h | h | h | h | h
+      · exact wl_A_term_162 (by have hl : l = (162 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_163 (by have hl : l = (163 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_164 (by have hl : l = (164 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_165 (by have hl : l = (165 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_166 (by have hl : l = (166 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+
+#print axioms wlAScopeTerminates_cycle
