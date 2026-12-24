@@ -5093,5 +5093,11 @@ session — off critical path, still blocked/queued as recorded.
    `wl_A_term_*` legs directly instead of `wlATie_corr_*` + orbit glue + IH (ties drop the
    `var.2.1 = none` conjunct; re-threading would duplicate census-guarded baseline). Approve the
    deviation, or order the tie-riding rewrite?
-3. **Next increment** — `.cycle` fix body (last non-terminal scope; all six cycle ties landed per
-   the §8 audit list), then the `WellFounded.fix` assembly. Confirm.
+   **UPDATE (same session):** `.cycle` (`4899a14`) followed the same term-leg route — its
+   docstring carries the parallel flag (tie-riding would need ~400 lines of O-3 carry
+   strengthening across the 15 chain ties + the gen tie, whose `_stk10_reg` bases already prove
+   the dropped conjuncts). This ruling now covers both scopes; the WF assembly (`d43a0e2`) is
+   insensitive to the choice.
+3. ~~**Next increment**~~ — RESOLVED same session: `.cycle` (`4899a14`) + WF assembly (`d43a0e2`)
+   landed; item-6 arc complete. Next frontier item: B.4 ledger bound (measure refinement riding
+   the assembly's descent-order exposure).

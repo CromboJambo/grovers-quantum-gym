@@ -492,8 +492,13 @@ DRIVER(130)/HALTED.
   ties drop the `var.2.1 = none` conjunct, so the body rides the census-guarded term legs directly;
   `_ih` binder kept for assembly-signature uniformity). Build green, axioms baseline-clean, census
   guard OK 62/62 (item-7 baseline untouched).
-  REMAINING: `.cycle` fix body, then the `WellFounded.fix` assembly into the region-A headline.
-  olean import check + census guard re-run (`check_item7_census.py` must stay green — item-7 baseline
+  **Fourth non-terminal scope + assembly landed:** `.cycle` (`4899a14`) — 24-label O-2 dispatch
+  (116 ∪ 61–78 ∪ 162–166) onto the same term-leg route (style note in docstring); then
+  `wlAScopeTerminates_wf` (`d43a0e2`) — the `WellFounded.fix` assembly over `wlAScopeStep_wf`:
+  every scope of the carrier terminates, descent order exposed as well-founded recursion.
+  **item-6 arc complete.** REMAINING on the arc: B.4 ledger bound (measure refinement riding
+  the assembly's descent-order exposure). Verification gates for any further increment: olean
+  import check + census guard re-run (`check_item7_census.py` must stay green — item-7 baseline
   untouched). Handoff obligations O-1/O-2/O-3 below. Record in §"12c foundation landed record".
 
 ### 12a/12b landed record (2026-12-22)
@@ -575,10 +580,11 @@ of `wlAScopeOf`'s nested if-chain, not a mathematical gap. aesop discharges it s
 the alternative is a ~40-line sequential `by_cases` band split (wl_regionOf_B_range pattern). aesop chosen
 for concision + repo precedent; swap to manual if audit prefers.
 
-**REMAINING for 12c (next sub-increment).** Non-terminal scope fix body — `.cycle`
-(`.postS` **landed** `35a80ce`; `.pipeline` **landed** `4fb108f`, all four positions + dispatcher;
-`.corridor` **landed** `8c2f501` via term-leg dispatch — see the style note in its docstring) —
-`.cycle` follows the template:
+**12c COMPLETE.** All non-terminal scope fix bodies landed — `.postS` (`35a80ce`), `.pipeline`
+(`4fb108f`, all four positions + dispatcher), `.corridor` (`8c2f501`), `.cycle` (`4899a14`,
+term-leg dispatch — style note in docstring) — plus the `WellFounded.fix` assembly (`d43a0e2`).
+Next frontier item on the arc: B.4 ledger bound (substrate now exposed by the assembly). The
+historical template guidance below remains for reference:
 given `cfg` with `wlAScopeOf cfg = some s`, invert the
 scope to pin `cfg.l` (if-chain peel + aesop), select the tie for the relevant `WlAScopeStep` edge (passing
 `cfg` explicitly so the implicit argument resolves), re-derive the carry-threading `var.2.1 = none` in-body
