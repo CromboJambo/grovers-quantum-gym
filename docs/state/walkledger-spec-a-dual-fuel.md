@@ -487,8 +487,12 @@ DRIVER(130)/HALTED.
   (rfwd/mid86/mid88/runw) + dispatcher `wlAScopeTerminates_pipeline`, sorry-free. Two-layer inversion
   (wlAScopeOf → pipeline branch → wlAPipePosOf), fuel band-pins via the landed rfl-level examples, runw's
   else-branch needing the band guard + omega, drain/exhaust fuel-descent witnesses.
-  REMAINING: non-terminal scope fix bodies `.cycle`/`.corridor` riding the tie family + orbit glue,
-  discharging O-1/O-2/O-3, then the `WellFounded.fix` assembly into the region-A headline.
+  **Third non-terminal scope landed:** `.corridor` (`8c2f501`) — 33-label O-2 dispatch onto the
+  item-7 baseline `wl_A_term_*` legs (style deviation flagged in-docstring for owner review: the
+  ties drop the `var.2.1 = none` conjunct, so the body rides the census-guarded term legs directly;
+  `_ih` binder kept for assembly-signature uniformity). Build green, axioms baseline-clean, census
+  guard OK 62/62 (item-7 baseline untouched).
+  REMAINING: `.cycle` fix body, then the `WellFounded.fix` assembly into the region-A headline.
   olean import check + census guard re-run (`check_item7_census.py` must stay green — item-7 baseline
   untouched). Handoff obligations O-1/O-2/O-3 below. Record in §"12c foundation landed record".
 
@@ -571,8 +575,10 @@ of `wlAScopeOf`'s nested if-chain, not a mathematical gap. aesop discharges it s
 the alternative is a ~40-line sequential `by_cases` band split (wl_regionOf_B_range pattern). aesop chosen
 for concision + repo precedent; swap to manual if audit prefers.
 
-**REMAINING for 12c (next sub-increments).** Non-terminal scope fix bodies — `.cycle`, `.corridor`
-(`.postS` **landed** `35a80ce`; `.pipeline` **landed** `4fb108f`, all four positions + dispatcher) — each:
+**REMAINING for 12c (next sub-increment).** Non-terminal scope fix body — `.cycle`
+(`.postS` **landed** `35a80ce`; `.pipeline` **landed** `4fb108f`, all four positions + dispatcher;
+`.corridor` **landed** `8c2f501` via term-leg dispatch — see the style note in its docstring) —
+`.cycle` follows the template:
 given `cfg` with `wlAScopeOf cfg = some s`, invert the
 scope to pin `cfg.l` (if-chain peel + aesop), select the tie for the relevant `WlAScopeStep` edge (passing
 `cfg` explicitly so the implicit argument resolves), re-derive the carry-threading `var.2.1 = none` in-body
