@@ -86,6 +86,16 @@ reads-without-consuming or the consumption model differs. The audit must resolve
 theorem or counterexample, not assume consumption. `wl_entry_start` still settles only point
 (1) (entry content = `replicate M.start.val false`).
 
+**RESOLVED (2026-12-24):** discharged by preservation theorem, not consumption.
+`wl_cp_window_restores_start` (WalkLedger.lean) proves: from any config at CP_A(29) with
+START@2 = g and TMP@11 = [], some orbit reaches PUSH_ONE(31) with START@2 restored exactly —
+CP_A drains @2 into TMP (`wl_cp_a_drain`), CP_B restores it via the dual-push in LIFO order
+(`wl_cp_b_restore_track`); the TMP-empty precondition is the walk's scratch-slot discipline.
+`m_touches_2_false` (decide-exhaustive over all 168 labels) confirms no arm outside {29, 30}
+mentions slot 2 — the formal backing for the δ scan. The "PSV consumes slot 2" hypothesis is
+refuted; START@2 remains a preserved resource. The 2026-12-18 ruling is respected: what was
+proved is non-consumption with the window mechanism exhibited, never consumption.
+
 ## 6. Generalizability analysis
 
 **Cleanly generalizable now (parameter-independent or directly grounded):**

@@ -4939,7 +4939,7 @@ Per-slot grounding status:
 |---|---|---|
 | tape@0 | encLenUnary M.q ++ [true, M.blank] ++ residue | encLenUnary confirmed = replicate q false ++ [true] (PvsNP:4289); blankBlock per §9.33.B step 2; blank := M.blank single-source (§I) |
 | runw@1 | replicate \|w\| false | U-3 audit §I.3 |
-| start@2 | replicate M.start.val false | instance value + CP_A/CP_B preserving copy (labels 29–31) + startAtWP=wpM pinned at halt; **count-driven consumption assumed — confirm in prelude cluster lemma** (U-3 discipline) |
+| start@2 | replicate M.start.val false | instance value + CP_A/CP_B preserving copy (labels 29–31) + startAtWP=wpM pinned at halt; **consumption audit discharged 2026-12-24** — `wl_cp_window_restores_start` (window restores START exactly under TMP-empty discipline) + `m_touches_2_false` (no arm outside {29,30} touches slot 2): preserved resource, non-consumption |
 | accept@3 | [] | mirrors cfgWP; no consumer identified (flagged) |
 | wrev@4 | reverse w | U-3 audit §I.5 slot-4 multiplexing timeline |
 | tmark@5 | replicate T false | §9.33.A fuel map |

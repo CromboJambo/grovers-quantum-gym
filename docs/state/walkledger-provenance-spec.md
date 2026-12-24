@@ -155,6 +155,11 @@ convincing fuel-accounting argument. No B.2 measure or B.4 ledger may cite W unt
 - **No promotion** of any instance pin to an invariant without its establishing operation proved (§1).
 - Does not discard landed work — `wl_step3_cons`, `wlConvStk`, substrate, entry-peel, bridges all stand.
 
+> **Update 2026-12-24:** the start@2 audit obligation (boundary-grounding §5) is discharged by
+> `wl_cp_window_restores_start` + `m_touches_2_false` — a *preservation* theorem: the CP_A/CP_B
+> window restores START exactly, and no arm outside {29, 30} touches slot 2. No consumption
+> theorem is claimed; the ruling above stands unchanged.
+
 ## 7. Grounding references
 
 - `lean/probe-walkphase.lean` — boundary pins ^6/^88/^94/^123/^132/^140/^191/^251/^255/^679/^784/

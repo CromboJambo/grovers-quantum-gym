@@ -418,7 +418,9 @@ A-section
 dual-fuel workstream and region transitions as machine facts (blocker items 1–4) gate
 `wlWalkTerminates`'s full assembly.
 Then B.4 ledger bound (AC-5c/5d — separate statement, never conflated). Boundary-contract functions,
-fuel-pop law / W decomposition, and start@2 consumption audit remain gated. `wlPhasesRemaining`
+fuel-pop law / W decomposition remain gated; the start@2 consumption audit is discharged
+(2026-12-24 — preservation theorem `wl_cp_window_restores_start` + exclusion battery
+`m_touches_2_false`). `wlPhasesRemaining`
 (WalkRegion → ℕ = 6 − phase) and `wlFuelRemaining` exist config-indexed; regionOf's tie to step
 transitions is still deferred in-file ("rides a later increment").
 
