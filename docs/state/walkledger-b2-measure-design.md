@@ -470,6 +470,22 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > is a machine fact. Remaining B.4 prelude-facts item: the DUP-chain slot-accounting induction
 > (@4 = reverse(TMARK), @5 restored at CP_A entry).
 
+> **Update (2026-12-24, commit 892645c):** the DUP-chain slot-accounting induction landed — four
+> shaped links + headline composition: `wl_acc_drain_clears_residue` (25→26: SCR@9 conversion
+> residue discarded, @4/@5/@6 passed through), `wl_repair_drains_wrev` (26→27: WREV@4 drains onto
+> RFWD@6 in reverse-pop order — with o = reverse(w) at entry, RFWD receives w in original order,
+> List.reverse_reverse), `wl_dup_a_copies_tmark` (27→28: TMARK@5 drains onto SCR@9),
+> `wl_dup_b_seeds_tmark2` (28→29: dual push copies every element to BOTH stacks; combined with
+> link 2 the double reversal cancels — TMARK2@4 receives exactly TMARK's content t), composed by
+> `wl_prelude_dup_loading` (headline: from ACC_DRAIN(25) with @4 = w_rev, @5 = t pinned, some orbit
+> reaches CP_A(29) with @4 = t, @5 = t, @6 = w_rev.reverse ++ e6, @9 = []). All five axiom-clean;
+> census 62/62. B.4 prelude-facts item DISCHARGED: at CP_A entry TMARK2@4 holds exactly T markers,
+> so B DRIVER(130)'s +1 push (`wl_bdriver_none`) makes cells(R) = T+1 once the preservation window
+> (labels 29–129 — machine fact via `m_touches_4_false`) is composed into the count; ledger-
+> arithmetic remainder only, no new δ facts needed. Build lesson logged: simp unfolds
+> Function.update into a DEPENDENT dite (Γ-indexed stk) and refuses to reduce it — kernel rfl does;
+> trailing-rfl pattern for all tower read-offs + append shuffles.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
