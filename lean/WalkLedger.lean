@@ -32589,3 +32589,33 @@ theorem wlAScopeTerminates_wf : ∀ (s : WlAScope), wlAScopeTerminates s := by
     s
 
 #print axioms wlAScopeTerminates_wf
+
+set_option maxHeartbeats 1600000 in
+/-- **Bridge lemma — region-A labels are scope-assigned.** Every label with `regionOf l = .A`
+lands in one of the `wlAScopeOf` bands (the 62-label census set), so its scope is inhabited.
+Proved by the landed 62-way `wl_A_label_cases` split; each concrete label's scope resolves at
+rfl level (band-pin discipline). -/
+theorem wl_scope_assigned_of_region_A {l : Fin 168} (hreg : regionOf l = .A)
+    (v : CCReg) (S : Fin 27 → List Bool) :
+    ∃ s, wlAScopeOf (⟨some l, v, S⟩ : walkPhaseTM.Cfg) = some s := by
+  rcases wl_A_label_cases hreg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, rfl⟩
+
+set_option maxHeartbeats 1600000 in
+/-- **item-6 companion completeness — the WF route subsumes the dispatch headline.** From any
+region-A entry config with the entry carry, `wlAScopeTerminates_wf` yields `wlATerminates cfg`
+(the same conclusion as the dispatch-route `wl_A_terminates_all`, re-derived structurally: scope
+inversion via the bridge lemma + the assembled WF body). The companion is not weaker than the
+dispatch route; termination remains CLOSED on the item-7 baseline either way. -/
+theorem wl_A_terminates_wf {cfg : walkPhaseTM.Cfg}
+    (hentry : ∃ l : Fin 168, cfg.l = some l ∧ regionOf l = .A)
+    (hnone : cfg.var.2.1 = none) : wlATerminates cfg := by
+  obtain ⟨l, hl, hreg⟩ := hentry
+  rcases cfg with ⟨lab, v, S⟩
+  have hlab : lab = some l := hl
+  subst hlab
+  obtain ⟨s, hs⟩ := wl_scope_assigned_of_region_A hreg v S
+  exact wlAScopeTerminates_wf s _ hs hnone
+
+#print axioms wl_scope_assigned_of_region_A
+#print axioms wl_A_terminates_wf
+
