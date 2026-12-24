@@ -1,0 +1,1246 @@
+                                             Two Central Limit Theorems for the Riemann ζ Function
+                                                                                         Xinhang Ji
+                                                                                   December 8, 2026
+
+
+
+
+arXiv:2612.11409v1 [math.NT] 7 Dec 2026
+                                                                                          Abstract
+                                                   We prove central limit theorems for two smoothed integrals, one of Hardy’s Z-function and
+                                               the other of Z(u)2 − log(|u|/(2π)) − 2γ. For each fixed real-valued Schwartz weight of integral
+                                               one, we take the respective smoothing lengths to be T 1/4 /L1 and T 1/2 /L2 , where Lj → ∞ and
+                                               log Lj = o(log T ) as T → ∞. If the center of integration is chosen uniformly from [T, 2T ], each
+                                               integral converges in distribution to a standard Gaussian after normalization.
+                                               Keywords: Riemann zeta function, Hardy’s Z-function, central limit theorem.
+
+
+                                          1 Introduction
+                                              The study of the statistical properties of the zeta function has a long history. In the 1940s
+                                          Selberg proved his central limit theorem [1, 2], and in the 1970s Montgomery studied the spacing
+                                          of the zeros of the zeta function [3]. Random matrices were subsequently used to predict the higher
+                                          moments of the zeta function [4]. More recently, these results have been extended from the t-aspect
+                                          to the character aspect in families of L-functions [5, 6]. Even now that the Riemann hypothesis
+                                          has been formally verified [7], the predictions of the random matrix model for the higher moments
+                                          of the zeta function remain unproved [6]. Much about the zeta function therefore remains to be
+                                          explored.
+                                              We shall prove two new central limit theorems for the zeta function. To study its properties on
+                                          the critical line, we work with Hardy’s Z-function [8],
+                                                                                  1                                Γ( 41 + iu
+                                                                                                                            2 )
+                                                                  Z(t) = eiθ(t) ζ( + it).      eiθ(u) = π −iu/2
+                                                                                  2                               |Γ( 4 + 2 )|
+                                                                                                                       1   iu
+
+
+                                          We prove the following two central limit theorems.
+                                                                                                                      R
+                                          Theorem 1.1. For any real-valued Schwartz function W satisfying                 R
+                                                                                                                              W (x)dx = 1, define
+                                                                                       Z
+                                                                                              u−t
+                                                                       I1 (W ; t, h) =     W(     )Z(u)du
+                                                                                         R     h
+                                                                     1               1
+                                          If h1 = h1 (T ) satisfies Th14 → ∞, log Th14 = o(log T ) as T → ∞, then the following central limit
+                                          theorem holds.
+                                                                                    "                                  #
+                                                                              1                     I1 (W ; t, h1 )
+                                                                         lim    meas T ≤ t ≤ 2T : √                 >A
+                                                                        T →∞ T                       2πh1 kW k2
+                                                                             Z ∞
+                                                                          1
+                                                                                 e−y /2 dy
+                                                                                    2
+                                                                     =√
+                                                                          2π A
+
+                                                                                              1
+                                                                R
+Theorem 1.2. For any real-valued Schwartz function W satisfying R W (x)dx = 1, define
+                                  Z
+                                       u−t               |u|     
+                   I2 (W ; t, h) = W (      ) Z(u)2 − log     − 2γ du
+                                    R    h                2π
+                            √                √
+If h2 = h2 (T ) satisfies    T
+                            h2   → ∞, log hT2 = o(log T ) as T → ∞, then the following central limit
+theorem holds.
+                                  "                                          #
+                            1                         I2 (W ; t, h2 )
+                       lim    meas T ≤ t ≤ 2T : q                     √   >A
+                      T →∞ T                      16
+                                                  π  h 2 kW k2  log3/2 T
+                                                                       h2
+                           Z ∞
+                        1
+                               e−y /2 dy
+                                  2
+                     =√
+                        2π A
+
+2 Two Lemmas
+                                                   R
+   Fix a real-valued Schwartz function W satisfying R W (v) dv = 1. Write
+                                            Z
+                                     f
+                                    W (x) =    W (v)eixv dv.
+                                                        R
+
+Since W is real-valued, Plancherel’s formula for the Fourier transform [9] gives
+                                               Z ∞
+                         f (−v) = W
+                         W          f (v),           f (v)|2 dv = πkW k22 .
+                                                    |W
+                                                            0
+
+Let h1 = h1 (T ) > 0 and h2 = h2 (T ) > 0, and write
+                                                                       √
+                                               T 1/4                    T
+                                          L1 =       ,          L2 =      .
+                                                h1                     h2
+Throughout this section and the rest of the paper, we assume that
+
+                                Lj → ∞,          log Lj = o(log T )         (j = 1, 2).
+
+Define the continuous real-valued phase θ(u) by
+
+                                                     Γ( 41 + iu
+                                                              2 )
+                                 eiθ(u) = π −iu/2                  ,       θ(0) = 0.
+                                                    |Γ( 14 + iu
+                                                              2 )|
+
+Stirling’s formula [10, §5.11] gives
+                                     u      u  u π
+                            θ(u) =     log    − − + O(u−1 )                   (u → ∞),
+                                     2     2π  2 8
+where the rth derivative of the remainder is Or (u−1−r ). Write
+                                           Γ((1 − z)/2)
+                        χ(z) = π z−1/2                  ,          ζ(z) = χ(z)ζ(1 − z).
+                                              Γ(z/2)
+In what follows we write d1 (m) = 1 and d2 (m) = d(m), and all vertical contours are oriented
+upwards.
+
+                                                            2
+Lemma 2.1. For x > 0, define
+                                                      Z 1+i∞       2
+                                                 1               ew w
+                                     U (x) =                        x dw.
+                                                2πi     1−i∞      w
+Then, for u ≥ 2, we have
+                                              r        
+                           X 1    1                 u                         
+                  Z(u) = 2  √ U                             cos θ(u) − u log n + O(u−3/4 ),    (2.1)
+                              n   n                2π
+                              n≥1
+                             X d(n)  u                     
+                Z(u)2 = 2      √ U        cos 2θ(u) − u log n + O(u−1/2 log u).                (2.2)
+                                 n   2πn
+                             n≥1
+Both series converge absolutely.
+Proof. Let s = 1/2 + iu and j ∈ {1, 2}. Shifting the contour in the definition of U shows that U is
+real-valued and that, for every B > 0,
+                 U (x) B xB        (0 < x ≤ 1),            U (x) = 1 + OB (x−B )   (x ≥ 1).
+The series in the lemma therefore converge absolutely. Define
+                                      X                 
+                                                       1 u j/2
+                             Sj (u) =    dj (n)n−s U           .
+                                                       n 2π
+                                          n≥1
+
+Substituting the integral representation of U and interchanging summation and integration on
+<w = 1, we obtain
+                                       Z
+                                           ew  u jw/2
+                                             2
+                                    1
+                          Sj (u) =                      ζ(s + w)j dw.                   (2.3)
+                                   2πi (1) w 2π
+Shifting the contour to <w = −1, we cross w = 0 and w = 1 − s. The residue theorem gives
+                           Sj (u) = ζ(s)j + Pj (u)
+                                           Z
+                                                  ew  u jw/2
+                                                    2
+                                        1
+                                    +                          ζ(s + w)j dw.                   (2.4)
+                                       2πi (−1) w 2π
+Using ζ(1 + z) = z −1 + γ + O(z), we find that the residues at w = 1 − s are, respectively,
+                            e(1−s)  u (1−s)/2
+                                  2
+
+                   P1 (u) =                     ,
+                             1 − s 2π
+                                                                            
+                            e(1−s)  u 1−s
+                                  2
+                                                           1          u
+                   P2 (u) =                   2(1 − s) −       + log    + 2γ .
+                             1 − s 2π                    1−s         2π
+Since |e(1−s) | = e1/4−u , we have Pj (u) = OB (u−B ) for every B > 0.
+            2          2
+
+
+   Applying the functional equation to the new integral in (2.4) and making the substitution
+w 7→ −w, we obtain
+                  Sj (u) = ζ(s)j + Pj (u)
+                                  Z
+                                       ew  u −jw/2
+                                          2
+                               1
+                           −                         χ(s − w)j ζ(1 − s + w)j dw
+                              2πi (1) w 2π
+                           = ζ(s)j + Pj (u) − χ(s)j Sj (u) − χ(s)j Rj (u),                     (2.5)
+
+
+                                                            3
+where
+                                    χ(s − w)j
+                   Dj (u, w) =                    − 1,
+                                 χ(s)j (u/(2π))jw
+                                     Z
+                                          ew  u jw/2
+                                            2
+                                  1
+                      Rj (u) =                                        ζ(1 − s + w)j Dj (u, w) dw.
+                                 2πi     (1)    w        2π
+                                                                           √
+  We now estimate Rj (u). Stirling’s formula gives, for |<w| ≤ 1 and |=w| ≤ u,
+                                                                    
+                            χ(s − w)            u         |w| + |w|2
+                        log            − w log    =O                   .
+                               χ(s)            2π             u
+      √
+When u < |=w| ≤ u/2, the estimate for the modulus in Stirling’s formula gives Dj (u, w) = Oj (1).
+                                            2
+Thus, on <w = ±1, the Gaussian decay of ew gives
+                                   Z                2
+                                            ew
+                                               Dj (u, w) |dw| j u−1 .                              (2.6)
+                                       (±1)  w
+
+Here the contribution from |=w| > u/2 is smaller than any negative power of u, since χ(s − w)
+grows at most polynomially on these two vertical lines.
+    Expand the absolutely convergent Dirichlet series in Rj (u). For the terms with n ≤ (u/(2π))j/2 ,
+shift the contour to <w = −1. For the remaining terms, keep it on <w = 1. Since Dj (u, 0) = 0, the
+singularity at w = 0 is removable. The only pole crossed is at w = s − 1, of order at most j. The
+rapid decay of e(s−1) in the imaginary direction shows that the sum of these residues is OB (u−B ).
+                      2
+
+
+By (2.6),
+                               
+                             1  u −j/2     X
+                 |Rj (u)| j                             dj (n)n1/2
+                             u   2π                  j/2
+                                          n≤(u/(2π))
+                                                                        
+                                    u j/2      X
+                                 +                          dj (n)n−3/2  + Oj,B (u−B )
+                                     2π                 j/2
+                                                         n>(u/(2π))
+
+                         j u   j/4−1
+                                        log   j−1
+                                                    u.                                              (2.7)
+                         P
+The last step uses only n≤x dj (n) j x logj−1 (2x) and partial summation.
+   Substituting (2.7) into (2.5) and using χ(1/2 + iu) = e−2iθ(u) , we obtain
+                                                                      
+         Z(u)j = eijθ(u) Sj (u) + e−ijθ(u) Sj (u) + Oj uj/4−1 logj−1 u
+                   X dj (n)  1  u j/2                                               
+               =2        √ U                      cos jθ(u) − u log n + Oj uj/4−1 logj−1 u .
+                            n      n 2π
+                   n≥1
+
+Taking j = 1, 2 in turn gives (2.1) and (2.2), respectively.
+
+
+
+
+                                                              4
+Lemma 2.2. Fix a real-valued ω ∈ Cc∞ ((1/2, 3)) such that ω = 1 on [3/4, 9/4]. Define
+                                      r                    s         2
+                                      1      π      π        1            1      2u
+         Ψ1 (m, u) = u arsinh    m+               +     m+          m+         +    ,
+                                      2      2u     2        2            2      π
+                               r
+                                 πm p                       π
+         Ψ2 (m, u) = 2u arsinh       + 2πmu + π 2 m2 + .                                                         (2.8)
+                                 2u                         4
+Uniformly for T ≤ t ≤ 2T , we have
+                            X                        Z ∞                
+                                                                   u−t                     cos Ψ1 (m, u)
+    I1 (W ; t, h1 ) = 2               (−1)m(m+1)/2         W                 ω(u/T )                       1/4 du
+                                                     0              h1                 (m + 1/2)2 + 2u/π
+                          0≤m≤T 1/3
+                                            
+                      + OW h1 T −3/4 + T −10 ,                                                                   (2.9)
+                           X                 Z            
+                                   (−1)m d(m) ∞       u−t             cos Ψ2 (m, u)
+    I2 (W ; t, h2 ) = 2                1/4
+                                                 W           ω(u/T )                du
+                                      m        0       h 2           (m + 2u/π)1/4
+                        1≤m≤T 1/10
+                                                 
+                      + OW h2 T −1/2 log T + T −10 .                                                            (2.10)
+                 2
+Proof. Since es /s is odd, we have
+                                                                                 1
+                                        U (x) + U (1/x) = 1,         U (1) =       .                            (2.11)
+                                                                                 2
+For fixed r ≥ 0 and B > 0, the function (x d/dx)r U (x) is Or,B (xB ) for 0 < x ≤ 1 and is bounded
+for x ≥ 1. By the rapid decay of W , we may insert ω(u/T ) in Ij and restrict the integral to (0, ∞),
+with an error of OW,B (T −B ).
+    Choose a real-valued η ∈ Cc∞ ((1/16, 16)) such that η = 1 on [1/8, 8]. After substituting the
+formulas from Lemma 2.1, we may insert η(m(t/(2π))−j/2 ) in the sum. On the range where 1 − η
+is nonzero,
+                                                         (u/(2π))j/2
+                                 ∂u jθ(u) − u log m = log             + O(T −2 ),
+                                                              m
+                                                     1
+                                ∂u jθ(u) − u log m ≥ log 2.                                                     (2.12)
+                                                      2
+Repeated integration by parts in u, together with the bound
+                    X dj (m)  ∂ r  1  u j/2 
+                         √        u      U                 r T j/4 logj−1 T,
+                           m        ∂u       m 2π
+                          m≥1
+
+
+gives an error of OW,R (h1−R
+                         j   T j/4 logj−1 T ). Since hj = T j/4+o(1) , a suﬀiciently large fixed R makes
+            −10
+this OW (T      ). With η in place, all the summation formulas below apply to smooth functions
+compactly supported on the positive real axis.
+                     2
+    Insert (−1)m eiπm = 1 in (2.1) and apply the Poisson summation formula [9] in the form
+                           X                     XZ
+                                     m
+                                (−1) F (m) =           F (x)e2πi(ℓ+1/2)x dx.                       (2.13)
+                                 m∈Z                     ℓ∈Z   R
+
+
+
+                                                           5
+Pair the terms with ℓ = m and ℓ = −m − 1. Their phases are
+                                                            
+                                                           1
+                             θ(u) − u log x + πx ± 2π m +
+                                                2
+                                                               x.
+                                                           2
+
+The stationary points for the plus and minus signs are x− and x+ , respectively, where
+                          p
+                            (m + 1/2)2 + 2u/π ± (m + 1/2)                  u
+                   x± =                                    ,    x + x− =     .                 (2.14)
+                                          2                               2π
+The second derivative is 2π + u/x2 > 0. Evaluating at the stationary points and adding the π/4
+from the stationary phase formula [11, Ch. VIII], we obtain the respective phases
+                                                        2
+                                         π           1            π
+                            ±Ψ1 (m, u) −          m+          +     + O(T −1 ).                (2.15)
+                                         2           2            8
+
+Dropping O(T −1 ) introduces an error of O(T −5/4 ) in each term. The exponential of the constant
+phase is (−1)m(m+1)/2 . After accounting for 2< in (2.1), the respective coeﬀicients of the two terms
+are                                                p         !        r !
+                                  2                   u/(2π)             2π
+                                          1/4 U                η x∓          .                 (2.16)
+                        (m + 1/2)2 + 2u/π              x ∓                t
+
+When m ≤ T 1/3 , both values of η equal 1. By (2.11) and (2.14), the two values of U also sum to
+1, giving the√main term in (2.9).       √
+    Set x = T z. When |ℓ + 1/2| ≤ C T , the change of variables gives a prefactor of T 1/4 , and the
+phase is T times a function whose derivatives are uniformly bounded and whose second derivative
+at the stationary point has a uniform positive lower bound. The stationary phase formula gives a
+remainder of O(T −5/4 ) for each term. For the remaining ℓ, repeated integration by parts suﬀices.
+                                                                                                √
+Thus, after integration, the sum of these remainders is OW (h1 T −3/4 ). For T 1/3 < m ≤ C T ,
+retain the factor U η in (2.16) and use
+                                                     r 
+                                                     1     π      m + 1/2
+                         ∂u Ψ1 (m, u) = arsinh    m+            √                            (2.17)
+                                                     2    2u          T
+to integrate by parts in u. Each term is
+                                                             −R
+                                                 h1 (m + 1/2)
+                              W,R h1 T −1/4 1 +      √           .
+                                                        T
+
+Here the rth derivative of the amplitude with respect to u is Or (T −1/4−r ), and ∂ur Ψ1 (m, u) r
+(m + 1/2)T 1/2−r , so the implied constant is independent of m. Summing gives
+                                           √ !R
+                                   −1/4     T
+                       W,R h1 T                T (1−R)/3 = T 1/3−R/12 L1R−1 .                 (2.18)
+                                           h1
+
+Taking a suﬀiciently large fixed R and using L1 = T o(1) , we bound this by OW (T −10 ). Adding the
+remainder in (2.1) gives (2.9).
+
+
+                                                    6
+   Insert e2πim = 1 in (2.2) and apply the Voronoï summation formula for the divisor function [12],
+        X                  Z ∞
+            d(m)F (m) =        (log x + 2γ)F (x) dx
+        m≥1                 0
+                                X            Z ∞
+                                                                √              √   
+                           +          d(m)         F (x) 4K0 (4π mx) − 2πY0 (4π mx) dx.        (2.19)
+                                m≥1           0
+
+
+To obtain this formula, shift the contour in
+                                   Z Z ∞                
+                                1
+                                             F (x)xw−1 dx ζ(w)2 dw
+                               2πi (2)    0
+
+to <w = −1. The residue at w = 1 gives the first term in (2.19). In the new integral, apply the
+functional equation, expand ζ(1 − w)2 , and use the identity
+                 Z ∞
+                             √               √ 
+                      4K0 (4π v) − 2πY0 (4π v) v z−1 dv
+                  0
+                                                                                         1
+                      = 21−2z π −2z Γ(z)2 (1 + cos πz) = χ(1 − z)2 ,          0 < <z <     ,   (2.20)
+                                                                                         4
+to obtain the remaining terms. Equation (2.20) follows from the Mellin integrals for K0 , Y0 and
+the reflection formula for Γ. Since F is smooth and compactly supported on the positive real axis,
+its Mellin transform decays rapidly in fixed vertical strips. We may therefore shift the contour
+corresponding to (2.20) to <z = 2.
+    The phase of the integral outside the sum in (2.19) is
+
+                                             2θ(u) − u log x + 2πx.
+
+At x = u/(2π), the first derivative vanishes, the second derivative is 4π 2 /u, and the phase is
+−π/4 + O(T −1 ). Since U (1) = 1/2, including the stationary phase factor and 2< gives the value of
+the integral as
+                                        u
+                                   log      + 2γ + O(T −1 log T ).                            (2.21)
+                                       2π
+The main term cancels the function subtracted in I2 .
+   For x  T , the K0 term decays exponentially. For Y0 , the large-argument expansion [10, §§10.17,
+10.40] gives
+                               √       v −1/4 X ±i(4π√v+π/4)                   
+                     −2πY0 (4π v) = √            e               1 + O(v −1/2 ) .             (2.22)
+                                           2 ±
+
+The two remainder terms are complex conjugates, and their rth derivatives are both Or (v −1/2−r ).
+The phases of the two terms are
+                                                          √
+                                2θ(u) − u log x + 2πx ± 4π mx,
+
+with stationary points x− and x+ , respectively, where
+                                1 p          √ 2                            u 2
+                       x± =        m + 2u/π ± m ,                x + x− =            .         (2.23)
+                                4                                            2π
+
+                                                       7
+Both second derivatives are positive. Evaluating at the stationary points and adding the constant
+phases from (2.22) and the stationary phase factor gives
+                                        ±Ψ2 (m, u) − πm + O(T −1 ).                               (2.24)
+Dropping O(T −1 ) from the phase introduces an error of O(T −5/4 m−1/4 ) in each term. After
+accounting for 2<, both terms contain (−1)m cos Ψ2 (m, u), with respective coeﬀicients
+                                                              
+                                2m−1/4           u         2πx∓
+                                           U           η           .                   (2.25)
+                             (m + 2u/π)1/4     2πx∓           t
+
+When m ≤ T 1/10 , both values of η equal 1. By (2.11) and (2.23), the two values of U sum to 1,
+giving the main term in (2.10).
+    For 1 ≤ m ≤ CT , set x = T z and write the phase as T times a function whose second derivative
+at the stationary point has a uniform positive lower bound. Applying the stationary phase formula
+separately to the two terms in (2.22) gives a remainder of O(T −5/4 m−1/4 ). The O((mx)−1/2 ) term
+contributes O(T −3/4 m−3/4 ) to the leading coeﬀicient. Thus
+                      X                                     
+                           d(m) T −5/4 m−1/4 + T −3/4 m−3/4  T −1/2 log T.                  (2.26)
+                      m≤CT
+
+For m > CT , the phase has no stationary point in the interval of integration. Repeated integration
+by parts bounds the entire tail by OW (T −10 ). For T 1/10 < m ≤ CT , retain the factor U η in (2.25)
+and use                                                 r      r
+                                                          πm      m
+                                ∂u Ψ2 (m, u) = 2 arsinh                                       (2.27)
+                                                          2u       T
+                      in u. The rth derivative of the amplitude with respect to u is Or (m−1/4 T −1/4−r ),
+to integrate by parts √
+and ∂u Ψ2 (m, u) r m T 1/2−r , so the resulting tail is
+       r
+
+
+                                       X d(m)           √ −R
+                                                            m
+                               −1/4
+                    W,R h2 T                   1/4
+                                                      1+
+                                         1/10
+                                              m           L 2
+                                       m>T
+                                −1/4
+                    W,R h2 T          LR
+                                        2T
+                                           3/40−R/20
+                                                     log T = T 13/40−R/20 L2R−1 log T.            (2.28)
+For a suﬀiciently large fixed R, this is OW (T −10 ). Multiplying (2.26) by OW (h2 ) and adding the
+remainders in (2.21) and (2.2) gives (2.10).
+
+2.1 Discussion of Lemma 2.2
+                                                                                                   2
+    The use of Poisson summation and divisor Voronoï summation after inserting (−1)m eiπm = 1
+and e2πim = 1 reflects the modular transformations of the theta function and the weight-0 Eisenstein
+series [9, 13]. In both cases, translation and inversion combine to give
+                                                          
+                                          1          0 −1
+                                z 7−→ −      ,               ∈ SL2 (Z).
+                                         z+1         1 1
+In the theta-function case, corresponding to Z(u),
+                  X                  1       X
+                                                 e−πi(m+1/2) /(z+1)
+                           2                                2
+                      eπim z = p                                             (=z > 0),
+                  m∈Z
+                                   −i(z + 1) m∈Z
+
+
+                                                     8
+where the square root is taken on the principal branch and the half-integer frequencies agree with
+(2.13). In the Eisenstein series case, corresponding to Z(u)2 , the completed series
+
+                                     π −s Γ(s)         X           (=z)s
+                   E ∗ (z, s) =                                                    (=z > 0, <s > 1)
+                                         2                       |cz + d|2s
+                                                   (c,d)∈Z2
+                                                  (c,d)̸=(0,0)
+
+satisfies, after meromorphic continuation,
+                                                           
+                                           1   1            1
+                                  E∗ −       ,     = E ∗ z,     .
+                                         z+1 2              2
+
+At s = 1/2, the arithmetic coeﬀicients of the nonconstant Fourier terms are d(m), and the corre-
+                                                                          2
+sponding Dirichlet series is ζ(w)2 , giving (2.19). The factors (−1)m eπim = 1 and e2πim = 1 inserted
+in the proof reflect this translation. Applying stationary phase to the transformed integrals then
+gives Ψ1 (m, u), Ψ2 (m, u), and the remainders in the lemma.
+
+
+3 proof of theorem1.1
+   Write
+                                ϵm = (−1)m(m+1)/2 (m ∈ Z).
+                                           q
+Proposition 3.1. Define ym (t) = m + 21 − 2 2π
+                                             t
+                                               and
+
+                                    −1/8
+                    √            t
+         V1 (m; t) = 2 h1                       ym (t)−1/4
+                                2π
+                        "                                            !              −1/4 !#
+                                        4π       t 1/4           π f    p         t
+                    × < exp i                            ym (t) −
+                                                               3/2
+                                                                       W h1 ym (t)            .
+                                            3    2π                4                2π
+                                                             X
+                                            J1 (t) =                   ϵm V1 (m; t)
+                                                       1<ym (t)≤2L41
+
+   Then                                Z 2T
+                                   1                                       2          h1
+                                                I1 (W ; t, h1 ) − J1 (t) dt W           .
+                                   T    T                                             L1
+In particular, the right-hand side is o(h1 ).
+
+Proposition 3.2. Define σ1 (T )2 = 2πh1 kW k22 . Then, for every fixed integer k ≥ 1,
+                            Z 2T                 !k                 k!
+                        1              J1 (t)                    2k/2 (k/2)!
+                                                                             + oW,k (1);   k even
+                                                      dt =
+                        T    T         σ1 (T )                         oW,k (1);            k odd
+
+
+
+
+                                                                 9
+3.1 Proof of Proposition 3.1
+Proof. Choose a real-valued even function β ∈ Cc∞ ((−2, 2)) such that β = 1 on [−1, 1]. When
+m  T 1/3 , we have h1 |∂u Ψ1 (m, u)|  T 1/12 /L1 = T 1/12+o(1) . Repeated integration by parts
+in u allows√us to replace the cutoff in (2.9) by β((m + 1/2)/T 1/3 ), with an error of OW (T −10 ).
+By ϵm = 2 cos(π(m + 1/2)/2) and the Poisson summation formula, every smooth, compactly
+supported function F satisfies
+                     X                             Z
+                                    1       1 X
+                         ϵm F m +       =√         ϵm F (x)e−iπ(m+1/2)x dx,                  (3.1)
+                                    2        2 m∈Z     R
+                    m∈Z
+
+Using Ψ1 (−m − 1, u) = −Ψ1 (m, u) to extend the sum in (2.9) to all integers, we obtain
+                         X      Z ∞          
+                                         u−t
+       I1 (W ; t, h1 ) =     ϵm     W            ω(u/T )A(m, u) du + OW (h1 T −3/4 + T −10 ),
+                                 0         h1
+                         m∈Z
+                            Z
+                          1       β(x/T 1/3 )
+           A(m, u) = √                        ei(Ψ1 (x−1/2,u)−π(m+1/2)x) dx.                        (3.2)
+                           2 R (x2 + 2u/π)1/4
+The amplitude in the integral is even and the phase is odd, so A(m, u) is real.
+   Direct differentiation gives
+                                        r
+                                               2u
+                  ∂x Ψ1 (x − 1/2, u) = π x2 +     ,
+                                               π
+                                            2u
+                  ∂x3 Ψ1 (x − 1/2, u) = 2             T −1/2     (|x| ≤ 2T 1/3 ).                  (3.3)
+                                       (x + 2u/π)3/2
+Set x = T 1/6 v. When T 1/6 |ym (u)| ≤ 1, apply the third derivative estimate. When ym (u) < 0,
+the first derivative of the phase is of order T 1/6 |ym (u)| + v 2 , and we integrate by parts repeatedly.
+When ym (u) > T −1/6 , make the further substitution v = (T 1/6 ym (u))1/2 z and apply stationary
+phase. Thus, for any fixed R > 1,
+                                   (
+                                     T −1/12 (1 + T 1/6 |ym (u)|)−R , ym (u) ≤ 0,
+                    |A(m, u)| R                                                                     (3.4)
+                                     T −1/12 (1 + T 1/6 ym (u))−1/4 , 0 < ym (u) ≤ 2.
+                                                             p
+   When ym (u) > 0, the two stationary points are ± (m + 1/2)2 − 2u/π. Denote the absolute
+value of the phase at these points by
+                                                       s           2
+                                          π          1              1       2u
+                              Ω(m, u) =        m+            m+          −
+                                          2          2              2       π
+                                                                 r 
+                                                                 1       π
+                                          − u arcosh       m+                .                       (3.5)
+                                                                 2       2u
+For ym (u) ≥ 1/2, the stationary phase formula gives
+                                p                          
+                             2β     (m + 1/2)2 − 2u/π/T 1/3                  π
+                  A(m, u) =                                   cos   Ω(m, u) −
+                                  ((m + 1/2)2 − 2u/π)1/4                      4
+                                                     
+                                     −3/8        −7/4
+                             +O T         ym (u)        .                                           (3.6)
+
+
+                                                   10
+                                         p
+To estimate the remainder, set x = (m + 1/2)2 − 2u/π z. The factor multiplyingpthe phase is
+of order T 1/4 ym (u)3/2 , and the amplitude after the change of variables is of order ym (u). The
+remainder is therefore
+                         p                         −3/2                      
+                      O      ym (u) T 1/4 ym (u)3/2         = O T −3/8 ym (u)−7/4 .
+
+This estimate remains valid as the stationary point approaches the boundary of the support of β.
+Once the stationaryPpoint leaves the support, integration by parts in x suﬀices. Equations (3.4)
+and (3.6) also give m |A(m, u)|  1.
+    By the rapid decay of W , we may insert a smooth cutoff in the u-integral that restricts it to
+|u − t| ≤ 2T 1/3 and equals one for |u − t| ≤ T 1/3 . The error is OW (T −10 ). The rth derivative of this
+cutoff is Or (T −r/3 ), smaller than the scale of the corresponding derivative of W in the integral. In
+this range,
+                                       ym (u) = ym (t) + O(T −1/6 ).                                 (3.7)
+We estimate the sum in (3.2) over the three ranges ym (t) ≤ 1, 1 < ym (t) ≤ 2L41 , and ym (t) > 2L41 .
+    By (3.4), for each u there are at most two terms with 0 < ym (u) ≤ 2. For ym (u) ≤ 0, the sum
+of the absolute values
+                   √ is controlled by the contribution for which ym (u) is closest to zero. Since
+dym (u)/du = −1/ 2πu, changing variables for each m and then summing gives
+                                                     2
+                 Z 3T          X
+             1                         |A(m, u)| du
+             T    T /2       ym (u)≤2
+                                    Z 2                                      Z ∞                               
+                             −1/6                               −1/2                                    −2R
+                   T                       (1 + T   1/6
+                                                           v)          dv +         (1 + T   1/6
+                                                                                                   v)         dv  T −1/4 .   (3.8)
+                                        0                                     0
+
+Applying the Cauchy–Schwarz inequality to the u-integral and reversing the order of integration in
+t, u, we obtain from (3.7) and (3.8)
+
+                             Z 2T           X         Z ∞                                                    2
+                         1                                              u−t
+                                                 ϵm             W                 ω(u/T )A(m, u) du                 dt
+                         T     T                       0                 h1
+                                      ym (t)≤1
+
+                                                            h1
+                                   W h21 T −1/4 =             .                                                              (3.9)
+                                                            L1
+
+   For ym (t) > 2L41 , summing the remainders in (3.6) and integrating gives OW (h1 T −3/8 ). For the
+main term, we have                                            r 
+                                                              1       π
+                              ∂u Ω(m, u) = − arcosh      m+                .                       (3.10)
+                                                              2      2u
+                                                                                       p
+On the set where β is nonzero, the absolute value of this derivative is of order T −1/4 ym (u). The rth
+derivative with respect to u of the coeﬀicient of the cosine is Or (T −1/8 ym (u)−1/4 (T −1/2 /ym (u))r ),
+and                                                     −1/2 r−1
+                                         −1/4
+                                              p         T
+                       |∂u Ω(m, u)| r T
+                         r
+                                                ym (u)                     (r ≥ 1).
+                                                        ym (u)
+
+
+
+
+                                                                        11
+Integrating by parts R times with respect to u bounds each term by
+                                                       p         !−R 
+                                                          y   (t)
+                         OW,R h1 T −1/8 ym (t)−1/4 1 +               .
+                                                            m
+                                                          L1
+
+Taking R = 4 and summing gives
+
+                                 X               Z ∞                    
+                                                                   u−t
+                                            ϵm            W                  ω(u/T )A(m, u) du
+                                                 0                  h1
+                              ym (t)>2L41
+
+                                   W h1 T −1/8 L−1
+                                                 1 + h1 T
+                                                          −3/8
+                                                               + T −10 .                                          (3.11)
+
+Its mean square is OW (h1 /L31 ) + oW (1).
+    For 1 < ym (t) ≤ 2L41 , the absolute values of the stationary points are O(T 1/4 L21 ) = o(T 1/3 ), so β
+in (3.6) equals 1. The first derivative of the amplitude with respect to u is O(T −5/8 ym (u)−5/4 ), and
+the second derivative of the phase with respect to u is O(T −3/4 ym (u)−1/2 ). Set u = t + h1 v, replace
+the amplitude by its value at t, use the first-order Taylor expansion of the phase, and integrate
+with respect to v. This gives
+                     X                 2ϵm h1
+                               ((m + 1/2) 2 − 2t/π)1/4
+                 1<ym (t)≤2L41
+                                   "                                r #
+                                                  f h1 arcosh       1    π
+                               × < ei(Ω(m,t)−π/4) W              m+           .                                   (3.12)
+                                                                    2    2t
+
+The total error from these replacements is bounded by
+                                                                                                           
+                                X                                                      X
+             OW h21 T −5/8            ym (t)−5/4 + h31 T −7/8                                     ym (t)−3/4 
+                                 1<ym (t)≤2L41                                     1<ym (t)≤2L41
+
+                    = OW (T −1/8 L−2
+                                  1 ).
+                      √
+In this range, ym (t)/ T = o(1). Taylor expansion gives
+                                                                  −1/8                                 
+                          2                       √            t
+                                           =          2                    ym (t)−1/4 1 + O(T −1/2 ym (t)) ,
+              ((m + 1/2)2 − 2t/π)      1/4                    2π
+                                        1/4
+                                   4π   t
+                                  Ω(m, t) =   ym (t)3/2 + O(T −1/4 ym (t)5/2 ),
+                                    3 2π
+                          r   −1/4
+                         1    π       t    p
+            arcosh    m+         =            ym (t) + O(T −3/4 ym (t)3/2 ).                                      (3.13)
+                         2    2t     2π
+
+                                                      f and its first derivative, we find that the
+Substituting into (3.12) and using the boundedness of W
+errors sum to                                               
+                         OW T −3/8 L61 + T −1/8 L12
+                                                 1 +T
+                                                      −3/8 7
+                                                          L1 = oW (1).                      (3.14)
+
+
+                                                                   12
+The resulting main term is J1 (t). Combining (3.2), (3.9), and (3.11)–(3.14), and using h1 /L1 → ∞,
+we obtain                       Z
+                             1 2T                                      h1
+                                     |I1 (W ; t, h1 ) − J1 (t)|2 dt W    .                    (3.15)
+                             T T                                       L1
+
+
+   This error is related to the omitted range 0 < ym (t) ≤ 1. When 1/4 ≤ ym (t) ≤ 3/4, the
+preceding calculation gives
+
+                         I1 (W ; t, h1 ) − J1 (t) = ϵm V1 (m; t) + oW (h1 T −1/8 ).
+                  p                                                                            √
+             f (h1 ym (t)(t/(2π))−1/4 ) = 1+oW (1). Each such interval in t has length of order T ,
+In this case W
+and the derivative of the phase of the cosine is of order T −1/4 . Hence the average of the squared
+cosine is 1/2 + o(1). These intervals occupy a positive proportion of [T, 2T ], so
+                          Z
+                        1 2T                                                  h1
+                               |I1 (W ; t, h1 ) − J1 (t)|2 dt W h21 T −1/4 =    .
+                        T T                                                   L1
+Thus the mean-square error in the proposition is of order h1 /L1 .
+
+3.2 Proof of Proposition 3.2
+Proof. Comparing the sum with the integral, we obtain the uniform estimates
+                                                    p                   2
+                        −1/4        X          f h1 ym (t)(t/(2π))−1/4
+                                                 W
+                         t
+                   h21                                    p
+                        2π                                  ym (t)
+                                  1<ym (t)≤2L41
+                              Z ∞
+                        = 2h1        f (v)|2 dv + OW (h1 /L1 )
+                                    |W
+                                0
+                                                   
+                        = σ1 (T )2 1 + OW (L−1  1 ) ,                                         (3.16)
+
+                             h21 (t/(2π))−1/4 f  p                       2
+                   max                p        W h 1 y m (t)(t/(2π)) −1/4
+                                                                             W L−1
+                                                                                 1 .          (3.17)
+               1<ym (t)≤2L41 σ1 (T )2   ym (t)
+   Fix k ≥ 1 and set
+                                    π
+                               t=     (ℓ + x)2 ,      ℓ ∈ Z,     0 ≤ x < 1,
+                                    2
+                                                                      1
+                                    m = ℓ + j,        ym (t) = j +      − x.                  (3.18)
+                                                                      2
+Split the interval at the points where a summation limit changes, so that the indices are fixed on
+each subinterval. Expanding the kth power and collecting terms with the same j, we find that the
+phases that do not cancel completely have the form
+
+                                 4π √  Xs
+                                 √ ℓ+x     cν (jν + 1/2 − x)3/2 ,
+                                3 2    ν=1
+                                1 ≤ s ≤ k,         cν ∈ Z,     0 < |cν | ≤ k,                 (3.19)
+
+
+                                                     13
+where the jν are distinct. Since 1 < jν + 1/2 − x ≤ 2L41 ,
+                                                    
+                     dr
+          det           (jν + 1/2 − x)3/2
+                    dxr                                  2≤r≤s+1
+                                                          1≤ν≤s
+                      Y
+                      s                                   Y          1               1
+                k          (jν + 1/2 − x)−1/2                              −               k L−C k
+                                                                                                     .               (3.20)
+                      ν=1                                 µ<ν
+                                                              j ν + 1/2 − x   j µ + 1/2 − x     1
+
+
+                                                             √
+By cofactor expansion, together with ℓ                  T and L1 = T o(1) , we obtain
+                                                                             !
+                               dr                √     X
+                                                       s
+                        max                        ℓ+x   cν (jν + 1/2 − x)3/2 k T 1/4 L−C
+                                                                                        1
+                                                                                           k
+                                                                                             .                       (3.21)
+                      2≤r≤s+1 dxr
+                                                           ν=1
+
+                                                                                                       Ck
+The derivatives of each order are bounded by Ok (T 1/4 LC      1 ). Subdividing further into Ok (L1 )
+                                                                 k
+
+
+intervals allows us to fix on each interval an order of differentiation satisfying (3.21). After factoring
+√
+  T out of dt = π(ℓ + x) dx, the amplitude and its first derivative are OW,k (LC      1 ). The derivative
+                                                                                       k
+
+
+estimate [11, Ch. VIII] bounds the total contribution of the terms with noncanceling phases by
+                                                           
+                                  OW,k T −1/(4(k+1)) LC 1
+                                                          k
+                                                              = oW,k (1).                           (3.22)
+
+   In the terms with canceling phases, each index occurs an even number of times. By (3.17),
+repeated pairings contribute OW,k (L−1   1 ). The remaining terms are given by (3.16) and the number
+(2r)!/(2r r!) of pairings. Thus
+                                           
+                   Z              k       (2r)!
+                 1 2T J1 (t)                       + OW,k (L−1
+                                                            1 ) + oW,k (1), k = 2r,
+                                      dt = 2r r!                                               (3.23)
+                 T T       σ1 (T )         o (1),                          k = 2r + 1.
+                                                             W,k
+
+
+
+
+3.3 Proof of Theorem 1.1
+Proof. By Proposition 3.2 and the method of moments [14], for v ∈ R,
+                                    Z
+                                   1 2T ivJ1 (t)/σ1 (T )
+                                                         dt = e−v /2 .
+                                                                 2
+                              lim        e                                                                           (3.24)
+                             T →∞ T T
+
+Proposition 3.1 gives
+                             Z 2T                                       2
+                        1               I1 (W ; t, h1 ) − J1 (t)
+                                                                            dt W L−1
+                                                                                   1 = oW (1),
+                        T       T               σ1 (T )
+                                Z 2T                                           Z 2T
+                            1                                              1
+                                        e   ivI1 (W ;t,h1 )/σ1 (T )
+                                                                      dt −            eivJ1 (t)/σ1 (T ) dt
+                            T       T                                      T    T
+
+                                                   Z 2T                                           !1/2
+                                                                                         2
+                                               1           I1 (W ; t, h1 ) − J1 (t)
+                                    ≤ |v|                                                    dt          = oW (1).   (3.25)
+                                               T     T             σ1 (T )
+
+
+                                                                        14
+Thus the characteristic functions converge to e−v /2 . By the continuity theorem [14], for every
+                                                                         2
+
+
+A ∈ R,
+                                                                        
+                               1                      I1 (W ; t, h1 )
+                           lim   meas t ∈ [T, 2T ] : √                >A
+                          T →∞ T                       2πh1 kW k2
+                                      Z ∞
+                                   1
+                                          e−y /2 dy.
+                                             2
+                               =√                                                         (3.26)
+                                   2π A
+
+
+
+
+4 proof of theorem1.2
+Proposition 4.1. Define
+                                                                        "                             r         !#
+                                    √                       d(n)                √                         2πn
+                  V2 (n; t) =
+                                              1
+                                        2(2π) h2 t
+                                              4      − 14
+                                                               1       < ei(2       2πnt+ π
+                                                                                          4)   f h2
+                                                                                               W
+                                                             n4                                            t
+                                                             X
+                                            J2 (t) =                    (−1)n V2 (n; t)
+                                                            1≤n≤L42
+
+Then                    Z 2T                                                        √
+                    1                                              2                 T             1
+                                   I2 (W ; t, h2 ) − J2 (t) dt W                    2 log3 L2 + T 3 log3 T
+                    T    T                                                          L2
+
+                                   π kW k2 h2 log L2 . Then, for every fixed integer k ≥ 1,
+                                                 3
+Proposition 4.2. Define σ2 (T )2 = 16    2
+
+
+                             Z 2T                  !k                 k!
+                        1                J2 (t)                    2k/2 (k/2)!
+                                                                               + oW,k (1);        k even
+                                                        dt =
+                        T      T         σ2 (T )                             oW,k (1);             k odd
+
+4.1 Proof of Proposition 4.1
+Proof. Set N = bL42 c. For suﬀiciently large T , we have N < T 1/10 . For m ≤ T 1/10 and u  T , we
+have                               √
+                   ∂u2 Ψ2 (m, u)  m T −3/2 ,       ∂u (m + 2u/π)−1/4  T −5/4 .
+In (2.10), set u = t + h2 v, replace the amplitude by its value at t, andP
+                                                                         expand the phase to first
+order. Using the first and second absolute moments of W , together with m≤X d(m)  X log(2X)
+and partial summation, we obtain
+                                      X     (−1)m d(m)        h                                  i
+                                                                  iΨ2 (m,t) f
+         I2 (W ; t, h2 ) = 2h2                              <   e           W h 2 ∂ t Ψ 2 (m, t)
+                                         m1/4 (m + 2t/π)1/4
+                                m≤T 1/10
+                                                                                                  
+                             + OW h2 T −1/2 log T + h22 T −47/40 + h32 T −13/8 log T + T −10 .                       (4.1)
+
+
+
+
+                                                                   15
+The error introduced by removing ω and extending the v-integral to R is included in OW (T −10 ).
+By (2.8) and (2.27),
+                              2           √                           
+                                        =   2(2π)1/4 t−1/4 1 + O(m/T ) ,
+                        (m + 2t/π)1/4
+                                           √          π
+                              Ψ2 (m, t) = 2 2πmt + + O(m3/2 T −1/2 ),
+                                          r           4
+                                             2πm
+                           ∂t Ψ2 (m, t) =         + O(m3/2 T −3/2 ).                      (4.2)
+                                               t
+Substituting into (4.1) and using the boundedness of W    f and its first derivative, we find that the
+total error from these three replacements is
+                                                                          
+                        OW     h2 T −43/40 + h2 T −21/40 + h22 T −61/40 log T .                  (4.3)
+
+The error in (4.3) and the two terms involving h22 , h32 in (4.1) are all OW (T −1/50 ). Thus
+                                √                        X
+                                                        (−1)m d(m)
+            I2 (W ; t, h2 ) =       2(2π)1/4 h2 t−1/4
+                                                           m1/4
+                                               m≤T 1/10
+                                  "                      r      !#                      
+                                        √                  2πm            log T
+                                     i(2 2πmt+π/4) f
+                                ×< e               W h2            + OW         + T −1/50 .      (4.4)
+                                                             t             L2
+           p        √
+Since h2                              f (x)| W (1 + |x|)−4 and partial summation give
+            2πm/t  m/L2 , the bound |W
+                                    r     !
+                  X       d(m) f      2πm
+                               W h2
+                          m1/4          t
+              N <m≤T 1/10
+                            X
+                   W L42      d(m)m−9/4 W L42 N −5/4 log(2N ) W L−1
+                                                                    2 log(2L2 ).       (4.5)
+                                    m>N
+
+After replacing the upper limit in (4.4) by N , the remaining sum is exactly J2 (t). By (4.4) and
+(4.5), squaring and integrating gives
+                               Z
+                             1 2T
+                                    |I2 (W ; t, h2 ) − J2 (t)|2 dt
+                            T T
+                                                                √
+                                        log2 T        −1/25       T
+                                 W              +  T       +       log2 (2L2 )
+                                          L22                   L42
+                                        √
+                                          T
+                                 W 2 log3 L2 + T 1/3 log3 T.                                (4.6)
+                                         L2
+
+
+
+4.2 Proof of Proposition 4.2
+Proof. Using the estimate [15]
+                                        X               x                         
+                                              d(n)2 =      log3 x + O x log2 (2x)                (4.7)
+                                                        π2
+                                        n≤x
+
+
+                                                             16
+and partial summation, we obtain uniformly
+                        √                                  r      !2
+                           2π h22 X d(n)2 f                   2πn
+                       √                     √     W h2
+                         t σ2 (T )2 n≤L4        n              t
+                                          2
+                                                 Z                            
+                                16h2 log3 L2 ∞ f                           1
+                             =                        |W (v)| dv + OW
+                                                             2
+                                  π 2 σ2 (T )2 0                        log L2
+                                                    
+                                                 1
+                             = 1 + OW                  .                                          (4.8)
+                                              log L2
+
+   Expand the kth power, with εj ∈ {−1, 1} and nj ≤ L42 . For the terms with noncanceling phases,
+we have
+                                   Xk
+                                        √          −2(2k −1)
+                                      εj nj k L2            .                              (4.9)
+                                     j=1
+
+After one integration by parts, the total contribution of the terms with noncanceling phases is
+                                                     
+                                   OW,k T −1/2 LC 2
+                                                    k
+                                                        = oW,k (1).                         (4.10)
+
+    Write nj = qj rj2 , where qj is squarefree. By the linear independence over the rationals of the
+        √
+distinct q [16],
+                            X √
+                              k                       X
+                                εj nj = 0 ⇐⇒               εj rj = 0 (∀q).                    (4.11)
+                           j=1                         j:qj =q
+
+In what follows, q ranges over the squarefree positive integers with q ≤ L42 , and r ≥ 1. Write
+                                   √
+                                     2(2π)1/4 h2 t−1/4 X (−1)qr d(qr2 )
+                                                                       2
+
+                        Fq (v; t) =
+                                          σ2 (T )                  (qr2 )1/4
+                                                       qr 2 ≤L42
+                                        "                     r      !#
+                                           i(rv+π/4) f           2πq
+                                    ×< e             W h2 r              ,
+                                                                  t
+                         J2 (t)     X  p             
+                                  =    Fq 2 2πqt; t .                                         (4.12)
+                         σ2 (T )    q
+
+Averaging v over [0, 2π] independently for each q retains precisely the terms satisfying (4.11). By
+orthogonality and (4.8),
+                                 Z 2π
+                               1
+                                      Fq (v; t) dv = 0,
+                              2π 0
+                           X 1 Z 2π                                 
+                                                                 1
+                                     Fq (v; t)2 dv = 1 + OW            .                      (4.13)
+                           q
+                             2π 0                             log L2
+
+
+
+
+                                                  17
+The cases k = 1, 2 follow from (4.8) and (4.10). Henceforth assume k ≥ 3. By d(n) k n1/(100k)
+                 f,
+and the decay of W
+                                                                            1/(10k) −1/2
+                                               sup |Fq (v; t)| W,k L2                q            ,
+                                                 v
+                                          Z 2π
+                                   1                                        −1+1/(10k) −1/2
+                                                 Fq (v; t)2 dv W,k L2                         q           .                   (4.14)
+                                  2π       0
+
+Thus, for 3 ≤ s ≤ k,
+               X 1 Z 2π                                    X                   s−2 1
+                                                                                                   Z 2π
+                                 |Fq (v; t)|s dv ≤                 sup |Fq (v; t)|                             Fq (v; t)2 dv
+                q
+                    2π     0                                q
+                                                                    v              2π                  0
+
+                                                                    −1+(s−1)/(10k)
+                                                                                   X
+                                                       W,k L2                                     q −(s−1)/2
+                                                                                         q≤L42
+                                                             −9/10
+                                                       W,k L2     log L2 = oW,k (1).                                          (4.15)
+
+In the expansion obtained by averaging independently, the first-order terms vanish, and the terms
+of order three and higher are oW,k (1) by (4.15). By (4.14), the contribution from repeated pairings
+also tends to zero. Summing the second-order terms over pairings and applying (4.13) gives
+                                               
+                        Z 2T          k       (2r)!
+                      1        J2 (t)                  + oW,k (1), k = 2r,
+                                          dt = 2r r!                                          (4.16)
+                      T T      σ2 (T )         o (1),              k = 2r + 1.
+                                                                    W,k
+
+
+
+
+4.3 Proof of Theorem 1.2
+Proof. By Propositions 4.1 and 4.2 and the method of moments [14], for v ∈ R,
+                                    Z 2T                                    2
+                                1        I2 (W ; t, h2 ) − J2 (t)
+                                                                     dt
+                                T    T           σ2 (T )
+                                                                       3
+                                             1                   log T
+                                       W      + T −1/6 L2                 = oW (1),
+                                           L2                   log L2
+                                        Z
+                                       1 2T ivJ2 (t)/σ2 (T )
+                                                               dt = e−v /2 .
+                                                                         2
+                                  lim          e                                                                               (4.17)
+                                 T →∞ T T
+
+Hence
+                           Z 2T                                            Z 2T
+                       1                                               1
+                                    e   ivI2 (W ;t,h2 )/σ2 (T )
+                                                                  dt −            eivJ2 (t)/σ2 (T ) dt
+                       T    T                                          T    T
+
+                                               Z 2T                                            !1/2
+                                                                                     2
+                                           1           I2 (W ; t, h2 ) − J2 (t)
+                               ≤ |v|                                                      dt               = oW (1).           (4.18)
+                                           T     T             σ2 (T )
+
+
+
+                                                                    18
+By the continuity theorem for characteristic functions [14], for every A ∈ R,
+                                (                                             )
+                        1                             I2 (W ; t, h2 )
+                    lim   meas t ∈ [T, 2T ] : p                            >A
+                   T →∞ T                        (16/π)h2 kW k2 log3/2 L2
+                               Z ∞
+                           1
+                                   e−y /2 dy.
+                                       2
+                        =√                                                                    (4.19)
+                            2π A
+
+
+
+
+References
+ [1] A. Selberg, Contributions to the theory of the Riemann zeta-function, Arch. Math. Naturvid.
+     48 (1946), 89–155.
+ [2] M. Radziwiłł and K. Soundararajan, Selberg’s central limit theorem for log |ζ(1/2 + it)|, En-
+     seign. Math. 63 (2017), 1–19.
+
+ [3] H. L. Montgomery, The pair correlation of zeros of the zeta function, in Analytic Number
+     Theory (St. Louis, MO, 1972), Proc. Sympos. Pure Math., vol. 24, American Mathematical
+     Society, Providence, RI, 1973, 181–193.
+ [4] J. P. Keating and N. C. Snaith, Random matrix theory and ζ(1/2 + it), Comm. Math. Phys.
+     214 (2000), 57–89. doi:10.1007/s002200000261.
+ [5] H. M. Bui, N. Evans, S. Lester, and K. Pratt, Weighted central limit theorems for central
+     values of L-functions, J. Eur. Math. Soc. 27 (2025), 2477–2529. doi:10.4171/JEMS/1417.
+ [6] K. Soundararajan, The distribution of values of zeta and L-functions, in Proceedings of
+     the International Congress of Mathematicians 2022, vol. 2, EMS Press, Berlin, 1260–1310.
+     doi:10.4171/ICM2022/148.
+ [7] A. V. Sutherland, Verification files for the Lean proof of the Riemann Hypothesis, Massachusetts
+     Institute of Technology, November 27, 2026. https://math.mit.edu/~drew/grh/.
+ [8] A. Ivić, The Theory of Hardy’s Z-Function, Cambridge University Press, Cambridge, 2013.
+
+ [9] E. M. Stein and R. Shakarchi, Fourier Analysis: An Introduction, Princeton Lectures in Anal-
+     ysis, vol. 1, Princeton University Press, Princeton, NJ, 2003.
+[10] F. W. J. Olver, D. W. Lozier, R. F. Boisvert, and C. W. Clark (eds.), NIST Handbook of
+     Mathematical Functions, Cambridge University Press, Cambridge, 2010.
+[11] E. M. Stein, Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory In-
+     tegrals, Princeton Mathematical Series, vol. 43, Princeton University Press, Princeton, NJ,
+     1993.
+[12] M. Jutila, Lectures on a Method in the Theory of Exponential Sums, Tata Institute of Fun-
+     damental Research Lectures on Mathematics and Physics, vol. 80, Springer-Verlag, Berlin,
+     1987.
+
+
+                                                 19
+[13] H. Iwaniec, Spectral Methods of Automorphic Forms, 2nd ed., Graduate Studies in Mathemat-
+     ics, vol. 53, American Mathematical Society, Providence, RI, 2002.
+[14] P. Billingsley, Probability and Measure, 3rd ed., John Wiley & Sons, New York, 1995.
+[15] S. Ramanujan, Some formulae in the analytic theory of numbers, Messenger of Math. 45
+     (1916), 81–84.
+[16] A. S. Besicovitch, On the linear independence of fractional powers of integers, J. London Math.
+     Soc. 15 (1940), 3–6. doi:10.1112/jlms/s1-15.1.3.
+
+
+
+
+                                                20
+

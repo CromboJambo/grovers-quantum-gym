@@ -1,0 +1,792 @@
+                                                 COUPLING NEARBY HEIGHTS IN THE SIXTH MOMENT OF THE
+                                                               RIEMANN ZETA FUNCTION
+
+                                                                                            QIHANG WANG
+
+
+                                                  Abstract. Conrey and Ghosh conjectured that the sixth moment of the Riemann zeta function
+                                                  on the critical line, divided by a3 T (log T )9 /9!, tends to 42, where a3 is the arithmetic factor. We
+                                                  prove unconditionally that the lower limit exceeds 41.7623, improving the previous bound of 41.6609.
+                                                  We couple the values of Hardy’s function at ten heights separated by multiples of 1/ log T . On
+
+
+
+
+arXiv:2612.15262v1 [math.NT] 9 Dec 2026
+                                                  fixed dyadic scales below a sequence of heights realizing the lower limit, these shifts change the
+                                                  normalized, smoothly weighted sixth moments by o(1). A polynomial identity expresses the sum of
+                                                  the ten sixth powers as a sum of squares of mixed cubics. Projecting these cubics onto a common
+                                                  space of Dirichlet polynomials recovers nearly 30% of the gap between the one-height bound on the
+                                                  same test region and the conjectured constant 42. For this region we also prove an upper bound of
+                                                  41.9342 for the projection obtained from any finite set of heights.
+
+
+
+
+                                                                                         1. Introduction
+                                          1.1. The sixth moment. Let
+                                                        ∫︂ T
+                                                                                                 9! M6 (T )                 ∏︂ (︂        1 )︂4 (︂   4  1 )︂
+                                              M6 (T ) =      |ζ( 12 + it)|6 dt,      R(T ) =                   ,     a3 =           1−            1+ + 2 .
+                                                           0                                    a3 T (log T )9               p
+                                                                                                                                         p          p p
+                                          The second and fourth moments of ζ on the critical line have been known asymptotically since Hardy
+                                          and Littlewood [21] and Ingham [27]. For the sixth moment no asymptotic formula is known. Conrey
+                                          and Ghosh conjectured that R(T ) → 42 [10]. The same constant comes from the characteristic
+                                          polynomials of random unitary matrices (Keating and Snaith [29]) and from correlations of divisor
+                                          sums (Conrey and Gonek [11]; see also Conrey and Keating [12]). The recipe of Conrey, Farmer,
+                                          Keating, Rubinstein and Snaith predicts the full main term [8], and Ng derived the asymptotic from
+                                          a conjectural estimate for ternary additive divisor sums [31].
+                                             The order of magnitude T (log T )9 is known from below unconditionally, by Heath-Brown [25];
+                                          Radziwill and Soundararajan [35] and Heap and Soundararajan [23] gave short proofs. From
+                                          above, Heath-Brown’s twelfth-moment bound [24] gives M6 (T ) ≪ T 5/4+ϵ , recently improved to
+                                          T 5/4−1/60+ϵ by de Faveri and Pandey [15]. Under the Riemann hypothesis Soundararajan proved
+                                          M6 (T ) ≪ T (log T )9+ϵ [36], and Harper removed the ϵ [22].
+                                             This paper is about the leading constant from below. The Cauchy–Schwarz method, which
+                                          compares ζ 3 with a test Dirichlet polynomial whose pairings can be computed, goes back to Conrey
+                                          and Ghosh [9]. Its strength depends on how long the test polynomials may be, which is governed by
+                                          twisted second and fourth moments [3, 26, 2] and, through them, by estimates for Kloosterman
+                                          fractions [37]. Durkan and Page obtained lim inf R(T ) ≥ 34.4 with amplified moments [16], and
+                                          Fraccaro reached 41.008 with two families of tests [17]. O’Neill, Kirkby, Astra and Fable [33]
+                                          recast the method as an orthogonal projection, computed the optimal constant 41.2620 for the two
+                                          classical families [33, Theorem 1], and proved 41.6406 with new arithmetic pairings [33, Theorem 2].
+                                          Extensions of their arithmetic estimates [18, 19] raised this to 41.660903554834710681 [19].
+                                             Date: 9 December 2026.
+                                             2020 Mathematics Subject Classification. Primary 11M06; Secondary 11M50, 90C22.
+                                             Key words and phrases. Riemann zeta function, sixth moment, Hardy’s function, shifted moments, sums of squares,
+                                          random matrix theory.
+                                                                                                    1
+2                                           QIHANG WANG
+
+
+Theorem 1.1. lim inf R(T ) > 41.76231029096816.
+                 T →∞
+
+   The theorem is unconditional. Several arithmetic pairings of [33] use Harper’s bound through [33,
+Lemmas 31 and 33], and Harper’s bound rests on the Riemann hypothesis; O’Neill et al. regard their
+Theorem 2 as unconditional on the basis of Alpöge’s announced proof of the Riemann hypothesis
+[1]. As in [19, Section 5], we avoid this input. Only the lower limit matters, so it suffices to control
+the sixth moment near a sequence of heights realizing it (Section 2.1).
+1.2. The idea: several heights at once. Hardy’s function Z(t) is real and |Z(t)| = |ζ( 12 + it)|
+[28]. Thus M6 (T ) is the squared L2 norm of Z 3 on [0, T ], and Cauchy–Schwarz bounds it below by
+the squared norm of the orthogonal projection of Z 3 onto a space of tests. O’Neill et al. attach to
+every test a profile on the simplex Ω = {0 < x < y < z < 1} and show that pairings converge to
+inner products of profiles. In this picture Z 3 corresponds to the explicit function
+                                                                   ∫︂
+                                      1
+                       h1 (x, y, z) = 2 (y − x)(z − x)(z − y),   9! h21 = 42.
+                                                                        Ω
+                                                      2
+If the profiles of the admissible tests are dense in L (U ) for a region U ⊂ Ω, the projection bound is
+9! U h21 . The missing mass is the mass of h21 in the region where no pairing is available.
+  ∫︁
+   Now fix real numbers λj , put L = log T and Xj = Z(t − λj /L). On the scales used below, a
+change of variables moves each shift onto the smooth weight. After normalization the weighted
+mean of Xj6 differs from that of Z(t)6 by o(1) (Section 3). Projecting the pure cube Xj3 gives the
+same bound for every j: its profile is h1 times a unimodular phase. The freedom lies in what we
+square. For every real Q,
+                                       )︁2 (︁                  )︁2 (︁
+         x6 + y 6 = x3 − 21 xy 2 + Qy 3 + x2 y − Qxy 2 − 21 y 3 + 43 − Q2 (xy 2 )2 + (y 3 )2 ,
+                   (︁                                                      )︁(︁             )︁
+                                                                                                (1)
+and the right-hand side is a sum of squares when Q2 ≤ 3/4. Put x = X0 , y = X1 and integrate.
+After weighting and normalization, the left-hand side differs by o(1) from twice the normalized
+weighted sixth moment on these scales. On the right we can project each cubic separately. The
+sum of the squared projections depends on the decomposition. The mixed cubics have profiles that
+oscillate on Ω at frequencies proportional to λ1 − λ0 , and their cross terms move mass from one
+part of the simplex to another. With λ1 − λ0 = 8 and Q = 433/500 this already raises the bound
+on U from 41.66087 to more than 41.6986.
+   Identities like∑︁
+                   (1) are Gram representations: one seeks a positive semidefinite matrix G with
+      T
+v(X) Gv(X) = j Xj6 , where v(X) lists the cubic monomials. For fixed shifts the projected bound
+is linear in G, so the best certificate is a semidefinite program [34]; Section 3.2 describes how ours
+was found. Proposition 3.1 turns every certificate into a lower bound for lim inf R(T ). Theorem 1.1
+uses ten heights λj = 4j and an explicit 220 × 220 rational matrix, found by numerical optimization
+and then checked in exact arithmetic.
+     Heights                    Test region                Bound (truncated)         Gap recovered
+    One                        enlarged region of [19]   41.66090355                –
+    One                        U                         41.66086832                0
+    Ten, λj = 4j (Thm. 1.1)    U                         41.76231029                29.9%
+    Any finite number          U                         < 41.934155 (Thm. 1.2)     < 80.6%
+The last column is the fraction of the one-height gap 42 − 41.66086832 . . . on U that coupling
+recovers. Against the enlarged one-height region of [19] the gain is about 0.10141.
+                                                                                    ∑︁
+1.3. How far can coupling go? For a certificate (G, λ) with weights wj write W = j wj and
+                                                9!
+                                       ρ(p) =      H(p)∗ GH(p),
+                                                W
+                                         COUPLING NEARBY HEIGHTS                                              3
+                                                                                     ∫︁
+where H lists the profiles of the cubic monomials. The lower bound is                 U ρ, and ρ ≥ 0. Two facts
+constrain this density for every certificate.
+Theorem 1.2. For every finite system (G, λ, w) satisfying (2), and every 0 < c ≤ 1,
+                              ∫︂
+                                    ρ = 42c9 ,    ρ ≤ 155     2
+                                                        6 9! h1 ,
+                                       Dc Ω
+
+where Dc is the dilation by c about the point ( 21 , 12 , 12 ). In particular
+                                                                                ∫︁
+                                                                                 Ω ρ = 42, and
+                                                  ∫︂
+                                  C(G, λ; U ) =          ρ < 41.934155.
+                                                       U
+   Thus the total mass is always the conjectured constant, and so is its distribution over the
+concentric copies Dc Ω: a certificate can move mass within each shell Dc Ω \ Dc′ Ω, c′ < c, but not
+from one shell to another. The test region meets D1/3 Ω in a null set and captures only a small part
+of the one-height mass on D1/2 Ω, so the mass near the centre is lost whatever the certificate. The
+pointwise bound prevents a certificate from concentrating the mass of a central copy on the part
+that U does meet. Ten heights recover more than a third of what the ceiling allows. The ceiling
+bounds the method, not the moment: to pass it one must enlarge the test region or change the class
+of certificates. The analogous statement for one height and enlarged supports is [33, Proposition 3],
+which gives 41.9463.
+1.4. Relation to earlier work. We take the arithmetic inner products of [33, 18, 19] as given, for
+fixed compactly supported tests. The new ingredients are a common space of complex tests for all
+shifted cubics (Lemma 2.1), the passage from a sum of squares to a moment bound (Proposition 3.1),
+exact evaluations for explicit certificates (Section 4), and the ceiling (Theorem 1.2).
+   Chandee [5], Ng, Shen and Wong [32], and Curran [13] studied how joint moments of ζ depend
+on the separation between two heights. Here the separations are fixed multiples of 1/ log T . Shifted
+moments also enter the conjectures of [8] and the unitary model of [7], which we use in the proof
+of Theorem 1.2. A related problem concerns derivatives of Hardy’s function. These arise from
+divided differences as heights coalesce. Conrey [6] and Hall [20] studied fourth moments involving
+derivatives.
+   Section 2 constructs the common tests and the local moment estimate. Section 3 proves Proposi-
+tion 3.1 and Theorem 1.1, and Section 4 evaluates the integrals. Section 5 proves Theorem 1.2, and
+Section 6 discusses open questions.
+
+                                       2. Common complex tests
+  In a linear combination of shifted cubics, the cross terms depend on the relative phases. We
+therefore need the complex pairing of each cubic with each test in a single space. Lemma 2.1 gives
+these pairings on a sequence realizing the lower limit. We first derive the sixth-moment estimate
+needed along that sequence.
+  We write the physical pairings as weighted integrals in t and their limits as inner products of
+profiles on the simplex.
+  Set s = 12 + it, p = (x, y, z) ∈ Ω and Jp = (1 − z, 1 − y, 1 − x). Chamber inner products use
+Lebesgue measure and are linear in the first argument. For b ∈ Cc∞ (R3 ) write
+                                         (︃                      )︃
+                                  ∑︂        log n1 log n2 log n3
+                      Pb (t) =         b          ,      ,          (n1 n2 n3 )−s .
+                                              L      L      L
+                                 n1 ,n2 ,n3 ≥1
+
+Its Schur profile hb is a function on Ω. In [33, (2), Lemma 6] the integration measure is κ(p; u) du1 du2 ,
+where u3 = x + y + z − u1 − u2 and u ∈ [0, 1]3 . The nonnegative kernel is
+                               [︁                                                 ]︁
+                    κ(p; u) = min(z, u1 + u2 − x) − max(y, u1 + u2 − y, u1 , u2 ) + .
+4                                              QIHANG WANG
+
+
+In particular a cutoff in the sum
+                               ∑︁ of the three coordinates multiplies the profile∏︁by the same cutoff in
+x + y + z. For b(a) = exp(i j λj aj ) on the cube the profile is det[eiλj pk ]/ j<k i(λk − λj ), with
+confluent limits at repeated frequencies [33, Lemma 35]. In particular the profile of b = 1 is h1 .
+Conversely hV ψ = ψ for ψ ∈ Cc∞ (Ω), where V = (∂2 − ∂1 )(∂3 − ∂1 )(∂3 − ∂2 ) acts on the zero
+extension and satisfies supp V ψ ⊆ supp ψ [33, Lemma 53].
+   The available tests cover the region U of [19, Proposition 3.3] up to boundary planes. Its
+complement consists of a region N with 1 < x + y + z < 3/2 and its reflection JN . We write
+k = x + y and call r = x + y + z the trace. The exact faces of N are given in Section 4.1, where
+they enter the integration.
+2.1. A local sixth-moment estimate. Only the lower limit of R(T ) enters the theorem. We
+can therefore choose the heights at which to control the sixth moment. For a finite lower limit
+choose τn → ∞ realizing it. Fix 0 < η < 1/4 and an integer K ≥ 1. For 1 ≤ j ≤ K write
+T = Tn,j = (1 − η)2−j τn and L = log T . A limit on a selected scale means n → ∞ at fixed j, η, K.
+Put ρ0 = η/100, so that [T − 3ρ0 T, 2T + 3ρ0 T ] ⊂ [0, τn ] on each scale. Positivity gives
+                             ∫︂ 2T
+                        sup        |ζ( 21 + i(t + a))|6 dt ≤ M6 (τn ) ≪η,K T L9 .
+                       |a|≤3ρ0 T   T
+
+The implied constant may also depend on the bounded sequence R(τn ). This local bound replaces
+Harper’s∑︁ bound [22] in the auxiliary norms of [33]. Fix g ∈ Cc∞ (R) and put gξ (a) = g(a)eiξa ,
+Af (s) = n f (log n/L)n−s . Mellin inversion as in [33, Lemma 31(i)] bounds the L6 [T, 2T ] norm of
+Agξ by                  ∫︂
+                      1
+                             g(−ξ − Lv)| ∥ζ( 21 + i(· + v))∥L6 [T,2T ] dv + OA (T −A ).
+                           L|ˆ︁
+                     2π R
+Use |ξ| ≤ ρ0 T L/8. The Mellin pole contributes the displayed error by integration by parts since
+|Lt − ξ| ≫ T L. For |v| ≤ ρ0 T use the local moment bound; outside, |ξ + Lv| ≥ L|v|/2 and rapid
+decay absorbs the polynomial growth of zeta. Thus ∥Agξ ∥6 ≪ (T L9 )1/6 uniformly in this frequency
+range. Fixed spatial cutoffs, Fourier inversion and Hölder give the compact cubic norm bound of
+[33, Lemma 31(ii)].
+   The√other replacements are detailed in [19, Section √   5]. In [33, Lemma 33] the nontrivial range
+|u| ≤ T translates each of the three zetas by at most T /L in addition to the Mellin translation,
+within the padding. Lemma 48 of [33] uses outer frequencies at most T 1/4 . Where the proofs of
+Proposition 32 and Lemma 64 of [33] move a contour to ℜz = r0 > 0, the reciprocal factor still
+satisfies |L/ζ(1 + z/L)| ≪r0 (1 + |z|)2 : use the Laurent expansion for |z| ≤ δL and the absolutely
+convergent Möbius series for |z| > δL, where Lζ(1 + r0 /L) ≪r0 L2 . The continuation in Proposition
+91 of [33] is performed on the limiting kernel. The finite-height moment norms involve critical-line
+translations only. In simultaneous inversions divide the frequency cutoff among the finitely many
+translations.
+2.2. The common pairing. Fix a nonnegative Φ ∈ Cc∞ ((1, 2)) with positive integral. For functions
+of the height put                                 ∫︁
+                                                     F (t)A(t) Φ(t/T ) dt
+                                       ⟨F, A⟩T =                ∫︁        .
+                                                         a3 T L9 Φ
+For a triple α = (λ1 , λ2 , λ3 ) of fixed real shifts, write
+                                    3
+                                   ∏︂
+                        Mα (t) =         Z(t − λj /L),   Sα (t) = e−3iθ(t) Mα (t),
+                                   j=1
+                                      COUPLING NEARBY HEIGHTS                                            5
+
+
+where Z(t) = eiθ(t) ζ(s). Removing the same phase from every cubic preserves the squared modulus
+of every linear combination. The corresponding centered profile is
+                                                 det[eiλj (pk −1/2) ]3j,k=1
+                                    Hα (p) =       ∏︁                       ,
+                                                      j<k i(λk − λj )
+
+with its continuous extension when shifts coincide. For equal shifts H(λ,λ,λ) = eiλ(x+y+z−3/2) h1 .
+Lemma 2.1. There is a common complex linear space of tests whose profiles vanish off U and are
+dense in L2 (U ), identified with its zero extension in L2 (Ω). For fixed tests A, B and each fixed triple
+α, on every selected scale,
+                          ⟨A, B⟩T −→ ⟨hA , hB ⟩,           ⟨Sα , A⟩T −→ ⟨Hα , hA ⟩.
+   The proof has four steps. Tests on the short region need the complex four-shift kernel before the
+real specialization in [33]. The remaining direct patches use the constructions of [33, 19]. A shifted
+cubic is paired with a test by truncating its exponential symbol. Reflection then extends everything
+to U .
+Proof. Step 1: tests on the short region. Fix a real smooth profile ψ compactly supported on a
+direct patch. For r < 1 take PV ψ . Its pairing with an arbitrary smooth compact Pb has limit ⟨hb , ψ⟩
+by the short-side diagonal rule and the stable and arithmetic diagonal identities [33, Lemmas 17–20].
+For x + y < 1/2 with 1 < r < 2 use the same test. We give details of this second case since the
+statement of [33, Proposition 22] specializes to a real projection.
+   The input needed here is the complex integral before the final specialization in that proof. With
+ζ(s) = χ(s)ζ(1 − s), it is
+                           ∫︂                  4
+                                              ∏︂
+                              Φ(t/T )χ(1 − s)    ζ(s + σj /L) Af (s)Ag (s) dt.
+                                                 j=1
+
+For real f, g its main term divided by a3 T L9
+                                                 ∫︁    ∫︁∫︁
+                                                  Φ is      f (u)g(v)S(σ; u, v) du dv. For complex weights
+replace f (u)g(v) by its conjugate. For product amplitudes f (a1 )g(a2 ) supported in a rectangle with
+upper endpoints satisfying A + B = κ < 1/2, equations (15)–(17) of [33] bound the off-pole and
+nonprincipal terms by
+                                        O(T 1/2+δ+ϵ+κ(1+δ+ϵ) ) = o(T ).
+Choose δ, ϵ > 0 after fixing κ: the exponent at (0, 0) is 1/2 + κ < 1. Thus the strict support margin
+absorbs both losses. The principal residues before specialization give the kernel S(σ; a1 , a2 ) for
+arbitrary fixed imaginary shifts. For distinct shifts the residue at the j-th pole contributes
+                                           ∫︂ ∞
+                e−σj Fj (a1 )Fj (a2 )                              ∏︂
+                  ∏︁                  ,         e−vu Fj (u) du =     (v + σi )−1 (ℜv > 0).
+                         (σ
+                     i̸=j i − σ  j )         0                       i̸=j
+Summing the four contributions gives S. Enclosing the four poles in a common contour gives its
+limit at collisions.
+   Partition the support of a general two-variable amplitude into rectangles strictly inside a1 + a2 <
+1/2. On a slightly larger such rectangle use a Fourier series with compact one-dimensional cutoffs. Its
+coefficients are summable with every polynomial weight. A finite partial sum consists of admissible
+products. While the two modulation frequencies lie within a sufficiently small fixed multiple of T L,
+six-factor Hölder applied to the four zetas and two modulated factors gives O(T L9 ) per tensor. The
+normalized remainder is bounded by a constant times the absolute Fourier tail. Beyond the padded
+range trivial polynomial bounds are absorbed by rapid decay. Take the height limit first and then
+send the fixed frequency cutoff to infinity. This proves the unrestricted two-variable formula on the
+short support.
+6                                               QIHANG WANG
+
+
+   To pass from four shifts to arbitrary cubic symbols, first take c = V ψ real and u ∈ (iR)3 with
+distinct entries. Set                           ∫︂
+                                 Fβ (a1 , a2 ) = c(a1 , a2 , a3 )eβ(1−a3 ) da3 .
+                                                                                                     √
+In the inversion of Pc on ℜβ = 0, the terms (n1 n2 )−s̄ carry the weight Fβ . Write β = iy. For |y| ≤ T
+the third factor, initially a smoothly truncated Dirichlet√sum, is e−iy ζ(1 − s − iy/L) + OA (T −A ) by
+[33, Lemma 19 and proof of Proposition 78]. For |y| > T the finite sum is polynomially bounded,
+so integration against Fiy makes this discarded tail OB (T −B ) for each fixed B. The functional
+equation introduces the phase
+                       χ(1 − s − iy/L)
+         Qy (t) = e−iy                    ,     |Qy (t)| = 1,      |Qy (t) − 1| ≪ |y|/L (|y| ≤ L).
+                            χ(1 − s)
+The last estimate follows by integrating 2θ′ (t) = log(t/(2π)) + O(T −1 ) over the displacement
+                                                                                                            −A
+                 √ Hölder, the normalized integrand with its Fourier weight is OA ((1 + |y|) )
+y/L. After six-factor
+throughout |y| ≤ T : the fourth zeta is translated by y/L and the two polynomial factors use the
+reserved frequency padding. Hence replacing Qy by one                       −1           1−A ) upon splitting at
+                                                         ∏︁ costs O(L ) + OA (L
+|y| = L. Thus the limiting normalized pairing with j ζ(s + uj /L) is
+                         ∫︂ ∫︂ ∫︂
+                       1
+                                  Fβ (a1 , a2 )S((u1 , u2 , u3 , β); a1 , a2 ) da1 da2 dβ.
+                      2πi (0)
+The spatial seminorms of Fβ decay faster than any power of |ℑβ| on bounded vertical strips. Move
+the limiting line to ℜβ = 2r0 > 0 as in the proof of [33, Proposition 78]: the summed residue kernel
+is entire in β with polynomial growth on this strip (use its contour formula near collisions). Part (b)
+of the proof of Lemma 66 in [33] identifies the result with ⟨hexp(−u·a) , hc ⟩ since a1 + a2 < 1 on the
+support.
+   For an arbitrary smooth compact first symbol b, localize its trace to a compact subinterval of
+(1, 2) using a cutoff equal to one near the trace of c. The error in the pairing is negligible by [33,
+Lemma 57]. Fourier-invert the localized symbol against the elementary sources in [33, (27)], whose
+trace cutoff is one on this support. Each such source pairs like its three zetas by Lemmas 19 and 57
+of [33]. Its normalized norm is O((1 + |u|)3 ) by the local version of [33, Lemma 33]. The planes
+ui = uj have measure zero in this inversion and the Fourier weight decays rapidly. Dominated
+convergence gives ⟨Pb , Pc ⟩T → ⟨hb , hc ⟩ for every fixed smooth compact b. This includes a compact
+symbol agreeing with a repeated-frequency exponential near the trace of the witness. Thus no
+interchange of a collision limit with the height limit is needed.
+   Step 2: tests on the rest of the direct region. Two other constructions supply the required inner
+products.
+       • On the spread region, use the marked test Wψ of [33, Definition 24]. In its coordinates
+         (r, k, x) the prescribed chamber profile is ψ(r, k, x). On a compact patch its trace lies in a
+         compact interval I ⊂ (1, 2). Cut the first symbol to 1 < r < 2, using a cutoff equal to one
+         near I. The removed log indices are separated from those of the witness, so their physical
+         pairing is negligible by [33, Lemma 50]. The model pairing is unchanged by the trace
+         property of the Pieri kernel. Proposition 38 of [33] now applies to an arbitrary smooth first
+         symbol. Proposition 32 there supplies a compact cubic representative of Wψ in normalized
+         mean square.
+       • On the balanced, factorable and mixed patches, Propositions 58, 78 and 91 of [33] take a
+         real second symbol c = V ψ supported in the indicated patch and an arbitrary smooth first
+         symbol b. For the enlarged caps, the final paragraph of [19, Section 2.5] gives the full-line
+         inversion and cross pairings with an arbitrary smooth cubic source. The arithmetic ranges
+         and the localization of its norms are in [19, Proposition 3.3 and Section 5].
+                                      COUPLING NEARBY HEIGHTS                                            7
+
+
+These patches and their reflections cover U up to null faces. Indeed, outside the extreme traces
+and the short pairs (x + y < 1/2, or y + z > 3/2 after reflection), z − x > 1/2 gives y < z − x or
+1 − y < z − x, since the smaller of y and 1 − y is at most 1/2. In the first case x + y < z; in the
+second apply J. The oriented point has 1 < r < 2 and k > 1/2, precisely the spread patch of [33,
+Section 5]. Inside z − x < 1/2 the remaining direct patches are those in the definition of U and
+their reflections.
+   Step 3: pairing with a shifted cubic. To pair Sα with a direct test, expand the product of three
+shifted zeta factors by [33, Lemma 19] to length O(T 8 ). Choose b equal to its exponential symbol
+on the nonnegative simplex up to a trace strictly between 3 and 8. The coefficients agree on a
+fixed neighborhood of the trace of the test. The difference is negligible by integration by parts
+at separated log indices [33, Lemmas 50 and 57], including for the marked witness. This works
+at coincident
+    ∑︁
+                 shifts. Since θ′ (t) = 12 log(t/(2π)) + O(1/T ), the phase left after removing e3iθ(t) is
+  −i j λj /2
+e            + O(L−1 ) uniformly on the window. The sixth-norm bound for each translated zeta gives
+a bounded normalized second norm for their product by Hölder. Cauchy–Schwarz therefore absorbs
+the phase error against each fixed test, giving Hα .
+   Step 4: reflection and complex linear combinations. Physical reflection A ↦→ e−6iθ(t) A is antiunitary
+and fixes every Sα . On real compact cubic representatives, [33, Lemmas 26 and 48] identify the
+reflected profile with composition by J; anti-linearity supplies conjugation on their complex span.
+Column reversal in the centered alternant gives Hα (Jp) = Hα (p). Each real direct generator
+has a compact real cubic representative up to o(1) in normalized norm, by construction or [33,
+Proposition 32]. Its reflection has one by [33, Lemma 48], applied only to those representatives
+inside (0, 1)3 . If the second test is direct, replace the first by its representative and apply the raw
+formula; reverse slots if necessary. Write J A = e−6iθ A and Kh = h ◦ J. With the first slot linear,
+⟨J A, J B⟩T = ⟨B, A⟩T and
+                          ⟨Sα , J A⟩T = ⟨A, Sα ⟩T −→ ⟨hA , Hα ⟩ = ⟨Hα , KhA ⟩.
+Complex linear combinations now give both asserted limits. To obtain density, first partition a
+smooth target profile away from the null faces into functions compactly supported on single open
+patches, then synthesize each piece. Each profile has zero extension off its patch. Exhaustion of the
+patches gives the claimed closure in L2 (Ω).                                                       □
+
+                        3. From a sum of squares to a moment bound
+   Let m ≥ 1 and let λ1 , . . . , λm be real numbers. For 1 ≤ i ≤ j ≤ k ≤ m, put vijk (X) = Xi Xj Xk
+and write Hijk for the profile of the shift triple (λi , λj , λk ). Arrange these monomials and
+                                                                                             ∑︁ profiles
+in the same order to form the vectors v(X) and H(p). For weights wj ≥ 0 with W = j wj > 0,
+consider a real symmetric matrix G satisfying
+                                                      ∑︂m
+                                            T
+                       G ⪰ 0,         v(X) Gv(X) =          wj Xj6      (X ∈ Rm ).                   (2)
+                                                      j=1
+
+If G = B T B, the entries of Bv(X) are the cubics that will be projected, and v(X)T Gv(X) = |Bv(X)|2
+is the corresponding sum of squares. For a measurable set E ⊆ Ω put
+                                               ∫︂
+                                            9!
+                              C(G, λ; E) =        H(p)∗ GH(p) dp.
+                                            W E
+Proposition 3.1. For every finite system (G, λ, w) satisfying (2),
+                                     lim inf R(T ) ≥ C(G, λ; U ).
+                                      T →∞
+
+  ∫︁Placing wj at the pure cubic diagonal entries and zeros elsewhere gives the one-height bound
+9! U h21 , since Hjjj = eiλj (x+y+z−3/2) h1 . Identity (1) is the case m = 2, w = (1, 1). For fixed shifts
+8                                            QIHANG WANG
+
+
+the objective is linear in the entries of G, and the polynomial identity imposes linear equalities on
+them, so searching for G is a semidefinite optimization problem [34]. A proof of a specific lower
+bound requires only one feasible matrix and a lower enclosure of its objective.
+Proof. If the lower limit is infinite there is nothing to prove. Otherwise take the sequence τn∑︁and the
+scales T = Tn,j of Section 2.1. Write G = B T B with B real. For one row b of B, form Fb = α bα Sα ,
+                                                                               2                       2
+                                                    ∑︁ For every test A,2∥Fb ∥T ≥ 2ℜ⟨Fb , A⟩T − ∥A∥T .
+where α runs over the shift triples of the monomials.
+By Lemma 2.1 the right-hand side tends to 2ℜ⟨ α bα Hα , hA ⟩ − ∥hA ∥ . Taking the supremum over
+the dense profile family gives
+                                                     ∫︂ ⃓ ∑︂          ⃓2
+                                             2
+                                lim inf ∥Fb ∥Tn,j ≥          bα Hα (p)⃓ dp.
+                                                        ⃓             ⃓
+                                                        ⃓
+                                n→∞                  U    α
+Sum over the finitely many rows. On the profile side the sum is U H ∗ GH. On the physical
+                                                                            ∫︁
+                                                                                                         2
+                                                                                             ∑︁
+side  the  common    phase  has  modulus   one  and  each M α is real, so (2)  gives exactly   b |Fb (t)| =
+                     6
+∑︁
+   j wj Z(t − λj /L) .
+   A change of variable transfers each microscopic translation onto Φ. The translated window differs
+from the original in supremum norm by OΦ (1/(T L)) and its support stays in the padded interval,
+where the unshifted integral is O(T L9 ). The error is therefore O(L8 ). Dividing by W and writing
+c3 = a3 /9!, we obtain
+                                   Φ(t/T )|ζ(s)|6 dt
+                                ∫︁
+                       lim inf              ∫︁       ≥ C(G, λ; U )       (T = Tn,j ).
+                        n→∞         c3 T L9 Φ
+                          ∫︁
+Choose 0 ≤ Φ ≤ 1 with Φ > 1 − ϵ. The windows [Tn,j , 2Tn,j ], 1 ≤ j ≤ K, have disjoint interiors in
+[0, τn ], and j Tn,j = (1 − η)(1 − 2−K )τn . Summing over them, using log Tn,j / log τn → 1 at each
+             ∑︁
+
+fixed scale, yields limn→∞ R(τn ) ≥ C(G, λ; U )(1 − ϵ)(1 − η)(1 − 2−K ). Let ϵ, η ↓ 0 and K → ∞. □
+3.1. The ten-height certificate. To match the indices in the accompanying matrix, we number
+the ten heights from zero. Fix λj = 4j, 0 ≤ j ≤ 9. The supplied 220 × 220 rational symmetric
+matrix G satisfies
+                                                   9
+                                                  ∑︂
+                        G ≻ 0,     v(X)T Gv(X) =     Xj6 (X ∈ R10 ).                     (3)
+                                                         j=0
+Both    )︁ of the matrix follow the lexicographic order of (i, j, k) with 0 ≤ i ≤ j ≤ k ≤ 9. There
+    (︁ axes
+are 159 = 5005 degree-six coefficients to compare. Summing each matrix entry into the coefficient
+indexed by the sorted concatenation of its two triples gives one at each pure power and zero elsewhere.
+Exact rational elimination gives strictly positive pivots with minimum greater than 5.711924 · 10−6 .
+Proof of Theorem 1.1. Apply Proposition 3.1 with the matrix (3), wj = 1 and W = 10. The
+resulting constant                               ∫︂
+                                              9!
+                          C10 = C(G, λ; U ) =       H(p)∗ GH(p) dp
+                                              10 U
+exceeds 41.76231029096816 by the interval computed in Section 4.                     □
+3.2. Finding the certificate. The exact checks above and the interval computation of Section 4
+suffice for∫︁ the proof. We describe the search that produced the
+                                                                ∫︁ matrix. By reflection, C(G, λ; U ) =
+42 − 2·9!       H ∗ GH for every certificate (Theorem 1.2 gives
+       W N                                                        Ω ρ = 42; Section∫︁ 4 also checks this
+directly). For fixed shifts we therefore minimize the linear functional G ↦→ N H ∗ GH over the
+spectrahedron (2). We discretized the Gram integrals of the profiles over N by a product Gauss–
+Legendre rule of order 12 on each of the 60 tetrahedra of Section 4, and used a dual barrier method.
+Starting at µ = 10−2 , we divided µ by four after each solve and stopped when the next value fell
+below 10−8 . The primal matrix on the central path is positive definite. We rounded it to a multiple
+                                     COUPLING NEARBY HEIGHTS                                          9
+
+
+of 10−12 and restored each coefficient identity exactly by adding one rational number to all entries
+contributing to that monomial.
+   The equal spacing and the step u = 4 were chosen by solving the same discretized program for
+several equally spaced configurations; among the integer steps tried for nine heights, u = 4 was best.
+The numerical optimum still increased by about 0.0017 from nine to ten heights. We stopped at ten
+heights for computational reasons, and we do not know the limit as the number of heights grows, or
+whether unequal spacings do better.
+
+                                   4. Evaluating the bounds
+  The main numerical assertion, with both endpoints rounded outwards, is
+             41.762310290968167019103269 ≤ C10 ≤ 41.762310290968167019103270.
+To compute this interval we use the symmetry of the omitted region. Reflection preserves H ∗ GH,
+since H(Jp) = H(p) and G is real. We integrate over the whole simplex and subtract twice the
+integral on N , retaining opposing interval endpoints in the subtraction. The interval calculation
+evaluates the full chamber directly, independently of the full-chamber identity in Theorem 1.2.
+4.1. The boundary of the test region. Define U = Ω \ (N ∪ JN ) up to null boundary planes.
+To specify N , put k = x + y, r = k + z, σ = 2 − 1/k. Start with 1 < r < 3/2, k > 1/2, z − x < 1/2.
+Keep only points with σ > 67/490 and x ≥ kf (σ), imposing also x ≤ 4k − 2 when σ < 1/4. Here
+                              ⎧
+                              ⎪
+                              ⎪
+                              ⎪ (67 − 236s)/127      67/490 < s < 1/7,
+                                     −
+                              ⎪
+                              ⎪
+                              ⎪
+                              ⎨ (391   469s)/1576    1/7 < s < 1/4,
+                      f (s) = (301 − 375s)/1202 1/4 < s < 347/1219,
+                              ⎪
+                                (25 − 39s)/86        347/1219 < s < 50/121,
+                              ⎪
+                              ⎪
+                              ⎪
+                              ⎪
+                              ⎪
+                              ⎩0                     s > 50/121.
+Theorem 23 of [33] gives the starting lower-trace omission and its reflection. In the lower half write
+β = x/k. Ordering gives β < 1/2, and k − x < z < x + 1/2 gives β > σ/4. For 0 < σ < 1/10 the
+older tests cover all marks. For 1/10 < σ < 1/7 the level-averaged lower cap covers β < g(σ) and
+the common-factor estimate covers β > 2σ [18, 19]. The successive formulas for g, with their upper
+endpoints, are
+      upper endpoint    2/19        106/859            1/8              1/7
+           g(σ)      1 − 11σ/2 (162 − 947σ)/148 (134 − 772σ)/127 (67 − 236σ)/127.
+On the first three open intervals g(σ) > 2σ even at the right-hand limit. On the fourth, g(σ) = 2σ
+at 67/490, and a gap opens above this value. For σ < 1/4 the gap also requires β ≤ 2σ, equivalently
+x ≤ 4k − 2. For σ ≥ 1/4 this inequality is automatic.
+   For 1/7 < σ < 1/3 the next three lower caps in the displayed definition of f are those of [19,
+Proposition 3.3]. On 1/3 < σ < 50/121 the same proposition covers σ/4 < β < (25 − 39σ)/86. The
+geometric lower restriction holds throughout the starting omission, and the width of this interval
+is (50 − 121σ)/172. Thus its endpoint is exactly 50/121. These calculations describe the selected
+union up to the omitted boundary planes. We do not include the later envelope refinements of [19].
+4.2. Integration on tetrahedra. In coordinates (k, x, z) the lower and upper bounds for x are
+max(kf, k/2 − 1/4, 2k − 3/2) and k/2, the latter cut down to min(k/2, 4k − 2) before σ = 1/4. The
+z interval is
+                            max(k − x, 1 − k) < z < min(x + 1/2, 3/2 − k).
+Empty intervals contribute zero. These bounds follow from y = k − x, y < z, 1 < k + z < 3/2 and
+z < x + 1/2. The change (x, y, z) ↦→ (k, x, z) has absolute determinant one. All edges for x are affine
+in k. Split at their intersections and at the switches x = 2k − 1, 1 − k. Over each resulting trapezium
+10                                           QIHANG WANG
+
+
+both bounds for z are affine. Cone its opposite boundary faces, each split along a diagonal, to its
+first vertex. Discarding pieces with zero Jacobian leaves 60 tetrahedra of disjoint interiors. The
+whole chamber contributes one further tetrahedron.
+   Expanding the three by three determinants, with derivatives for repeated shifts, gives terms
+of the form cP (p)eiℓ(p) with rational c (up to a power of i), real affine phase and a product P of
+coordinate differences. For a tetrahedron with vertices pj put tj = ℓ(pj ) and expand P in barycentric
+monomials wα . Writing d = |α| + 3, take dw = dw1 dw2 dw3 and w0 = 1 − w1 − w2 − w3 . The
+reference simplex has volume 1/6, and
+                                           ⎛        ⎞
+                     ∫︂                       3
+                                                            (α +1)         (α +1)
+                               ∑︁            ∏︂
+                         wα ei tj wj dw = ⎝     αj !⎠ i−d [t0 0 , . . . , t3 3 ] eit .
+                      ∆3                      j=0
+
+Here the superscripts denote repeated nodes. This follows from the Hermite–Genocchi formula [14]
+on ∆d by grouping the barycentric variables belonging to equal labels. Multiply by the absolute
+affine Jacobian for the actual tetrahedron. For a divided difference of order d with all nodes equal
+use id eit /d!; otherwise use the ordinary divided-difference recursion with sorted rational nodes.
+    The scalar comparison in Section 1 admits an entirely rational calculation. At the four vertices
+of each omitted tetrahedron take the three gaps y − x, z − y and z − x. Each gap is affine in
+barycentric    coordinates.    Expand their squared product and integrate each degree-six monomial  by
+       α
+∫︁               ∏︁                                                                       ∫︁ 2
+   ∆3 w dw =        αj !/9!. Multiplying by the absolute affine Jacobian and 9!/4 gives 9! h1 on each
+tetrahedron. Subtracting twice the sum over N from 42 gives
+                                                    ∫︂
+                             41.66086832945147 < 9!    h21 < 41.66086832945149.
+                                                    U
+   The program encloses both components of each exponential with integer endpoints in units of
+2 −300 . All phases have modulus at most 64. For |t| ≤ 64, Taylor expansion of eit/128 through degree
+80 has error at most 2−81 /81!; seven interval squarings restore the original angle. For the ten-height
+matrix the 16818 combined terms are integrated with directed rounding, separately over the full
+chamber and over the omitted tetrahedra; the full chamber gives an interval containing 42, as
+Theorem 1.2 predicts. A change in the sign of all shifts gives H−α = Hα , so a real G gives the same
+density at steps 4 and −4. An independent expansion checks each of the 220 confluent determinants
+coefficient by coefficient at steps 4, −4 and 0. At step 4 the full ordered expansion of the Gram
+form also agrees with all 16818 terms of the compressed expression.
+   The two-height value quoted after (1) is computed by the same program. Identity (1) with
+Q = 433/500 is the case m = 2 of (2), with the 4 × 4 Gram matrix in the basis x3 , x2 y, xy 2 , y 3 ; its
+least pivot is 3/4 − Q2 = 0.000044. With λ = (0, 8) its density involves only H000 , H001 , H011 and
+H111 .
+   The ancillary files contain both matrices, the scalar computation, the profile check, the two- and
+ten-height integrations and the exact computations of Section 5. All of them use only integer and
+rational arithmetic. The floating-point search of Section 3.2 is included separately and is not part
+of the proof.
+
+                                     5. Proof of Theorem 1.2
+  Additional heights allow more decompositions into squares. They might conceivably concentrate
+almost the entire projected mass on U . Theorem 1.2 rules this out by locating mass in the region
+omitted by the tests. The quantity bounded from above is the projection integral on the right of
+Proposition 3.1; the conjecture concerns the moment on the left.
+                                     COUPLING NEARBY HEIGHTS                                          11
+
+
+Proof. Total mass on the simplex. Let V have Haar probability measure on the unitary group U(N )
+and let d(V ) be any measurable square root of det V . The variable
+                                 Ya = d(V )−1 e−ia/2 det(I + eia/N V )
+is real: conjugating the determinant multiplies it by e−ia (det V )−1 . Multiplication of V by a scalar
+unitary matrix preserves Haar measure, so all Ya have the same sixth absolute moment. Applying
+(2) pointwise gives
+                                            E v(Y )∗ Gv(Y ) = W E|Y0 |6 .
+   We record the normalization when passing to the limit. For a triple a = (a1 , a2 , a3 ) the
+dual Cauchy identity expands its three determinants into characters sµ′ (V ) with coefficients
+sµ (eia1 /N , eia2 /N , eia3 /N ). The sum runs over N ≥ µ1 ≥ µ2 ≥ µ3 ≥ 0. The factor d(V )−3 can-
+cels from every inner product. Orthogonality of unitary characters thus turns each mixed Gram
+entry into a sum over these partitions. For the dual Cauchy identity see [30, Chapter I, §4]; for this
+use of unitary character orthogonality see Bump and Gamburd [4].
+   Set ℓ = (µ3 , µ2 + 1, µ1 + 2) and p = ℓ/N . The indices run once over strictly increasing triples
+between 0 and N + 2. By the alternant formula, the centered Schur coefficient, divided by N 3 ,
+converges uniformly on this lattice to Ha (p). Indeed its numerator before centering is det[eiaj pk ]
+and its denominator is N 3 j<k (eiak /N − eiaj /N ). Divide both by j<k i(ak − aj ). The resulting
+                                    ∏︁                                          ∏︁
+denominator tends to one. The numerator quotient extends analytically across collisions by
+alternation and is bounded for p in a compact cube (one can use successive divided differences in
+the rows). These facts also justify the formula for repeated shifts. Each mixed Gram entry, divided
+by N 9 , is now a ∫︁Riemann sum with    ∫︁ mesh 1/N for the corresponding profile inner product on Ω.
+   Consequently Ω H ∗ GH = W Ω h21 . To evaluate the last integral, write s = y − x, t = z − y and
+integrate first in x:
+                                                                           4!2! + 2(3!)2 + 2!4!
+              ∫︂             ∫︂
+                    2     1                                                                      42
+                  h1 =                   (1 − s − t)s2 t2 (s + t)2 ds dt =                      = .
+                Ω         4 s,t>0, s+t<1                                           4 · 9!        9!
+  Mass in a central copy of the simplex. For 0 < c ≤ 1 let Dc p = 12 1 + c(p − 12 1), and write
+dµ = 9!h21 dp. The alternant gives Hλ (Dc p) = c3 Hcλ (p), with the same identity at repeated shifts
+by continuity. Since the Jacobian of Dc is c3 , the full-chamber formula applied to the shifts cλ gives
+the exact mass                         ∫︂
+                                               ρ(p) dp = 42c9 .                                     (4)
+                                          Dc Ω
+For example, D1/3 Ω is omitted up to the null plane r = 3/2: its coordinates lie between 1/3 and 2/3,
+so z − x < 1/2 and k > 2/3. Its half with r < 3/2 has r > 1 and σ > 1/2 and lies in N ; reflection
+handles the other half. This already bounds the retained mass by 42(1 − 3−9 ). A larger central
+copy gives a stronger obstruction once we control its intersection with U .
+   A pointwise bound for the density. To estimate the mass that U can capture inside a central copy,
+we compare ρ with the one-height density. We claim
+                                         ρ(p) dp ≤ 155
+                                                    6 dµ(p).                                         (5)
+Write P (X) = Bv(X) with B real and G = B T B, and let A be the symmetric trilinear polarization
+of P , extended complex linearly in each slot. For three vectors zj ∈ Cm with unimodular coordinates,
+set X(θ) = 3j=1 ℜ(eiθj zj ), with independent uniform angles. The (1, 1, 1) Fourier coefficient of
+             ∑︁
+
+P (X(θ)) equals (6/8)A(z1 , z2 , z3 ): the three positive frequencies can be assigned to the slots in six
+ways. The opposite coefficient is its conjugate. By Parseval and (2),
+                                           ∑︂
+2(6/8)2 ∥A(z1 , z2 , z3 )∥2 ≤ E∥P (X)∥2 =      wk E Xk (θ)6 = W E(cos θ1 +cos θ2 +cos θ3 )6 = W 465/16.
+                                          k
+12                                          QIHANG WANG
+
+
+Indeed each coordinate Xk (θ) has the law of cos θ1 + cos θ2 + cos θ3 , and the even multiplicities
+(6, 0, 0), (4, 2, 0), (2, 2, 2) contribute 3(5/16), 6 · 15(3/8)(1/2) and 90(1/2)3 . This proves ∥A∥2 ≤
+(155/6)W at every such triple.
+   At fixed p ∈ Ω, the Pieri kernel defining hb (p) is positive as a measure, has mass h1 (p), and its
+integral is invariant under permutation of the three input coordinates by [33, (2), Lemmas 5–6]
+(the finite coefficients count the product of three elementary symmetric functions). Divide this
+measure by h1 (p) > 0, and denote the resulting expectation by Ep . For its coordinates u1 , u2 , u3 ,
+set (zj )k = eiλk (uj −1/2) . The integral of each elementary cubic symbol is unchanged by averaging
+over the six permutations of its slots. That average is precisely its trilinear polarization, also when
+indices coincide. Thus BH(p) = h1 (p)Ep A(z1 , z2 , z3 ). Squaring and applying Jensen proves (5).
+   The intersection with the test region. Take c = 501/1000. The scalar mass of the intersection is
+the rational number
+                                             675216118756674932315925695965025599
+                      b = µ(U ∩ Dc Ω) =                                               .
+                                           986911342592000000000000000000000000000
+The rational computation uses the inequalities defining N directly. On each of the five σ intervals
+write f (σ) = (A + Bσ)/D. The inequality x ≥ kf (σ) becomes (A + 2B)k − Dx ≤ B. Intersect these
+half-spaces, the order and trace inequalities, and, where required, x ≤ 4k − 2, with x ≥ (1 − c)/2
+and z ≤ (1 + c)/2. The last two inequalities suffice for the entire ordered triple. In each resulting
+polyhedron enumerate the intersections of triples of independent face planes and retain the feasible
+vertices. Triangulate each distinct polygonal face and cone it to the mean of all vertices. This
+partitions the polyhedron up to faces; lower-dimensional pieces have zero mass. Integrate the squared
+gaps by the barycentric formula of Section 4 and subtract twice the sum from 42c9 . Reflection
+preserves the central copy. At c = 1/2 the same calculation gives 319451163821/505298607407104
+for the retained scalar mass.
+   With the cube constraints removed, this construction partitions N into 66 tetrahedra. Repeating
+the ten-height integration on this second partition confirms the enclosure in Section 4. The two
+partitions use the same interval integration routine.
+   The mass on U outside the central copy is at most 42(1 − c9 ) by positivity and (4). Equation (5)
+bounds the mass on U inside it by 155b/6. Adding these quantities gives
+                                        248311757712739951925351835829279765306661
+  C(G, λ; U ) ≤ 42 − 42c9 + 155   6 b = 5921468055552000000000000000000000000000 < 41.934155. □
+
+                                     6. Concluding remarks
+   For a single height the test region U determines the bound 9! U h21 . With several heights one can
+                                                                  ∫︁
+vary the sum-of-squares decomposition while keeping the arithmetic tests fixed. On the present
+region this improves the bound by more than 0.1014. The proof of Theorem 1.2 also gives a necessary
+condition on any test region U ′ for which a sequence of projection bounds tends to 42. For every
+0 < c ≤ 1 one must have µ(U ′ ∩ Dc Ω) ≥ (6/155)µ(Dc Ω). Thus the tests must capture a fixed
+proportion of the one-height mass in every such copy of the simplex, however small.
+   Several questions remain.
+    (1) What is the supremum of C(G, λ; U ) over all finite certificates? It lies between 41.7623 and
+        41.934155. For fixed shifts it is the value of a semidefinite program. For equally spaced
+        shifts the numerical optimum still grows with the number of heights (Section 3.2), and we
+        do not know its limit.
+    (2) The pointwise constant 155/6 in (5) treats all certificates alike. A sharper description of the
+        attainable densities would lower the ceiling.
+    (3) As three shifts tend to a common shift, the mixed cubic tends to the cube of Z at that
+        height. Divided differences can instead produce terms involving derivatives of Z. Can such
+        limits, or a continuous family of shifts, give stronger bounds?
+                                         COUPLING NEARBY HEIGHTS                                                 13
+
+
+    (4) Enlarging U by a set of positive measure strictly increases the one-height bound. For fixed
+        c, the upper bound 42(1 − c9 ) + (155/6)µ(U ∩ Dc Ω) increases only if the enlargement adds
+        positive mass inside Dc Ω. How does the gain from coupling depend on where new arithmetic
+        tests are available?
+
+                                             Acknowledgments
+  The author acknowledges GeWu SciLab for providing the collaborative research environment in
+which this project was developed. Bohrium’s Large Knowledge Model (LKM) helped locate the
+work of Durkan and Page [16] on amplified moments.
+
+                                Disclosure of automated assistance
+   Qwen4-Max and DeepSeek-V4.1-Flash in the GeWu research group, together with OpenAI GPT-
+6.2 Astra and Anthropic Claude Opus 5.5, assisted with the multi-height construction, the pairing
+argument and the projection bound. Their contributions also included the search for rational
+certificates, the development and testing of the verification programs, and the drafting and revision
+of the manuscript.
+
+                                                 References
+ [1] L. Alpöge, untitled announcement of a proof of the Riemann hypothesis, alpo.ge/remark.pdf (20 November 2026);
+     Lean formalization at github.com/leanprover-community/riemann-hypothesis.
+ [2] S. Bettin, H. M. Bui, X. Li and M. Radziwill, A quadratic divisor problem and moments of the Riemann
+     zeta-function, J. Eur. Math. Soc. 22 (2020), 3953–3980. doi:10.4171/JEMS/999.
+ [3] S. Bettin, V. Chandee and M. Radziwill, The mean square of the product of the Riemann zeta-function with
+     Dirichlet polynomials, J. Reine Angew. Math. 729 (2017), 51–79. doi:10.1515/crelle-2014-0133.
+ [4] D. Bump and A. Gamburd, On the averages of characteristic polynomials from classical groups, Comm. Math.
+     Phys. 265 (2006), 227–274. doi:10.1007/s00220-006-1503-1.
+ [5] V. Chandee, On the correlation of shifted values of the Riemann zeta function, Q. J. Math. 62 (2011), 545–572.
+     doi:10.1093/qmath/haq008.
+ [6] J. B. Conrey, The fourth moment of derivatives of the Riemann zeta-function, Quart. J. Math. Oxford Ser. (2)
+     39 (1988), 21–36. doi:10.1093/qmath/39.1.21.
+ [7] J. B. Conrey, D. W. Farmer, J. P. Keating, M. O. Rubinstein and N. C. Snaith, Autocorrelation of random
+     matrix polynomials, Comm. Math. Phys. 237 (2003), 365–395. doi:10.1007/s00220-003-0852-2.
+ [8] J. B. Conrey, D. W. Farmer, J. P. Keating, M. O. Rubinstein and N. C. Snaith, Integral moments of L-functions,
+     Proc. London Math. Soc. (3) 91 (2005), 33–104. doi:10.1112/S0024611504015175.
+ [9] J. B. Conrey and A. Ghosh, On mean values of the zeta-function, Mathematika 31 (1984), 159–161.
+     doi:10.1112/S0025579300010767.
+[10] J. B. Conrey and A. Ghosh, A conjecture for the sixth power moment of the Riemann zeta-function, Int. Math.
+     Res. Not. 1998 (1998), no. 15, 775–780. doi:10.1155/S1073792898000476.
+[11] J. B. Conrey and S. M. Gonek, High moments of the Riemann zeta-function, Duke Math. J. 107 (2001), 577–604.
+     arXiv:math/9902162.
+[12] J. B. Conrey and J. P. Keating, Moments of zeta and correlations of divisor-sums: I, Philos. Trans. Roy. Soc. A
+     373 (2015), 20140313. doi:10.1098/rsta.2014.0313.
+[13] M. J. Curran, Correlations of the Riemann zeta function, Mathematika 70 (2024), no. 4, e12268.
+[14] C. de Boor, Divided differences, Surv. Approx. Theory 1 (2005), 46–69.
+[15] A. de Faveri and M. Pandey, The sixth moment of the Riemann zeta function, arXiv:2610.01035 (2026).
+[16] B. Durkan and T. Page, Amplified moments of the Riemann zeta function, arXiv:2606.27323v2 (2026).
+[17] N. Fraccaro, A lower bound for the sixth moment of the Riemann zeta function, Hexagon preprint 2610.00634v3
+     (2026).
+[18] GeWu SciLab, Moduli with a common factor and the sixth moment of the Riemann zeta function, version 1,
+     Zenodo (2026). doi:10.5281/zenodo.24715917.
+[19] GeWu SciLab, A lower bound for the sixth moment of the Riemann zeta function, version 2, Zenodo (2026).
+     doi:10.5281/zenodo.24867587.
+[20] R. R. Hall, The behaviour of the Riemann zeta-function on the critical line, Mathematika 46 (1999), 281–313.
+     doi:10.1112/S0025579300007762.
+14                                                QIHANG WANG
+
+
+[21] G. H. Hardy and J. E. Littlewood, Contributions to the theory of the Riemann zeta-function and the theory of
+     the distribution of primes, Acta Math. 41 (1916), 119–196. doi:10.1007/BF02422942.
+[22] A. J. Harper, Sharp conditional bounds for moments of the Riemann zeta function, arXiv:1305.4618 (2013).
+[23] W. Heap and K. Soundararajan, Lower bounds for moments of zeta and L-functions revisited, Mathematika 68
+     (2022), 1–14. doi:10.1112/mtk.12115.
+[24] D. R. Heath-Brown, The twelfth power moment of the Riemann zeta-function, Quart. J. Math. Oxford Ser. (2)
+     29 (1978), 443–462. doi:10.1093/qmath/29.4.443.
+[25] D. R. Heath-Brown, Fractional moments of the Riemann zeta-function, J. London Math. Soc. (2) 24 (1981),
+     65–78. doi:10.1112/jlms/s2-24.1.65.
+[26] C. P. Hughes and M. P. Young, The twisted fourth moment of the Riemann zeta function, J. Reine Angew. Math.
+     641 (2010), 203–236. doi:10.1515/crelle.2010.034.
+[27] A. E. Ingham, Mean-value theorems in the theory of the Riemann zeta-function, Proc. London Math. Soc. (2) 27
+     (1928), 273–300. doi:10.1112/plms/s2-27.1.273.
+[28] A. Ivić, The Theory of Hardy’s Z-Function, Cambridge Tracts in Mathematics 196, Cambridge University Press,
+     Cambridge, 2013. doi:10.1017/CBO9781139236973.
+[29] J. P. Keating and N. C. Snaith, Random matrix theory and ζ(1/2 + it), Comm. Math. Phys. 214 (2000), 57–89.
+     doi:10.1007/s002200000261.
+[30] I. G. Macdonald, Symmetric Functions and Hall Polynomials, 2nd ed., Oxford University Press, Oxford, 1995.
+[31] N. Ng, The sixth moment of the Riemann zeta function and ternary additive divisor sums, Discrete Anal. (2021),
+     Paper No. 6, 60 pp. arXiv:1610.04977v3.
+[32] N. Ng, Q. Shen and P.-J. Wong, Shifted moments of the Riemann zeta function, Canad. J. Math. 76 (2024),
+     1556–1586. doi:10.4153/S0008414X23000548.
+[33] C. O’Neill, M. Kirkby, Astra and Fable, An improved lower bound for the sixth moment of the Riemann zeta
+     function, authors’ preprint (24 November 2026).
+[34] P. A. Parrilo, Semidefinite programming relaxations for semialgebraic problems, Math. Program. Ser. B 96 (2003),
+     293–320. doi:10.1007/s10107-003-0387-5.
+[35] M. Radziwill and K. Soundararajan, Continuous lower bounds for moments of zeta and L-functions, Mathematika
+     59 (2013), 119–128. arXiv:1202.1351.
+[36] K. Soundararajan, Moments of the Riemann zeta function, Ann. of Math. (2) 170 (2009), 981–993.
+     doi:10.4007/annals.2009.170.981.
+[37] N. Watt, Kloosterman sums and a mean value for Dirichlet polynomials, J. Number Theory 53 (1995), 179–210.
+     doi:10.1006/jnth.1995.1086.
+
+     School of Mathematical Sciences, Peking University, Beijing 100871, China
+     Email address: 2501110049@stu.pku.edu.cn
+

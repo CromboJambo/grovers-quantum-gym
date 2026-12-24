@@ -498,6 +498,17 @@ pub fn show_riemann_station() {
         println!();
     }
 
+    // Prime-existence formalization artifact (see papers/riemann_primes_between_cubes/)
+    println!("\n=== RELATED: PRIMES BETWEEN CUBES — A LEAN FORMALIZATION ARTIFACT ===");
+    println!("Chen (arXiv:2612.13952) formalizes in Lean 4: between n³ and (n+1)³ there is");
+    println!("always a prime. For n ≥ 511 via Schoenfeld's explicit Chebyshev bound; below the");
+    println!("threshold the kernel checks Pratt certificates. Final declarations do not assume");
+    println!("RH — the Schoenfeld bound is imported from a pinned Lean formalization of it.");
+    println!("Per the paper: the contribution is the formalization + verification artifacts,");
+    println!("not a new prime-gap theorem. External artifact — this station's formalization");
+    println!("status is unchanged by it.");
+    println!("  Reference: papers/riemann_primes_between_cubes/paper.pdf");
+
     // Part 4: Prime Number Theorem and RH
     println!("\\n=== PART 4: PRIME NUMBER THEOREM AND RH ===");
     println!("PNT: π(x) ~ Li(x) as x→∞ (ratio approaches 1)\\n");
@@ -553,6 +564,19 @@ pub fn show_riemann_station() {
     println!("Reference: papers/riemann_zeta_champions/paper.pdf (RH-conditional computation;");
     println!("not a proof of RH — see README.md attribution note)\n");
 
+    // Zeta-statistics attachments, Dec 2026 batch (see papers/riemann_sixth_moment/, papers/riemann_zeta_clt/)
+    println!("\n=== RELATED: EXTREMAL & DISTRIBUTIONAL ZETA STATISTICS (Dec 2026) ===");
+    println!("Sixth moment (Wang, arXiv:2612.15262 — UNCONDITIONAL): the Conrey–Ghosh conjecture");
+    println!("says the normalized sixth moment of |ζ(½+it)| tends to 42; Wang proves the liminf");
+    println!("exceeds 41.7623 (previous bound 41.6609) by coupling Hardy's function at ten");
+    println!("heights via a polynomial identity + Dirichlet-polynomial projection, recovering");
+    println!("nearly 30% of the gap to 42 on the test region.");
+    println!("Central limit theorem (Ji, arXiv:2612.11409): smoothed integrals of Hardy's Z and");
+    println!("of Z(u)² − log(|u|/2π) − 2γ converge to the standard Gaussian when the center is");
+    println!("uniform in [T,2T] — Gaussian FLUCTUATIONS of smoothed integrals, a different");
+    println!("story from the GUE spacing statistics above and from champion record values.");
+    println!("  References: papers/riemann_sixth_moment/paper.pdf, papers/riemann_zeta_clt/paper.pdf");
+
     println!("=== ARCHITECTURAL INSIGHT ===");
     println!("This station demonstrates preserving multiple mathematical");
     println!("representations and studying their relationships:");
@@ -584,6 +608,16 @@ pub fn show_riemann_station() {
     println!("development); the cross-proof comparison is source analysis, not formalized.");
     println!("The underlying announced ERH proofs themselves are NOT verified in this repo.");
     println!("  Reference: papers/arithmetic_tensor_geometry/paper.pdf");
+
+    println!("\n=== RELATED: RH AS AN ESTIMATION-THEORETIC EQUIVALENCE ===");
+    println!("Caprio (arXiv:2612.15215, in the spirit of Broughan) constructs a statistical");
+    println!("experiment over credal sets and proves: uniform estimation guarantees across the");
+    println!("entire credal set exist IFF the Riemann Hypothesis holds. The equivalence and");
+    println!("principal supporting results are Lean-verified without extra axioms (per abstract;");
+    println!("artifact not inspected here). The biconditional is unconditional — RH itself");
+    println!("remains open. A probability-theory paper (math.PR primary): an RH equivalence,");
+    println!("not progress on RH.");
+    println!("  Reference: papers/riemann_imprecise_probabilist/paper.pdf");
     println!("=== RIEMANN HYPOTHESIS STATION COMPLETE ===");
 }
 

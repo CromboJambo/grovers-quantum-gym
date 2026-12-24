@@ -1,0 +1,924 @@
+                                                                  Bernhard Riemann, the Imprecise Probabilist
+
+
+                                                                                                 Michele Caprio1
+
+
+                                                                 Abstract                                      ties, namely taking a walk—the city’s architecture and
+                                            In the spirit of Broughan’s work, we establish a new               history, I must say, positively encourage the habit. A stop
+                                            equivalent formulation of the Riemann Hypothesis                   at the celebrated Blackwell’s bookshop was therefore al-
+                                                                                                               most inevitable. There, I was struck by Kevin Broughan’s
+
+
+
+
+arXiv:2612.15215v1 [math.PR] 9 Dec 2026
+                                            within the theory of imprecise probabilities. We con-
+                                            struct a statistical experiment in which the aim is to             three volumes [4–6] on the Equivalents of the Riemann
+                                            estimate the probability of success under a different              Hypothesis, which I could not help but buy.
+                                            input distribution from the one used to collect the                   Having found some time to browse through them, the
+                                            observations, given a convex set of plausible pop-                 idea that another equivalent formulation of the Riemann
+                                            ulation distributions, called a credal set. We know                Hypothesis (RH) might be found within the theory of
+                                            neither which of these distributions describes the                 imprecise probabilities started to take shape. And while
+                                            population, nor the response function governing                    three volumes ought to have discouraged further work
+                                            the probability of success; nevertheless, a single pro-            on this, they had the opposite effect.
+                                            cedure can estimate this probability with arbitrarily                 Levent Alpöge’s subsequent announcement of a proof
+                                            small expected absolute error, for each distribution               of RH developed with Claude, the ensuing formal veri-
+                                            in the credal set. For any prescribed accuracy, a com-             fication effort, and several attempts to explain its argu-
+                                            mon sample size suffices for all admissible response               ments encouraged me to investigate the question seri-
+                                            functions, although it may vary across the credal set.             ously with Astra’s assistance. On 21 November 2026, the
+                                            This guarantee can be extended uniformly across                    Lean FRO and Mathlib Initiative certified both the for-
+                                            the entire credal set if and only if the Riemann Hy-               mal statement and proof, and efforts to produce a human
+                                            pothesis holds. For more general families of popula-               readable exposition are ongoing [1, 18, 26]; the result we
+                                            tion distributions, we characterise when such uni-                 present here uses none of Alpöge’s argument, and has
+                                            form guarantees are possible and determine exactly                 a distinctly statistical flavour. As it turns out, a seem-
+                                            how much estimation error, if any, remains unavoid-                ingly innocent question about statistical inference under
+                                            able even with arbitrarily many observations. The                  imprecision leads us straight to the Riemann Hypothesis.
+                                            equivalence and its principal supporting results are               1.1. The Statistical Question. Consider the follow-
+                                            formally verified in Lean, without additional math-                ing Gedankenexperiment (thought experiment): a device
+                                            ematical axioms.                                                   plays sounds at different levels of intensity. For each indi-
+                                            Keywords. Imprecise probability, Riemann Hy-                       vidual, we select an intended sound level at random, in-
+                                            pothesis, Uniform consistency, Population uncer-                   dependently of their age. The sound level actually reach-
+                                            tainty, Statistical identification                                 ing them may differ from the intended level, owing, for
+                                          A Thank You Note. There is something of Hilbert’s                    example, to imperfections in the device or variations in
+                                          ambition for mechanical reasoning in the pleasure of                 how the headphones are worn. We record the individ-
+                                          watching Lean check a proof. Astra, which helped me                  ual’s age, the intended sound level and whether they
+                                          greatly in developing the mathematics of this paper, can             report hearing the sound; we do not observe the actual
+                                          be thought of as a distant descendant of Hilbert’s vision            sound level. We assume, however, that the difference
+                                          of an Entscheidungsmaschine. With Riemann’s work in                  between the intended and actual levels has a known
+                                          Göttingen and Thomas Augustin’s contributions to Im-                 probability distribution that may depend on age, but not
+                                          precise Probability theory in mind, this paper is a thank            on the intended level.
+                                          you note to German mathematics. The full disclosure of                  Now consider a hypothetical change in how the sound
+                                          AI assistance appears below.                                         is delivered. The actual sound level would be drawn from
+                                                                                                               a prescribed distribution, independently of age. The pop-
+                                               1. A Question From Blackwell’s                                  ulation would remain the same, as would the probabil-
+                                                                                                               ity of hearing at any given age and actual sound level.
+                                            During a somewhat recent visit to Oxford, I found the
+                                                                                                               We wish to estimate the probability that an individual
+                                          time to indulge in one of my favourite intellectual activi-
+                                                                                                               drawn from this population would hear a sound under
+                                             1 Department of Computer Science, University of Warwick, UK       the new conditions. We collect no observations under
+
+
+                                                                                                           1
+those conditions: our estimate must use only the obser-                that vanishes as 𝑥 grows. The Riemann Hypothesis (RH)
+vations from the original experiment; Figure 1 illustrates             is equivalent to the much finer bound [4]
+the two scenarios.                                                                               √
+   Our knowledge of the population is imprecise: a credal                     𝜋(𝑥) − Li(𝑥) = 𝑂( 𝑥 log 𝑥),      𝑥 → ∞.
+set specifies the age distributions we regard as plausi-
+ble; one unknown member of this set generates the en-                     For a complex number 𝑧 with real part ℜ𝑧 ∑∞> 1, the
+tire sample. We also do not know the response function,                Riemann zeta function is defined as 𝜁(𝑧) = 𝑚=1 𝑚−𝑧 .
+which gives the probability of hearing at a given age                  Its connection with the distribution of prime numbers
+and actual sound level, but assume that it belongs to a                becomes apparent through Euler’s product formula,
+prescribed class.                                                                                 ∏         1
+   We measure accuracy by the expected absolute differ-                                 𝜁(𝑧) =                   ,
+                                                                                                 𝑝 prime
+                                                                                                         1 − 𝑝−𝑧
+ence between the estimated and true probabilities under
+the new conditions. The following distinction is central
+                                                                       where the product∑is taken over all prime numbers. Al-
+to the paper.                                                                                 ∞
+                                                                       though the series 𝑚=1 𝑚−𝑧 converges only for ℜ𝑧 > 1,
+                                                                       the zeta function can be extended beyond this region, in
+ The equivalence in words                                              particular to 0 < ℜ𝑧 < 1, known as the critical strip.
+ For the experiment and credal set constructed below:                     A classical identity known as the functional equation
+                                                                       relates 𝜁(𝑧) to 𝜁(1 − 𝑧). The zeros of 𝜁 at the negative
+ At each fixed population. One estimation procedure                    even integers follow directly from this identity and are
+ achieves any prescribed accuracy with sufficiently many
+                                                                       therefore known as the trivial zeros. All other zeros lie
+ observations. The required sample size may depend on the
+                                                                       in the critical strip. The Riemann Hypothesis states that
+ population distribution.
+                                                                       all these nontrivial zeros lie on the vertical line ℜ𝑧 =
+ Across the whole credal set. The same procedure                       1∕2, known as the critical line. The functional equation
+ achieves every prescribed accuracy with a sample size that            also implies that if 𝑧 is a nontrivial zero, so is 1 − 𝑧.
+ is independent of the population distribution if and only if          Consequently, RH is equivalent to the absence of zeros in
+ the Riemann Hypothesis holds.
+                                                                       the region 1∕2 < ℜ𝑧 < 1 [5]. It is this latter formulation
+ Both guarantees are uniform over the permitted response               that we shall use in what follows.
+ functions. Theorem 4.2 gives the formal statement.
+                                                                       1.3. Where the Imprecision Enters. Returning to our
+                                                                       hearing experiment, a sequence of distributions in our
+   The second demand is stronger. For a given accuracy,                credal set may converge to one that assigns positive prob-
+the required sample size may be finite at every popula-                ability to a particular age. Suppose that, for individuals
+tion yet unbounded across the credal set. In comparing                 of that age, two different response functions give the
+these demands, we change the scope of the guarantee;                   same probability of hearing a sound at every intended
+each sample still comes from one fixed population.                     sound level used in the original experiment. No matter
+   This distinction is well known, including within im-                how many observations we collect from individuals of
+precise probability theory [7, 31]. Our contribution is to             that age, we cannot distinguish between the two func-
+characterise what determines the uniform guarantee in                  tions under the original experimental conditions; yet the
+this experiment. Two response functions may generate                   two functions may give different probabilities of success
+almost indistinguishable observations under the origi-                 when the actual sound levels follow the new prescribed
+nal conditions while implying different probabilities of               distribution.
+hearing under the new ones. We show how limiting pop-                     There is, however, a further subtlety. It seems reason-
+ulation distributions can sustain this ambiguity, and de-              able to assume that small changes in age or sound in-
+termine exactly how much estimation error it can leave.                tensity should lead to correspondingly small changes
+The choice of the input error distribution will connect                in the probability of hearing a sound. We formalise this
+this statistical obstruction to the zeros of the Riemann               assumption by imposing a common Lipschitz bound on
+zeta function.                                                         the response functions. Suppose now that the limiting
+1.2. Enough Number Theory to Ask the Question.                         distribution assigns positive probability to other ages in
+Primes are deterministic, but their irregular spacing in-              every interval around the age at which the two response
+vites a familiar statistical comparison: a general trend               functions cannot be distinguished. Although observa-
+and deviations from it. If 𝜋(𝑥) counts primes not exceed-              tions from individuals of that particular age alone do
+                     𝑥
+ing 𝑥 and Li(𝑥) = ∫2 1∕ log 𝑡d𝑡, the prime number theo-                not suffice to resolve the ambiguity, observations from
+                                           𝜋(𝑥)                        individuals of neighbouring ages may provide the miss-
+rem [4, Section 4.2] states that lim𝑥→∞            = 1. In other       ing information. We show that, in our experiment, this
+                                           Li(𝑥)
+words, the logarithmic integral Li(𝑥) approximates the                 is indeed sufficient. If, on the other hand, there is an
+number of primes not exceeding 𝑥 with a relative error                 interval around the age in question in which the limiting
+
+
+                                                                   2
+               Same population; same probability of hearing at a given age and actual sound level
+
+                    Original experiment                                           Hypothetical experiment
+                    Observations collected                                        Probability to be estimated
+     Known age-dependent error law                                           Independent of age
+
+       Assigned            Actual             Hearing                   Prescribed
+                                                                                           Actual               Hearing
+      sound level        sound level          response                    input
+                                                                                         sound level            response
+        recorded         unobserved           recorded                 distribution
+
+                    Age is also recorded.                                     What is the probability of hearing?
+             Repeat for independent individuals.                              No observations are collected here.
+
+
+                                                  Estimate the probability
+                                                 under the new conditions
+
+Figure 1. The thought experiment compares two ways of generating the actual sound level. Only the original experiment
+          supplies data: age, assigned sound level and hearing response. These observations are used to estimate the
+          probability of hearing under the hypothetical input distribution. The population distribution and the response
+          function are unchanged. Section 2 gives the mathematical formulation and chooses a Gaussian distribution
+          for the new input.
+
+
+distribution assigns positive probability only to that age,         estimation guarantee. Section 4 then constructs the er-
+then the ambiguity can persist. We shall characterise               ror distributions that connect those ambiguities to RH.
+precisely when this occurs.                                         Section 5 explains which other population assessments
+   One may reasonably wonder at this point what any of              permit uniform learning, and Section 6 returns to the
+this has to do with prime numbers. The connection lies              implications for statistical inference under imprecision.
+in the distribution of the difference between the intended
+and actual inputs. As we shall see, for the family of distri-         2. An Experiment With an Imprecise
+butions we introduce below, whether observations from                             Population
+individuals of a given age suffice to distinguish differ-             Let us now give a mathematical formulation of the
+ent response functions is determined by the zeros of the            experiment described above. We first specify what we ob-
+Riemann zeta function.                                              serve and what we wish to estimate, and then formalise
+   The mathematical connection builds on a rich litera-             our partial knowledge of the population.
+ture. Salem characterised RH through the uniqueness
+of solutions to an integral equation [24, 27], and our ap-          2.1. What is Sampled and What is Sought. Let 𝐼 =
+proach draws on the same mathematical ideas and on                  (1∕2, 1) and 𝐽 = [−1, 1]. Let 𝑆 ∈ 𝐼 denote a numerical
+classical results on the completeness of location families          characteristic of an individual sampled at random from
+[14, 32]. Related work includes probabilistic equivalents           the population, which in our hearing experiment cor-
+of RH [9, 22] and formulations arising from inverse spec-           responds to their rescaled age. We assume that 𝑆 ∼ 𝜈,
+tral problems [16]. Our work continues a tradition span-            where 𝜈 is an unknown Borel probability measure on
+ning at least three decades at the intersection of IP theory        𝐼. Let 𝐴 ∼ Unif (𝐽) be the intended input (the rescaled
+and number theory, in which finitely additive probabil-             sound intensity in our hearing experiment), indepen-
+ities have been used to investigate uniformity on the               dent of 𝑆, and denote its law by 𝐻. The actual input
+integers and the probabilities of primality and coprimal-           𝑋 = 𝐴 + 𝑈𝑆 (the sound intensity reaching the individual
+ity [15, 19, 28, 29]. What distinguishes our contribution           in our hearing experiment) differs from the intended
+is the equivalence between RH and uniform learnability              input by 𝑈𝑆 . Conditional on 𝑆 = 𝑠, this deviation has
+of a probability of success from independent and iden-              known density 𝑘𝑠 and is independent of 𝐴.
+tically distributed (IID) observations across a particular             The unknown response function is
+population assessment. More generally, we characterise                        𝑞(𝑠, 𝑥) ∶= Pr(𝑌 = 1 ∣ 𝑆 = 𝑠, 𝑋 = 𝑥),
+how the supports of limiting population distributions
+                                                                    the probability that an individual of age 𝑠 reports hear-
+determine whether uniform learning is possible.
+                                                                    ing a sound whose actual level is 𝑥. Conditional on age
+   The argument proceeds in three stages. Section 2 spec-
+                                                                    and actual level, we assume that the response does not
+ifies the observations, the probability to be estimated and
+                                                                    depend on the intended level,
+the population assessment. Section 3 shows how ambigu-
+ities at limiting populations determine the best uniform                        𝑌 ∣ 𝑆, 𝑋, 𝐴 ∼ Bernoulli(𝑞(𝑆, 𝑋)).
+
+
+                                                                3
+We observe only 𝑂 = (𝑆, 𝐴, 𝑌); the actual input 𝑋 is                              any estimation procedure can provide. Note that a single
+hidden. Writing 𝑞𝑠 (𝑥) ≡ 𝑞(𝑠, 𝑥), the success probability                         pair (𝜈, 𝑞) governs all 𝑛 observations; neither unknown
+conditional on the variables we observe is                                        quantity changes as we collect data.
+                                                                                     We say that the probability of success is uniformly
+            Pr(𝑌 = 1 ∣ 𝑆 = 𝑠, 𝐴 = 𝑎) = (𝐾𝑠 𝑞𝑠 )(𝑎),                               learnable over ℳ if there exists a sequence of estimators
+                                                                                  whose expected absolute error tends to zero uniformly
+              (𝐾𝑠 𝑞𝑠 )(𝑎) ∶= ∫ 𝑞(𝑠, 𝑎 + 𝑦)𝑘𝑠 (𝑦) d𝑦.
+                                   ℝ
+                                                                                  over 𝜈 ∈ ℳ and 𝑞 ∈ 𝒬, or, equivalently, if 𝑅𝑛 (ℳ) → 0.
+                                                                                  An Easy Case to Keep in View. Imprecise knowledge
+Here, 𝐾𝑠 is the averaging operator induced by the known
+                                                                                  of the population need not prevent us from estimating
+error density 𝑘𝑠 . The observations therefore reveal an
+                                                                                  the probability of success. To see this, suppose that we
+average of the unknown response over possible actual
+                                                                                  know that 𝑞(𝑠, 𝑥) = 𝑟(𝑠), meaning that the probability
+sound levels. This is a Berkson error model [10, 20].
+                                                                                  of hearing a sound depends on the individual’s age, but
+   As discussed above, we assume that small changes in
+                                                                                  not on the sound level. Changing the distribution of the
+an individual’s characteristic or in the actual input lead
+                                                                                  actual inputs then leaves the probability of success un-
+to correspondingly small changes in the probability of
+                                                                                  changed, and we have 𝑇 = ∫𝐼 𝑟(𝑠) 𝜈(d𝑠) under both ex-
+success. More precisely, throughout the paper, 𝒬 denotes
+                                                                                  perimental conditions. The observed responses are thus
+the fixed class of functions 𝑞 ∶ 𝐼 × ℝ → [0, 1] satisfying
+                                                                                  IID Bernoulli random variables with parameter 𝑇. The
+             |𝑞(𝑠, 𝑥) − 𝑞(𝑡, 𝑦)| ≤ |𝑠 − 𝑡| + |𝑥 − 𝑦|.                  (1)        proportion of successes 𝑌 𝑛 among the 𝑛 observations
+                                                                                  satisfies
+The common Lipschitz bound is particularly important                                               √              √
+because it allows information about the response at one                                                              𝑇(1 − 𝑇)      1
+                                                                                      𝔼|𝑌 𝑛 − 𝑇| ≤ Var(𝑌 𝑛 ) =                 ≤ √ ,
+value of 𝑆 to inform us about the response at neighbour-                                                                 𝑛       2 𝑛
+ing values.
+   To define the probability we wish to estimate, con-                            regardless of the population distribution 𝜈 and the re-
+sider a hypothetical protocol in which the actual input                           sponse function 𝑟. We can therefore guarantee arbitrarily
+is drawn from 𝑁(0, 𝜏2 ), independently of 𝑆. The parame-                          accurate estimation without knowing either of them.
+ter 𝜏 > 0 is fixed independently of the sample size. The                             When the response also depends on the actual input,
+population distribution 𝜈 and the response function 𝑞                             though, changing its distribution may change the proba-
+are the same as in the original experiment. If ℎ𝜏 denotes                         bility of success. The question is whether we can estimate
+the Gaussian density, the probability of hearing under                            this new probability using only the observations from
+this protocol is                                                                  the original experiment.
+                                                                                  2.2. Knowing an Interval, Not a Distribution. Re-
+               𝑇𝜈,𝑞 = ∫ ∫ 𝑞(𝑠, 𝑥)ℎ𝜏 (𝑥) d𝑥 𝜈(d𝑠).                      (2)        turning to our hearing experiment, suppose that we
+                           𝐼 ℝ                                                    cannot specify the distribution of (rescaled) ages in the
+No observations from this hypothetical protocol are avail-                        population, but can express our partial knowledge of it
+able: we must estimate 𝑇𝜈,𝑞 from independent observa-                             through a random interval. Put 𝑐 = 3∕4 and 𝑑 = 1∕4,
+tions 𝑂1 , … , 𝑂𝑛 with common law 𝑃𝜈,𝑞 , where 𝑃𝜈,𝑞 is the                        and let 𝑅 ∼ Unif (0, 𝑑).3 We require that
+distribution of the original observed triple (𝑆, 𝐴, 𝑌).
+                                                                                                         𝑆 ∈ [𝑐 − 𝑅, 𝑐 + 𝑅]                        (3)
+   Given a nonempty class ℳ of plausible population
+distributions, we wish to determine how accurately 𝑇𝜈,𝑞                           almost surely, but impose no further restrictions on how
+can be estimated without knowing either 𝜈 or 𝑞. To this                           𝑆 is selected from this interval; in particular, the selection
+end, we define                                                                    may itself be random. The farther a value is from 𝑐, the
+                                                    |ˆ           ||               less likely it is to belong to the random interval, thus
+           𝑅𝑛 (ℳ) = inf           sup        𝔼𝑃⊗𝑛 |||𝑇 𝑛 − 𝑇𝜈,𝑞 || ,
+                          ˆ𝑛 𝜈∈ℳ, 𝑞∈𝒬
+                          𝑇                    𝜈,𝑞                                limiting the probability that can be assigned to that value.
+                                                                                     We denote by 𝒦0 the family of all marginal distribu-
+where the infimum is taken over all Borel measurable                              tions of 𝑆 obtained from joint distributions of (𝑅, 𝑆) sat-
+estimators based on the 𝑛 observations and taking values                          isfying 𝑅 ∼ Unif (0, 𝑑) and (3) almost surely. For the
+in [0, 1].2                                                                       equivalence between RH and uniform learnability es-
+   For any given estimator, the supremum represents its                           tablished in Theorem 4.2, we restrict our attention to
+largest possible expected absolute error across all plau-                         the members of 𝒦0 that have densities with respect to
+sible population distributions and response functions.                            Lebesgue measure, and denote this family by ℳac .
+By taking the infimum, we seek the best guarantee that
+                                                                                      3 The random radius 𝑅 serves only to describe our partial knowl-
+     2 Restricting the estimates to this interval entails no loss of gener-       edge of the population distribution and is not an additional observed
+ality, since 𝑇𝜈,𝑞 is itself a probability.                                        variable.
+
+
+                                                                              4
+   Representing partial probabilistic knowledge through            limits of admissible ones. We now establish why these
+the distributions of selections from random sets is well           limits matter for uniform estimation of the probability
+established in the IP literature [2, 21]. Both 𝒦0 and ℳac          of success.
+are convex, and taking lower and upper envelopes of ex-               Before returning to ℳac and 𝒦0 , we establish a more
+pectations over either family yields coherent assessments          general result. We retain the statistical experiment in-
+[30].                                                              troduced in Section 2, but consider any nonempty fam-
+   To illustrate the difference between the two families,          ily ℳ ⊂ 𝒫(𝐼) of population distributions with compact
+consider 𝑏 = 7∕8. The random interval contains 𝑏 pre-              weak closure 𝒦. We also assume that 𝑠 ↦ 𝑘𝑠 is con-
+cisely when 𝑅 ≥ 1∕8, which occurs with probability 1∕2.            tinuous in 𝐿1 (ℝ). The response class 𝒬, the interval of
+We may therefore set 𝑆 = 𝑏 whenever 𝑏 belongs to the               intended inputs 𝐽 and the target probability defined in (2)
+random interval, and 𝑆 = 𝑐 otherwise. Under this selec-            remain unchanged.
+tion rule, the distribution 𝜈 of 𝑆 assigns probability 1∕2            We say that two response functions 𝑞0 , 𝑞1 ∈ 𝒬 are
+to both of 𝑏 and 𝑐. It belongs to 𝒦0 but, being atomic,            observationally indistinguishable at 𝜈 if 𝑃𝜈,𝑞0 = 𝑃𝜈,𝑞1 . Al-
+does not belong to ℳac . The following lemma establishes           though the two functions give rise to the same distribu-
+the relationship between these two families.                       tion of observations, they may yield different probabili-
+Lemma 2.1 (The Population Completion). Let 𝒫(𝐼) de-                ties of success under the new experimental conditions.
+note the set of all Borel probability measures on 𝐼. In the        If this is the case, no amount of data collected under the
+weak topology on 𝒫(𝐼),                                             original conditions can tell us which of the two probabil-
+                                                                   ities is correct. Note that, since we observe 𝑆, two models
+             ℳac = 𝒦0 ,       𝒦0 is compact.                       giving rise to the same distribution of observations must
+                                                                   have the same population distribution.
+For 𝑏 ∈ 𝐼, the largest possible mass at 𝑏 in 𝒦0 is 𝑝𝑏 =               We define the largest possible difference between the
+1 − |𝑏 − 𝑐|∕𝑑 > 0. In ℳac that mass is always zero.                probabilities of success associated with observationally
+   An important observation is that none of the distribu-          indistinguishable response functions, allowing the pop-
+tions in ℳac assigns positive probability to an individual         ulation distribution to range over 𝒦, as
+age. Yet, for any given age in 𝐼 = (1∕2, 1), there exists a
+sequence of distributions in ℳac whose weak limit be-                         ∆(𝒦) =       max          |𝑇𝜈,𝑞1 − 𝑇𝜈,𝑞0 |.   (4)
+                                                                                       𝜈∈𝒦, 𝑞0 ,𝑞1 ∈𝒬
+longs to 𝒦0 and assigns positive probability to that age.                               𝑃𝜈,𝑞0 =𝑃𝜈,𝑞1
+As we shall see, these limiting distributions play a crucial
+role when we seek an estimation guarantee that holds                  To appreciate the significance of this quantity, imagine
+uniformly over ℳac .                                               that we know the exact distribution of the observations
+                                                                   𝑃𝜈,𝑞 . Suppose that two response functions compatible
+Proof Sketch of Lemma 2.1. The radius bound gives uni-             with this distribution yield probabilities of success of 0.4
+form tightness on the open interval 𝐼. Weak limits of              and 0.7 under the new experimental conditions. What-
+joint laws preserve the radius marginal and the relatively         ever our estimate, its absolute error must be at least 0.15
+closed selection constraint, so Prokhorov’s theorem [3]            for one of the two functions. Choosing their midpoint,
+makes 𝒦0 compact. Replace a selection 𝑆 by (1−𝜖)𝑆+𝜖𝑉,              0.55, attains this bound for both.
+where 𝑉 ∣ (𝑅, 𝑆) ∼ Unif [𝑐 − 𝑅, 𝑐 + 𝑅] and 0 < 𝜖 < 1. The             The following theorem establishes that this simple
+resulting laws remain admissible, are absolutely con-              argument also tells us exactly how much estimation error
+tinuous and converge weakly to the original, proving               remains in the worst case as the sample size grows.
+the closure equality. Finally, mass at 𝑏 cannot exceed
+Pr(𝑅 ≥ |𝑏 − 𝑐|) = 𝑝𝑏 ; selecting 𝑏 whenever feasible and           Theorem 3.1 (The Limiting Robust Error). The maxi-
+𝑐 otherwise attains this bound. Appendix A gives the full          mum in (4) exists and
+proof.
+                                                                                                         ∆(𝒦)
+   The two classes have the same upper and lower ex-                                  lim 𝑅𝑛 (ℳ) =            .             (5)
+                                                                                     𝑛→∞                   2
+pectations for every bounded continuous gamble, but
+different upper probabilities for singleton events. We use         Moreover, there exists a single sequence of estimators
+𝒦0 to analyse uniform guarantees over ℳac , without re-            (𝑇ˆ𝑛 )𝑛≥1 , depending on 𝒦 and the known experimental
+laxing the assumption that the population distribution             design but not on the unknown pair (𝜈, 𝑞), with the follow-
+is absolutely continuous.                                          ing properties.
+                                                                      For every fixed 𝜈 ∈ 𝒦 for which observationally indis-
+3. The Error Left by Indistinguishable                             tinguishable response functions yield the same probability
+               Models                                              of success,
+  In Section 2.2, we saw that distributions excluded from                                       |ˆ          ||
+                                                                                 lim sup 𝔼𝑃⊗𝑛 |||𝑇𝑛 − 𝑇𝜈,𝑞 || = 0.
+our population assessment may nevertheless arise as                              𝑛→∞ 𝑞∈𝒬   𝜈,𝑞
+
+
+
+
+                                                               5
+If ∆(𝒦) = 0, the same sequence of estimators satisfies                    4. Where Riemann Enters the
+                                 |ˆ          ||                                   Experiment
+           lim     sup    𝔼𝑃⊗𝑛 |||𝑇𝑛 − 𝑇𝜈,𝑞 || = 0.
+           𝑛→∞ 𝜈∈ℳ, 𝑞∈𝒬      𝜈,𝑞                                      In Section 3, we established that the limiting estima-
+                                                                   tion error depends on whether observationally indistin-
+   Theorem 3.1, whose full proof is in Appendix B, tells           guishable response functions yield different probabilities
+us that we can guarantee arbitrarily accurate estimates            of success under the new experimental conditions. So
+uniformly over ℳ if and only if, for every population              far, we have assumed that, conditional on 𝑆 = 𝑠, the
+distribution in its weak closure 𝒦, any two response               deviation 𝑈𝑆 from the intended input has known den-
+functions that give rise to the same distribution of obser-        sity 𝑘𝑠 , without specifying its form. We now introduce
+vations also yield the same probability of success under           a particular family of such densities and show how the
+the new experimental conditions.                                   zeros of the Riemann zeta function enter the picture.
+   But why should a population distribution outside ℳ
+                                                                   4.1. A Probability Density with an Arithmetic Trans-
+matter? We show that, for any sample size, an admissi-
+                                                                   form. Let 𝑍 be the absolute value of a standard logistic
+ble approximation to such a distribution can make two
+                                                                   random variable, with density
+response functions almost indistinguishable while their
+target probabilities remain separated. Weak convergence                                     2𝑒−𝑥
+alone does not guarantee this; our proof relies on a total                      𝑓(𝑥) =               ,        𝑥 > 0.
+                                                                                         (1 + 𝑒−𝑥 )2
+variation identity for the observed binary response.
+                                                                                                                   ∞
+                                                                   For 𝑧 ∈ ℂ with ℜ𝑧 > −1, define 𝑀(𝑧) = ∫0 𝑥 𝑧 𝑓(𝑥) d𝑥,
+Proof Sketch of Theorem 3.1. Compactness of 𝒦 × 𝒬 and
+                                                                   where 𝑥 𝑧 = exp(𝑧 log 𝑥). For each 𝑠 ∈ 𝐼, we construct
+continuity of the observation laws and targets ensure
+                                                                   a random variable 𝑍𝑠 by weighting the density of 𝑍 by
+that ∆(𝒦) is attained. Retain models whose observation
+                                                                   𝑥 𝑠 and normalising it by 𝑀(𝑠), i.e. 𝑓𝑠 (𝑥) = 𝑥𝑠 𝑓(𝑥)∕𝑀(𝑠),
+laws are close to the empirical distribution in a metric for
+                                                                   𝑥 > 0. Setting 𝑈𝑠 = log 𝑍𝑠 , we obtain the following
+weak convergence. With probability tending uniformly
+                                                                   density for the deviation from the intended input,
+to one, the interval spanned by their targets contains
+the true target and has length at most ∆(𝒦) + 𝑜(1), by
+                                                                                                𝑒(1+𝑠)𝑦 𝑓(𝑒𝑦 )
+empirical concentration and compactness. Its midpoint                                𝑘𝑠 (𝑦) =                  .          (7)
+gives the upper bound.                                                                              𝑀(𝑠)
+   For the lower bound, fix a maximising pair 𝑞0 , 𝑞1 at              To understand the relevance of this family of densities,
+𝜈∗ ∈ 𝒦 and choose 𝜈𝑗 ∈ ℳ converging weakly to                      let us investigate whether two different response func-
+𝜈∗ . The function 𝓁(𝑠) = ∫𝐽 |𝐾𝑠 (𝑞1,𝑠 − 𝑞0,𝑠 )(𝑎)|𝐻(d𝑎) is         tions can yield identical probabilities of success under
+bounded and continuous. The shared (𝑆, 𝐴) marginal                 the original experimental conditions. Suppose that, for
+and Bernoulli responses give                                       a given 𝑠 ∈ 𝐼, the characteristic function of 𝑈𝑠 vanishes
+                                                                   at some 𝑡 ≠ 0, that is, 𝔼𝑒𝑖𝑡𝑈𝑠 = 0. Then, regardless of the
+        TV(𝑃𝜈𝑗 ,𝑞0 , 𝑃𝜈𝑗 ,𝑞1 ) = ∫ 𝓁(𝑠)𝜈𝑗 (d𝑠) ⟶ 0,      (6)       intended input 𝑎, we have
+                                   𝐼
+                                                                                                    (          )
+                                                                            𝔼[cos(𝑡(𝑎 + 𝑈𝑠 ))] = ℜ 𝑒𝑖𝑡𝑎 𝔼𝑒𝑖𝑡𝑈𝑠 = 0.
+with TV denoting the total variation metric. The limit
+is zero by indistinguishability at 𝜈∗ . Choose 𝑗(𝑛) → ∞                                                                   1
+with this distance at most 𝑛−2 . The sample laws then              Consider now two response functions, 𝑞± (𝑠′ , 𝑥) = ±
+                                                                                                                           2
+have distance at most 𝑛−1 , while their target gap tends           𝜀 cos(𝑡𝑥), where 𝜀 > 0 is sufficiently small for both func-
+to ∆(𝒦). The triangle inequality on their common part              tions to belong to 𝒬. Under the original experimental
+gives the lower bound.                                             conditions, both functions give a probability of success
+   At each fixed 𝜈 ∈ 𝒦 where the observation law deter-            of 1∕2 for individuals with characteristic 𝑠, regardless of
+mines the target, compactness makes the same intervals             the intended input. Observations from these individuals
+shrink uniformly over 𝒬: since 𝑆 is observed, equal limit-         therefore cannot distinguish between the two response
+ing observation laws have population distribution 𝜈.               functions.
+                                                                      Under the new experimental conditions, however,
+                                                                                                                 2 2
+   The compactness and midpoint arguments draw on                  𝑋 ∼ 𝑁(0, 𝜏2 ), and we have 𝔼 cos(𝑡𝑋) = 𝑒−𝜏 𝑡 ∕2 > 0: the
+classical ideas from consistent estimation and optimal             two response functions thus yield different probabilities
+recovery [11, 17], while the lower bound is related to             of success. We are therefore interested in determining
+the literature on minimax estimation and inference with            when the characteristic function of 𝑈𝑠 vanishes, since its
+almost unidentified parameters [12, 13]. It is through (6)         zeros reveal which components of the response function
+that a failure of identifiability in the weak closure of           cannot be recovered from the observations. It is here that
+ℳ becomes an obstruction to uniform learning over ℳ                the Riemann zeta function makes its appearance.
+itself.
+
+
+                                                               6
+Lemma 4.1 (The Arithmetic Mechanism). Let                              4.2. The Central Equivalence. We are now in a posi-
+                                                                       tion to establish the main result of the paper.
+        𝐵 = {𝑏 ∈ 𝐼 ∶ 𝜁(𝑏 + 𝑖𝑡) = 0, for some 𝑡 ∈ ℝ}.
+                                                                       Theorem 4.2 (RH and Population Uncertainty). Con-
+Then,                                                                  sider the experiment introduced in Section 2, with the den-
+                      𝐵 = ∅ ⟺ RH.                                      sities 𝑘𝑠 defined in (7), the response class 𝒬 defined by (1),
+                                                                       and the population assessment ℳac with weak closure 𝒦0 .
+For the family of densities (𝑘𝑠 )𝑠∈𝐼 defined in (7), the follow-          For any fixed 𝜏 > 0, there exists a single sequence of Borel
+ing properties hold.                                                   measurable estimators (𝑇   ˆ𝑛 )𝑛≥1 of 𝑇𝜈,𝑞 , whose construction
+                                                                       requires knowledge of neither 𝜈 nor 𝑞, such that, for every
+ (i) 𝑠 ↦ 𝑘𝑠 is 𝐿1 continuous, and
+                                                                       fixed atomless 𝜈 ∈ 𝒦0 ,
+               𝑀(𝑧) = 2Γ(1 + 𝑧)(1 − 21−𝑧 )𝜁(𝑧).             (8)                                     ˆ𝑛 − 𝑇𝜈,𝑞 | = 0.
+                                                                                      lim sup 𝔼𝑃⊗𝑛 |𝑇                            (10)
+                                                                                     𝑛→∞ 𝑞∈𝒬          𝜈,𝑞
+     The Fourier transform 𝑚𝑠 (𝑡) = ∫ 𝑒−𝑖𝑡𝑦 𝑘𝑠 (𝑦) d𝑦 satis-
+     fies                                                              Moreover,
+                                𝑀(𝑠 − 𝑖𝑡)
+                       𝑚𝑠 (𝑡) =           .                 (9)
+                                 𝑀(𝑠)                                                 lim 𝑅𝑛 (ℳac ) = 0 ⟺ RH.
+                                                                                      𝑛→∞
+     Here (8) holds for ℜ𝑧 > 0, with the value at 1 filled
+     by continuity. The real zeros of 𝑚𝑠 correspond exactly            The same sequence of estimators satisfies
+     to zeta zeros on ℜ𝑧 = 𝑠.
+                                                                             lim     sup            ˆ𝑛 − 𝑇𝜈,𝑞 | = 0 ⟺ RH.
+                                                                                              𝔼𝑃⊗𝑛 |𝑇
+                                                                            𝑛→∞ 𝜈∈ℳac , 𝑞∈𝒬     𝜈,𝑞
+(ii) For bounded measurable 𝑢, if 𝐾𝑠 𝑢 = 0 almost every-
+     where on 𝐽, then 𝐾𝑠 𝑢 = 0 on ℝ. If 𝑠 ∉ 𝐵, this implies
+     𝑢 = 0 almost everywhere.                                             The equivalence reflects two distinct features of the
+                                                                       experiment. At every fixed atomless population, the ex-
+(iii) 𝐵 is countable. For every 𝐿 > 0, there are only finitely
+                                                                       ceptional ages form a null set, so the target remains iden-
+      many values of 𝑠 ∈ 𝐼 for which 𝑚𝑠 (𝑡) = 0 for some
+                                                                       tifiable regardless of RH.
+      𝑡 ∈ [−𝐿, 𝐿]. If 𝑚𝑏 (𝛾) = 0, then 𝐾𝑏 𝑢(𝑎) = 0 for every
+                                                                          Uniform learning, however, is governed by the weak
+      𝑎 ∈ ℝ, where 𝑢(𝑥) = cos(𝛾𝑥).
+                                                                       closure of the credal assessment. If RH were false, an
+   Lemma 4.1, whose full proof is in Appendix C, tells                 isolated exceptional age could produce an identifiabil-
+us that, for any 𝑠 ∉ 𝐵, knowing the probability of suc-                ity obstruction at a limiting population, preventing a
+cess for every intended input in 𝐽 suffices to determine               uniform guarantee over the assessed densities.
+the response function 𝑞𝑠 uniquely. For 𝑠 ∈ 𝐵, however,
+there are different response functions that cannot be dis-             Proof Sketch of Theorem 4.2. Lemma 4.1 implies that ob-
+tinguished under the original experimental conditions,                 servationally indistinguishable response functions agree
+yet yield different probabilities of success under the new             at 𝜈-almost every age outside 𝐵. Since 𝐵 is countable,
+ones. Since 𝐵 is countable, any atomless population dis-               the target probability is identifiable at every atomless
+tribution assigns probability zero to it. However, as a con-           𝜈 ∈ 𝒦0 . Theorem 3.1 therefore supplies one estimator
+sequence of Lemma 2.1, weak limits of distributions in                 sequence satisfying (10). Under RH, 𝐵 = ∅, so identifia-
+ℳac may assign positive probability to individual points               bility holds throughout 𝒦0 . Lemma 2.1 and Theorem 3.1
+in 𝐵.                                                                  then give uniform consistency for the same sequence.
+                                                                          Conversely, a zero 𝑏 + 𝑖𝛾 with 𝑏 ∈ 𝐼 supplies an invis-
+Proof Sketch of Lemma 4.1. Dominated convergence                       ible cosine at age 𝑏. Selecting 𝑏 whenever the random
+gives 𝐿1 continuity of the tilted densities. The sub-                  interval contains it, and 𝑐 otherwise, gives 𝜈∗ ∈ 𝒦0 sup-
+stitution 𝑥 = 𝑒𝑦 gives (9); in the Mellin formula (8),                 ported on {𝑏, 𝑐} with positive mass at 𝑏. For 𝑏 ≠ 𝑐, small
+only the zeta factor can vanish for 𝑠 ∈ 𝐼. For bounded                 perturbations of 1∕2 proportional to |𝑠 − 𝑐| cos(𝛾𝑥) be-
+measurable 𝑢, analytic continuation extends 𝐾𝑠 𝑢 = 0                   long to 𝒬 and leave the observations unchanged: they
+almost everywhere on 𝐽 to all of ℝ. Dividing by 𝑚𝑠                     vanish at 𝑐 and are invisible at 𝑏. Their target proba-
+on the compact Fourier support of a Schwartz test 𝜓                    bilities differ because the Gaussian mean of the cosine
+                                                                              2 2
+gives ∫ 𝑢𝜓 = 0 whenever that support avoids the zeros                  is 𝑒−𝜏 𝛾 ∕2 > 0. For 𝑏 = 𝑐, use 𝜈∗ = 𝛿𝑐 and perturba-
+of 𝑚𝑠 . With no real zeros these tests are dense in 𝐿1 .               tions proportional to cos(𝛾𝑥) instead. Thus ∆(𝒦0 ) > 0.
+Isolation of zeta zeros and the pole at 1 give finiteness              Lemma 2.1 and the lower bound in Theorem 3.1 transfer
+in each bounded frequency band; a zero makes the                       this obstruction to a positive limiting minimax error over
+corresponding cosine invisible.                                        ℳac × 𝒬. Appendix D gives the full proof.
+
+
+
+                                                                   7
+When an Excluded Distribution Matters. Let us return               only in their response functions. The lower bound would
+to our example with 𝑐 = 3∕4 and 𝑏 = 7∕8. For 0 < 𝜀 < 1,            therefore apply even if the statistician were told the pop-
+consider the selection                                             ulation distribution. Imprecision enters here through the
+                                                                   requirement that our estimation guarantee hold across
+                     𝑐 + 𝜀𝑅,         𝑅 < 1∕8,                      the entire family, rather than merely through ignorance
+            𝑆𝜀 = {
+                     𝑏 + 𝜀(𝑅 − 1∕8), 𝑅 ≥ 1∕8.                      of which distribution generated the observations.
+                                                                      What is particularly interesting from an IP perspec-
+Both choices belong to the random interval [𝑐 − 𝑅, 𝑐 + 𝑅].         tive is that the potential obstruction to learning is in-
+Since 𝑅 ∼ Unif (0, 1∕4), the distribution of 𝑆𝜀 is                 visible when we consider each admissible population
+            1                    1                                 distribution separately. It emerges only when we consider
+     𝜈𝜀 =     Unif (𝑐, 𝑐 + 𝜀∕8) + Unif (𝑏, 𝑏 + 𝜀∕8).               the family of distributions as a whole. Thus, the statis-
+            2                    2
+                                                                   tical consequences of imprecision depend not only on
+Thus, 𝜈𝜀 ∈ ℳac for every 𝜀 > 0 in the specified range,             the properties of the distributions we regard as plausible,
+and                                                                but also on the properties of their weak limits. In our
+                𝑤       1     1
+           𝜈𝜀 ,,→ 𝜈∗ = 𝛿𝑐 + 𝛿𝑏         as 𝜀 ↓ 0.                   experiment, whether these limits can obstruct uniform
+                        2     2
+                                                                   learning over ℳac is determined exactly by the Riemann
+Figure 2 illustrates this convergence.
+                                                                   Hypothesis.
+                                                                      Combined with Alpöge’s formally verified proof of RH
+                                                                   [1, 18], our theorem establishes that the success prob-
+                                                                   ability in our experiment is uniformly learnable over
+                                                                   ℳac .
+
+                                                                   5. Which Forms of Imprecision Matter?
+                                                                      In Section 4.2, we saw how a limiting population dis-
+                                                                   tribution assigning positive probability to a point in 𝐵
+                                                                   could prevent uniform learning. But is the presence of
+                                                                   an atom at a point in 𝐵 sufficient for this to happen? As
+                                                                   we shall see, the answer is no.
+                                                                      Recall that a point 𝑠 belongs to the support of 𝜈 if every
+                                                                   neighbourhood of 𝑠 in 𝐼 has positive probability under 𝜈.
+                                                                   Such a point is isolated if some neighbourhood of it con-
+                                                                   tains no other point of the support. A distribution may
+                                                                   assign positive probability to a point 𝑠 while having other
+Figure 2. Absolutely continuous distributions in ℳac ap-
+                                                                   points of its support arbitrarily close to 𝑠. The common
+          proaching a distribution in 𝒦0 that assigns prob-
+                                                                   Lipschitz bound on our response functions relates the
+          ability 1∕2 to each of 𝑐 and 𝑏. Each shaded in-
+                                                                   probabilities of success at neighbouring values of 𝑆. As
+          terval in the first three panels carries probabil-
+                                                                   we shall see, information obtained at these neighbouring
+          ity 1∕2. The last panel represents probability
+                                                                   values can resolve an ambiguity that observations at 𝑠
+          masses rather than densities.
+                                                                   alone cannot resolve.
+   Suppose, solely to illustrate the reverse implication           Theorem 5.1 (The Support Criterion). Consider the
+of Theorem 4.2, that 𝑏 ∈ 𝐵. At 𝜈∗ , the two response               experiment of Theorem 4.2, but replace ℳac with any
+functions constructed in the proof give rise to identical          nonempty family ℳ ⊂ 𝒫(𝐼) of population distributions
+distributions of the observations, yet yield different prob-       with compact weak closure 𝒦. Then, lim𝑛→∞ 𝑅𝑛 (ℳ) > 0
+abilities of success under the new experimental condi-             if and only if there exists a distribution 𝜈 ∈ 𝒦 whose sup-
+tions. For any sample size 𝑛, we can choose 𝜀 sufficiently         port contains an isolated point belonging to 𝐵.
+small that the two distributions of the entire sample are             Thus, even if 𝐵 were nonempty, suitably chosen fam-
+arbitrarily close in total variation, while the correspond-        ilies of population distributions would permit uniform
+ing probabilities of success remain separated by a fixed           learning. For instance, this would be the case if every
+positive amount.                                                   distribution in 𝒦 had full support on 𝐼. The proof shows
+   Yet, for each fixed 𝜀 > 0, our common estimation pro-           how the common Lipschitz bound and the finiteness
+cedure eventually achieves arbitrarily high accuracy. The          property established in Lemma 4.1(iii) allow us to re-
+population distribution remains fixed as we collect data;          solve the ambiguity at nonisolated points of the support.
+it is our choice of 𝜈𝜀 in establishing the lower bound
+that depends on the sample size. Note that the two mod-            Proof Sketch of Theorem 5.1. For indistinguishable re-
+els share the same population distribution 𝜈𝜀 and differ           sponses with difference 𝑔𝑠 , (6) and continuity give 𝐾𝑠 𝑔𝑠 =
+
+
+                                                               8
+0 on 𝐽 at every supported age 𝑠. Lemma 4.1(ii) extends            guarantee over an assessment ℳ, the probability of suc-
+this equality to ℝ and gives 𝑔𝑠 = 0 when 𝑠 ∉ 𝐵. At an             cess under the new experimental conditions must be
+accumulation point take distinct supported ages 𝑠𝑗 → 𝑠∗ .         determined by the distribution of the original observa-
+Each bounded frequency band has only finitely many                tions at every population in the weak closure 𝒦 of ℳ.
+exceptional ages. Thus ∫ 𝑔𝑠𝑗 𝜓 = 0 eventually for each            Distributions explicitly excluded from the assessment
+Schwartz test with compact Fourier support; continuity            can therefore still govern whether such a guarantee ex-
+and density give 𝑔𝑠∗ = 0. At an isolated support point            ists. They matter through admissible distributions that
+𝑏 ∈ 𝐵, a Lipschitz tent localises a small invisible cosine        approximate them, each describing one fixed population
+perturbation of 1∕2. Its positive Gaussian mean at 𝑏 and          throughout the entire sample. The consequences of an
+𝜈({𝑏}) > 0 separate the targets. Theorem 3.1 gives the            assessment depend on how its members can concentrate,
+result; Appendix E gives the full proof.                          as well as on which distributions it contains.
+                                                                     In our construction, arithmetic and population uncer-
+   A subtle feature of this result is that, when 𝑏 ∈ 𝐵 is         tainty have distinct roles. The zeros of the Riemann zeta
+an accumulation point of the support of 𝜈, the ambigu-            function identify ages at which the original experiment
+ity at 𝑏 can be resolved even if the neighbouring points          can conceal differences between response functions. The
+themselves belong to 𝐵. This follows from the finiteness          support criterion determines whether those differences
+property established in Lemma 4.1(iii) and the continuity         can persist under the common regularity assumption. An
+of the response functions.                                        isolated exceptional age can sustain an ambiguity, while
+   To illustrate the role of the support, consider the pop-       supported ages accumulating nearby resolve it. This ex-
+ulation assessment consisting of the single distribution          plains why the geometry of the support, rather than the
+     1       1
+𝜈 = 𝛿𝑏 + Unif (𝐼). Since its support is the whole of 𝐼,           presence of an atom alone, determines the obstruction.
+     2       2
+Theorem 5.1 guarantees uniform learning even if 𝑏 ∈ 𝐵.               The response class also matters. With the error distri-
+   More generally, suppose that ℳ has compact weak                butions used here, requiring the probability of hearing to
+closure 𝒦, and that there exist a probability measure 𝜇           be nondecreasing in the actual sound level gives uniform
+with full support on 𝐼 and a constant 𝛼 > 0 such that             learning for every population assessment with compact
+𝜈(𝐷) ≥ 𝛼𝜇(𝐷), for every 𝜈 ∈ ℳ and every Borel set 𝐷 ⊆             weak closure, without invoking RH. Appendix B.1 proves
+𝐼. This inequality is preserved under weak convergence,           this claim. Thus, restrictions on either population un-
+so every distribution in 𝒦 has full support on 𝐼. For such        certainty or the response functions can change what the
+families, uniform learnability follows from Theorem 5.1           observations allow us to learn.
+without invoking RH.                                                 These results establish existence for a deliberately con-
+   We thus arrive at an interesting observation from an IP        structed statistical experiment; they do not yet provide an
+perspective. If 𝐵 were nonempty, excluding atomic distri-         effective sample size for a prescribed accuracy. Obtaining
+butions would not by itself guarantee uniform learning,           such bounds calls for quantitative control of how popula-
+nor would allowing them necessarily prevent it. What              tion distributions may concentrate and how strongly the
+matters is whether the weak closure of our family of              original experiment can attenuate differences between
+plausible population distributions contains a distribu-           response functions. Which restrictions would yield use-
+tion with an isolated point of its support belonging to           ful learning rates and computationally practical estima-
+𝐵.                                                                tion procedures? For more general error distributions,
+                                                                  a further question is how to recognise the relevant ob-
+        6. What We Bring Back from                                structions directly from a random set assessment.
+                Blackwell’s                                          The main equivalence and its principal supporting
+   Using observations collected under one input distribu-         results have been formally verified in Lean. Appendix F
+tion, we asked whether the probability of success under           specifies the scope of that verification and the materials
+another distribution could be estimated when both the             needed to reproduce it.
+response function and the population distribution were               What began with a purchase at Blackwell’s has led to a
+unknown. For our specified experiment and assessment,             connection between the distribution of prime numbers and
+one procedure achieves arbitrarily small expected abso-           the statistical consequences of imprecision. The question
+lute error at every admissible population, uniformly over         remains a familiar one: when can observations collected
+the response class. A sample size that works for every ad-        under one set of conditions support reliable predictions
+missible population can be chosen for every prescribed            under another, and how much does the answer depend
+accuracy if and only if RH holds. A change in the order           on what we know about the population?
+of two quantifiers therefore changes the mathematical                Perhaps the title of this paper is not entirely unjus-
+content of the guarantee substantially.                           tified: Riemann himself described his assertion as sehr
+   The general result explains why this is a question             wahrscheinlich (very probable, [25, p. 674]). He was kind
+about the structure of imprecision. To obtain a uniform           enough to leave the interval unspecified.
+
+
+                                                              9
+       Additional author information                                 [9] Sébastien Darses and Erwan Hillion. “On Prob-
+Acknowledgements. I would like to acknowledge                            abilistic Generalizations of the Nyman–Beurling
+funding from the Prob_AI Hub and the London Mathe-                       Criterion for the Zeta Function”. In: Confluentes
+matical Society.                                                         Mathematici 13 (2021), pp. 43–59. doi: 10.5802/
+                                                                         cml.71.
+Disclosure of AI use. OpenAI’s ChatGPT Astra and its
+specialist subagents assisted with mathematical explo-              [10]   Aurore Delaigle, Peter Hall, and Peihua Qiu.
+ration, the development of theorems and proofs, litera-                    “Nonparametric Methods for Solving the Berk-
+ture review, Lean formalisation, and manuscript prepara-                   son Errors-in-Variables Problem”. In: Journal of
+tion. Of course, I take full responsibility for the contents               the Royal Statistical Society: Series B (Statistical
+of this manuscript.                                                        Methodology) 68.2 (2006), pp. 201–220. doi: 10.
+                                                                           1111/j.1467-9868.2006.00540.x.
+                     References                                     [11]   David L. Donoho. “Statistical Estimation and Op-
+ [1]   Levent Alpöge. [Remark announcing a proof of                        timal Recovery”. In: Annals of Statistics 22 (1994),
+       the Riemann hypothesis]. 2026/11/20. url: https:                    pp. 238–270. doi: 10.1214/aos/1176325367.
+       //alpo.ge/remark.pdf.                                        [12]   David L. Donoho and Richard C. Liu. “Geometriz-
+ [2]   Zvi Artstein. “Distributions of Random Sets and                     ing Rates of Convergence, II”. In: The Annals of
+       Random Selections”. In: Israel Journal of Mathe-                    Statistics 19.2 (1991), pp. 633–667. doi: 10.1214/
+       matics 46.4 (1983), pp. 313–324. doi: 10.1007/                      aos/1176348114.
+       BF02762891.                                                  [13]   Jean-Marie Dufour. “Some Impossibility Theo-
+ [3]   Patrick Billingsley. Convergence of Probability Mea-                rems in Econometrics with Applications to Struc-
+       sures. 2nd ed. Wiley, 1999. doi: 10 . 1002 /                        tural and Dynamic Models”. In: Econometrica 65.6
+       9780470316962.                                                      (1997), pp. 1365–1388. doi: 10.2307/2171740.
+ [4]   Kevin Broughan. Equivalents of the Riemann Hy-               [14]   M. Isenbeck and L. Rüschendorf. “Completeness
+       pothesis. Volume 1: Arithmetic Equivalents. Ency-                   in Location Families”. In: Probability and Math-
+       clopedia of Mathematics and its Applications 164.                   ematical Statistics 13 (1992), pp. 321–343. url:
+       Cambridge University Press, 2017. doi: 10.1017/                     https : / / www . math . uni . wroc . pl / ~pms /
+       9781108178228.                                                      files/13.2/Article/13.2.13.pdf.
+ [5]   Kevin Broughan. Equivalents of the Riemann Hy-               [15]   Joseph B. Kadane and Anthony O’Hagan. “Using
+       pothesis. Volume 2: Analytic Equivalents. Encyclo-                  Finitely Additive Probability: Uniform Distribu-
+       pedia of Mathematics and its Applications 165.                      tions on the Natural Numbers”. In: Journal of the
+       Cambridge University Press, 2017. doi: 10.1017/                     American Statistical Association 90 (1995), pp. 626–
+       9781108178266.                                                      631. doi: 10.1080/01621459.1995.10476556.
+ [6]   Kevin Broughan. Equivalents of the Riemann Hy-               [16]   Michel L. Lapidus and Helmut Maier. “The Rie-
+       pothesis. Volume 3: Further Steps towards Re-                       mann Hypothesis and Inverse Spectral Problems
+       solving the Riemann Hypothesis. Encyclopedia                        for Fractal Strings”. In: Journal of the London
+       of Mathematics and its Applications 187. Cam-                       Mathematical Society 52 (1995), pp. 15–34. doi:
+       bridge University Press, 2023. doi: 10 . 1017 /                     10.1112/jlms/52.1.15.
+       9781009384780.                                               [17]   Lucien Le Cam and Lorraine Schwartz. “A Neces-
+ [7]   Marco E. G. V. Cattaneo. “Empirical Interpreta-                     sary and Sufficient Condition for the Existence of
+       tion of Imprecise Probabilities”. In: Proceedings                   Consistent Estimates”. In: Annals of Mathematical
+       of the Tenth International Symposium on Impre-                      Statistics 31 (1960), pp. 140–150. doi: 10.1214/
+       cise Probability: Theories and Applications. Vol. 62.               aoms/1177705993.
+       Proceedings of Machine Learning Research. 2017,              [18]   Lean FRO and Mathlib Initiative. Lean verifica-
+       pp. 61–72. url: https : / / proceedings . mlr .                     tion of the Riemann hypothesis. 2026/11/21. url:
+       press/v62/cattaneo17a.html.                                         https://leanprover-community.github.io/
+ [8]   Xavier D’Haultfoeuille. “On the Completeness                        blog/posts/riemann-hypothesis/.
+       Condition in Nonparametric Instrumental Prob-                [19]   Jing Lei and Joseph B. Kadane. “On the Proba-
+       lems”. In: Econometric Theory 27.3 (2011), pp. 460–                 bility That Two Random Integers Are Coprime”.
+       471. doi: 10.1017/S0266466610000368.                                In: Statistical Science 35 (2020), pp. 272–279. doi:
+                                                                           10.1214/19-STS737.
+
+
+
+
+                                                               10
+[20]   Alexander Meister. “Nonparametric Berkson re-              [31]   Peter Walley and Terrence L. Fine. “Towards a Fre-
+       gression under normal measurement error and                       quentist Theory of Upper and Lower Probability”.
+       bounded design”. In: Journal of Multivariate Anal-                In: The Annals of Statistics 10.3 (1982), pp. 741–
+       ysis 101.5 (2010), pp. 1179–1189. doi: 10.1016/j.                 761. doi: 10.1214/aos/1176345868.
+       jmva.2009.10.010.                                          [32]   Norbert Wiener. “Tauberian Theorems”. In: An-
+[21]   Enrique Miranda, Inés Couso, and Pedro Gil.                       nals of Mathematics 33 (1932), pp. 1–100. doi: 10.
+       “Random intervals as a model for imprecise in-                    2307/1968102.
+       formation”. In: Fuzzy Sets and Systems 154 (2005),
+       pp. 386–412. doi: 10 . 1016 / j . fss . 2005 . 03 .
+       001.
+[22]   Takashi Nakamura. “A Complete Riemann Zeta
+       Distribution and the Riemann Hypothesis”. In:
+       Bernoulli 21 (2015), pp. 604–617. doi: 10.3150/
+       13-BEJ581.
+[23]   NIST Digital Library of Mathematical Functions.
+       Integral representations: equation 25.5.4. Accessed
+       26 November 2026. url: https://dlmf.nist.
+       gov/25.5.E4.
+[24]   Alexander E. Patkowski. “On Salem’s Integral
+       Equation and Related Criteria”. In: Tsukuba Jour-
+       nal of Mathematics 47 (2023), pp. 207–213. url:
+       https://arxiv.org/abs/2003.00581.
+[25]   Bernhard Riemann. “Ueber die Anzahl der
+       Primzahlen unter einer gegebenen Grösse”.
+       In: Monatsberichte der Königlich Preußischen
+       Akademie der Wissenschaften zu Berlin (1859),
+       pp. 671–680. url: https://www.claymath.org/
+       collections/riemanns-1859-manuscript/.
+[26]   Michael O. Rubinstein. Alpöge/Claude proof of
+       the Generalized Riemann Hypothesis. 2026. url:
+       https : / / www . math . uwaterloo . ca /
+       ~mrubinst/alpoge_claude_grh/.
+[27]   Raphaël Salem. “Sur une proposition équivalente
+       à l’hypothèse de Riemann”. In: Comptes rendus
+       hebdomadaires des séances de l’Académie des sci-
+       ences 236 (1953), pp. 1127–1128.
+[28]   Oliver Schirokauer and Joseph B. Kadane. “Uni-
+       form Distributions on the Natural Numbers”.
+       In: Journal of Theoretical Probability 20.3 (2007),
+       pp. 429–441. doi: 10.1007/s10959-007-0066-
+       1.
+[29]   Michael Spece and Joseph B. Kadane. “Prime
+       Residue Class of Uniform Charges on the Inte-
+       gers”. In: Journal of Theoretical Probability 33.1
+       (2020), pp. 340–360. doi: 10.1007/s10959-018-
+       0860-y.
+[30]   Peter Walley. “Towards a Unified Theory of Im-
+       precise Probability”. In: International Journal of
+       Approximate Reasoning 24.2–3 (2000), pp. 125–148.
+       doi: 10.1016/S0888-613X(00)00031-1.
+
+
+
+
+                                                             11
+                        Bernhard Riemann, the Imprecise Probabilist
+                                (Supplementary material)
+
+
+                                                           Michele Caprio1
+
+
+
+                                            A. Full Proof of Lemma 2.1
+   Every selection satisfies Pr(|𝑆 − 𝑐| > 𝑡) ≤ 1 − 𝑡∕𝑑 for 0 < 𝑡 < 𝑑. This gives uniform tightness on the open interval 𝐼.
+Joint laws of (𝑅, 𝑆) are tight; a weak limit preserves the radius marginal and the relatively closed constraint |𝑆 − 𝑐| ≤ 𝑅.
+Prokhorov’s theorem [3] makes their marginal image 𝒦0 compact. Boundedness of 𝐼 alone would not suffice.
+   Given an admissible (𝑅, 𝑆), use fresh randomness to draw 𝑉 uniformly on [𝑐 − 𝑅, 𝑐 + 𝑅]. Then 𝑆𝜖 = (1 − 𝜖)𝑆 + 𝜖𝑉
+is admissible and absolutely continuous for 0 < 𝜖 < 1. It converges almost surely to 𝑆, proving the closure equality.
+Finally a selection can equal 𝑏 only when 𝑅 ≥ |𝑏 − 𝑐|. Choosing 𝑏 then and 𝑐 otherwise attains 𝑝𝑏 .                      □
+
+                                           B. Full Proof of Theorem 3.1
+  Compactness. With locally uniform convergence, 𝒬 is compact and metrisable by Arzelà-Ascoli and a diagonal
+argument. The range and Lipschitz constraints pass to the limit. Consequently 𝒦 × 𝒬 is compact. Its image
+                                              𝐸 = {(𝑃𝜈,𝑞 , 𝑇𝜈,𝑞 ) ∶ 𝜈 ∈ 𝒦, 𝑞 ∈ 𝒬}
+is compact as well. To verify continuity, restrict 𝑠 to a compact subinterval. The densities 𝑘𝑠 (⋅ − 𝑎), for 𝑎 ∈ 𝐽, form
+a compact subset of 𝐿1 , hence have uniformly vanishing tails. Local uniform response convergence therefore gives
+uniform convergence of conditional means there. Since 𝒦 is weakly compact, it is uniformly tight. Hence, the
+contribution from outside the compact subinterval can be made arbitrarily small, uniformly over 𝜈 ∈ 𝒦. Weak
+convergence then controls the integrals of the limiting bounded continuous functions. The target uses the same
+argument with the single Gaussian tail. Equal observation laws form a closed relation, so the maximum exists.
+   An estimator. Write 𝑃𝑓 = ∫ 𝑓d𝑃. The idea is to retain models whose distributions of the observations are sufficiently
+close to the empirical distribution, and to estimate the probability of success by taking the midpoint between the
+smallest and largest target values associated with these models. On the compact completion [1∕2, 1] × 𝐽 × {0, 1} of the
+row space, choose a countable sup norm dense sequence (𝑓𝑗 ) in the unit ball of continuous real functions. The metric
+                                                         ∑
+                                             𝐷(𝑃, 𝑄) =      2−𝑗 |𝑃𝑓𝑗 − 𝑄𝑓𝑗 |
+                                                                  𝑗≥1
+
+metrises weak convergence there. If 𝑃ˆ𝑛 is the empirical law, the variance bound for each average and summation give
+𝔼𝐷(𝑃ˆ𝑛 , 𝑃) ≤ 𝑛−1∕2 , uniformly in 𝑃. With 𝑟𝑛 = 𝑛−1∕4 , the event 𝐷(𝑃ˆ𝑛 , 𝑃) ≤ 𝑟𝑛 has probability at least 1 − 𝑟𝑛 .
+   By compactness of 𝐸, we can select finitely many pairs (𝑃′ , 𝑡′ ) ∈ 𝐸 such that every (𝑃, 𝑡) ∈ 𝐸 is within distance 𝑛−1
+of a selected pair under the metric 𝑑((𝑃, 𝑡), (𝑃′ , 𝑡′ )) = max{𝐷(𝑃, 𝑃′ ), |𝑡 − 𝑡 ′ |}. Retain only the selected pairs (𝑃′ , 𝑡′ )
+satisfying 𝐷(𝑃′ , 𝑃ˆ𝑛 ) ≤ 𝑟𝑛 + 𝑛−1 . Denote by 𝑡min and 𝑡max the smallest and largest target values among the retained
+pairs, respectively, and construct the interval [𝑡min − 𝑛−1 , 𝑡max + 𝑛−1 ] ∩ [0, 1]. The expansion by 𝑛−1 accounts for the
+approximation error introduced by the finite collection of pairs; if no pair is retained, use the interval [0, 1]. This is a
+Borel interval. On the preceding event it covers the true target. Compactness gives
+                                         𝜔(𝑟) =         max            |𝑡 − 𝑡 ′ | ↓ ∆(𝒦),   𝑟 ↓ 0;
+                                                   (𝑃,𝑡),(𝑃′ ,𝑡′ )∈𝐸
+                                                     𝐷(𝑃,𝑃′ )≤𝑟
+
+a sequence violating the claim would have a convergent subsequence with equal limiting observation laws. The
+interval length on that event is at most 𝜔(2𝑟𝑛 + 2∕𝑛) + 2∕𝑛. Since the estimation error is bounded by 1, the midpoint
+                              𝜔(2𝑟𝑛 +2∕𝑛)  1
+estimator satisfies 𝑅𝑛 (ℳ) ≤              + + 𝑟𝑛 . Letting 𝑛 → ∞ establishes the upper bound in (5).
+                                     2         𝑛
+   1 Department of Computer Science, University of Warwick, UK
+
+
+
+
+                                                                        12
+  The lower bound. Choose a maximising pair at 𝜈∗ ∈ 𝒦 and one sequence 𝜈𝑗 ∈ ℳ converging weakly to 𝜈∗ . Keep
+both responses fixed. The bounded continuous function
+
+                                                  𝓁(𝑠) = ∫ |𝐾𝑠 (𝑞1,𝑠 − 𝑞0,𝑠 )(𝑎)| 𝐻(d𝑎)
+                                                             𝐽
+
+satisfies the exact binary identity
+                                               TV(𝑃𝜈𝑗 ,𝑞0 , 𝑃𝜈𝑗 ,𝑞1 ) = ∫ 𝓁(𝑠)𝜈𝑗 (d𝑠) ⟶ 0.
+                                                                            𝐼
+Here TV(𝑃, 𝑄) = sup𝐷 |𝑃(𝐷) − 𝑄(𝐷)|. The identity follows because the two observation laws share the same (𝑆, 𝐴)
+marginal, and the total variation distance between two Bernoulli distributions is the absolute difference between
+their parameters. The limiting integral vanishes since 𝑃𝜈∗ ,𝑞0 = 𝑃𝜈∗ ,𝑞1 . Both target probabilities converge by continuity.
+At sample size 𝑛 select 𝑗(𝑛) so that row TV is at most 𝑛−2 and the target gap is at least ∆(𝒦) − 𝑛−1 . Product TV is
+at most 𝑛 times row TV. The common part of the two product measures thus has mass at least 1 − 1∕𝑛. Integrate
+                                                                                           1
+|𝑧 − 𝑡0 | + |𝑧 − 𝑡1 | ≥ |𝑡1 − 𝑡0 | against it. Every estimator has maximum risk at least (∆(𝒦) − 1∕𝑛)(1 − 1∕𝑛). This
+                                                                                           2
+proves the lower bound using actual assessed populations.
+   Consistency at each identified population. Fix 𝜈 ∈ 𝒦 such that 𝑃𝜈,𝑞0 = 𝑃𝜈,𝑞1 ⟹ 𝑇𝜈,𝑞0 = 𝑇𝜈,𝑞1 , for all 𝑞0 , 𝑞1 ∈ 𝒬.
+If true responses 𝑞𝑗 at this fixed 𝜈 and candidate pairs (𝑃𝑗 , 𝑡𝑗 ) ∈ 𝐸 had 𝐷(𝑃𝑗 , 𝑃𝜈,𝑞𝑗 ) → 0 but absolute target gaps
+bounded away from zero, compactness would give two limits with equal observation laws and separated targets.
+Since 𝑆 is observed, equality of the limiting observation laws implies that both limiting population distributions
+are 𝜈, contradicting the assumed identifiability of the target at 𝜈. Thus the local target gaps vanish uniformly over
+true responses. Apply this fact to the same midpoint construction with finite nets. On the event 𝐷(𝑃ˆ𝑛 , 𝑃𝜈,𝑞 ) ≤ 𝑟𝑛 ,
+every retained centre has its observation law within 2𝑟𝑛 + 𝑛−1 of 𝑃𝜈,𝑞 . Hence the target values of all retained centres
+approach the true target uniformly over 𝑞 ∈ 𝒬. Since the estimation error is bounded and the probability of the
+complementary event tends to zero uniformly, the expected absolute error tends to zero uniformly over 𝑞 ∈ 𝒬. □
+B.1. Monotone Response Functions. Restrict 𝒬 to functions for which 𝑥 ↦ 𝑞(𝑠, 𝑥) is nondecreasing for every 𝑠 ∈ 𝐼.
+This subclass remains compact under locally uniform convergence. Fix 𝜈 ∈ 𝒦 and two response functions 𝑞0 , 𝑞1 in
+this subclass satisfying 𝑃𝜈,𝑞0 = 𝑃𝜈,𝑞1 . For 𝜈-almost every 𝑠, their difference 𝑔𝑠 = 𝑞1,𝑠 − 𝑞0,𝑠 has bounded variation and
+satisfies 𝐾𝑠 𝑔𝑠 = 0 on ℝ by Lemma 4.1(ii). Its distributional derivative 𝜇𝑠 is a finite signed measure. Differentiating
+the convolution and taking Fourier transforms gives 𝜇    ˆ𝑠 (𝑡)𝑚𝑠 (−𝑡) = 0 for every 𝑡 ∈ ℝ, where 𝜇  ˆ𝑠 denotes the Fourier
+transform of 𝜇𝑠 . By (9), 𝑚𝑠 extends holomorphically to a neighbourhood of ℝ. Since 𝑚𝑠 (0) = 1, its real zeros are
+isolated. Continuity of 𝜇ˆ𝑠 therefore implies that 𝜇ˆ𝑠 = 0, and uniqueness of Fourier transforms gives 𝜇𝑠 = 0. Thus, 𝑔𝑠
+is constant almost everywhere and, by continuity, everywhere. Since 𝐾𝑠 𝑔𝑠 = 0 and 𝑘𝑠 is a probability density, this
+constant is zero. The target is consequently identifiable at every population distribution in the weak closure of the
+assessment. The argument of Theorem 3.1 applies to this compact subclass and establishes uniform learnability.
+
+                                                 C. Full Proof of Lemma 4.1
+   Equation (8) follows directly from the classical integral representation of the Riemann zeta function [23, Equa-
+tion 25.5.4], with the value at 𝑧 = 1 obtained by continuity. Changing variables 𝑥 = 𝑒𝑦 gives (9). The gamma function
+has no zeros and, for 𝑠 ∈ 𝐼, |1 − 21−𝑠+𝑖𝑡 | ≥ 21−𝑠 − 1 > 0. Thus, the real zeros of 𝑚𝑠 correspond exactly to zeros of 𝜁
+on the line ℜ𝑧 = 𝑠. By the equivalent formulation of RH discussed in Section 1.2, namely the absence of zeros of 𝜁
+in the region 1∕2 < ℜ𝑧 < 1, we have 𝐵 = ∅ if and only if RH holds. Dominated convergence for 𝑥 𝑠 𝑓(𝑥) proves 𝐿1
+continuity, including its positive normaliser.
+   The function 𝑎 ↦ 𝐾𝑠 𝑢(𝑎) = ∫ℝ 𝑢(𝑥)𝑘𝑠 (𝑥 − 𝑎) d𝑥 extends holomorphically to the region |ℑ𝑎| < 𝜋∕2, where ℑ𝑎
+denotes the imaginary part of 𝑎. For 𝑎 in any compact subset of the region |ℑ𝑎| < 𝜋∕2, the integrand is bounded
+                                                                 𝑥
+in absolute value by 𝐶𝑒(1+𝑠)𝑥 as 𝑥 → −∞ and by 𝐶𝑒(1+𝑠)𝑥−𝑐0 𝑒 as 𝑥 → +∞, for suitable constants 𝐶, 𝑐0 > 0; the
+denominator has no zeros there. Holomorphic integration justifies the extension, and the identity theorem ensures
+that if 𝐾𝑠 𝑢 vanishes almost everywhere on 𝐽, then it vanishes on the whole of ℝ.2
+   For the remaining completeness claim, take a Schwartz function 𝜓 whose Fourier transform is smooth, compactly
+supported and avoids the zeros of 𝑚𝑠 . Since 𝑈𝑠 = log 𝑍𝑠 has finite absolute moments of every order, its Fourier
+transform 𝑚𝑠 is smooth. The inverse transform 𝑣 of ˆ 𝜓∕𝑚𝑠 is a Schwartz function and 𝑘𝑠 ∗ 𝑣 = 𝜓. Absolute Fubini gives
+∫ 𝑢(𝑥)𝜓(𝑥) d𝑥 = ∫ 𝑣(𝑎)𝐾𝑠 𝑢(𝑎) d𝑎 = 0. If 𝑚𝑠 has no real zero, such tests are dense in 𝐿1 , using smooth approximation
+followed by a Schwartz approximate identity, with compact Fourier support. Since 𝑢 is bounded, density in 𝐿1 implies
+   2 Analytic continuation for conditional completeness has earlier statistical uses [8].
+
+
+
+
+                                                                       13
+that 𝑢 = 0 almost everywhere; this argument is closely related to classical results on the completeness of location
+families [14, 32].
+   The zeros of 𝜁 are isolated. Moreover, since (𝑧 − 1)𝜁(𝑧) → 1 as 𝑧 → 1, no sequence of zeros can accumulate at
+1. Consequently, for every 𝐿 > 0, there are only finitely many zeros in the region 1∕2 ≤ ℜ𝑧 ≤ 1, |ℑ𝑧| ≤ 𝐿. This
+establishes the countability of 𝐵 and the finiteness assertion in (iii). The cosine assertion follows directly by taking
+real parts in the characteristic function identity.                                                                   □
+   The proof of Lemma 4.1 also establishes a fact that we will need later. If a bounded function 𝑢 satisfies 𝐾𝑠 𝑢 = 0,
+then ∫ℝ 𝑢(𝑥)𝜓(𝑥)d𝑥 = 0 for every Schwartz function 𝜓 whose Fourier transform is compactly supported in a region
+where 𝑚𝑠 does not vanish; no uniform bound on 1∕𝑚𝑠 is required.
+
+                                        D. Full Proof of Theorem 4.2
+  Equality of the distributions of the observations at 𝜈 implies that 𝐾𝑠 (𝑞1,𝑠 − 𝑞0,𝑠 ) = 0 almost everywhere on 𝐽, for
+𝜈-almost every 𝑠. By Lemma 4.1 and continuity of the response functions, the latter agree at every such 𝑠 ∉ 𝐵. Every
+atomless population distribution assigns zero probability to the countable set 𝐵, so the target probability is identifiable.
+Theorem 3.1 gives a common estimator sequence satisfying (10). If RH holds, 𝐵 is empty and the target probability is
+identifiable at every population distribution in 𝒦0 . Lemma 2.1 and Theorem 3.1 then give uniform consistency.
+  Conversely, suppose that 𝑏+𝑖𝛾 is a zero of 𝜁 with 𝑏 ∈ 𝐼. Put 𝑝 = 1−|𝑏−𝑐|∕𝑑. For 𝑏 ≠ 𝑐, consider 𝜈∗ = (1−𝑝)𝛿𝑐 +𝑝𝛿𝑏 .
+This distribution belongs to 𝒦0 , since we can select 𝑏 whenever it belongs to the random interval, and 𝑐 otherwise. Set
+
+                                                 |𝑠 − 𝑐|
+                                     𝑔(𝑠, 𝑥) =           cos(𝛾𝑥),    𝑞± = (1 ± 𝑔)∕2.
+                                                 1 + |𝛾|
+
+The amplitude of 𝑔 is at most 𝑑, and its Lipschitz constants in 𝑠 and 𝑥 are at most 1; hence 𝑞± ∈ 𝒬. At 𝑠 = 𝑐, the
+two response functions coincide, whereas at 𝑠 = 𝑏, Lemma 4.1 ensures that 𝐾𝑏 𝑔(𝑏, ⋅) = 0. Consequently, the two
+response functions give rise to the same distribution of observations under 𝜈∗ , but the difference between their target
+probabilities is
+                                                 𝑝|𝑏 − 𝑐| −𝜏2 𝛾2 ∕2
+                                                          𝑒         > 0.
+                                                  1 + |𝛾|
+If 𝑏 = 𝑐, use 𝜈∗ = 𝛿𝑐 and 𝑔(𝑠, 𝑥) = cos(𝛾𝑥)∕(1 + |𝛾|) instead. Again, the difference between the target probabilities is
+positive. Thus ∆(𝒦0 ) > 0.
+   As in the proof of the lower bound in Theorem 3.1, we can approximate 𝜈∗ by distributions in ℳac so that, as
+the sample size grows, the distributions of the two samples become arbitrarily close in total variation, while the
+difference between their target probabilities remains bounded away from zero. No estimation procedure can therefore
+be uniformly consistent over ℳac × 𝒬.                                                                                □
+
+                                        E. Full Proof of Theorem 5.1
+   Fix 𝜈 ∈ 𝒦 and two response functions 𝑞0 , 𝑞1 ∈ 𝒬 such that 𝑃𝜈,𝑞0 = 𝑃𝜈,𝑞1 . Let 𝑔𝑠 = 𝑞1,𝑠 − 𝑞0,𝑠 and 𝐹 = supp 𝜈. By (6),
+the nonnegative continuous function 𝓁 integrates to zero with respect to 𝜈, and hence vanishes throughout 𝐹. Since
+𝐻 is uniform on 𝐽, Lemma 4.1(ii) implies that 𝐾𝑠 𝑔𝑠 = 0 on ℝ for every 𝑠 ∈ 𝐹.
+   Suppose that 𝑠∗ is an accumulation point of 𝐹, and choose a sequence of distinct points 𝑠𝑗 ∈ 𝐹 converging to 𝑠∗ . Fix
+a Schwartz function 𝜓 whose Fourier transform is smooth and compactly supported. By Lemma 4.1(iii), there are only
+finitely many values of 𝑠 ∈ 𝐼 for which 𝑚𝑠 has a zero in the support of 𝜓.   ˆ For all sufficiently large 𝑗, therefore, 𝑚𝑠
+                                                                                                                           𝑗
+does not vanish on this support. By the argument following the proof of Lemma 4.1, we have ∫ℝ 𝑔𝑠𝑗 (𝑥)𝜓(𝑥) d𝑥 = 0.
+Continuity of the response functions and dominated convergence then give ∫ℝ 𝑔𝑠∗ (𝑥)𝜓(𝑥) d𝑥 = 0. Since such test
+functions are dense in 𝐿1 (ℝ), we obtain 𝑔𝑠∗ = 0 almost everywhere, and continuity of 𝑔𝑠∗ makes this equality pointwise.
+   At isolated points of 𝐹 not belonging to 𝐵, Lemma 4.1(ii) gives the same conclusion. Thus, if no distribution in 𝒦
+has an isolated point of its support belonging to 𝐵, observationally indistinguishable response functions yield the
+same target probability for every 𝜈 ∈ 𝒦. Consequently, ∆(𝒦) = 0, and Theorem 3.1 establishes uniform learnability.
+   Conversely, suppose that there exists 𝜈 ∈ 𝒦 with an isolated point 𝑏 ∈ 𝐹 belonging to 𝐵. Choose 𝛾 such that 𝑚𝑏 (𝛾) =
+0 and 𝜂 > 0 such that 𝐹 ∩ (𝑏 − 2𝜂, 𝑏 + 2𝜂) = {𝑏}. Define 𝜙(𝑠) = max{0, 1 − |𝑠 − 𝑏|∕𝜂}, and set 𝑔(𝑠, 𝑥) = 𝐶𝜙(𝑠) cos(𝛾𝑥),
+𝑞± = (1 ± 𝑔)∕2, where 𝐶 > 0 is sufficiently small for 𝑞± ∈ 𝒬. For instance, take 𝐶 ≤ min{1, 𝜂, (1 + |𝛾|)−1 }. The
+two response functions coincide at every 𝑠 ∈ 𝐹 ⧵ {𝑏}, while at 𝑠 = 𝑏 we have 𝐾𝑏 𝑔(𝑏, ⋅) = 0 by Lemma 4.1(iii). They
+therefore give rise to the same distribution of the observations under 𝜈. Since an isolated point of the support has
+                                                                     2 2
+positive probability, their target probabilities differ by 𝜈({𝑏})𝐶𝑒−𝜏 𝛾 ∕2 > 0. Consequently, ∆(𝒦) > 0, and Theorem 3.1
+completes the proof.                                                                                                     □
+
+
+                                                             14
+                    F. Scope and Reproduction of the Formal Verification
+Results covered. The main equivalence, Theorem 4.2, and its principal supporting results have been formally verified
+in Lean. These supporting results are Lemma 2.1, Theorem 5.1, and the specialisation of Theorem 3.1 to the family of
+error densities defined in (7). The formalisation uses Mathlib’s standard formulation of RH and explicitly defines the
+distributions of the observations, the estimators, the target probabilities and the expected absolute errors.
+    The general formulation of Theorem 3.1, allowing other error densities satisfying its continuity assumption, is
+established by the mathematical proof in Appendix B. The argument for monotone response functions in Appendix B.1
+is likewise not included in the formal verification. The verification concerns our equivalence with RH and its supporting
+results.
+Verification materials. The development uses Lean 4.19.0 and a fixed revision of Mathlib. The recorded verification of
+the original release covers all 71 project modules. An audit of the dependencies of its 640 theorem declarations reports
+only the standard axioms propext, Classical.choice and Quot.sound. No additional mathematical axioms or
+proof placeholders are used.
+  The accompanying archive RH_IP_Lean_Certification.zip contains the complete Pooled v5 Lean development.
+The accompanying verification directory provides the compilation reports, dependency audits, source inventory and
+instructions for reproducing the checks. Its README.md specifies the correspondence between the manuscript and the
+formal development, and fresh/REPLAY.md describes the independent replay and the additional correspondence
+and dependency checks.
+
+
+
+
+                                                           15
+
