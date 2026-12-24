@@ -32396,3 +32396,86 @@ theorem wlAScopeTerminates_pipeline (pos : WlAPipePos) (fuel : Option ℕ)
 #print axioms wlAScopeTerminates_pipeline_mid88
 #print axioms wlAScopeTerminates_pipeline_runw
 #print axioms wlAScopeTerminates_pipeline
+
+set_option maxHeartbeats 1600000 in
+/-- **12c sub-increment — corridor fix body.** The corridor band (79–84 ∪ 90–115 ∪ {161},
+33 labels) dispatches label-by-label onto the landed per-label termination legs
+`wl_A_term_*` (obligation O-2: label dispatch inside the fix body keeps the carrier at
+~5 scope constructors). Shape: scope inversion peels the `wlAScopeOf` if-chain to the
+corridor guard; each band chunk splits by omega into per-label equations; every case
+applies its term leg under the entry-path carry `var.2.1 = none`.
+
+**Style note (flagged for owner review).** Unlike `.postS`/`.pipeline`, this body does not
+ride the private tie family (`wlATie_corr_*`) through orbit glue + IH: those ties drop the
+`c'.var.2.1 = none` conjunct, and re-threading it through the 33-label compositions would
+duplicate what the item-7 baseline `wl_A_term_*` legs already prove (axiom-clean,
+census-guarded). The WF assembly only needs each body to inhabit
+`∀ x, (∀ y, desc y x → C y) → C x`; the `ih` binder is present for signature uniformity
+and unused here. If tie-riding is preferred for structural uniformity, this is a small
+rewrite (ties + carry strengthening). -/
+theorem wlAScopeTerminates_corridor
+    (_ih : ∀ y, WlAScopeStep .corridor y → wlAScopeTerminates y) :
+    wlAScopeTerminates .corridor := by
+  intro cfg hscope hnone
+  rcases cfg with ⟨lab, v, S⟩
+  cases lab with
+  | none => simp [wlAScopeOf] at hscope
+  | some l =>
+    -- Scope inversion: peel the if-chain to the corridor guard (landed extraction route).
+    have hband : (79 ≤ l.val ∧ l.val ≤ 84) ∨ (90 ≤ l.val ∧ l.val ≤ 115) ∨ l.val = 161 := by
+      simp only [wlAScopeOf] at hscope
+      split at hscope
+      · exfalso; aesop
+      · split at hscope
+        · exact ‹(79 ≤ l.val ∧ l.val ≤ 84) ∨ (90 ≤ l.val ∧ l.val ≤ 115) ∨ l.val = 161›
+        · exfalso; repeat' split at hscope <;> aesop
+    rcases hband with ⟨hlo1, hhi1⟩ | ⟨hlo2, hhi2⟩ | h161
+    · -- Band 79..84 (6 labels)
+      have hb : l.val = 79 ∨ l.val = 80 ∨ l.val = 81 ∨ l.val = 82 ∨ l.val = 83 ∨ l.val = 84 := by
+        omega
+      rcases hb with h | h | h | h | h | h
+      · exact wl_A_term_79 (by have hl : l = (79 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_80 (by have hl : l = (80 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_81 (by have hl : l = (81 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_82 (by have hl : l = (82 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_83 (by have hl : l = (83 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_84 (by have hl : l = (84 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+    · -- Band 90..115 (26 labels)
+      have hb : l.val = 90 ∨ l.val = 91 ∨ l.val = 92 ∨ l.val = 93 ∨ l.val = 94 ∨ l.val = 95 ∨
+          l.val = 96 ∨ l.val = 97 ∨ l.val = 98 ∨ l.val = 99 ∨ l.val = 100 ∨ l.val = 101 ∨
+          l.val = 102 ∨ l.val = 103 ∨ l.val = 104 ∨ l.val = 105 ∨ l.val = 106 ∨ l.val = 107 ∨
+          l.val = 108 ∨ l.val = 109 ∨ l.val = 110 ∨ l.val = 111 ∨ l.val = 112 ∨ l.val = 113 ∨
+          l.val = 114 ∨ l.val = 115 := by
+        omega
+      rcases hb with h | h | h | h | h | h | h | h | h | h | h | h | h |
+          h | h | h | h | h | h | h | h | h | h | h | h | h
+      · exact wl_A_term_90 (by have hl : l = (90 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_91 (by have hl : l = (91 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_92 (by have hl : l = (92 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_93 (by have hl : l = (93 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_94 (by have hl : l = (94 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_95 (by have hl : l = (95 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_96 (by have hl : l = (96 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_97 (by have hl : l = (97 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_98 (by have hl : l = (98 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_99 (by have hl : l = (99 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_100 (by have hl : l = (100 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_101 (by have hl : l = (101 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_102 (by have hl : l = (102 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_103 (by have hl : l = (103 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_104 (by have hl : l = (104 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_105 (by have hl : l = (105 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_106 (by have hl : l = (106 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_107 (by have hl : l = (107 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_108 (by have hl : l = (108 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_109 (by have hl : l = (109 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_110 (by have hl : l = (110 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_111 (by have hl : l = (111 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_112 (by have hl : l = (112 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_113 (by have hl : l = (113 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_114 (by have hl : l = (114 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+      · exact wl_A_term_115 (by have hl : l = (115 : Fin 168) := Fin.eq_of_val_eq h; subst hl; rfl) hnone
+    · -- Label 161 (CONST drain head)
+      exact wl_A_term_161 (by have hl : l = (161 : Fin 168) := Fin.eq_of_val_eq h161; subst hl; rfl) hnone
+
+#print axioms wlAScopeTerminates_corridor
