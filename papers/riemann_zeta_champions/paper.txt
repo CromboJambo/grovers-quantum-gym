@@ -1,0 +1,1994 @@
+                                                      CHAMPIONS OF THE RIEMANN ZETA FUNCTION
+
+                                                 J. BRIAN CONREY, DAVID FARMER, GHAITH HIARY, SAM LOOI, ANDREW
+                                             PEARCE-CRUMP, MICHAEL RUBINSTEIN, ANTHONY STAHURA, AND PAUL STAHURA
+
+
+                                                   Abstract. A zeta champion is a local maximum t > 0 of |ζ( 12 + it)| at which the
+                                                   value exceeds every earlier value. Assuming the Riemann Hypothesis, we compute
+
+
+
+
+arXiv:2612.39589v1 [math.NT] 23 Dec 2026
+                                                   the complete list of zeta champions with t < 259 ≈ 5.76 · 1017 . There are 237 of them,
+                                                   the largest being |ζ( 12 + it)| = 1423.4498 . . . at t ≈ 3.78 · 1017 . We compare the size
+                                                   and the number of the champions with the Farmer–Gonek–Hughes conjecture and
+                                                   with a model of independent Gaussian peaks. We also observe that ζ( 12 + it) is nearly
+                                                   real and positive at the champions. Moreover, the average of ζ( 12 + it) around the
+                                                   champions resembles ζ( 12 + it) around t = 0, apart from a large central peak.
+
+
+
+
+                                                                                    1. Introduction
+
+                                             The Riemann zeta function is defined for Re(s) > 1 by the Dirichlet series and the
+                                           Euler product [31, §1.1]
+                                                                                    ∞
+                                                                                    ∑︂ 1    ∏︂(︂     1 )︂−1
+                                                                           ζ(s) =         =      1 −        ,
+                                                                                       ms    p
+                                                                                                     ps
+                                                                                    m=1
+
+                                           where p runs over the primes. It continues analytically to the whole complex plane
+                                           except for a simple pole at s = 1, and it satisfies the functional equation [31, §2.1]
+                                                                        (︂ s )︂                    (︂ 1 − s )︂
+                                                                π −s/2 Γ        ζ(s) = π −(1−s)/2 Γ            ζ(1 − s),
+                                                                           2                            2
+                                           where Γ is the Gamma function and both sides are meromorphic functions of s, with
+                                           simple poles at s = 0 and s = 1. The zeros of ζ(s) in the strip 0 < Re(s) < 1 are called
+                                           the nontrivial zeros. The Riemann Hypothesis (RH) is the statement that they all lie
+                                           on the critical line Re(s) = 12 .
+                                             The Riemann–Siegel theta function and Hardy’s function [11, §6.5] are
+
+                                                      θ(t) = Im log Γ 41 + it2 − 2t log π, Z(t) = eiθ(t) ζ( 12 + it),
+                                                                     (︁       )︁
+
+                                           where we choose the continuous branch of log Γ that is real at t = 0. The functional
+                                           equation implies that Z(t) is real for real t. Since θ(t) is well understood, ζ( 12 + it) can
+                                           be studied through the real function Z(t). This function changes sign at each simple
+                                           critical zero of ζ( 21 + it), which conjecturally is all zeros. Also, since θ(t) is real,
+
+                                                                                    |Z(t)| = |ζ( 12 + it)|.
+
+                                             Date: December 23, 2026.
+
+                                                                                               1
+2                                       J.B. CONREY ET AL.
+
+
+             4       champion                                        t5
+                     peak, no record
+                     record to beat           t3           t4
+             3
+                                  t2
+        |Z(t)|
+             2          t1
+
+             1
+
+             0
+                 0      10             20          30           40        50   60
+                                             height t
+        Figure 1. The function |Z(t)| for 0 ≤ t ≤ 60. The filled circles mark the first
+        five champions t1 , . . . , t5 , and the open circles mark the other peaks.
+
+   We call t > 0 a zeta champion, or simply a champion, if |Z| has a local maximum at
+t and |Z(t)| > |Z(u)| for every 0 ≤ u < t. On RH, |Z| is unimodal between consecutive
+distinct positive zeros (Lemma B.10, which extends an argument of Edwards [11, §8.3]),
+so it has exactly one peak between them. Therefore, the search for champions is a search
+for records among these peaks and the one peak below the first zero. That peak is the
+first champion, t1 = 10.21207 . . ., where Z(t1 ) = −1.55247 . . .. Figure 1 shows t1 and
+the next four champions.
+   By a theorem of Selberg (unpublished; see Tsang [32, Theorem 6.1]), log |Z(t)| is
+asymptotically normal with mean 0 and variance τ (t) := 12 log log t. Selberg’s theorem
+                                                                                   √︁
+is silent, however, about the far upper tail of the distribution, where log |Z(t)|/ τ (t)
+grows with t. The champions are the successive endpoints of that far tail.
+  We are interested in where the champions occur as we move up the critical line, and
+how large each new record is. In other words, we study the growth of the maximum
+                                       M (T ) := max |Z(t)|.
+                                                   0≤t≤T
+
+The precise order of growth of M (T ) is not known, even with RH. What is known is
+that, as T → ∞,
+                      √︄
+       (︂√          )︂ log T log log log T                (︂ log 2        )︂ log T
+           2 + o(1)                        ≤ log M (T ) ≤          + o(1)             .
+                            log log T                          2            log log T
+The upper bound holds on RH and is due to Chandee and Soundararajan [5]. The lower
+bound does not depend on RH and is due to de la Bretèche and Tenenbaum [4], who
+adapted the method of Bondarenko and Seip [3], a refinement of the resonance method
+of Soundararajan [28]. As for the precise order of growth, Farmer, Gonek and Hughes
+(FGH) [13] conjecture that, as T → ∞,
+                                        √︃
+                                           1
+(1.1)                      log M (T ) ∼      log T log log T .
+                                           2
+
+    Our main result, Theorem 1.2, gives the value of M at each champion below 259 .
+                                         ZETA CHAMPIONS                                       3
+
+Theorem 1.2. On RH, the following holds. There are exactly 237 champions with
+t < 259 . Table 1 lists them as t1 < t2 < · · · < t237 and gives the first 25 significant digits
+of each tn and of each Z(tn ). The last champion on our list is t237 = 3.7798 . . . · 1017 ,
+with
+                           max |Z(t)| = |Z(t237 )| = 1423.4498 . . . .
+                          0≤t<259
+
+   The record among completed peaks stays constant between consecutive champions,
+so the records form a staircase. Figure 2 shows this staircase for the last 30 champions.
+For instance, |Z(tn )| first exceeds 1000 at n = 214, where t214 = 1.6281 . . . · 1016 and
+|Z(t214 )| = 1006.3916 . . .. As another example, among the last 30 champions, the longest
+gap between successive champions, labeled in Figure 2, occurs between the 228th and
+the 229th. Between them t grows by a factor of about 1.67, from 1.18 · 1017 to 1.97 · 1017 ,
+yet the record rises only from 1294.53 to 1294.72. Over all 237 champions, the longest
+gap measured by log(tn /tn−1 ) is between the 71st and the 72nd, where t grows by a
+factor of about 1.85.
+
+
+             1400                   longest gap, 228 to 229
+                                    largest jump, 228
+
+             1200
+      |Z(tn )|
+                                                                      smallest jump, 230
+
+
+             1000
+                                        shortest gap, 214 to 215
+                                                                            champions
+                 800
+                            10 16                             10 17
+                                               height t
+          Figure 2. The record of |Z(t)| against t (on a logarithmic scale), for the
+          largest 30 champions with t < 259 . The circles mark the champions. The labels
+          mark the largest and the smallest jump |Z(tn )| − |Z(tn−1 )| of the record, and
+          the longest and the shortest gap log(tn /tn−1 ) between successive champions,
+          among these 30 champions.
+
+   Champions were studied before, under the name of increasingly large extrema, by
+Kotnik [20]. He determined all of them for t ≤ 106 and searched for them up to 1013 .
+Above 106 his search was restricted to neighborhoods of the points 2kπ/ log 2 with k
+a positive integer. Above 109 his search was further restricted to the points for which
+k log p/ log 2 is close to an integer for each prime 3 ≤ p ≤ 17. In both cases, the search
+was not exhaustive.
+   Our list confirms Kotnik’s for t ≤ 109 . Between 109 and 1013 , it contains 55 of his 62
+values, shows that the other seven are not champions, and adds eight champions, namely
+t128 , t141 , t152 and t157 , . . . , t161 . Much larger values of |Z| are known at far greater
+4                                   J.B. CONREY ET AL.
+
+heights from other targeted searches by Odlyzko [23], by Bober and Hiary [2], and by
+Tihanyi, Kovács and Kovács [30], but such searches are not able to identify champions.
+   The list of champions in Theorem 1.2 leads to several numerical findings, which we
+describe in Sections 2 and 3. The champions are more numerous, and much smaller,
+than a model of independent Gaussian peaks predicts. The Farmer–Gonek–Hughes
+conjecture (1.1) describes their size far better, although the champions stay below its
+main term. At these champions, ζ( 12 + it) is nearly real and positive. Moreover, the
+average of ζ( 12 + it) around the champions resembles ζ( 12 + it) around t = 0, apart from
+a large central peak (see Figure 8).
+    Our computation, described in the appendices, rests on three tools.
+     (1) An explicit inequality, Theorem A.1, which on RH bounds log |ζ( 12 + it)| in
+         terms of a sum over the prime powers up to a parameter x. Theorem A.1
+         sharpens a theorem of Simonič [27] (an explicit version of a proposition of
+         Soundararajan [29]) and is not far from sharp at the champions. With x = 104 ,
+         for example, its bound for |ζ( 12 + itn )| does not exceed the true value by more
+         than 35% at any of the champions tn ≥ 100.
+     (2) An elementary bound, Lemma B.1, which bounds a function on an interval by
+         its values at the two endpoints and a bound for its second derivative.
+     (3) The Riemann–Siegel formula with the explicit remainder of Gabcke [14].
+The first two tools let us discard almost every interval without computing Z on it
+(Appendix C), and the third tool lets us examine the intervals that remain. When an
+interval may contain a champion, we use the Riemann–Siegel formula to locate the zeros
+of Z in and around this interval and Turing’s method [21, 33] to certify that no zero
+has been missed. Since, on RH, |Z| has a unique local maximum between consecutive
+distinct positive zeros (Lemma B.10), this enables us to isolate the champion.
+   We compute the sums in Theorem A.1 and the values of Z in floating-point arithmetic.
+To account for rounding errors, we add explicit worst-case allowances to the right sides
+of the bounds. We certify the digits in Table 1 with interval arithmetic (Appendix C).
+
+                  2. The size and the number of the champions
+
+  On RH, and if the zeros are simple, the number of peaks of |Z(t)| below T is either
+N (T ) or N (T ) + 1, where N (T ) is the number of zeros of ζ(s) with 0 < Im(s) < T . We
+have [11, §6.6]
+                                          θ(T )
+                                N (T ) =         + 1 + S(T ),
+                                            π
+where, for T not the ordinate of a zero,
+                                             ∫︂ 1/2+iT ′
+                                        1              ζ
+                             S(T ) := Im                 (s) ds,
+                                        π      2       ζ
+with the integral taken along the segments from 2 to 2 + iT and from 2 + iT to 12 + iT .
+So S(T ) is π −1 times the argument of ζ( 12 + iT ) obtained by continuous variation along
+these segments, starting with arg ζ(2) = 0.
+                                                ZETA CHAMPIONS                                        5
+
+  It is known that S(T ) = O(log T ). There are several explicit versions of this estimate.
+These include the bound |S(T )| ≤ 0.1095 log T + 0.2042 log log T + 3.0305 for T ≥ e,
+due to Hasanalizade, Shen and Wong [15, Corollary 1.4].
+  If T = 259 , for instance, then the main term θ(T )/π + 1 is 3.4916 . . . · 1018 , whereas
+|S(T )| < 9, so the main term is much larger.
+   A basic model for studying the champions treats the peaks of |Z(t)| as independent
+random variables. More specifically, in view of Selberg’s theorem (Section 1), it is
+reasonable to try to model the logarithms of the peaks at height t as independent normal
+random variables with mean 0 and variance τ (t).1 This model, however, predicts far
+fewer champions than we find.
+   To see this, note that among j independent samples from a common continuous
+distribution (normal or not), each is equally likely to be the largest. So the jth sample
+is a record with probability 1/j. Thus, the expected number of records among the first
+K samples is
+                   K                       (︂ 1 )︂
+                  ∑︂  1
+                        = log K + γE + O           ,   γE = 0.5772 . . . .
+                      j                      K
+                     j=1
+
+   In our model, though, the peaks do not come from a common distribution, since their
+variance τ (t) increases with t, albeit very slowly. Even so, a champion at height t must
+exceed all the peaks below it in [t/4, t), whose number is at least N (t) − N (t/4) − 1 ≥
+3N (t)/4 − 1. If we simply treat these peaks as having the same variance, which they
+nearly do, then the peak at t exceeds all of them with probability at most 4/(3N (t)).
+Strictly, however, we should account for the peak at t having a slightly larger variance
+than the peaks below it, since the larger variance raises this probability by a small
+amount. To quantify the increase, we numerically approximate the record-probability
+integral (E.1), after restricting the product in it to the peaks in [t/4, t). We find that
+the probability that the peak at t exceeds all the peaks in that interval stays well below
+2/N (t) for t < 259 . Hence, the expected number of records below T = 259 in this model
+is less than
+                               N (T )
+                               ∑︂ 1                                    (︂     1 )︂
+(2.1)                      2                = 2 log N (T ) + 2γE + O               ,
+                                        j                                   N (T )
+                               j=1
+
+which is just under 87. Our heuristic bound thus significantly underestimates the actual
+number of champions below T = 259 , which is 237.
+   1For the peaks we computed, the mean and variance of the logarithms are larger than these values.
+For example, the logarithms of the 52,045,097 peaks with 1015 < t < 1015 + 107 have mean 0.294 and
+variance 1.948, whereas the model has mean 0 and variance τ (1015 ) = 1.771. These differences arise
+because Selberg’s theorem concerns |Z(t)| at typical points t, not at peaks, and determines the variance
+only to leading order [19]. Even if we increased the mean and variance of the Gaussian model by these
+differences, the conclusions we draw from this model would not change. Specifically, the bound (2.1)
+for the expected number of records below T = 259 would stay the same, and the prediction for M (T )
+stated after (2.2) would only get larger, increasing from about 2 · 105 to about 4 · 105 .
+6                                                                         J.B. CONREY ET AL.
+
+   In the limit T → ∞, the expected number of records below T in the Gaussian model
+is in fact asymptotic to log T (Appendix E). Therefore, the heuristic bound (2.1), which
+is asymptotic to 2 log T , is itself an overestimate. At T = 259 , extending our earlier
+numerical computation with (E.1) suggests that the expected number of records in the
+Gaussian model is about 55, rather than 87. So the model predicts even fewer champions
+than the bound (2.1) indicates.
+
+                                                   6.85 log t − 42.9
+
+
+
+
+       number of champions below t
+                                     200           1.58 log t log log t
+                                                   champions
+                                     150
+
+                                     100
+
+                                      50
+
+                                       0
+                                           10 1   10 3     10 5       10 7      10 9   10 11   10 13   10 15   10 17
+                                                                               height t
+               Figure 3. The number of champions below t against t (on a logarithmic scale),
+               for the 237 champions with t < 259 . The dashed line is a least-squares fit over
+               the champions of height t > 106 , and the gray curve a least-squares fit over all
+               the champions.
+
+  Still, it is natural to fit a function of the form a1 log t + a2 to the counting function of
+the champions. Using a logarithmic scale in t, such a function becomes a line. Figure 3
+shows the line resulting from a least-squares fit over the champions in the range t > 106 .
+We did not include the champions with t < 106 because the slight bend in the counting
+function in that region makes any line a poor fit. Perhaps at these heights the asymptotic
+behavior has not yet set in.
+   We also experimented with fitting a least-squares curve of the form a3 log t log log t
+to the counting function. This form is simpler since it has one parameter, and it can
+accommodate the range below 106 as well. Figure 3 shows the resulting curve. In any
+case, the line and the curve are almost indistinguishable when t ≳ 107 .
+   The champions are also smaller in size than predicted by the Gaussian model. Among
+K independent normal random variables with mean 0 and a common variance τ (T ), the
+largest is                    √︁
+                           ∼ 2τ (T ) log K,        K → ∞.
+
+Since τ (t) hardly changes for T /2 ≤ t ≤ T , one could treat the variance as constant over
+that range. Under this assumption, and using K = N (T ) − N (T /2), this model then
+predicts that the logarithm of the largest peak in [T /2, T ] is
+                               √︁
+(2.2)                        ∼ log T log log T ,      T → ∞.
+                                                ZETA CHAMPIONS                                 7
+
+When T = 259 , for instance, this model puts M (T ) at about 2 · 105 . The true value of
+M (T ), however, is two orders of magnitude smaller, equal to |Z(t237 )| = 1423.4498 . . ..
+   In short, the Gaussian model is inaccurate at the tail of the distribution of log |Z|,
+which is where the champions occur. Figure 4 illustrates this inaccuracy using our data
+around t = 1015 . The density of the peaks stays within a factor of 2 of the normal
+density up to about 3.5 standard deviations. But farther out in the tail, it falls much
+faster, and near the champions it is smaller than the normal density by a factor of more
+than 105 .
+                 10 0
+
+               10 −3
+
+               10 −6        standard normal density
+     density
+                            peaks, 10 15 < t < 10 15 + 10 7
+               10 −9        largest peaks, 5 · 10 14 < t < 2 · 10 15
+
+               10 −12
+                                                    the champion t199
+               10 −15
+                        2             3                     4           5          6
+                                                     p
+                                            log|Z| / τ(t) at the peak
+                                               √︁
+           Figure 4. The density of log |Z|/ τ (t) at the peaks of |Z(t)|, in bins of width
+           0.04, compared with the standard normal density of the Gaussian model. The
+           open circles are computed from all the 52,045,097 peaks with 1015 < t < 1015 +
+           107 . The filled circles are computed from the peaks with 5 · 1014 < t < 2 · 1015
+           and |Z(t)| ≥ 0.76 M (t), which our search recorded. In both cases, the number
+           of peaks in each bin is divided by the bin width and by the number of all the
+           peaks in that range of t.
+
+   In comparison, the FGH [13] conjecture (1.1) agrees much better with our champion
+data (Figure 5). The conjecture asserts √that the main term in the Gaussian model
+prediction (2.2) is too large by a factor of 2. It is, moreover, supported by calculations
+from random matrix theory and a probabilistic model for the primes, as well as by
+conjectures for the moments of ζ [6, 19].
+   The champions are consistently smaller than the main term of the FGH conjecture.
+For example, the ratio
+                                         log |Z(tn )|
+                                      √
+                                        log tn log log tn
+                                                                   √
+lies between 0.5889 and 0.6320 for tn > 106 , rather than near 1/ 2 = 0.7071 . . .. This
+shortfall is of the size predicted by the second term of the expansion (2.4) below, which
+arises as follows.
+8                                                     J.B. CONREY ET AL.
+
+                              q
+                                  1 log t log log t
+                   8              2
+                              q                       ³                        ´
+                                  1 log t log log t
+                                  2                   1 − log2loglogloglogtt
+                   6          champions
+         log|Z(tn )|
+                   4
+
+                   2
+
+                   0
+                       10 1   10 3       10 5         10 7            10 9         10 11   10 13   10 15   10 17
+                                                                  height t
+        Figure 5. Growth of the logarithm of the record of |Z(t)| against t (on a
+        logarithmic scale), for the 237 champions with t < 259 . The gray curve is the
+        right side of (1.1), the main term of the Farmer–Gonek–Hughes conjecture [13]
+        for log M (T ). The dashed curve is the right side of (2.4) without its error term.
+
+   The right side of (1.1) comes from the bound
+                                                                           2 )︁
+              log M (T ) ≲ (2k)−1 log T ak G(1 + k)2 G(1 + 2k)−1 (log T )k
+                                     (︁
+(2.3)
+suggested by the leading term of the conjectured 2k-th moment of [6, 19]. Here, ak
+is an arithmetic factor [19, (5)] and G is the Barnes G-function.  √︁ For each sufficiently
+large T , the right side of (2.3) has a local minimum near k = 2 log T / log log T , and
+its value there gives the main term in (1.1). Carrying this asymptotic minimization one
+term further, using the asymptotic log ak = −k 2 log(2eγE log k) + o(k 2 ) of Conrey and
+Gonek [7], predicts
+                                           (︃                  )︃    (︄√︄           )︄
+                                                 log log log T              log T
+                        √︂
+                           1
+(2.4)      log M (T ) = 2 log T log log T 1 −                     +O                   .
+                                                  2 log log T             log log T
+
+The correction is the net of − k2 log log log T from ak and + k4 log log log T from the Barnes
+factor, at the optimal k. At T = 259 the factor in parentheses is 0.8233, so (2.4) predicts
+0.5822 for the ratio above, against 0.5894 for the record at 259 . It predicts e7.172 ≈ 1302
+for M (259 ), against the true value 1423.4498 . . ., whereas the main term alone predicts
+about 6070. For tn > 106 the values of log |Z(tn )| lie between 1.2% and 9.5% above the
+right side of (2.4) without its error term, and the excess drifts down to 1.9% at t237 ,
+although not monotonically.
+                                                       √︁
+   The next term of the expansion (2.4) is −0.573 log T / log log T , which is −1.90 at
+T = 259 , and at these heights it is not separated from the terms below it. Both (1.1)
+and (2.4) are asymptotic: at T = 259 the bound (2.3) itself, with the exact ak , decreases
+in k and has no local minimum. The reason is that the leading term in (2.3) on its own
+may be far short of the value given by the full moment conjecture when k is large [16].
+If all the lower-order terms are included, as in the conjectured inequality [16, (30)], then
+the bound does have a minimum at T = 259 .
+                                              ZETA CHAMPIONS                                    9
+
+   Another possible explanation for the shortfall is that the champions on our list
+only come from particularly large gaps between zeros (see Section 3). Farmer [12,
+Principle 9.2] conjectures that at sufficiently large heights the champions arise from the
+“carrier wave” and not from particularly large zero gaps.
+   That conjecture arises from two ingredients. The first is a heuristic that the maximum
+within a large gap is of size ecg for some constant c, where g is the normalized zero
+gap, that is, the length of the gap divided by the mean spacing 2π/ log(t/2π). In
+[12, Section 9.1] the constant is not computed, but a slight elaboration gives c = π/2.
+Figure 6 compares that heuristic to our champion data: log |Z(tn )| is close to linear in
+gn , with least-squares slope 1.55.
+   The second ingredient is that, based on random matrix models, the largest gaps satisfy
+        √
+g = O( log t). More precisely, among N eigenvalues of a random unitary matrix the
+                                          √
+largest normalized gap is asymptotic to 32 log N /(2π) [1]. Ben Arous and Bourgade
+suggest that the largest gap between the zeros up to height T behaves in the same
+way, with N taken to be the number of these zeros, so that log N ∼ log T . The two
+                                                           √
+ingredients then suggest that large gaps contribute about c 32 log T /(2π) to log M (T ).
+This grows more slowly than the main term of (1.1), so at sufficiently large heights the
+largest values cannot come from large gaps alone, as Farmer argues [12, Section 9].
+                                   √
+   At our heights the estimate c 32 log T /(2π) is too large: with c = 1.55 it gives
+8.92 at T = 259 , whereas log M (259 ) = 7.26. Most of the difference comes from the
+intercept −0.97 of the fit in Figure 6, which the estimate ignores, and the rest from
+the gaps themselves: the largest gap at a champion below 259 is 5.46, smaller than
+√
+  32 log T /(2π) = 5.76.
+
+
+                  8       1.5 g
+                          least-squares fit
+                          tn < 10 6
+                  6       tn > 10 6
+        log|Z(tn )|
+                  4
+
+                  2
+
+                  0
+                      0      1            2          3           4      5          6
+                                              normalized gap g
+       Figure 6. The logarithm of the champion values |Z(tn )| against the normalized
+       zero gap gn . The gray line 1.5 g lies just above every champion, so |Z(tn )| <
+       e1.5 gn for all n ≥ 2. The margin is smallest at n = 197, where it is 0.03 in log |Z|.
+       The dashed line is the least-squares fit over all n ≥ 2, log |Z(tn )| ≈ 1.55 gn −0.97.
+       Open circles mark the champions with tn < 106 . The first champion lies below
+       the first zero and is left out.
+10                                                  J.B. CONREY ET AL.
+
+   As a purely empirical description, for the champions with tn > 103 , log |Z(tn )| differs
+          √
+from 1.31 log tn − 1.1 by less than 0.1. For the champions with tn > 106 , the same
+                √
+holds with 0.55 log tn log log tn + 0.5 in place of that expression. At these heights the
+data do not favor either form of growth.
+
+                               3. Numerical observations about the champions
+
+  At the champions, the values of ζ( 12 + it) cluster near the positive real axis. To
+quantify this, we use the principal argument
+                                               (︂                   )︂
+                   ϕn = Arg ζ( 12 + itn ) = Arg sgn(Z(tn ))e−iθ(tn ) .
+
+Of the 237 champions in Table 1, 232 have |ϕn | < 15◦ . The median angular distance from
+the positive real axis is 3.78◦ , and the largest angular distance is 18.15◦ . Equivalently,
+at the champions, θ is near an even multiple of π when Z > 0 and near an odd multiple
+when Z < 0 (Figure 7). Or, what amounts to the same, S(tn ) is close to an even
+integer, since ϕn ≡ πS(tn ) (mod 2π). Kotnik [20, §4.3] made a related remark, noting
+the proximity of θ/π to integers at the increasingly large extrema he found with t > 106 .
+
+                                                    Z(tn ) > 0           Z(tn ) < 0
+                        3π/2
+
+
+
+       θ(tn ) mod 2π
+                           π
+
+                         π/2
+
+                           0
+
+                       −π/2
+                               10 1   10 3   10 5   10 7     10 9     10 11    10 13   10 15   10 17
+                                                           height t
+                       Figure 7. The phase θ(tn ) modulo 2π at the champions, against tn (on a
+                       logarithmic scale), filled where Z(tn ) > 0 and open where Z(tn ) < 0. Each
+                       champion lies close to a good Gram point. By a good Gram point we mean a
+                       point t where θ(t) = kπ for some integer k such that Gram’s law (−1)k Z(t) > 0
+                       holds [11, §6.5].
+
+   Another interesting numerical phenomenon that we observed, which may be related
+to the clustering of ζ near the positive real axis, is that the average of ζ( 12 + it) around
+the champions resembles ζ( 12 + it) around t = 0 (see Figure 8). More precisely, if we
+define2
+                                          237
+                                       1 ∑︂ (︁ 1               )︁
+                            A(u) :=           ζ 2 + i(tn + u) ,
+                                     230
+                                                           n=8
+
+     2The first seven champions have t < 100 and are left out, so that every point t + u that enters the
+                                      n                                             n
+average lies outside the interval [−50, 50] in Figure 8.
+                                                        ZETA CHAMPIONS                                            11
+
+          then A(u) ≈ ζ( 12 + iu) for 1 ≤ |u| ≤ 50. Over this range, the root-mean-square of
+          |A(u) − ζ( 12 + iu)| is 0.15 times the root-mean-square of |ζ( 12 + iu)|, and the arguments of
+          A(u) and ζ( 12 + iu) differ by 5◦ in the median. The agreement extends beyond |u| = 50,
+          but it loosens with |u|. Near u = 0, though, A(u) does not agree with ζ( 12 + iu) at all,
+          since A(u) is large and nearly real and positive, whereas ζ( 12 ) = −1.4603 . . ..
+
+          5           |A(u)|         |ζ(12 + iu)|
+          4
+
+modulus
+          3
+          2
+          1
+          0
+           −50       −40       −30        −20         −10         0     10        20        30        40        50
+                                                    offset from the champion u
+                    Figure 8. The modulus |A(u)| of the average of ζ( 12 + i(tn + u)) over the
+                    champions tn with 8 ≤ n ≤ 237, against u. The gray curve is |ζ( 12 + iu)|. The
+                    zeros of ζ( 12 + iu) reappear, approximately, as dips of |A(u)|. Near u = 0, |A(u)|
+                    leaves the frame, and its central peak has height 366.96.
+
+             These numerical phenomena share a common heuristic explanation. At the champions
+          tn we found, the numbers p−itn are close to 1 for the initial primes (for instance, p < 30).
+          For the larger primes up to y, where y = 100, say, the numbers p−itn are less close to 1,
+          though still biased toward 1. Consequently, the short Euler product
+                                                 ∏︂ (︁              )︁−1
+                                       Πy (t) :=       1 − p−1/2−it
+                                                            p≤y
+
+          is large at the champions, as one expects if Πy is a good predictor of exceptionally large
+          values of |ζ( 12 + it)|.3 Indeed, this is the main idea behind the searches for large values
+          in [2, 20, 23, 30], where y ranged from 17 to about 500 and the heights from 109 to
+          about 3 · 1032 .
+            With the initial primes so aligned, their Euler factors are nearly real and positive,
+          and the product Πy (tn ) tends to be as well (when y ≤ 100, say).4 This would then
+          account for the observed clustering of ζ( 12 + itn ) near the positive real axis, provided
+              3In our computations, an exceptionally large |Π (t)| reliably predicts an exceptionally large peak of
+                                                                  y
+          |Z|. For instance, take y = 100 and 1015 < t < 1015 + 107 . Of the 54,539 largest peaks of |Πy (t)| in this
+          stretch, which are the top 1% of its peaks, 88% lie between consecutive zeros where the peak of |Z|
+          ranks in the top 1%. Conversely, for the 30 largest peaks of |Z| in the same stretch, the corresponding
+          values of |Πy (t)| are all in the top 1% of its values.
+              4For every t, the Euler factor at p lies within an angle arcsin(p−1/2 ) of the positive real axis. The
+          alignment at the champions goes well beyond this bound. For the champions with tn > 106 , the factors
+          at p = 2, 3 and 5 lie within 8.3◦ , 6.1◦ and 7.5◦ of the positive real axis in the median, compared with
+          30◦ , 24◦ and 18◦ for a random t. The product Πy (tn ) with y = 100 lies within 11◦ , compared with 39◦ .
+12                                         J.B. CONREY ET AL.
+
+Πy (tn ) not only correlates with the size of ζ( 12 + itn ), but also approximates its direction.
+Numerically, the direction of Πy (tn ) follows that of ζ( 12 + itn ), but only roughly.
+  A much better approximation of both the direction and the size of ζ( 12 + itn ) is
+obtained if, instead of a sharp cutoff, one uses the rescaled smoothed Euler product
+                                     (︂ t )︂1/(2 log y)
+                                                        Π
+                                                        ˜︁ y (t),
+                                       2π
+where
+                                      ∑︂ (︂         log m )︂        Λ(m)
+                     log Π
+                         ˜︁ y (t) :=          1−                  1/2+it
+                                                                               .
+                                                     log y m             log m
+                                     2≤m≤y
+
+For example, if y = 100 and tn > 106 , the ratio of |ζ( 12 + itn )| to (tn /2π)1/(2 log y) |Π
+                                                                                            ˜︁ y (tn )|
+                                                     1
+lies between 1.09 and 1.59, whereas the ratio of |ζ( 2 + itn )| to |Πy (tn )| lies between 0.39
+and 3.36. Over the same champions, the arguments of ζ( 12 + itn ) and Π         ˜︁ y (tn ) differ by
+    ◦                                   ◦                         ◦         ◦
+1.5 in the median and by at most 5.7 , compared with 8.3 and 41 for Πy (tn ).
+    Empirically, the argument of Π ˜︁ y (tn ) is largely controlled by the initial primes p < 30.
+This is not surprising, since the decreasing weights in Π   ˜︁ y amplify the relative contribution
+of the initial primes. Indeed, at all the champions we found, for y = 100 the factors of
+˜︁ y (tn ) with p > 30 together contribute less than 7◦ to its argument.5 Moreover, because
+Π
+the initial primes are aligned at the champions, the product of the factors with p < 30
+is nearly real and positive. Specifically, the angular distance of this product from the
+positive real axis has median 4.9◦ and is at most 22.7◦ . Hence, Π      ˜︁ y (tn ) is nearly real and
+                               1
+positive, and hence so is ζ( 2 + itn ).
+   The marked improvement in the approximation of ζ( 12 + itn ) after rescaling and
+smoothing Πy can be understood through the explicit formula in [29, Lemma 1]. We
+integrate
+  (︁√     this formula  along a horizontal line, as in [29, p. 986]. Up to an error
+O y/(t log y)2 , this gives
+                )︁
+
+                                      1 ζ′ 1           1 ∑︂ ∞ y ρ−σ−it
+                                                             ∫︂
+             1
+(3.1) log ζ( 2 + it) = log Πy (t) −
+                           ˜︁              ( + it) +                           dσ.
+                                    log y ζ 2        log y ρ 1/2 (ρ − σ − it)2
+
+Since ζ( 12 + it) = e−iθ(t) Z(t), we have
+            ζ′ 1                      Z ′ (t)                               1      t
+(3.2)         ( 2 + it) = −θ′ (t) − i         ,       and       θ′ (t) =      log    + O(t−2 ).
+            ζ                         Z(t)                                  2     2π
+So at any peak λ of |Z|, and in particular at the champions, where Z ′ vanishes, the
+term with ζ ′ /ζ is real, and
+                                  1 ζ′ 1         log(λ/2π)
+                            −          ( + iλ) =           + O(λ−2 ).
+                                log y ζ 2          2 log y
+The term with ζ ′ /ζ therefore changes the size of the smoothed Euler product but not
+its direction, and gives rise to the rescaling factor. It follows that the arguments of
+     5Since Λ(m) = 0 unless m is a power of a prime, Π
+                                                     ˜︁ (t) is a product of factors, one for each prime
+                                                          y
+p ≤ y. The factor at p comes from the terms with m = p, p2 , p3 , . . . .
+                                           ZETA CHAMPIONS                                               13
+
+
+ζ( 12 + iλ) and Π˜︁ y (λ) differ by the imaginary part of the contribution of the sum over
+the zeros in (3.1). At the champions with tn > 106 , this contribution is small, nearly
+real and positive, and varies little across them. Hence, at these champions, Π        ˜︁ y (tn ) on
+                                                 1
+its own approximates the direction of ζ( 2 + itn ) well. At ordinary peaks, by contrast,
+the contribution of the zeros is large, nearly real and negative. And its imaginary
+part, although small compared with its real part, is typically much larger than at the
+champions.6 Hence, at these peaks, Π     ˜︁ y (λ) approximates the direction of ζ( 1 + iλ) much
+                                                                                   2
+less accurately.
+    The same phenomenon can be seen through a smoothed sum whose smoothing matches
+that of Π ˜︁ y and whose direction is that of ζ( 1 + itn ) up to sign. To see this, note that
+                                                  2
+Z ′ (tn ) = 0, since |Z| has a local maximum at tn . Furthermore, differentiating the
+Riemann–Siegel formula with two correction terms (B.4), and using (3.2) for θ′ (t), we
+find (see Lemma B.12) that
+
+                        Z ′ (t) = −2 log a Im eiθ(t) W (t) + O t−3/4 ,
+                                              (︁          )︁   (︁    )︁
+(3.3)
+               √︁
+where a := t/(2π) and W is the smoothed sum mentioned above, defined by
+                                       ∑︂ (︂     log m )︂ −1/2−it
+                              W (t) :=       1−           m       .
+                                                  log a
+                                           m≤a
+
+At t = tn , the left side of (3.3) vanishes, so eiθ(tn ) W (tn ) is real up to a negligible error.
+Since Z(tn ) = eiθ(tn ) ζ( 12 + itn ) is real as well, the directions of W (tn ) and ζ( 12 + itn ) are
+either equal or opposite, and in fact they are equal at all the champions we found.7
+   In turn, the direction of W (tn ) closely follows that of Π    ˜︁ y (tn ), as the matching forms of
+smoothing suggest and our numerical experiments confirm. For instance, when y = 100,
+                      ˜︁ y (tn ) over the champions with tn > 106 , with a strong correlation
+Arg W (tn ) ≈ 0.8 Arg Π
+of 0.98. Since Arg W (tn ) = Arg ζ( 12 + itn ) up to a negligible error, it follows that the
+imaginary part of the contribution of the zeros in (3.1) at these champions, although
+small, is not random. On average, it is about −0.2 Arg Π     ˜︁ y (tn ), though with a weaker
+correlation of −0.76.
+  The clustering of ζ( 12 + itn ) near the positive real axis explains the height of the
+central peak in Figure 8 around u = 0, where A(u) does not resemble ζ( 12 + iu). Because
+the values ζ( 12 + itn ) point in nearly the same direction, the modulus of their average
+A(0) should be close to the bound given by the triangle inequality, namely,
+                                     237
+                                 1 ∑︂ 1
+                                     |ζ( 2 + itn )| = 369.5922 . . . .
+                                230
+                                     n=8
+
+   6For instance, with y = 100, at the 52,045,097 peaks λ with 1015 < λ < 1015 + 107 , the real part of
+this contribution has median −3.08, and the arguments of ζ( 12 + iλ) and Π   ˜︁ y (λ) differ by a median of
+    ◦                                        6
+19.0 . Among the champions with tn > 10 , the two corresponding medians are much smaller in size,
+0.34 and 1.5◦ .
+   7This argument uses only that Z ′ (t ) = 0, so it applies at any peak of |Z|, champion or not. The
+                                         n
+directions of W (λ) and ζ( 12 + iλ) are equal at 99.6% of the peaks λ of |Z| with 1015 < λ < 1015 + 107 ,
+and they are opposite at the others, all with |Z(λ)| < 11.
+14                                          J.B. CONREY ET AL.
+
+Indeed, A(0) = 366.95309 . . . + 1.4360 . . . i, and so |A(0)| = 366.95590 . . .. The central
+peak thus reaches 99.29% of this maximal size. In other words, averaging the complex
+values ζ( 12 + itn ) loses only 0.71% of their mean modulus through cancellation.
+  It is natural to ask how much cancellation occurs when we sum over all the maxima
+λ of |Z(t)|. On RH, the first moment theorem of Pearce-Crump [26, Theorem 2] gives
+                                    ∑︂                     e2 − 3
+                                           ζ( 12 + iλ) ∼          T log T,
+                                                             4π
+                                  0<λ≤T
+
+so the argument of the sum tends to zero. On RH, |Z| rises from 0 to |Z(λ)| and falls
+back to 0 between consecutive distinct zeros, by Lemma B.10, so 0<λ≤T |ζ( 12 + iλ)| =
+                                                                   ∑︁
+1 T     ′            1/6 ). From the work of Curran [8, Theorem 1.3] and of Curran and
+  ∫︁
+2 0 |Z (t)| dt + O(T
+Heycock [9, Theorem 1.1], we may then deduce8 that
+                              ∑︂
+                                   |ζ( 12 + iλ)| ≍ T (log T )5/4 .
+                                   0<λ≤T
+
+Consequently,                 ⃓∑︁                ⃓
+                              ⃓ 0<λ≤T ζ( 21 + iλ)⃓
+                              ⃓                  ⃓
+                              ∑︁          1        ≍ (log T )−1/4 → 0.
+                                0<λ≤T |ζ( 2 + iλ)|
+Thus, although the argument of the sum tends to zero, its modulus is a vanishing
+proportion of the sum of the moduli.9 This contrasts with the champions we found,
+where the same averaging loses very little through cancellation.
+    With the alignment of the initial primes at the champions, the numbers m−itn are
+close to 1 for m smooth and small, whereas for an integer m with a large prime factor,
+or for m very large, they vary from one champion to the next. So, when a Dirichlet
+polynomial approximating ζ( 12 + i(tn + u)) is averaged over the champions, its terms with
+m smooth and small ought to average to nearly m−1/2−iu , while the other terms should
+largely cancel. This would explain the resemblance between A(u) and ζ( 12 + iu) for u
+away from zero: The averaged Dirichlet polynomial approximating A(u) follows nearly
+the same initial steps in the complex plane as a Dirichlet polynomial approximating
+ζ( 12 + iu).
+     8The estimate ∫︁ T |Z ′ (t)| dt ≍ T (log T )5/4 holds unconditionally.   Since |Z ′ (t)| = |ζ ′ ( 12 + it) +
+                      0
+ ′
+θ (t)ζ( 12 + it)|,   the upper bound follows from [9, Theorem 1.1] with k = h = 12 and with k = 12 ,
+h = 0. For the lower bound, let h = C/ log T with C large. Since |a − b| ≥ |a| + |b| − 2|ab|1/2 , we
+          ∫︁ 2T +h ′           ∫︁ 2T
+have h T           |Z (u)| du ≥ T |Z(t + h) − Z(t)| dt ≥ (2c1 − 2c2 C −1/8 ) T (log T )1/4 for large T , where
+c1 comes from the lower bound of [8, Theorem 1.3] with β = 14 , h1 = h2 = 0, and c2 , which does not
+depend on C, from its upper bound with β = 14 , h1 = 0, h2 = h. Choosing C large and dividing by h
+       ∫︁ 2T +h ′
+gives T          |Z (u)| du ≫ T (log T )5/4 .
+     9As an illustration, consider the 52,045,097 maxima λ with 1015 < λ < 1015 + 107 . The average of
+ζ( 12 + iλ) over these maxima is 2.1556 − 1.3 · 10−6 i, which agrees to within 0.2% with the value 2.1592
+given by the first two terms of [26, Theorem 2]. By contrast, the average of |ζ( 12 + iλ)| is 3.1735, so
+averaging loses 32% of the mean modulus through cancellation. Curiously, the sum of Im ζ( 12 + iλ) is
+−69.5, which is much smaller in size than would be expected if the imaginary parts had independent
+random signs. Indeed, the root-mean-square of Im ζ( 12 + iλ) is 3.82, so with independent signs the sum
+                                    √
+would typically be of size 3.82 52,045,097 ≈ 27,559.
+                                              ZETA CHAMPIONS                                                15
+
+           To quantify this phenomenon, define
+                                                           237
+                                                       1 ∑︂ −itn
+                                            cm :=          m     .
+                                                      230
+                                                          n=8
+
+        The heuristic in the preceding paragraph predicts that cm is nearly real and close to 1 for
+        m smooth and small. For a typical m with a large prime factor, or a typical very large
+        m, it predicts that cm is nearly zero, with a gradual decay in between (see Figure 9).
+
+        1.00
+
+        0.75
+
+        0.50
+Re cm
+        0.25
+
+        0.00                                                            m with all prime factors 7
+                                                                        median
+                       10    30     100       500                10 0     10 2        10 4           10 6    10 8
+                      largest prime factor p of m                                       m
+                Figure 9. Left: the real part of cm against the largest prime factor p of m
+                (on a logarithmic scale), for 2 ≤ m ≤ 2000, with dashed lines at p = 30, 100
+                and 500. Right: the real part of cm against m (on a logarithmic scale), for
+                the integers m ≤ 108 whose prime factors are all at most 7. The black line
+                shows the median of these values over each range 10k/2 ≤ m < 10(k+1)/2 . The
+                imaginary part of cm , not shown, satisfies | Im cm | < 0.14 for all these m, no
+                more than the fluctuations of an average of 230 random unit vectors.
+
+           The real part of cm depends strongly on the prime factorization of m. For example,
+        Re c29 = 0.6143 . . ., whereas Re c30 = 0.9536 . . .. Similarly, Re c61 = 0.4101 . . ., whereas
+        Re c64 = 0.8252 . . .. In each pair, the two integers are close in size but differ greatly in
+        alignment. More generally, for m = p1 · · · pk where the primes need not be distinct, it is
+        not too hard to prove that
+                                              k
+                                             ∑︂
+                                       1−k          (1 − Re cpj ) ≤ Re cm .
+                                             j=1
+
+        Thus, m inherits the alignment of its prime factors, with a loss that grows at most
+        quadratically with k.
+          A further question is whether the prime phases behave approximately independently
+        under averaging over the champions. Independence would imply
+                                                  ∏︂
+                                            cm ≈     cpν .
+                                                         pν ∥m
+16                                         J.B. CONREY ET AL.
+
+To test this approximation, consider the 66 integers m ≤ 1000 that are 5-smooth and
+have at least two distinct prime factors. For these integers, |cm | lies between 0.69 and
+0.99, and the distance between the two sides is 2.0% of |cm | on average, with a maximum
+of 4.8%. Most of this distance comes from the real parts, whose difference has the same
+sign for all 66 integers:                   ⎛          ⎞
+                                               ∏︂
+                               Re cm > Re ⎝        cpν ⎠ .
+                                                       pν ∥m
+
+Thus, m−itn is slightly better aligned than independence predicts, which indicates a
+dependence among the prime phases. This excess alignment, however, disappears if the
+averages cm are taken over the champions above about 3 · 1010 alone. Moreover, it is
+not specific to the champions. In our computations at heights from 106 to 1015 , excess
+alignment also occurs for most of these 66 integers if the champions are replaced by the
+peaks of |Z| at which ζ is nearly real and positive, regardless of their size.10
+  Lastly, the zeros of Z next to the champions we found are much farther apart than
+usual. For n ≥ 2, let γn− < tn < γn+ be the zeros of Z immediately below and above tn .
+For the 181 champions with tn > 106 , the ratio of the gap γn+ − γn− to the average gap
+2π/ log(tn /(2π)) satisfies
+                                               γn+ − γn−
+                                  3.10 <                     < 5.47.
+                                           2π/ log(tn /(2π))
+Typically, γn+ − γn− is about 4.3 times the average gap, and the ratio tends to increase
+with tn . The ratio is better described as a function of the record itself: it is close to
+0.63 log |Z(tn )| + 0.69, with correlation 0.99 over all champions with n ≥ 2. In contrast,
+the two adjacent gaps, below γn− and above γn+ , are each smaller than average in 98% of
+the cases, and both are smaller in 96%, with a median of about half the average gap. So
+it is as if the zeros next to a champion were pushed away from it, toward their other
+neighbors.
+   Odlyzko [23] and Bober and Hiary [2] also observed numerically that large values of
+|Z| come with wide gaps between the zeros enclosing them, and similarly described the
+neighboring zeros as pushed aside. Odlyzko [23, §2.9] expected the observed correlation
+between large values and wide gaps to diminish at large heights. And Farmer [12] argues
+that, at much greater heights, the largest values of |Z| are due not to a wide gap but to
+a lower density of zeros over a span of many gaps.
+  The alignment of the initial primes, discussed above, may also help explain this lower
+density of zeros around the champions. On RH, the logarithmic derivatives of the
+     10This may be because requiring ζ( 1 + it) to be nearly real and positive places an extra constraint
+                                   ∑︁ 2
+on the prime phases, of the form p≤y p−1/2 sin(t log p) ≈ 0. Under such a constraint, the phases
+of different primes tend to offset one another, and the phase of m−it thus stays closer to 0 than
+independence would predict.
+                                        ZETA CHAMPIONS                                            17
+
+Hadamard and Euler products, together with Stirling’s approximation, give
+          ∑︂       1        1      t   ∑︂ Λ(m)
+                         2
+                           = log     −        3/2
+                                                  cos(t log m) + O(t−1 ).
+           γ
+             1 + (t − γ)    2     2π        m
+                                       m≥2
+
+Here γ runs over the ordinates of the nontrivial zeros, counted with multiplicity. Av-
+eraging over the champions with 8 ≤ n ≤ 237 replaces cos(t log m) by Re cm . Thus,
+the positive values of Re cm for the initial primes and prime powers contribute toward
+reducing the weighted count of zeros near the champions.
+
+                               4. The champions below 259
+
+  Table 1 lists the 237 champions of Theorem 1.2.
+             Table 1: The zeta champions below 259 : tn rounded to three significant
+             digits, and tn and Z(tn ) to 25 significant digits, truncated.
+
+        n   tn ≈                                       tn    Z(tn )
+                    1
+        1   1.02 · 10    10.212 074 845 235 794 431 107 37   −1.552 472 117 370 579 025 963 985
+        2   1.79 · 101   17.882 582 076 936 682 719 183 56   +2.340 551 029 908 818 082 785 540
+        3   2.77 · 101   27.735 883 290 710 042 036 114 26   +2.847 472 689 122 847 767 161 286
+        4   3.54 · 101   35.392 730 107 066 152 333 146 85   +2.942 394 356 172 653 791 012 628
+        5   4.56 · 101   45.636 113 076 223 114 199 005 25   −3.664 836 803 185 087 095 482 802
+        6   6.31 · 101   63.060 427 707 720 625 313 390 74   −4.166 936 406 773 499 503 190 833
+        7   9.07 · 101   90.723 857 168 422 083 187 991 31   +4.477 140 628 780 008 261 904 409
+        8   1.09 · 102   108.986 790 880 293 648 714 494 7   +5.193 289 800 756 337 974 990 837
+        9   1.72 · 102   171.759 105 997 298 073 218 726 6   −5.980 169 398 241 091 863 314 206
+       10   2.00 · 102   199.651 794 422 804 340 524 044 3   +6.062 599 617 176 937 994 258 403
+       11   2.46 · 102   245.532 580 091 544 500 744 083 2   +6.069 233 093 398 698 032 385 952
+       12   2.81 · 102   280.810 364 361 381 079 847 670 3   −7.003 472 476 436 154 541 852 718
+       13   3.72 · 102   371.545 465 593 410 926 544 753 8   +7.570 230 349 954 784 672 961 389
+       14   4.80 · 102   480.401 432 210 827 988 886 323 1   −8.249 773 667 571 715 843 538 601
+       15   6.52 · 102   652.212 123 062 624 657 220 220 4   +9.157 546 935 195 043 229 910 660
+       16   8.98 · 102   897.836 382 951 209 839 673 087 5   +9.406 495 188 082 195 249 483 716
+       17   1.07 · 103   1 069.360 642 549 407 267 150 489   +9.850 822 731 447 131 272 517 030
+       18   1.18 · 103   1 178.449 084 105 738 669 364 793   +10.355 108 353 683 911 327 952 12
+       19   1.38 · 103   1 378.316 536 431 325 843 632 011   −10.468 420 409 218 685 403 747 48
+       20   1.55 · 103   1 550.029 927 814 903 565 542 320   +11.076 998 433 430 683 447 508 04
+       21   1.97 · 103   1 967.268 237 523 271 350 556 072   +11.270 976 615 755 174 042 568 46
+       22   2.03 · 103   2 030.520 469 054 250 417 286 408   +11.730 462 959 531 930 837 806 99
+       23   2.45 · 103   2 447.635 779 947 995 511 752 540   +13.370 691 182 343 316 429 373 80
+       24   3.10 · 103   3 099.906 367 579 707 497 911 843   +13.478 611 191 147 092 102 423 86
+       25   3.83 · 103   3 825.816 853 367 208 235 326 373   −13.496 680 904 126 385 796 426 34
+       26   4.00 · 103   3 997.707 223 692 711 980 133 751   −13.574 576 462 726 065 301 895 49
+       27   4.48 · 103   4 478.096 605 097 989 562 545 667   −14.755 116 335 289 382 935 450 73
+       28   6.73 · 103   6 726.121 509 699 679 178 595 070   −15.611 866 397 150 622 200 668 43
+       29   6.93 · 103   6 925.621 938 102 553 969 079 542   −15.954 671 139 961 735 627 419 30
+       30   8.48 · 103   8 475.812 323 361 394 733 367 808   −16.251 732 910 081 817 807 591 41
+       31   8.65 · 103   8 647.210 887 771 079 958 218 888   +16.390 602 620 383 591 241 717 58
+       32   9.17 · 103   9 173.716 528 113 656 638 887 700   +16.505 739 502 047 113 851 891 84
+18                                   J.B. CONREY ET AL.
+
+
+     n    tn ≈                                       tn    Z(tn )
+     33   1.00 · 104   10 025.578 052 801 044 509 161 75   +16.906 153 277 694 026 677 801 01
+     34   1.07 · 104   10 677.929 306 721 934 717 086 01   −17.236 586 472 504 817 147 136 28
+     35   1.12 · 104   11 204.207 757 792 148 495 458 65   +17.336 727 390 371 427 001 387 02
+     36   1.26 · 104   12 645.135 236 060 072 099 084 39   −18.006 435 755 198 333 584 610 69
+     37   1.31 · 104   13 125.470 241 820 951 492 300 89   +18.090 980 552 185 641 142 416 47
+     38   1.43 · 104   14 303.975 890 187 748 777 820 15   +19.816 743 210 116 241 392 571 01
+     39   2.23 · 104   22 299.074 876 575 456 583 147 82   +21.058 587 224 685 910 473 250 90
+     40   2.43 · 104   24 329.633 860 783 238 372 878 32   +21.433 588 434 621 459 659 273 90
+     41   3.08 · 104   30 774.966 418 948 993 554 969 61   +23.228 113 122 316 468 120 504 82
+     42   5.06 · 104   50 626.478 382 722 636 228 076 77   +23.746 698 736 580 803 121 470 83
+     43   5.51 · 104   55 104.583 438 969 333 589 561 88   −24.830 013 738 965 786 831 507 93
+     44   6.38 · 104   63 751.863 161 583 119 434 981 93   −26.073 238 465 968 012 531 720 93
+     45   7.50 · 104   74 956.025 038 183 615 870 397 32   −27.694 073 560 046 709 218 152 36
+     46   7.74 · 104   77 403.722 066 672 088 668 710 43   +28.216 187 949 080 394 050 378 38
+     47   1.06 · 105   105 731.032 300 679 146 538 482 8   +28.852 596 913 349 393 040 755 61
+     48   1.30 · 105   130 060.556 256 435 419 501 022 7   +31.415 214 141 246 335 070 496 74
+     49   1.52 · 105   152 359.757 336 364 230 985 091 1   +32.670 632 503 153 905 572 200 11
+     50   2.61 · 105   260 538.282 723 554 792 464 324 1   +34.161 113 226 538 618 787 353 03
+     51   3.14 · 105   314 464.228 642 589 008 691 822 8   +34.515 849 147 957 599 005 572 93
+     52   3.29 · 105   328 768.228 899 490 926 240 873 4   −36.688 973 212 464 463 234 131 12
+     53   5.22 · 105   521 928.541 866 506 669 412 222 0   +36.738 892 998 511 046 191 526 03
+     54   5.35 · 105   534 573.688 200 426 757 709 805 7   −40.990 914 886 711 310 576 230 08
+     55   8.66 · 105   865 898.755 361 794 848 461 042 1   −42.391 637 247 960 641 020 248 08
+     56   9.30 · 105   929 650.688 268 955 284 692 175 1   −43.107 100 304 482 788 092 127 75
+     57   1.02 · 106   1 024 177.378 755 558 849 795 305   +44.062 736 014 937 966 443 621 77
+     58   1.35 · 106   1 345 367.802 772 127 188 896 921   −47.592 776 140 639 607 671 292 71
+     59   1.92 · 106   1 923 053.135 018 874 658 365 465   −48.350 128 927 115 973 502 100 39
+     60   2.19 · 106   2 186 410.518 906 845 796 050 648   −50.879 393 919 783 617 081 465 73
+     61   2.94 · 106   2 939 652.714 358 331 599 553 408   +53.232 715 418 896 824 093 026 66
+     62   3.27 · 106   3 268 420.883 435 341 770 616 273   −55.204 088 035 736 745 787 997 62
+     63   3.35 · 106   3 345 824.546 021 425 683 249 275   +55.767 275 828 268 471 753 337 88
+     64   5.42 · 106   5 419 578.489 301 983 356 905 464   −58.424 516 152 914 331 409 523 75
+     65   6.16 · 106   6 155 416.653 707 034 897 706 371   +61.037 794 162 683 074 840 019 23
+     66   9.85 · 106   9 850 232.528 073 910 666 329 795   −62.447 997 175 383 106 492 240 98
+     67   9.97 · 106   9 969 615.203 760 714 173 346 995   +62.793 157 511 473 096 572 738 13
+     68   1.10 · 107   11 026 769.624 984 446 248 498 82   −65.674 460 508 790 690 864 252 36
+     69   1.24 · 107   12 372 137.487 611 898 965 439 11   −67.952 404 938 206 062 843 425 83
+     70   1.52 · 107   15 236 834.026 567 487 673 715 09   −68.115 536 388 453 719 190 568 46
+     71   1.55 · 107   15 457 423.712 974 650 584 718 97   +74.268 303 134 722 265 836 925 56
+     72   2.86 · 107   28 642 802.916 415 134 763 033 45   −75.213 161 030 016 550 566 404 72
+     73   2.87 · 107   28 660 206.960 841 668 313 778 23   +75.624 534 274 007 098 752 027 07
+     74   3.07 · 107   30 694 257.761 605 750 662 549 98   +79.679 012 000 197 459 300 423 40
+     75   3.70 · 107   37 002 034.097 305 883 419 428 76   −80.034 574 940 033 677 707 002 14
+     76   4.28 · 107   42 792 359.891 726 756 966 982 71   −80.513 007 131 497 177 378 248 48
+     77   4.67 · 107   46 747 714.116 054 461 543 912 07   −82.469 451 415 033 712 656 486 45
+     78   5.33 · 107   53 325 356.508 449 086 389 835 69   −84.320 985 792 145 812 701 678 86
+     79   6.01 · 107   60 090 302.842 436 455 207 280 55   +84.714 511 108 852 045 290 432 78
+     80   8.18 · 107   81 792 403.155 462 388 650 419 65   +85.760 981 177 736 972 603 990 97
+     81   8.30 · 107   82 985 411.177 785 887 192 107 86   −86.254 080 205 300 323 824 064 83
+     82   8.76 · 107   87 568 424.951 599 934 800 936 65   +91.882 149 242 769 509 237 624 85
+                                   ZETA CHAMPIONS                                            19
+
+
+ n    tn ≈                                        tn    Z(tn )
+ 83   9.93 · 107    99 273 480.761 352 295 901 033 41   −91.988 564 547 122 793 412 632 13
+ 84   1.03 · 108    102 805 259.027 572 759 846 861 3   +92.642 613 617 210 066 256 151 56
+ 85   1.19 · 108    119 015 924.891 140 993 892 209 4   +92.653 513 154 054 248 446 446 92
+ 86   1.25 · 108    124 570 459.059 570 915 789 226 5   +95.157 917 397 465 876 849 697 58
+ 87   1.44 · 108    144 327 207.118 139 835 359 432 4   −95.326 203 680 576 523 445 085 59
+ 88   1.52 · 108    151 614 082.016 804 610 185 849 2   +97.031 278 506 830 843 617 695 60
+ 89   1.74 · 108    173 723 252.257 959 160 785 610 5   −101.319 109 302 425 045 971 958 5
+ 90   1.79 · 108    178 900 422.227 382 184 902 061 9   +103.905 781 474 121 331 667 453 1
+ 91   2.45 · 108    244 946 055.644 912 705 403 319 2   +108.010 899 918 901 253 074 488 9
+ 92   2.98 · 108    298 271 412.198 157 372 733 906 7   +108.186 963 024 867 872 902 793 6
+ 93   3.64 · 108    363 991 205.176 445 632 146 930 7   −114.450 946 994 146 439 158 308 9
+ 94   4.19 · 108    418 878 041.160 035 509 628 866 2   −118.152 657 883 591 078 707 286 9
+ 95   6.08 · 108    607 838 127.431 024 186 199 579 8   +118.447 460 609 304 738 715 560 4
+ 96   6.31 · 108    631 240 860.404 036 717 741 099 9   +119.781 776 007 351 419 721 510 7
+ 97   6.73 · 108    673 297 382.192 689 117 984 582 6   +124.042 804 154 108 593 547 680 0
+ 98   8.69 · 108    868 556 070.995 986 633 604 889 6   +128.016 780 505 130 368 737 632 8
+ 99   9.00 · 108    900 138 526.590 237 150 479 459 0   −128.992 891 346 261 350 589 314 7
+100   1.19 · 109    1 189 754 916.313 213 934 567 966   −130.487 833 623 266 255 625 578 7
+101   1.25 · 109    1 253 191 043.688 387 233 473 033   +133.119 553 189 960 576 442 572 9
+102   1.39 · 109    1 387 123 309.986 046 490 799 085   +148.727 892 902 918 482 872 349 5
+103   2.29 · 109    2 287 261 836.552 279 171 559 398   +149.403 502 185 653 810 003 437 3
+104   3.24 · 109    3 238 682 014.814 002 316 888 792   +149.611 196 090 101 243 801 093 1
+105   3.44 · 109    3 443 895 116.936 687 282 522 499   −152.488 309 417 943 154 623 216 9
+106   4.21 · 109    4 209 002 696.394 993 797 449 466   +155.270 481 552 150 779 741 323 2
+107   4.27 · 109    4 266 153 346.590 520 967 149 955   +157.986 324 701 950 768 754 174 0
+108   4.95 · 109    4 945 603 697.701 400 679 038 315   −160.578 247 520 550 171 078 950 2
+109   5.23 · 109    5 230 260 126.511 544 959 263 835   −164.581 323 612 888 846 164 815 8
+110   5.27 · 109    5 272 517 912.850 525 611 611 107   +170.198 917 086 884 068 413 108 1
+111   7.18 · 109    7 181 324 522.907 909 466 704 314   −171.457 569 103 115 617 802 490 0
+112   7.97 · 109    7 965 404 181.305 703 669 892 754   −176.842 187 476 827 127 595 535 6
+113   1.12 · 1010   11 166 740 191.846 171 960 185 81   +180.226 731 689 389 014 222 512 7
+114   1.23 · 1010   12 251 628 740.237 935 015 967 18   +181.883 786 128 918 017 399 690 9
+115   1.31 · 1010   13 066 290 725.695 174 855 697 51   +183.529 511 597 107 373 623 267 8
+116   1.82 · 1010   18 168 214 001.673 349 949 111 45   +190.186 990 109 729 357 672 272 5
+117   1.90 · 1010   19 018 488 753.002 784 265 739 64   +192.635 080 590 083 061 305 378 2
+118   2.16 · 1010   21 559 062 801.941 668 486 030 02   −192.996 370 881 992 455 928 144 4
+119   2.24 · 1010   22 412 382 038.812 786 338 273 41   −196.058 950 709 180 339 159 235 5
+120   2.32 · 1010   23 165 396 411.338 069 883 826 46   +196.476 715 302 521 258 163 829 3
+121   2.60 · 1010   25 985 505 104.438 565 179 136 37   −197.606 399 948 069 877 202 231 8
+122   2.73 · 1010   27 279 224 693.810 313 754 976 63   +204.462 443 349 582 198 546 491 0
+123   2.73 · 1010   27 331 684 151.577 735 090 373 34   +209.054 075 464 619 271 322 555 3
+124   3.11 · 1010   31 051 083 602.364 182 365 084 85   +213.898 150 560 419 583 877 243 3
+125   3.87 · 1010   38 688 523 992.011 831 216 307 50   +224.262 707 958 928 868 943 833 9
+126   6.28 · 1010   62 792 807 608.657 779 331 504 39   −228.391 679 624 847 795 709 583 9
+127   7.99 · 1010   79 881 740 253.040 388 538 869 78   +233.330 090 858 782 642 212 528 1
+128   8.92 · 1010   89 204 001 631.349 852 001 998 04   +233.648 098 265 249 800 908 847 8
+129   1.02 · 1011   102 108 905 446.095 546 568 143 3   +240.103 122 968 681 929 945 349 3
+130   1.09 · 1011   108 903 432 915.370 253 795 684 2   +242.415 418 739 267 173 644 294 2
+131   1.25 · 1011   124 855 728 535.680 009 692 877 7   −246.885 159 263 324 957 805 664 0
+132   1.31 · 1011   131 443 859 639.685 071 931 036 2   +251.266 626 331 052 888 334 538 1
+20                                     J.B. CONREY ET AL.
+
+
+      n    tn ≈                                        tn    Z(tn )
+     133   1.33 · 1011   133 159 989 048.388 545 710 177 9   −251.575 882 659 946 013 499 083 2
+     134   1.66 · 1011   165 822 762 086.732 367 485 306 6   −254.192 365 522 998 258 369 517 2
+     135   1.70 · 1011   170 165 889 140.424 799 651 544 9   −256.095 430 385 082 826 266 433 3
+     136   1.93 · 1011   192 604 855 973.407 448 313 632 4   +258.353 522 189 115 232 467 348 3
+     137   1.98 · 1011   197 804 421 842.227 818 328 372 5   −262.701 706 658 759 258 660 788 1
+     138   2.44 · 1011   243 860 776 768.360 133 036 325 7   −271.337 625 074 484 507 810 997 9
+     139   2.97 · 1011   297 280 771 283.496 679 446 743 1   −276.661 414 419 672 456 322 015 2
+     140   3.26 · 1011   326 473 979 757.428 187 921 014 9   −289.781 376 185 072 392 190 080 0
+     141   4.08 · 1011   407 962 590 750.320 846 165 546 9   +293.401 441 216 827 712 246 931 7
+     142   4.73 · 1011   472 692 195 365.796 729 606 844 5   −293.832 870 254 699 266 703 666 9
+     143   4.79 · 1011   479 489 261 691.339 254 205 093 6   +293.844 687 886 594 450 834 327 7
+     144   5.14 · 1011   514 119 669 706.650 652 734 895 1   +295.025 789 487 333 445 313 085 2
+     145   5.77 · 1011   576 555 893 019.852 818 287 726 6   +295.374 884 737 025 192 185 017 5
+     146   6.43 · 1011   643 049 954 739.247 191 739 087 8   −297.567 433 452 507 921 005 218 3
+     147   6.70 · 1011   669 980 906 189.791 284 765 121 6   +301.087 819 772 153 174 880 072 8
+     148   7.23 · 1011   722 931 694 992.231 827 809 826 7   +309.299 095 966 832 750 784 496 8
+     149   8.13 · 1011   812 980 259 631.147 353 010 931 7   −334.400 595 255 890 105 969 304 5
+     150   1.46 · 1012   1 459 387 308 608.408 273 685 582   +349.778 819 933 455 997 356 736 9
+     151   1.77 · 1012   1 765 497 206 246.212 276 678 727   +354.786 629 558 612 915 257 535 1
+     152   2.38 · 1012   2 381 374 874 120.457 201 130 131   +368.108 654 270 264 325 013 941 8
+     153   2.59 · 1012   2 589 877 332 690.841 810 379 000   +370.395 378 308 704 231 429 448 8
+     154   3.21 · 1012   3 210 707 929 490.468 400 711 654   +375.249 724 479 079 398 022 463 2
+     155   4.15 · 1012   4 154 422 573 264.686 996 670 509   −376.392 782 999 696 344 226 740 8
+     156   4.78 · 1012   4 778 933 265 685.642 358 945 826   +379.550 315 920 291 418 203 643 8
+     157   5.47 · 1012   5 470 378 738 022.840 021 662 265   +384.588 062 248 378 873 277 378 9
+     158   5.64 · 1012   5 644 710 513 626.782 668 523 733   −393.825 623 577 262 320 000 742 8
+     159   5.83 · 1012   5 831 344 113 614.334 455 325 330   −394.977 510 971 061 334 308 824 7
+     160   6.46 · 1012   6 458 552 615 009.183 673 772 060   −414.528 718 094 401 411 047 158 8
+     161   7.47 · 1012   7 466 630 414 566.976 220 683 407   −432.199 301 153 734 645 428 811 0
+     162   9.92 · 1012   9 918 400 224 732.229 613 437 008   −441.106 081 106 563 025 630 561 8
+     163   1.17 · 1013   11 689 156 552 576.458 927 945 11   +452.236 045 463 054 568 703 548 1
+     164   1.26 · 1013   12 562 619 819 966.820 657 999 85   +461.383 195 837 517 019 304 895 0
+     165   2.18 · 1013   21 814 959 348 735.866 310 829 06   +465.226 589 997 589 188 860 156 5
+     166   2.46 · 1013   24 587 884 039 695.321 227 394 07   +487.007 669 837 071 057 884 700 0
+     167   2.71 · 1013   27 070 203 555 136.547 539 607 99   −493.545 110 302 017 383 779 836 4
+     168   3.83 · 1013   38 286 796 850 360.603 091 623 57   +493.790 663 436 943 744 480 161 3
+     169   4.14 · 1013   41 418 868 789 657.444 906 069 84   −498.245 635 040 255 345 335 736 6
+     170   4.50 · 1013   45 038 593 401 277.066 006 746 67   −499.384 308 088 868 308 294 384 6
+     171   4.64 · 1013   46 366 701 949 250.566 677 889 84   −515.600 847 380 573 888 281 463 7
+     172   5.04 · 1013   50 367 151 391 322.863 322 235 42   −522.416 200 228 404 404 860 381 1
+     173   6.51 · 1013   65 124 691 804 661.777 518 512 93   +532.899 839 106 181 795 095 393 4
+     174   6.58 · 1013   65 791 367 379 393.038 741 427 81   −543.798 652 931 727 526 036 910 5
+     175   8.26 · 1013   82 582 650 387 768.900 282 817 46   +547.661 708 874 668 500 596 547 6
+     176   8.61 · 1013   86 087 778 561 794.097 912 475 54   −571.600 961 631 789 116 000 254 1
+     177   1.12 · 1014   111 859 624 805 509.272 858 595 1   −583.582 736 555 667 147 025 176 5
+     178   1.56 · 1014   156 235 364 098 107.694 294 174 7   +596.170 747 498 144 020 563 352 8
+     179   1.95 · 1014   194 692 022 665 489.954 698 499 1   −598.540 470 621 298 744 957 999 0
+     180   2.20 · 1014   219 641 976 774 869.189 083 648 7   +611.827 893 082 877 127 254 429 7
+     181   2.49 · 1014   249 209 250 849 789.489 328 066 0   −621.996 476 866 814 569 205 135 6
+     182   2.50 · 1014   250 405 979 323 242.119 748 584 5   +624.749 883 605 964 998 026 565 2
+                                   ZETA CHAMPIONS                                            21
+
+
+ n    tn ≈                                        tn    Z(tn )
+183   2.84 · 1014   283 961 186 174 374.677 240 781 4   +640.674 183 374 760 170 596 430 0
+184   2.85 · 1014   285 182 164 681 422.501 819 917 4   +645.597 081 729 569 543 822 120 4
+185   3.10 · 1014   310 249 750 693 767.931 646 445 7   +650.664 896 684 936 390 132 243 8
+186   3.55 · 1014   354 511 107 257 610.773 588 109 7   −662.892 846 853 046 840 611 433 5
+187   4.71 · 1014   471 427 420 181 121.604 308 963 7   −668.712 071 018 658 883 385 094 4
+188   5.04 · 1014   504 091 600 534 970.689 529 533 2   −672.138 026 952 242 050 852 738 7
+189   5.06 · 1014   506 044 483 208 373.894 721 010 4   +691.882 564 211 717 862 561 688 1
+190   5.42 · 1014   541 654 335 948 321.995 602 078 6   +692.143 262 120 006 524 722 002 5
+191   7.19 · 1014   719 342 003 522 637.674 274 068 5   +738.756 025 279 705 766 083 225 0
+192   1.29 · 1015   1 294 470 344 924 966.910 034 218   −755.199 782 978 768 140 245 043 5
+193   1.57 · 1015   1 565 323 954 034 647.071 155 675   +765.399 817 790 622 790 143 923 2
+194   1.63 · 1015   1 628 272 927 158 262.519 152 828   −769.571 296 438 520 509 059 314 2
+195   1.71 · 1015   1 712 699 231 280 354.311 098 594   +770.130 437 723 989 800 561 769 2
+196   1.88 · 1015   1 879 366 551 434 726.454 942 282   +776.161 967 677 735 780 203 171 6
+197   1.90 · 1015   1 899 829 738 073 184.745 619 913   −778.175 441 573 362 239 064 555 3
+198   1.92 · 1015   1 920 836 142 505 458.416 318 816   +783.069 077 646 732 419 102 518 8
+199   1.95 · 1015   1 954 451 350 021 854.513 458 890   −797.044 826 913 766 944 859 945 3
+200   2.44 · 1015   2 442 419 294 160 211.800 546 514   −805.649 139 939 332 277 552 763 7
+201   2.82 · 1015   2 822 894 619 382 242.359 472 884   +819.621 457 300 202 983 708 484 1
+202   3.57 · 1015   3 572 764 988 314 405.102 206 165   +834.156 659 453 706 962 512 319 6
+203   3.57 · 1015   3 574 936 896 063 745.646 176 693   +839.253 247 028 903 230 355 454 1
+204   4.02 · 1015   4 019 807 338 298 923.751 700 289   −843.740 125 838 230 422 546 694 5
+205   4.26 · 1015   4 257 232 978 148 261.797 668 956   +855.363 506 775 649 847 461 213 1
+206   4.41 · 1015   4 407 742 278 640 922.584 738 105   −867.232 674 583 354 603 232 538 1
+207   4.53 · 1015   4 531 395 251 434 316.744 937 346   −873.610 287 823 468 050 233 256 2
+208   5.50 · 1015   5 497 105 681 283 818.453 510 781   −885.996 447 552 390 529 731 116 2
+209   5.82 · 1015   5 820 848 266 184 705.775 833 549   −904.924 617 229 920 050 139 345 1
+210   6.87 · 1015   6 869 284 037 933 465.208 873 999   +924.706 405 629 830 652 927 196 2
+211   7.34 · 1015   7 339 200 090 079 766.782 819 921   −925.753 432 380 568 422 688 855 7
+212   9.46 · 1015   9 460 455 379 268 814.253 183 763   +937.198 524 264 630 175 715 453 8
+213   1.19 · 1016   11 937 648 540 502 343.968 065 06   −970.871 428 821 665 322 178 023 9
+214   1.63 · 1016   16 281 430 044 440 615.032 508 58   +1 006.391 611 487 242 783 423 145
+215   1.65 · 1016   16 451 604 678 742 887.780 693 22   +1 016.376 027 724 605 024 527 539
+216   1.90 · 1016   18 979 363 794 866 095.397 982 80   −1 053.891 456 213 817 148 552 974
+217   2.20 · 1016   22 047 185 752 752 248.402 171 92   +1 066.300 507 475 207 537 256 562
+218   3.45 · 1016   34 454 731 316 823 669.181 036 85   −1 076.680 443 198 269 673 415 889
+219   4.36 · 1016   43 589 480 769 630 994.715 045 72   −1 082.767 911 709 777 071 566 189
+220   4.50 · 1016   44 971 579 222 519 143.602 952 08   −1 103.689 026 477 437 660 361 272
+221   4.72 · 1016   47 150 498 156 777 198.835 261 32   −1 122.707 885 020 778 907 602 624
+222   4.77 · 1016   47 693 235 442 181 477.614 416 36   +1 134.162 455 173 863 786 349 961
+223   6.30 · 1016   63 035 095 553 341 021.152 923 32   −1 141.046 481 452 867 684 893 624
+224   7.19 · 1016   71 873 364 572 864 435.146 228 04   +1 194.331 258 447 658 567 497 804
+225   9.18 · 1016   91 848 770 475 067 744.425 937 48   +1 202.086 519 582 760 221 397 010
+226   9.33 · 1016   93 305 879 017 455 074.752 484 10   −1 218.120 253 112 223 672 350 255
+227   1.14 · 1017   113 952 185 794 848 461.637 922 5   +1 220.929 933 416 988 012 839 713
+228   1.18 · 1017   117 780 756 700 758 779.547 261 8   +1 294.527 231 707 349 027 812 006
+229   1.97 · 1017   196 522 947 049 922 872.831 476 3   −1 294.718 915 915 190 456 223 337
+230   2.36 · 1017   236 232 852 967 244 300.631 045 8   +1 294.831 713 965 720 110 542 578
+231   2.73 · 1017   272 792 948 569 033 962.230 522 9   −1 300.877 661 828 673 779 287 939
+232   2.94 · 1017   294 286 805 006 786 023.159 469 3   +1 320.727 637 001 624 950 256 000
+22                                        J.B. CONREY ET AL.
+
+
+         n   tn ≈                                         tn    Z(tn )
+       233   3.29 · 1017    328 760 724 778 553 340.933 928 6   −1 336.138 184 570 015 829 413 174
+       234   3.34 · 1017    334 168 314 303 095 531.034 672 3   +1 355.763 445 858 806 304 197 631
+       235   3.50 · 1017    350 032 385 574 610 908.638 830 2   +1 382.112 208 802 796 588 147 354
+       236   3.60 · 1017    359 844 738 081 749 587.622 861 8   −1 401.109 329 259 622 294 396 586
+       237   3.78 · 1017    377 983 303 380 580 171.368 732 6   −1 423.449 829 352 899 550 124 571
+
+
+
+
+                                        Acknowledgments
+
+   We thank the American Institute of Mathematics for hosting the workshop “AI and
+number theory” (May 27–30, 2026), and the National Science Foundation for its support
+of the workshop. This project began at that workshop. We also thank Anthropic, which
+provided the workshop participants with a three-month Claude Max subscription. We
+thank the College of Arts and Sciences at The Ohio State University for providing the
+computing resources for these computations, in particular the Unity cluster. Part of this
+research was done while G.H. was visiting the University of Jordan during Fall 2026,
+and G.H. thanks the University of Jordan for its hospitality. APC thanks the Heilbronn
+Institute for Mathematical Research for its support.
+
+                                 Statement on the use of AI
+
+   The computer programs were written, and the rounding errors analyzed, with an AI
+assistant, Claude (Anthropic), in interactive sessions under our direction. We supplied
+the problem, the algorithms and the standard of certification, and we reviewed the work
+systematically at each stage. The assistant also helped us draft and edit the text of the
+paper.
+
+                           Appendix A. The sharpened inequality
+
+   Theorem A.1 is the inequality on which the sieve of Appendix C rests. This theorem
+sharpens [27, Theorem 4] of Simonič, which is an explicit version of the main proposition
+of Soundararajan [29, p. 984]. Compared with Simonič’s theorem, our inequality (A.2)
+allows for log(t/(2π)) in place of log t and for 2(1 + α)/(t log x) in place of 3(1 + α)/ log x.
+Without these refinements, the search for champions at large heights would be infeasible
+with the computing resources available to us. For example, near t = 1017 , we estimate
+that our search would be more than a thousand times slower without the refinements.
+   Throughout, Λ is the von Mangoldt function and ρ runs over the nontrivial zeros of
+ζ, with sums over ρ taken in symmetric pairs. RH is used in the proof of Theorem A.1.
+Theorem A.1. Let t ≥ 10, α ≥ 0.49123, and 2 ≤ x ≤ t2 , with α ≤ 32 log x. Set
+                                                    1   α
+                                          σx,α :=     +     .
+                                                    2 log x
+                                     ZETA CHAMPIONS                                  23
+
+Then, on RH, for t not coinciding with the ordinate of a zero of ζ,
+             ⃓ (︂      )︂⃓    ∑︂ Λ(m) log(x/m) cos(t log m) 1 + α log t
+          log⃓ζ 12 + it ⃓ ≤                                     +         ·    2π
+             ⃓           ⃓
+                                         mσx,α log m log x          2       log x
+                            2≤m≤x
+(A.2)
+                               2(1 + α)       e−α (︂           1     )︂
+                            +            +√            1 +              .
+                                t log x      x log2 x      x(x2 − 1)
+Remark A.3. The assumption α ≤ 32 log x in Theorem A.1 gives σx,α ≤ 2. Simonič’s
+theorem does not state this assumption, but his proof uses it as well when applying [27,
+Lemma 1]. The assumption holds in our computations, where α = 0.49123 and x ≥ 300.
+
+     The proof of Theorem A.1 follows that of [27, Theorem 4], with Lemma A.4 below
+used in place of the first inequality of [27, Lemma 1]. This inequality, which is due
+to Karatsuba and Korolëv [18, Chapter II, §1, Lemma 2], bounds the modulus of
+ζ ′ (s)/ζ(s) − ρ 1/(s − ρ), whereas the proof of the theorem requires only an upper
+              ∑︁
+
+bound for the negative of its real part. Lemma A.4 bounds this quantity directly, which
+is the source of the sharper bound in Theorem A.1.
+Lemma A.4. Let s = σ + it with 0 ≤ σ ≤ 2 and t ≥ 10, s not a zero of ζ. Then
+                       {︂ ζ ′       ∑︂ 1 }︂ 1       t    1
+(A.5)             − Re        (s) −          ≤ log     + .
+                          ζ          ρ
+                                       s − ρ  2    2π    t
+
+Proof. Write
+                                        ζ′       ∑︂ 1
+                              E(s) :=      (s) −        .
+                                        ζ         ρ
+                                                    s−ρ
+
+We want an upper bound for − Re E(s). Let ψ := Γ′ /Γ. By [22, Corollary 10.14] (see
+also [10, §12]),
+           ζ′         ∑︂ 1 log π    1    1 (︂ s     )︂ ∑︂(︂ 1        1 )︂
+              (s) = −      +     −     − ψ      +1 +              +       .
+            ζ          ρ
+                         ρ   2     s−1 2      2          ρ
+                                                             s−ρ ρ
+
+Therefore,
+                                1 (︂ s   )︂ log π    1
+(A.6)                   E(s) = − ψ     +1 +       +     .
+                                2    2        2     1−s
+
+   Put z := s/2 + 1, so Re z = σ/2 + 1 ∈ [1, 2] and Im z = t/2 ≥ 5. Binet’s second
+formula for the digamma function [34, §12.32, Example], applicable when Re z > 0,
+reads
+                                                 ∫︂ ∞
+                           1                                u du
+(A.7)      ψ(z) = log z −    − I(z),   I(z) := 2                         .
+                          2z                       0  (u + z )(e2πu − 1)
+                                                        2   2
+
+
+  Combining (A.6) and (A.7), and taking the negative of the real part, gives
+
+(A.8)           − Re E(s) = 21 log |z| − 1 Re 1 − 1 Re I(z) − Re 1−s
+                                                                  1
+                                                                     .
+                            ⏞ ⏟⏟ π⏞ ⏞ 2 ⏟⏟ 2z⏞ ⏞ 2 ⏟⏟     ⏞ ⏞ ⏟⏟ ⏞
+                                V1        V2          V3         V4
+24                                       J.B. CONREY ET AL.
+
+     We bound the four terms in turn.
+
+Term V1 . We have
+                                    (︂ σ        )︂2       t2   t2 (︂   16 )︂
+                           |z|2 =          +1         +      ≤       1+ 2 .
+                                      2                   4    4        t
+Since log(1 + v) ≤ v for nonnegative v, we obtain log |z| ≤ log(t/2) + 8/t2 , and hence
+                                                1      t   4
+                                      V1 ≤        log    + 2.
+                                                2     2π t
+
+Term V2 . We have
+                                            1   σ/2 + 1
+                                     Re       =         > 0,
+                                           2z    2|z|2
+so V2 < 0 and we can discard it.
+
+Term V3 . For every u ≥ 0,
+                        |u2 + z 2 | ≥ ⃓Im(u2 + z 2 )⃓ = 2 Re z Im z ≥ t,
+                                      ⃓             ⃓
+
+since Re z ≥ 1 and Im z = t/2. By [24, Chapter 2, (11.02)],
+                           ∫︂ ∞
+                                  u du     Γ(2)ζ(2)     1
+                                 2πu − 1
+                                         =       2
+                                                    = .
+                             0  e           (2π)       24
+Therefore, |I(z)| ≤ 2 · (1/t) · (1/24) = 1/(12t), and so V3 ≤ 1/(24t).
+
+Term V4 . We have
+                                          1        1−σ
+                                    Re       =
+                                         1−s   (1 − σ)2 + t2
+and |1 − σ| ≤ 1 on [0, 2], so V4 ≤ 1/t2 .
+
+     Assembling the bounds for the terms V1 , V2 , V3 and V4 in (A.8) gives
+                                1      t  4  1   1  1     t  1
+                  − Re E(s) ≤     log    + +   +   ≤ log    + ,
+                                2     2π t2 24t t2  2    2π  t
+since 5/t2 + 1/(24t) ≤ 1/t for t ≥ 10.                                                   □
+
+Sketch of proof of Theorem A.1. We indicate the changes to the proof of [27, Theorem 4].
+Let s = σ + it with 12 ≤ σ ≤ σx,α , and, as in [27, (20)], let
+                                           ∑︂            σ − 12
+                              F (s) :=                                 ,
+                                           γ
+                                                 (σ − 12 )2 + (t − γ)2
+                                                                          ∑︁
+where γ runs over the ordinates of the nontrivial zeros. On RH, F (s) = Re ρ 1/(s − ρ).
+The condition α ≤ 32 log x gives σx,α ≤ 2, so Lemma A.4 applies and gives, on RH,
+                                    ζ′      1     t  1
+(A.9)                        − Re      (s) ≤ log    + − F (s).
+                                    ζ       2    2π  t
+This replaces [27, (33)], which has 12 log t + 3 in place of 12 log(t/(2π)) + 1/t. Simonič
+uses (33) twice. Integrated over σ from 12 to σx,α , it gives [27, (34)]. At σ = σx,α , (33)
+                                        ZETA CHAMPIONS                                         25
+
+bounds the term − Re(ζ ′ /ζ)(σx,α + it)/ log x in [27, (36)]. With (A.9) in place of (33),
+these two uses contribute
+                                                                      t
+          α (︂ 1      t   1 )︂     1 (︂ 1      t   1 )︂ 1 + α log 2π       1+α
+                 log    +      +          log    +     =       ·        +         ,
+        log x 2      2π   t      log x 2      2π    t       2     log x   t log x
+in place of
+                                   1 + α log t    3(1 + α)
+                                        ·       +          .
+                                     2    log x     log x
+The rest of the proof is unchanged. In particular, the bounds for the integrals J7 and J8
+in [27, (36)] give the last term of (A.2). The bound for J9 and the terms with F from
+[27, (34)] and from (A.9) at σ = σx,α add up to
+                               F (σx,α + it) (︂ e−α α    )︂
+                                                   − −1 ,
+                                   log x         α  2
+which is negative for α ≥ 0.49123. This proves (A.2) with (1 + α)/(t log x) in place
+of 2(1 + α)/(t log x). We state Theorem A.1 with the extra factor 2 because our
+computations use this form.                                                       □
+
+                          Appendix B. The two-point bound
+
+   Theorem A.1 bounds |ζ( 12 + it)| at a single point t, and the Riemann–Siegel formula
+gives Z(t) at a single point t. The search needs bounds that hold at every point of an
+interval. We obtain them from the following elementary bound, which uses the values at
+the two endpoints of the interval and a bound for the second derivative. RH is used in
+two places in this appendix. The first is Corollary B.2, which rests on Theorem A.1,
+and the second is Lemma B.10.
+Lemma B.1 (Two-point bound). Let f be twice continuously differentiable on [t0 , t1 ],
+let h := t1 − t0 , and let C ≥ 0.
+     (i) If f ′′ ≥ −C on [t0 , t1 ], then max[t0 ,t1 ] f ≤ max f (t0 ), f (t1 ) + Ch2 /8.
+                                                                  (︁               )︁
+
+    (ii) If |f ′′ | ≤ C on [t0 , t1 ], then max[t0 ,t1 ] |f | ≤ max |f (t0 )|, |f (t1 )| + Ch2 /8.
+                                                                   (︁                   )︁
+
+
+Proof. Let ℓ be the linear function with ℓ(t0 ) = f (t0 ) and ℓ(t1 ) = f (t1 ), and let
+                                                    C
+                           g(t) := f (t) − ℓ(t) −     (t − t0 )(t1 − t).
+                                                    2
+Under the hypothesis of (i), g ′′ = f ′′ + C ≥ 0, so g is convex on [t0 , t1 ]. Since
+g(t0 ) = g(t1 ) = 0, it follows that g ≤ 0 on [t0 , t1 ]. Hence, for t0 ≤ t ≤ t1 ,
+                                C                        (︁               )︁ Ch2
+               f (t) ≤ ℓ(t) +     (t − t0 )(t1 − t) ≤ max f (t0 ), f (t1 ) +     ,
+                                2                                             8
+because ℓ(t) lies between f (t0 ) and f (t1 ), and (t − t0 )(t1 − t) ≤ h2 /4. This proves (i).
+Under the hypothesis of (ii), both f and(︁ −f satisfy the )︁ hypothesis
+                                                                    (︁    of (i). Applying
+                                                                                    )︁     (i)
+to each of them proves (ii), since max ±f (t0 ), ±f (t1 ) ≤ max |f (t0 )|, |f (t1 )| .     □
+26                                  J.B. CONREY ET AL.
+
+  We first apply Lemma B.1(i) to the sum over m ≤ x on the right side of (A.2). Let
+α ≥ 0.49123 and x ≥ 2 with α ≤ 32 log x, as in Theorem A.1, and let
+              ∑︂ Λ(m) log(x/m) cos(t log m)                     ∑︂ Λ(m) log(x/m) log m
+ Sx (t) :=                                  ,         Q(x) :=                              .
+                     mσx,α log m log x                                       mσx,α log x
+             2≤m≤x                                              m≤x
+
+Corollary B.2. Let t1 > t0 ≥ 10 with x ≤ t20 , and let h := t1 − t0 . Then, on RH, for
+t0 ≤ t ≤ t1 not coinciding with the ordinate of a zero of ζ,
+              ⃓ (︂      )︂⃓                        )︁ Q(x) h2 1 + α log 2π      t1
+           log⃓ζ 12 + it ⃓ ≤ max Sx (t0 ), Sx (t1 ) +
+                                  (︁
+                                                              +         ·
+              ⃓           ⃓
+                                                        8          2        log x
+(B.3)
+                                2(1 + α)         e−α (︂          1     )︂
+                             +            +√            1+                .
+                                 t1 log x      x log2 x      x(x2 − 1)
+
+Proof. The sum Sx is the first term on the right side of (A.2), and Sx′′ ≥ −Q(x) because
+the coefficients of Sx are nonnegative. Lemma B.1(i) therefore gives, for t0 ≤ t ≤ t1 ,
+                                      (︁                )︁ Q(x) h2
+                         Sx (t) ≤ max Sx (t0 ), Sx (t1 ) +         .
+                                                             8
+On the right side of (A.2), the sum of the second and third terms increases with t,
+because its derivative is
+                                     1 + α (︂ 1 2 )︂
+                                                 −      ,
+                                     t log x 2      t
+which is positive for t ≥ 10. The fourth term does not depend on t. The claim now
+follows from Theorem A.1.                                                       □
+
+   We next apply Lemma B.1(ii) to the Riemann–Siegel sum√︁with its first two correction
+terms. Let θ and Z be as in Section 1. For t > 0 let a := t/(2π), and for an integer
+N ≥ 1 let
+                             (︁             )︁
+                      ∑︂ cos θ(t) − t log m      (−1)N −1 (︂          C1 (p) )︂
+(B.4)     ZN (t) := 2            √             +   √         C0 (p) +           ,
+                                   m                 a                  a
+                       m≤N
+
+where p := a − N and
+                                           1
+                           cos 2π(p2 − p − 16
+                              (︁               )︁
+                                              )                       C0′′′ (p)
+                 C0 (p) :=                        ,    C1 (p) := −              .
+                                 cos(2πp)                             96π 2
+At the zeros of cos(2πp), which are also zeros of the numerator, C0 is extended by
+continuity, so it is an entire function of p.
+Lemma B.5. For real p with − 14 ≤ p ≤ 54 and every integer k ≥ 0,
+                            ⃓ (k) ⃓
+                            ⃓C (p)⃓ ≤ k! 4k cosh π.
+                                0
+
+Sketch of proof. Let Q be the rectangle − 12 ≤ Re p ≤ 32 , | Im p| ≤ 14 . On Q the numerator
+                                                                                      1
+of C0 has modulus at most cosh π, since | cos w| ≤ cosh(Im w) and | Im 2π(p2 − p − 16   )| =
+2π| Im p| |2 Re p − 1| ≤ π. On the boundary of Q we have | cos(2πp)| ≥ 1, since
+| cos(2πp)|2 = cos2 (2π Re p) + sinh2 (2π Im p). By the maximum principle, |C0 | ≤ cosh π
+on Q. The disk of radius 14 about p lies in Q, so Cauchy’s estimate gives the bound. □
+                                          ZETA CHAMPIONS                                     27
+
+   Gabcke [14, Kap. IV, §2, Satz 2(b)] writes the correction terms in the variable 1 − 2p.
+In terms of p, as in (B.4), his theorem gives
+                                        0.053
+(B.6)               |Z(t) − ZN (t)| ≤                for t ≥ 200 and N = ⌊a⌋.
+                                         t5/4
+Corollary B.7. Let N ≥ 1 be an integer, let 2πN 2 ≤ t0 < t1 ≤ 2π(N + 1)2 with
+                                                               ′′ | ≤ C on [t , t ],
+t0 ≥ 200, and let h := t1 − t0 . Then, for every C such that |ZN             0 1
+
+                             (︁                     )︁ Ch2 0.053
+                max |Z| ≤ max |ZN (t0 )|, |ZN (t1 )| +    + 5/4 .
+                [t0 ,t1 ]                               8   t0
+                √
+Moreover, C = 32 N is such a number.
+
+Sketch of proof. The displayed bound follows from Lemma B.1(ii) applied to ZN , together
+with (B.6), which, by continuity, also holds at t = 2π(N + 1)2 with this N .
+   To bound ZN ′′ , we differentiate (B.4) twice with respect to t, using dp/dt = da/dt =
+
+1/(4πa) together with Lemma B.5 to bound the derivatives of C0 (p) and C1 (p) with
+respect to t. This gives
+                         ∑︂ 2 (︁                 )︁2        ∑︂ 2          4.3
+               ′′
+(B.8)        |ZN  (t)| ≤      √ θ′ (t) − log m + |θ′′ (t)|        √ + 5/2 ,
+                                 m                                  m a
+                         m≤N                                m≤N
+
+where the last term bounds the contribution of the correction terms. To see this, write
+the correction terms in (B.4) as ±r(a), with r(a) := a−1/2 C0 (a − N ) + a−3/2 C1 (a − N ).
+By the chain rule, with da/dt = 1/(4πa), the second derivative of r(a) with respect
+to t is (r′′ (a) − r′ (a)/a)/(16π 2 a2 ), where r′ and r′′ are derivatives with respect to a.
+The leading part of this second derivative, a−5/2 C0′′ (p)/(16π 2 ), is at most 2.35 a−5/2 by
+Lemma B.5, and the other parts add at most 1.86 a−5/2 for t ≥ 200, which gives the last
+term of (B.8).
+   Now, by the definition of θ in Section 1,
+                    1           log π                         1                      1 it
+         θ′ (t) =     Re ψ(z) −       ,         θ′′ (t) = −     Im ψ ′ (z),   z :=     + ,
+                    2             2                           4                      4  2
+                                                1                  2   2
+where ψ is the digamma                  )︁ z = 4 + it/2 we have |u + z |2= |u 2+ iz| |u
+                         (︁ function. 1For                                              − iz|,
+where |u + iz| ≥ max |u − t/2|, 4 and |u − iz| ≥ t/2. Hence, |u + z | ≥ t2 /8 for
+0 ≤ u ≤ t/4, and |u2 + z 2 | ≥ t/8 for all u ≥ 0. Splitting the integral that defines I(z) in
+(A.7) at u = t/4 gives
+                                   8 ∞ u du
+                                      ∫︂
+                      8 1                               2
+         |I(z)| ≤ 2 · 2 ·     +2·           2πu
+                                                     ≤ 2 + 10−100       for t ≥ 200.
+                      t 24          t t/4 e     −1     3t
+              √︁
+Since a =        t/(2π), Binet’s formula (A.7) at this z and this bound for I(z) give
+  ′
+|θ (t) − log a| ≤ 1/t2 for t ≥ 200. Differentiating (A.7) with respect to z, and bounding
+the integral term of ψ ′ as in the proof of Lemma B.10, we also get |θ′′ (t) − 1/(2t)| ≤ 2/t3
+for t ≥ 200. Since θ′ (t) − log m = log(a/m) + δ with δ := θ′ (t) − log a, the first sum in
+(B.8) is
+                             ∑︂ 2 (︂        a     )︂2           1
+                                  √      log + δ ,        |δ| ≤ 2 .
+                                    m       m                   t
+                            m≤N
+28                                     J.B. CONREY ET AL.
+
+The function q(u) := 2u−1/2 log2 (a/u) decreases for 1 ≤ u ≤ a, so
+  ∑︂ 2
+              2 a
+                            ∫︂ N            √ (︂(︂      a    )︂2   )︂
+      √ log        ≤ q(1) +      q(u) du = 4 N log        + 2 + 4 − 2(log a + 4)2 ,
+        m       m             1                        N
+     m≤N
+               ∑︁         √       √
+and similarly m≤N 2/ m ≤ 4 N . Since log(a/N ) ≤ log(1 + 1/N ), the right side of
+                            √
+the last display exceeds 32 N − 2(log a + 4)2 by at most 6.9 for N ≥ 5, and the terms
+with δ and θ′′ and the last term of (B.8) add less than 0.1. Thus, using that t ≥ 200,
+hence N ≥ 5, we get
+                       ′′
+                                   √                          √
+                     |ZN  (t)| ≤ 32 N − 2(log a + 4)2 + 8 < 32 N .
+
+                                                                                             □
+
+     Corollary B.7 does not cover two kinds of intervals, which we treat as follows.
+      (1) An interval with t0 < 200. Let γ1 = 14.134725 . . . be the first positive zero of Z.
+          For γ1 < t < 200 we apply Lemma B.1(ii) to Z itself, rather than to ZN , with
+          the values of Z computed with √ the arbitrary-precision interval arithmetic library
+          Arb [17]. We take C = 32 N as in Corollary B.7, which is valid there because
+          |Z ′′ | ≤ 8.38 for 0 ≤ t ≤ 200, by a further computation in Arb. For 0 < t ≤ γ1
+          we verify with interval arithmetic that the first champion, at t = 10.21 . . ., is the
+          only local maximum of |Z|.
+      (2) An interval [t0 , t1 ] that contains a point t∗ := 2π(N + 1)2 in its interior, with
+          N ≥ 1 an integer. At t∗ the function ZN is replaced by ZN +1 . We therefore
+          cut the interval at two points t− < t∗ < t+ with t+ − t− = 2−40 . Corollary B.7
+          applies to [t0 , t− ] with ZN and to [t+ , t1 ] with ZN +1 . On the short interval in
+          between, the mean value theorem and (B.6) give
+                                                                          0.053
+                      max |Z| ≤ max |ZN (t− )|, |ZN +1 (t+ )| + 2−40 D + − 5/4 ,
+                                      (︁                     )︁
+(B.9)
+                       −  +
+                     [t ,t ]                                             (t )
+                             √        (︁                )︁                           ′ | ≤ D on
+           where D := 4 N + 2 log(N + 3) + 1 + 1. Here we used that |ZN
+           [t− , t∗ ] and |ZN′
+                               +1 | ≤ D on [t∗ , t+ ]. Indeed, when (B.4) is differentiated, the
+                                         √           (︁            )︁
+           sum contributes at most 4 N + 1 log(N + 2) + 1 in absolute value, since it
+           has at most N + 1 terms, a < N + 2 on [t− , t+ ], and |θ′ (t) − log a| ≤ 1/t2 , as
+           in the proof of Corollary B.7. The correction terms contribute less than 1, by
+           Lemma B.5 and da/dt = dp/dt = 1/(4πa).
+  Corollary B.7 and the bound (B.9) rule out intervals, but they cannot isolate a
+champion, because on their own they do not exclude the possibility of several local
+maxima of |Z| in the same interval. To exclude this possibility we use the fact that,
+on RH, |Z| has a unique local maximum between consecutive distinct positive zeros.
+Edwards [11, §8.3] proves this for large t, but we need it for t > γ1 . To this end, we
+derive the following explicit form of the Edwards formula.
+                                         ZETA CHAMPIONS                                   29
+
+Lemma B.10. Let γ run over the ordinates of the nontrivial zeros of ζ, counted with
+multiplicity, and let
+                              2(t2 − 1 ) 1      (︂ 1 it )︂
+                      P (t) := 2 1 4 2 + Re ψ ′      +     .
+                              (t + 4 )   4         4   2
+
+Then P (t) < 2/t2 for t ≥ 14. Moreover, on RH,
+                                             ∑︂     1
+(B.11)                   (log |Z|)′′ (t) = −             2
+                                                           + P (t)
+                                              γ
+                                                (t −  γ)
+
+for t > 0 not coinciding with the ordinate of a zero of ζ. Finally, on RH, log |Z| is
+strictly concave between any two consecutive positive zeros of Z, so |Z| has exactly one
+local maximum between them.
+
+Proof. On RH, the identity follows by differentiating the formula for Z ′ /Z in [11, §8.3]
+term by term, which is valid by [34, §4.7, Corollary] because the series γ (t − γ)−2
+                                                                            ∑︁
+
+converges uniformly on every closed interval that contains no ordinate γ. The first term
+of P (t) is less than 2/t2 . For the second term, we differentiate Binet’s formula (A.7)
+under the integral sign, as in [34, §12.32, Example]. For Re z > 0, this gives
+                                            ∫︂ ∞
+                       ′      1     1                   u du
+                     ψ (z) = + 2 + 4z                                 .
+                              z 2z            0  (u + z )2 (e2πu − 1)
+                                                   2   2
+
+
+Let z = 41 + it/2 with t ≥ 14. Then
+                                  (︂ 1        1 )︂     t2 /16 − 3/64
+                             Re          +         = −               .
+                                    z        2z 2           |z|4
+As in the proof of Corollary B.7, |u2 + z 2 | ≥ t2 /8 for 0 ≤ u ≤ t/4 and |u2 + z 2 | ≥ t/8
+for all u ≥ 0. Hence, the modulus of the integral term is at most
+                      (︂ 64 ∫︂ ∞ u du       64 ∞ u du )︂ 11|z|
+                                               ∫︂
+                  4|z| 4                +                       < 4 ,
+                         t 0 e2πu − 1        t2 t/4 e2πu − 1       t
+
+because the first integral equals 1/24 and the second is less than 10−3 /t2 . The ratio of
+11|z|/t4 to (t2 /16 − 3/64)/|z|4 is less than 0.4 at t = 14, and it decreases as t increases.
+Therefore, Re ψ ′ ( 14 + it/2) < 0 for t ≥ 14, so the second term of P (t) is negative. Since
+the first term is less than 2/t2 , this shows that P (t) < 2/t2 for t ≥ 14.
+  Now let t > γ1 , where γ1 = 14.13 . . . is the smallest positive ordinate. Assume that t
+does not coincide with an ordinate. The sum over γ in (B.11) contains the terms with
+γ = γ1 and γ = −γ1 , all its terms are nonnegative, and u ↦→ u−2 is strictly convex for
+u > 0. Hence,
+                   ∑︂     1            1             1        2
+                              2
+                                ≥            2
+                                               +          2
+                                                            > 2 > P (t).
+                    γ
+                      (t − γ)     (t − γ1 )      (t + γ1 )    t
+
+So, by (B.11), (log |Z|)′′ < 0 at every such t, and log |Z| is strictly concave between any
+two consecutive positive zeros of Z.                                                     □
+30                                        J.B. CONREY ET AL.
+
+  Accordingly, when an interval may contain a champion, we proceed to locate the
+zeros of Z in and around the interval. Between two consecutive distinct zeros it then
+suffices to locate the local maximum of |Z|, which is the largest value of |Z| between
+these two zeros. That no zero has been missed is certified by Turing’s method [33], in
+the corrected form given by Lehman [21, Theorem 1], applicable for t > 168π. For the
+champions that lie below 168π, we apply Turing’s method once at t = 585.27 . . ., which
+counts all the zeros from 0.
+  Finally, we justify the differentiation of the Riemann–Siegel formula that leads to (3.3).
+                                         √︁
+Lemma B.12. For t ≥ 200, let a := t/(2π) and
+                                      ∑︂ (︂     log m )︂ −1/2−it
+                           W (t) :=         1−          m        .
+                                                 log a
+                                          m≤a
+
+Then
+                       Z ′ (t) = −2 log a Im eiθ(t) W (t) + O t−3/4 ,
+                                            (︁           )︁  (︁    )︁
+
+where the implied constant is absolute.
+
+Sketch of proof. Let N ≥ 1 be an integer, and let J be the set of t ≥ 200 with 2πN 2 ≤
+t ≤ 2π(N + 1)2 . On J we write Z = Y + H, where
+                                                               4
+                                              (−1)N −1 ∑︂ Ck (p)
+                            Y (t) := ZN (t) +   √
+                                                  a        ak
+                                                           k=2
+
+and C2 , C3 , C4 are the next three coefficients of the Riemann–Siegel formula. Like C1 ,
+they are finite linear combinations of derivatives of C0 [14, Kap. III, §1]. By Gabcke [14,
+Kap. IV, §2, Satz 2(b)], |H(t)| < 0.017 t−11/4 on J, where the right end of J is included
+by continuity.
+     By Taylor’s theorem,
+                                           2           |h|
+                            |H ′ (t)| ≤      max |H| +     max |H ′′ |
+                                          |h| J         2 J
+whenever t and t + h lie in J. Here H ′′ = Z ′′ − Y ′′ , and Y ′′ = O(t1/4 ) as in the
+proof of Corollary B.7. Moreover, Z extends to an analytic function on the disk of
+radius 14 about t, on which its factor ζ is O(t3/4 log t) [22, Corollary 1.17] and its
+factor eiθ has modulus O(t1/8 ), by Stirling’s formula. Cauchy’s estimate then gives
+Z ′′ (t) = O(t7/8 log t). Since the points of J differ by a factor of at most 2, it follows that
+maxJ |H ′′ | = O(t7/8 log t). Taking |h| = t−29/16 , with the sign of h chosen so that t + h
+lies in J, we get H ′ (t) = O(t−15/16 log t).
+   It remains to differentiate Y . On J the sum that defines W runs over m ≤ N , since
+the term with m = N + 1 appears only at the right end of J, where its coefficient is 0.
+Since |θ′ (t) − log a| ≤ 1/t2 , as in
+                                    (︁ the proof)︁ of Corollary B.7, the derivative of the sum
+in (B.4) is therefore −2 log a Im eiθ(t) W (t) + O(t−7/4 ). The derivative of the correction
+terms is O(t−3/4 ), by Lemma B.5 and da/dt = dp/dt = 1/(4πa).                                □
+                                     ZETA CHAMPIONS                                       31
+
+                            Appendix C. Implementation
+
+   This appendix describes how the bounds of Appendices A and B are applied, and the
+software and hardware that we used.
+                                                                         √
+The search. For 200 ≤ t < 106 we apply Corollary B.7, with C = 32 N , on a grid
+that covers this range with spacing 18 . An interval that is not ruled out is treated as
+described in Appendix B, after Lemma B.10. The intervals that Corollary B.7 does not
+cover are treated as described in Appendix B.
+   For t ≥ 106 we work in segments of length at most 1012 , in two steps. In the first step,
+which we call the sieve, we discard intervals with Corollary B.2, taking α = 0.49123.
+The sieve has four stages. They use x = 300 with h = 12 , then x = 300 with h = 18 , then
+x = 1000 with h = 18 , and finally x = 104 with h = 32   1
+                                                           . Each stage is applied only to
+the intervals that the stage before it has kept. An interval is discarded only if the right
+side of (B.3) is less than the logarithm of the largest value of |Z| found so far below the
+segment.
+    In the second step we examine the intervals that remain. We compute ZN on a grid of
+           1
+spacing 16   and apply Corollary B.7. For C, we take the term-by-term bound (B.8) from
+the proof of the corollary, evaluated at the right end of the segment, where that bound
+is largest. A subinterval that is not ruled out is examined on finer grids, of spacing down
+      1
+to 256  . A subinterval that is still not ruled out is treated as described in Appendix B,
+after Lemma B.10.
+   Corollaries B.2 and B.7, together with (B.9), bound |Z(t)| at every point of each
+discarded interval, and the search covers t < 5.77 · 1017 , which exceeds 259 . So the search
+also certifies max0≤t<259 |Z(t)| = |Z(t237 )|, including between the last zero of Z below
+259 and 259 itself.
+  As an example of how the search proceeds, consider the 10,000 segments of length
+1012 in the range 1017 ≤ t < 1.1 · 1017 . The numbers that follow are averages over these
+segments.
+   A segment contains 2 · 1012 intervals of length 12 . The first stage of the sieve, with
+x = 300 and h = 12 , discards about 99% of them and keeps about 2.3 · 1010 . Each interval
+that is kept is divided into four subintervals of length 18 , and it is discarded at a later
+stage only if all four are ruled out. The second stage, with x = 300 and h = 18 , keeps
+about 2.1 · 108 of these intervals. The third stage, with x = 1000 and h = 18 , keeps about
+4.2 · 104 of them. Kept intervals that are at most 1 apart are then joined, which leaves
+                                                                      1
+about 3.2 · 104 intervals. The fourth stage, with x = 104 and h = 32    , keeps between two
+and three of them.
+   The intervals that the sieve keeps are then examined with Corollary B.7, and with (B.9)
+if they contain a point 2π(N + 1)2 in their interior. In our example, every one of them
+is ruled out, so the range 1017 ≤ t < 1.1 · 1017 contains no champion.
+
+Allowances for rounding errors. We compute all quantities with explicit allowances
+for rounding errors, and we add these allowances to the right sides of the bounds. Each
+32                                  J.B. CONREY ET AL.
+
+allowance is a worst-case bound whenever the behavior of the computer arithmetic is
+documented, or derived mathematically from published source code, or tested on every
+input. This is the case everywhere except in the summation of the terms of S300 in
+the first stage of the sieve (x = 300, h = 12 ). We perform this summation on NVIDIA
+graphics processing units (GPUs), which round the factors to the reduced-precision
+format TensorFloat-32 and accumulate the products in single precision. There is no
+official documentation of how this accumulation rounds, and it may vary with the
+hardware and the software. We therefore determined the rounding rules by direct testing,
+for the GPUs and the software that we used. These rules imply that the worst-case
+error of the summation of the terms of S300 in the first stage of the sieve is less than
+2.3 · 10−5 , which is well within the 1.9 · 10−3 that our allowance of 8 · 10−3 for this stage
+reserves for this error. The rest of the allowance covers the error from rounding the
+factors to TensorFloat-32.
+
+Certified digits and software. The values of tn and Z(tn ) in Table 1 are certified
+with interval arithmetic in Arb, at a precision of at least 320 bits. For each champion we
+obtain an interval that contains tn and an interval that contains Z(tn ). Both intervals
+are narrow enough to determine the 25 digits displayed. In Turing’s method we evaluate
+the integrals of θ in closed form, with an explicit bound for the remainder in Binet’s
+second formula for log Γ [34, §12.32], and we accept a sign of Z only where |Z| exceeds
+a bound for the error of its computed value. In the first stage of the sieve, we carry out
+the summation of the terms of S300 as a matrix product on the GPU, with the linear
+algebra library cuBLAS.
+
+Hardware and running time. We ran the search on the Unity cluster of the Ohio
+State University, on nodes with H200 GPUs, and most of the later checks on a laptop
+computer. A job uses one GPU and up to 128 central processing unit (CPU) cores.
+The first three stages of the sieve run on the GPU, and the remaining steps run on the
+CPU cores. For 1012 ≤ t < 5.77 · 1017 , a range that contains 259 , the sieve took about
+2,700 GPU-hours in total. The time per segment of length 1012 increases from about
+15 seconds near t = 1016 to about 20 seconds near t = 5.7 · 1017 . The increase occurs
+because the term with log(t1 /(2π)) in (B.3) grows with t1 faster than the logarithm of
+the record, so that the sieve discards a smaller share of the intervals.
+
+                 Appendix D. An independent check to t = 1014
+
+   One of the authors (A. S.) computed the champions through the 186th champion
+by a different GPU method. This was done independently of     √︁the sieve of Appendix C,
+and before that sieve had reached this height. Write a = t/(2π). We work on the
+closed pieces [2πN 2 , 2π(N + 1)2 ] for N ≥ 5, with the piece for N = 5 split at t = 200.
+On a piece, N denotes its index and p := a − N ∈ [0, 1]. The method is based on the
+Riemann–Siegel main sum                  ∑︂
+                                F (t) =     n−1/2 eit log n .
+                                         n≤N
+                                          ZETA CHAMPIONS                                    33
+
+
+The sum over m ≤ N in (B.4), including its factor 2, equals 2 Re eiθ(t) F (t) . By (B.4)
+                                                                (︁           )︁
+
+and (B.6),
+                                                                        1  4.7  0.053
+        Z(t) = 2 Re eiθ(t) F (t) + E(t),
+                   (︁           )︁
+                                                      |E(t)| ≤ η(t) := √ + 3/2 + 5/4
+                                                                         a a     t
+for t ≥ 200. At the right endpoint of a piece, where ⌊a⌋ = N + 1, (B.6) still holds with
+this N by continuity. In η we used |C0 (p)| ≤ 1 for 0 ≤ p ≤ 1, as we show at the end of
+this appendix. By Lemma B.5 with k = 3, we also have |C1 (p)| ≤ 3! 43 cosh π/(96π 2 ) =
+4 cosh π/π 2 < 4.7. Hence
+                                |Z(t)| ≤ 2|F (t)| + η(t).
+
+Each term of η(t) decreases as t increases.
+                                         √
+  On a piece with a given N , let N1 = ⌊ N ⌋ and write
+
+                           F (t) = F1 (t) + F2 (t) + N −1/2 eit log N ,
+
+where F1 is the sum over n < N1 and F2 is the sum over N1 ≤ n < N . Here F1 and F2
+denote these fixed exponential polynomials, also at points outside the piece. The last
+term has modulus N −1/2 . The frequencies of F1 lie in [0, log N1 ), and those of F2 lie
+in [log N1 , log N ). Let Fˆ︁1 := F1 and Fˆ︁2 (t) := e−iωt F2 (t), where ω is the center of the
+band of F2 . We interpolate each Fˆ︁j from its values on a regular oversampled grid by a
+truncated Gaussian-regularized cardinal series [23, 25]. Since |Fˆ︁j | = |Fj |, this shift does
+not change the modulus.
+  As in the sieve, almost every interval is discarded without a dense evaluation of Z.
+For j = 1, 2, let Ij be the interpolation operator, with truncated kernel Kj and grid
+points sk . Its Lebesgue constant is
+                                         ∑︂
+                               Λj := sup    |Kj (t − sk )|.
+                                              t
+                                                  k
+
+This is the norm of Ij from the maximum norm of the samples to the maximum norm
+on the real line. It does not depend on the interval, because the grid is regular. Let I
+be an interval in a piece. Since the series is truncated, each value of the interpolant uses
+finitely many grid points. Let Gj (I) be the set of grid points used at some point of I.
+Let F˜︁j (s) be the computed sample values, with |F˜︁j (s) − Fˆ︁j (s)| ≤ δj . Let
+                                2 (︂
+                               ∑︂                                           )︂
+                                          ⃓                        ⃓
+                          ε≥           sup⃓Fˆ︁j (t) − (Ij Fˆ︁j )(t)⃓ + Λj δj .
+                               j=1     t∈I
+
+The interpolation error in the first term is bounded by the error estimate for the
+regularized series [25]. We use the band [− log N1 , log N1 ] for Fˆ︁1 and [−β, β] for Fˆ︁2 ,
+where β = 12 log(N/N1 ). That estimate depends on the oversampling factor, the width
+                                                                    √
+of the Gaussian, the truncation, and the bound n≤N n−1/2 ≤ 2 N for |Fj |. Then
+                                               ∑︁
+
+                U (I) := Λ1 max |F˜︁1 (s)| + Λ2 max |F˜︁2 (s)| + N −1/2 + ε
+                             s∈G1 (I)                  s∈G2 (I)
+
+satisfies U (I) ≥ supt∈I |F (t)|.
+34                                 J.B. CONREY ET AL.
+
+  In the computation, Λj is replaced by a certified upper bound, and ε is certified. All
+computed quantities below carry explicit worst-case rounding allowances, added to the
+bounds as in Appendix C.
+   We start with a certified lower bound R for |Z(0)| = |ζ( 12 )| = 1.4603 . . .. Before
+testing an interval or cell, we require a point strictly to its left where |Z| ≥ R. Let
+I = [t− , t+ ] with t− ≥ 200, and let u < t− be such a point. Since η is decreasing,
+
+                                   2U (I) + η(t− ) ≤ R
+
+implies |Z(t)| ≤ R for every t ∈ I. Such an interval cannot contain a champion. Every
+t ∈ I satisfies |Z(t)| ≤ R ≤ |Z(u)| with u < t. It is discarded.
+   On an interval that is not discarded, we compute ZN from F , θ and the correction
+                                                                                  √
+terms in (B.4) on a grid of spacing h. Each cell lies inside one piece. Set C = 32 N , as
+in Corollary B.7. By Lemma B.1(ii) and (B.6), a grid cell [s, s + h] with
+                       (︁                     )︁ Ch2 0.053
+                    max |ZN (s)|, |ZN (s + h)| +    + 5/4 ≤ R
+                                                  8   s
+contains no champion and is discarded. The remaining cells are halved and tested again.
+We repeat this until each surviving cell J is small enough for Arb to settle. On each
+such cell, Arb verifies one of three conditions: Z ′ ̸= 0, ZZ ′′ > 0, or ZZ ′′ < 0. In the
+first two cases, |Z| has no local maximum on J. In the third, |Z| is strictly concave on
+J, so it has at most one local maximum there. Arb then decides whether Z ′ has a zero
+in J and encloses it if so. Whenever a computed value gives a certified lower bound for
+|Z(t)| above R, we raise R to that bound. For t < 200 we skip the U (I) test and apply
+Lemma B.1(ii) directly to Z with Arb, as in Appendix B.
+   Every champion therefore lies in a cell that is never discarded, and it is found. Any
+local maximum that is not found lies in a discarded interval or cell, so its value is at
+most |Z(u)| for some earlier u. So the champions are the found maxima whose value
+exceeds |Z(0)| and all earlier found maxima, as verified by their Arb enclosures. Suppose
+a found maximum λ passes this rule but is not a champion. Then some u < λ has
+|Z(u)| ≥ |Z(λ)|. So the first point w at which |Z| attains its maximum on [0, λ] satisfies
+w < λ. By the rule, w ̸= 0, so w is a local maximum. The rule also shows that w is not
+found, so some earlier point is at least as high. This contradicts the choice of w. The
+argument does not use RH. This search produced the same champions t1 , . . . , t186 as
+Table 1.
+  It remains to show that |C0 (p)| ≤ 1 for 0 ≤ p ≤ 1. Set x = 2p − 1. By the symmetry
+C0 (1 − p) = C0 (p), we may take 0 ≤ x ≤ 1. Then C0 (p) = cos A(x)/ cos B(x), where
+A(x) := π2 x2 + 3π                                              π      1      3
+                    8 and B(x) := πx. Since A(x) − B(x) = 2 (x − 2 )(x − 2 ), we have
+                        π       1      π                         1
+0 ≤ B(x) < A(x) < 2 on [0, 2 ) and 2 < A(x) < B(x) ≤ π on ( 2 , 1]. The cosine is strictly
+decreasing on [0, π]. So cos B(x) > cos A(x) > 0 on [0, 12 ), and cos B(x) < cos A(x) < 0
+on ( 12 , 1]. In both cases 0 < C0 (p) < 1. The bound extends to x = 21 by continuity.
+                                    ZETA CHAMPIONS                                      35
+
+        Appendix E. The number of records in the Gaussian model
+
+   Let Xj be independent normal random variables with mean 0 and variance vj =
+1
+2 log log tj , where tj > e increases and tj ∼ 2πj/ log j. Let fj be the density of Xj and
+Fj its distribution function. By independence, the probability that Xj is a record is
+                                    ∫︂        ∏︂
+(E.1)                          Pj =    fj (x)    Fk (x) dx.
+                                          R   k<j
+
+We will show that Pj ∼ 1/j.
+   Lower bound. For x ≥ 0, the value of Fk (x) decreases as the variance increases. Thus
+Fk (x) ≥ Fj (x) for k < j. It follows that
+                                ∫︂ ∞
+                                                          1 − 2−j
+                         Pj ≥        fj (x)Fj (x)j−1 dx =         .
+                                  0                          j
+
+ Upper bound. Fix 0 < ε < 1 and set m = ⌊εj⌋. We compare Xj only with
+Xm , . . . , Xj−1 . These variables have nearly the same variance as Xj .
+  First, we estimate the difference between vj and vm . Since log tj − log tm = Oε (1),
+the mean value theorem gives vj − vm = Oε (1/ log j). Also vm ∼ 12 log log j. Thus
+                             vj          (︂        1        )︂
+                                = 1 + Oε                       .
+                             vm             log j log log j
+                                                                            √︁
+Next, we compare the two densities. Uniformly for 0 ≤ x ≤ Lj := 2 vj log j,
+                   fj (x)   1     vm    x2 (︂ vj       )︂        (︂     1     )︂
+               log        = log      +             − 1 = Oε                      .
+                   fm (x)   2     vj   2vj vm                       log log j
+Thus fj (x) = (1 + o(1))fm (x) uniformly on this interval.
+  We now estimate the integral outside this interval. The part with x < 0 is at most
+2−j , since Fk (x) ≤ 12 for x < 0. The part with x > Lj is at most the probability that
+Xj > Lj , which is O(j −2 ) by the standard bound for the tail of the normal distribution.
+Since Fk (x) ≤ Fm (x) for x ≥ 0 and k ≥ m, we obtain
+                                    ∫︂ ∞
+                    Pj ≤ (1 + o(1))      fm (x)Fm (x)j−m dx + O(j −2 )
+                                      0
+                         1 + o(1)
+                      ≤           .
+                        j−m+1
+  Conclusion. Combining the upper and lower bounds, we have
+                                                            1
+                         1 ≤ lim inf jPj ≤ lim sup jPj ≤       .
+                              j→∞             j→∞          1−ε
+Since ε is arbitrary, we let it tend to 0, and obtain Pj ∼ 1/j.
+                                   ∑︁              ∑︁
+  Since Pj ∼ 1/j and the series       1/j diverges, j≤J Pj ∼ log J as J → ∞. Therefore,
+the expected number of records below T is
+                                       ∑︂
+                                           Pj ∼ log T,
+                                      tj <T
+36                                      J.B. CONREY ET AL.
+
+because the number of indices j for which tj < T is ∼ T log T /(2π).
+   The convergence in Pj ∼ 1/j is slow. At T = 259 , numerical integration of (E.1) gives
+jPj ≈ 1.26 for j = N (T ), with N (T ) as in Section 2. As a result, the expected number
+of records below T is about 55, although log N (T ) is only about 43.
+
+                                          References
+ [1] G. Ben Arous and P. Bourgade, Extreme gaps between eigenvalues of random matrices, Ann. Probab.
+     41 (2013), 2648–2681.
+ [2] J. W. Bober and G. A. Hiary, New computations of the Riemann zeta function on the critical line,
+     Exp. Math. 27 (2018), 125–137.
+ [3] A. Bondarenko and K. Seip, Large greatest common divisor sums and extreme values of the Riemann
+     zeta function, Duke Math. J. 166 (2017), 1685–1701.
+ [4] R. de la Bretèche and G. Tenenbaum, Sommes de Gál et applications, Proc. London Math. Soc. (3)
+     119 (2019), 104–134.
+ [5] V. Chandee and K. Soundararajan, Bounding |ζ( 12 + it)| on the Riemann hypothesis, Bull. London
+     Math. Soc. 43 (2011), 243–250.
+ [6] J. B. Conrey, D. W. Farmer, J. P. Keating, M. O. Rubinstein, and N. C. Snaith, Integral moments
+     of L-functions, Proc. London Math. Soc. (3) 91 (2005), 33–104.
+ [7] J. B. Conrey and S. M. Gonek, High moments of the Riemann zeta-function, Duke Math. J. 107
+     (2001), 577–604.
+ [8] M. J. Curran, Freezing transition and moments of moments of the Riemann zeta function, Q. J.
+     Math. 75 (2024), 1481–1505.
+ [9] M. J. Curran and A. Heycock, Sharp bounds for joint moments of the Riemann zeta function,
+     arXiv:2403.00902 (2024).
+[10] H. Davenport, Multiplicative Number Theory, 2nd ed., revised by H. L. Montgomery, Graduate
+     Texts in Mathematics 74, Springer-Verlag, 1980.
+[11] H. M. Edwards, Riemann’s Zeta Function, Academic Press, 1974; reprinted by Dover Publications,
+     2001.
+[12] D. W. Farmer, Currently, there are no reasons to doubt the Riemann Hypothesis: the zeta function
+     beyond the realm of computation, Bull. Amer. Math. Soc. (N.S.) 63 (2026), 559–636.
+[13] D. W. Farmer, S. M. Gonek, and C. P. Hughes, The maximum size of L-functions, J. reine angew.
+     Math. 609 (2007), 215–236.
+[14] W. Gabcke, Neue Herleitung und explizite Restabschätzung der Riemann-Siegel-Formel, Dissertation,
+     Georg-August-Universität zu Göttingen, 1979.
+[15] E. Hasanalizade, Q. Shen, and P.-J. Wong, Counting zeros of the Riemann zeta function, J. Number
+     Theory 235 (2022), 219–241.
+[16] G. A. Hiary and M. O. Rubinstein, Uniform asymptotics for the full moment conjecture of the
+     Riemann zeta function, J. Number Theory 132 (2012), 820–868.
+[17] F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.
+     Comput. 66 (2017), 1281–1292.
+[18] A. A. Karatsuba and M. A. Korolëv, The argument of the Riemann zeta function, Uspekhi Mat.
+     Nauk 60 (2005), 41–96; English translation in Russian Math. Surveys 60 (2005), 433–488.
+[19] J. P. Keating and N. C. Snaith, Random matrix theory and ζ( 12 + it), Comm. Math. Phys. 214
+     (2000), 57–89.
+[20] T. Kotnik, Computational estimation of the order of ζ( 12 + it), Math. Comp. 73 (2004), 949–956.
+[21] R. S. Lehman, On the distribution of zeros of the Riemann zeta-function, Proc. London Math. Soc.
+     (3) 20 (1970), 303–320.
+[22] H. L. Montgomery and R. C. Vaughan, Multiplicative Number Theory I: Classical Theory, Cambridge
+     Studies in Advanced Mathematics 97, Cambridge University Press, 2006.
+                                          ZETA CHAMPIONS                                              37
+
+[23] A. M. Odlyzko, The 1020 -th zero of the Riemann zeta function and 175 million of its neighbors,
+     unpublished manuscript, 1992.
+[24] F. W. J. Olver, Asymptotics and Special Functions, Academic Press, 1974.
+[25] L. Qian, On the regularized Whittaker–Kotel’nikov–Shannon sampling formula, Proc. Amer. Math.
+     Soc. 131 (2003), 1169–1176.
+[26] A. Pearce-Crump, Moments of the Riemann zeta function at its local extrema, Mathematika 71
+     (2025), e70035.
+[27] A. Simonič, On explicit estimates for S(t), S1 (t), and ζ( 12 + it) under the Riemann Hypothesis, J.
+     Number Theory 231 (2022), 464–491.
+[28] K. Soundararajan, Extreme values of zeta and L-functions, Math. Ann. 342 (2008), 467–486.
+[29] K. Soundararajan, Moments of the Riemann zeta function, Ann. of Math. (2) 170 (2009), 981–993.
+[30] N. Tihanyi, A. Kovács, and J. Kovács, Computing extremely large values of the Riemann zeta
+     function, J. Grid Comput. 15 (2017), 527–534.
+[31] E. C. Titchmarsh, The Theory of the Riemann Zeta-function, 2nd ed., revised by D. R. Heath-Brown,
+     Oxford University Press, 1986.
+[32] K.-M. Tsang, The distribution of the values of the Riemann zeta-function, Ph.D. thesis, Princeton
+     University, 1984.
+[33] A. M. Turing, Some calculations of the Riemann zeta-function, Proc. London Math. Soc. (3) 3
+     (1953), 99–117.
+[34] E. T. Whittaker and G. N. Watson, A Course of Modern Analysis, 3rd ed., Cambridge University
+     Press, 1920.
+
+
+   Joyful Math Foundation
+   Email address: brian@joyfulmath.org
+
+   Joyful Math Foundation
+   Email address: david@joyfulmath.org
+
+  Department of Mathematics, The Ohio State University, 231 West 18th Ave, Columbus,
+OH 43210, USA
+   Email address: hiary.1@osu.edu
+
+   Caltech
+   Email address: s.looi9309@gmail.com
+
+  School of Mathematics, University of Bristol, Fry Building, Woodland Road, Bristol,
+BS8 1UG, United Kingdom
+   Email address: andrew.pearce-crump@bristol.ac.uk
+
+   Pure Mathematics, University of Waterloo
+   Email address: mrubinst@uwaterloo.ca
+
+   Independent
+   Email address: anthony@stahura.net
+
+   Independent
+   Email address: paul+zeta@stahura.net
+

@@ -28,6 +28,11 @@
 //!   approximation problem", SIAM J. Matrix Anal. Appl. 30(3):1084–1127 (2008),
 //!   arXiv:math/0607647 — Thm 1 & Lemma 20 (arXiv v2): the eight-numbers tensor
 //!   has rank 3 and is a limit of rank-≤2 tensors; best rank-2 approximation fails.
+//! - Eto, "The Integers We Thought We Knew: Arithmetic Tensor Geometry through
+//!   the Proofs of Alpöge and OpenAI" (arXiv:2612.39031) — meta-analysis of the
+//!   announced extended-RH proofs; the sum law is equivalent to Strassen's
+//!   spectral structure, tying this station's Strassen content to the post-RH-proof
+//!   landscape discussed in the riemann station. See papers/arithmetic_tensor_geometry/.
 //! - Kruskal, "Three-way arrays: rank and uniqueness of trilinear decompositions,
 //!   with application to arithmetic complexity and statistics",
 //!   Linear Algebra Appl. 18 (1977) 95–138.

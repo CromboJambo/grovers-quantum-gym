@@ -24,10 +24,12 @@ pub mod mobius_oscillation;
 mod prime_gaps;
 pub mod rh_verification;
 mod zeta_analysis;
+mod zeta_champions;
 pub mod von_mangoldt;
 pub mod zeta_riemann_siegel;
 
 use integer_structure::{factorize, mobius, omega, big_omega, is_semiprime, is_prime_power, is_squarefree};
+use zeta_champions::{scan_zeta_champions, champions_report};
 use prime_gaps::{prime_gaps_up_to, gap_distribution, maximal_gaps, twin_primes, experiment_d_parity_control, experiment_e_residues, experiment_f_topology, experiment_g_endpoint_conditioned, experiment_h_largest_prime_factor, experiment_i_lpf_ratio, experiment_j_factorization_conditioned, experiment_k_shield_stress_test, experiment_l_neighbor_relationships, experiment_m_ordering_analysis, experiment_n_conditional_structure, experiment_o_transition_permutation, experiment_p_magnitude_replication};
 use rh_verification::{rh_verification_report, verify_known_zeros, scan_critical_line, zeta};
 use zeta_analysis::{verify_euler_product, verify_mobius_identity, pnt_comparison, rh_gap_bound};
@@ -533,6 +535,24 @@ pub fn show_riemann_station() {
     println!("matrices (Gaussian Unitary Ensemble). Berry & Keating conjectured");
     println!("an underlying Hamiltonian whose spectrum gives the zeros.\\n");
 
+    // Zeta champions experiment (arXiv:2612.39589 — see papers/riemann_zeta_champions/)
+    println!("=== ZETA CHAMPIONS: RECORD VALUES ON THE CRITICAL LINE ===");
+    println!("A 'zeta champion' is a local maximum of |ζ(1/2+it)| exceeding every earlier value.");
+    println!("Conrey-Farmer-Hiary-Looi-Pearce-Crump-Rubinstein-Stahura-Stahura (arXiv:2612.39589)");
+    println!("compute the complete list below t < 2^59 assuming RH: 237 champions, largest");
+    println!("|ζ| ≈ 1423.45 at t ≈ 3.8e17 — and find champions MORE numerous but MUCH SMALLER");
+    println!("than an independent-Gaussian-peaks model predicts.\n");
+    println!("Gym reproduction of the detection methodology at accessible heights");
+    println!("(methodology only — no completeness claim at this scale):\n");
+    let champ_scan = scan_zeta_champions(50.0, 1000.0, 0.01);
+    print!("{}", champions_report(&champ_scan));
+    println!("\nObserved champions vs the i.i.d.-peaks null: the gap measures how much the");
+    println!("growing |ζ| envelope — not record statistics alone — manufactures new records.");
+    println!("The paper quantifies the same phenomenon at extreme heights via the");
+    println!("Farmer–Gonek–Hughes conjecture.\n");
+    println!("Reference: papers/riemann_zeta_champions/paper.pdf (RH-conditional computation;");
+    println!("not a proof of RH — see README.md attribution note)\n");
+
     println!("=== ARCHITECTURAL INSIGHT ===");
     println!("This station demonstrates preserving multiple mathematical");
     println!("representations and studying their relationships:");
@@ -553,6 +573,17 @@ pub fn show_riemann_station() {
     println!("  Sign correlation to variance: r = 3.21*sigma^2 - 0.176 (R^2 = 0.96, 2.1M zeros).");
     println!("  Asymptotic growth: mean anchor Gram interval length ~ sqrt(0.5*log(log(N))).");
     println!("  Reference: papers/riemann_anchor_gram_intervals/paper.pdf");
+
+    println!("\n=== RELATED: ARITHMETIC TENSOR GEOMETRY (Post-RH-Proof Landscape) ===");
+    println!("Eto (arXiv:2612.39031) analyzes the announced extended-RH proofs of Alpoge et al.");
+    println!("and OpenAI: what the geometric axioms give, how the two theories connect, and the");
+    println!("product inequality shared by the abc / elliptic-curve-RH / BSD / Beal proofs.");
+    println!("Sum law is equivalent to Strassen's spectral structure — the same Strassen whose");
+    println!("matrix tensor anchors the matmul_exponent and tensor_rank_geometry stations.");
+    println!("Axioms/preorders/square results are Lean-formalized (partly relative to Alpoge's");
+    println!("development); the cross-proof comparison is source analysis, not formalized.");
+    println!("The underlying announced ERH proofs themselves are NOT verified in this repo.");
+    println!("  Reference: papers/arithmetic_tensor_geometry/paper.pdf");
     println!("=== RIEMANN HYPOTHESIS STATION COMPLETE ===");
 }
 
