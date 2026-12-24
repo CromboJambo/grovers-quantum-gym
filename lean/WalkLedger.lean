@@ -733,11 +733,15 @@ advance to the region's exit destination. Same `(fun s h => (h, s.2))` pop combi
   that makes cells(R) = T+1 rather than T (derivation §1). L/R none-cases push nothing.
 
 **TMARK2 loading provenance (R).** Entry slot 4 = WREV = `reverse w` (`wl_entry_wrev`, proven) →
-prelude repair drains WREV@4 → RFWD@6, freeing slot 4 (WalkPhase.lean:314) → DUP copies TMARK@5's
-T markers into TMARK2@4, TMARK preserved (WalkPhase.lean:322–336, "correction #5"; **not yet a
-lemma here**) → B none-case pushes +1 (`wl_bdriver_none`, proven) → R consumes TMARK2@4 = T+1
-markers (`wl_rdriver_some/none`, proven). The DUP-loading step is the remaining provenance gap for
-cells(R)=T+1; slot 4's WREV→TMARK2 reuse is the O-1 multiplexing, now grounded.
+prelude repair drains WREV@4 → RFWD@6, freeing slot 4 (WalkPhase.lean:314; `wl_repair_some/none_gen`)
+→ DUP copies TMARK@5's T markers into TMARK2@4, TMARK preserved (WalkPhase.lean:322–336,
+"correction #5"; `wl_dup_a_some/none_gen` + `wl_dup_b_some/none_gen`, reaches families landed) →
+B none-case pushes +1 (`wl_bdriver_none`, proven) → R consumes TMARK2@4 = T+1 markers
+(`wl_rdriver_some/none`, proven). Slot-4 writer set pinned machine-wide {26, 28, 130, 155} only
+(`m_touches_4_false`, decide-exhaustive over all 168 labels; δ scan finds exactly five
+`(4 : Fin 27)` occurrences) — the preservation window (labels 29–129) is a machine fact. Remaining
+for cells(R)=T+1: the DUP-chain slot-accounting induction (@4 = reverse(TMARK), @5 restored at CP_A
+entry); slot 4's WREV→TMARK2 reuse is the O-1 multiplexing, middle segment now pinned.
 
 **Evidence level: Proven invariant (level 3)** for all six driver-step operations, on symbolic
 parameters. Not claimed: cell-count composition (cycle-return induction) — deferred per ruling.
@@ -14750,6 +14754,35 @@ theorem m_touches_2_false (l' : Fin 168) (h29 : l' ≠ (29 : Fin 168))
 #print axioms wl_cp_b_restore_track
 #print axioms wl_cp_window_restores_start
 #print axioms m_touches_2_false
+
+/-- Structural "arm mentions stack slot 4" predicate (mirror of `touches2`/`touches26`). -/
+def touches4 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
+  | .push k _ q => decide (k = (4 : Fin 27)) || touches4 q
+  | .peek k _ q => decide (k = (4 : Fin 27)) || touches4 q
+  | .pop k _ q => decide (k = (4 : Fin 27)) || touches4 q
+  | .load _ q => touches4 q
+  | .branch _ q₁ q₂ => touches4 q₁ || touches4 q₂
+  | .goto _ => false
+  | .halt => false
+
+/-- Per-label discharge: every arm outside {26, 28, 130, 155} avoids slot 4 — the formal backing
+for the δ scan, which found exactly five `(4 : Fin 27)` occurrences in WalkPhase.lean: repair(26)'s
+WREV-drain pop (:316), DUP_B(28)'s TMARK2 seed push (:335), B DRIVER(130)'s +1 machine-marker push
+(:1262, "D-E boundary push @TMARK2(4)"), R_DRIVER(155)'s per-cell consume pop (:1459), and the
+read-only `tmark2AtWP` accessor (:1502). Decide-exhaustive over all 168 labels. Consequence: the
+slot-4 preservation window (labels 29–129 — nothing writes @4 between DUP_B seeding and the
+B-driver +1) is a machine fact; slot 4's WREV→TMARK2 multiplexing timeline (O-1) has its middle
+segment pinned, and cells(R)=T+1 accounting keeps only the DUP-chain slot induction open. -/
+theorem m_touches_4_false (l' : Fin 168) (h26 : l' ≠ (26 : Fin 168))
+    (h28 : l' ≠ (28 : Fin 168)) (h130 : l' ≠ (130 : Fin 168)) (h155 : l' ≠ (155 : Fin 168)) :
+    touches4 (walkPhaseTM.m l') = false := by
+  fin_cases l'
+  all_goals
+    first
+    | decide
+    | exfalso; simp_all
+
+#print axioms m_touches_4_false
 
 -- ================= P1 drain inductions (8h template twins) =================
 
