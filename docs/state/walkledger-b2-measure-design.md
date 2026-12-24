@@ -458,8 +458,17 @@ WalkPhase comments fixed in place (:623 L-DRIVER target, MAT_SEL "halt" claim); 
 noted for the B.4 prelude work. Bonus landing: `wl_mat_sel_exit_bdriver_gen` + `_gen_mt_gen` +
 `_gen_mf_gen` — full δ coverage of MAT_SEL(116), previously fact-less; all green first-try, baseline
 axioms. TMARK2 item 5 (seeding accounting) re-scoped to the B.4 track: repair(26)/DUP_A(27)/DUP_B(28)
-carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance battery across labels
-29–130 — ledger-arithmetic work, not a standalone pin.
+carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance battery across labels 29–130 — ledger-arithmetic work, not a standalone pin.
+
+> **Correction (2026-12-24):** the "carry no step facts" claim above is stale — all three labels now
+> have full δ coverage + reaches families: `wl_repair_some/none_gen` (:14473/:14486) +
+> `wl_repair_reaches_27` (:15236), `wl_dup_a_some/none_gen` (:14499/:14512) +
+> `wl_dup_a_reaches_28` (:15289), `wl_dup_b_some/none_gen` (:13853/:13870) +
+> `wl_dup_b_reaches_29` (:14081); slot-26-preserving `_p26` variants of both reaches families also
+> landed (:19418/:19471). Slot-4 exclusion battery landed (`m_touches_4_false`, decide-exhaustive):
+> the machine-wide writer set is exactly {26, 28, 130, 155} — the preservation window (labels 29–129)
+> is a machine fact. Remaining B.4 prelude-facts item: the DUP-chain slot-accounting induction
+> (@4 = reverse(TMARK), @5 restored at CP_A entry).
 
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +

@@ -8,8 +8,13 @@ cycle-return). Grounded against HEAD `e30582c` (post inc 5g).
 `wl_R_exit_reaches_halt` (inc 6c). Item 3's full version landed inside the descent workstream as
 inc 8e (`wl_R_fuel_iterate` + `wl_R_unconditional_exit` — all TMARK2@4 consumed → HALTED), per
 this spec's dependency-note decision. Item 5 stays re-scoped to the B.4 prelude-facts workstream
-with its explicit gate (provenance links landed: `wl_entry_wrev`, `wl_bdriver_none`,
-`wl_rdriver_some/none`; the DUP-loading gap keeps its scoped owner).
+with its explicit gate (provenance links landed: `wl_entry_wrev`, `wl_bdriver_none`, `wl_rdriver_some/none`; the DUP-loading gap keeps its scoped owner).
+**Update (2026-12-24):** item 5 progress — prelude step facts fully landed (`wl_repair_some/none_gen`,
+`wl_dup_a_some/none_gen`, `wl_dup_b_some/none_gen` + reaches families incl. `_p26` variants; inc 6d's
+"no step facts" claim superseded in b2-measure-design). Slot-4 writer set pinned machine-wide
+{26, 28, 130, 155} (`m_touches_4_false`, decide-exhaustive) — the preservation window (labels 29–129)
+is a machine fact. Remaining for item 5: the DUP-chain slot-accounting induction (@4 = reverse(TMARK),
+@5 restored at CP_A entry).
 **Design doc:** §8 rDrain nuance + §9 inc-5 notes authoritative. Fuel-slot discipline: R2
 (`wlFuelSlot` — a slot is that region's fuel ONLY in that phase; never a global sum).
 

@@ -139,9 +139,9 @@ may become an invariant (§1). Minimal set needed to make contracts legitimate.
 
 | id | gap | required evidence | status |
 |----|-----|-------------------|--------|
-| O-1 | Slot-4 multiplexing | prove each transformation `[f,t]`→`[f,f]`→`[t,f,f]`→`[]` and its relationship to the next region; identify the TMARK2 loading operation | open |
-| O-2 | RFWD emptying | identify the exact transition establishing `rfwdAtWP = []` (loaded `wpRFWD` ^88) | open |
-| O-3 | TMARK2 loading | establish the loading operation between the A/B boundaries (^679→^784) producing `[t,f,f]` | open |
+| O-1 | Slot-4 multiplexing | prove each transformation `[f,t]`→`[f,f]`→`[t,f,f]`→`[]` and its relationship to the next region; identify the TMARK2 loading operation | partial 2026-12-24 — preservation window pinned: `m_touches_4_false` (decide-exhaustive) shows the machine-wide slot-4 writer set is exactly {26, 28, 130, 155}; timeline composition + DUP-chain slot accounting open |
+| O-2 | RFWD emptying | identify the exact transition establishing `rfwdAtWP = []` (loaded `wpRFWD` ^88) | closed 2026-12-24 — `wl_A_rfwd_empty` (WalkLedger.lean:20285): any AW_A(87) config has an orbit reaching AW_B(88) with RFWD@6 = []; emptying transition = AW_A exhaustion step (`wl_aw_a_none_gen`) |
+| O-3 | TMARK2 loading | establish the loading operation between the A/B boundaries (^679→^784) producing `[t,f,f]` | partial 2026-12-24 — loading operation identified: B DRIVER(130) pushes the +1 machine marker onto the DUP-seeded base (`wl_bdriver_none`, proven); preservation across the window pinned by `m_touches_4_false`; remaining: DUP-chain slot-accounting induction establishing @4 = reverse(TMARK) |
 | O-4 | Entry-slot sum vs W | reconcile **2T+n** (entry fuel slots) with **W=2T+n+1**; determine whether W is the fuel total or the §9.29 table-position count, or a distinct quantity | open — highest risk |
 
 O-4 is flagged highest-risk per the ruling: one missing marker can invalidate an otherwise
