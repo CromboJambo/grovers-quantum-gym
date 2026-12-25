@@ -517,6 +517,23 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > next increment is the skeleton stitch (≈6 `wl_orbit_add` peels + @26 gate threading), landing
 > "some orbit reaches POST_S(89) with @4 = t" — one disjunctive step from the B-driver seed.
 
+> **Update 4 (2026-12-25, scope correction + J1 leg landed):** grounding the stitch corrected its
+> shape: the orbit lift `wl_orbit_tmark2_const_nonwriters` carries TMARK2@4 only when every
+> intermediate config's label is supplied as a non-writer, and the ∃-form reachability lemmas do
+> not expose intermediate labels — so the stitch needs **per-region range-closure lemmas**, not just
+> `wl_orbit_add` peels. The L and rDrain regions have them (`wl_cell_succ_label` /
+> `wl_r_cell_succ_label`); PSV/MAT/A-entry did not. Increment 1 landed: `wlPsvCycleLabel` (labels
+> 32–35) + `wl_psv_cycle_succ` (unified successor audit — liveness + range in one case-split; the
+> cycle has a single exit, LOOP-nil → 36) + `wlNonWriter4_of_psv_cycle` + `wl_psv_orbit_upto_mat`
+> (mirror of the r-version closure) + **`wl_psv_leg_tmark2`**: from LOOP(32), some orbit reaches MAT
+> dispatch(36) carrying TMARK2@4 unchanged (least-label + closure + orbit lift). Green; probe
+> checkpoint lean/probe-psv-closure.lean. Probe lessons: `decide` inside anonymous-constructor
+> elaboration against a def-headed ∃ goal loses numeral ascriptions — use explicit
+> `(by decide : (l : Fin 168) ≠ (w : Fin 168))`; `wlOrbitLabel N cfg = c.l` directly after the
+> orbit rewrite (no `some` wrapper — `.l` is already an Option); Or-chain + `rfl` closes cycle-label
+> disjunctions on open terms where `decide`/`simp` refuse. Remaining closures: MAT cluster
+> (36 → 59), L fuel iterate (has machinery — check reuse), A entry path + cluster span (79 → 89).
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

@@ -94,6 +94,12 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > DRIVER(130) direct; dual-fuel → A-loop iteration, descent territory). Remaining: the skeleton
    > stitch + @26 BLANK gate threading — no new δ facts, no new reachability legs.
 
+   > **Amendment (2026-12-25):** "no new reachability legs" held, but the stitch needs **per-region
+   > range-closure lemmas** (the orbit lift's range hypothesis is not exposed by ∃-form
+   > reachability) — see b2-measure-design Update 4. PSV closure landed first (`wl_psv_cycle_succ` /
+   > `wl_psv_orbit_upto_mat` / J1 leg `wl_psv_leg_tmark2`: LOOP(32) → MAT dispatch(36) carrying
+   > TMARK2@4). Remaining closures: MAT cluster (36 → 59), L fuel iterate, A entry + cluster span.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
