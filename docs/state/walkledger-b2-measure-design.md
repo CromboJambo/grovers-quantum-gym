@@ -552,6 +552,23 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > handles the eta fine. Remaining closures: L fuel iterate (verify reuse of `wl_cell_succ_label`),
 > A entry + cluster span (79 → 89).
 
+> **Update 6 (2026-12-25, L-region closure + J2b leg landed):** increment 3 landed — and it was the
+> cheapest closure yet. `wlLRegionLabel` (cell path ∨ DRIVER(59) ∨ CONST_DRAIN_A(161)) +
+> `wl_l_region_succ` (successor audit reusing the **landed** cell-path machinery as-is:
+> `wl_cell_succ_exists` for liveness + `wl_cell_succ_label` for the range conclusion; driver split on
+> TMARK@5 — cons → SKELETON(60) via `wl_ldriver_some_gen`, nil → 161 via `wl_ldriver_none_step`;
+> 161 split on CONST@16 — self-loop / exit at 79) + `wlNonWriter4_of_l_region` +
+> `wl_l_orbit_upto_aentry` (closure mirror) + **`wl_L_leg_tmark2`**: from any config at L-DRIVER(59),
+> some orbit reaches A-ENTRY(79) carrying TMARK2@4. Two economy findings: (1) the chain-label
+> predicate is an **interval** (`44 ≤ l.val ≤ 58`), so the non-writer proof for 15 chain labels rides
+> `omega` between the writer clusters {26, 28} / {130, 155} — no per-label decide battery; (2) unlike
+> the MAT leg, **no step is peeled** — the leg starts at 59, which is inside the range, so the orbit
+> lift applies directly with no dispatch gate. Reachability witness: `wl_L_fuel_iterate` (consume
+> TMARK@5 to []) composed with `wl_L_exit_reaches_79`. Green in two probe rounds (the only real trap:
+> Or-chain nesting depth — the goal's left disjunct is the range def itself, so every "in range"
+> conclusion needs one more `Or.inl` than a flat disjunction would); checkpoint lean/probe-l-closure.lean.
+> Remaining closure: A entry + cluster span (79 → 89) — then the full 25→89 stitch assembly.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

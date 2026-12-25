@@ -101,8 +101,11 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > TMARK2@4). The MAT drain closure followed (Update 5: `wlMatDrainLabel` / `wl_mat_drain_succ` /
    > `wl_mat_orbit_upto_driver` / J2a leg `wl_mat_leg_tmark2`: MAT dispatch(36) → L-DRIVER(59);
    > closure covers the post-dispatch labels {37, 38, 39, 40, 159, 160} — label 36 excluded because
-   > its δ empty-@26 branch halts, dispatch peeled separately under the BLANK gate). Remaining
-   > closures: L fuel iterate, A entry + cluster span (79 → 89).
+   > its δ empty-@26 branch halts, dispatch peeled separately under the BLANK gate). The L-region
+   > closure followed (Update 6: `wlLRegionLabel` / `wl_l_region_succ` / `wl_l_orbit_upto_aentry` /
+   > J2b leg `wl_L_leg_tmark2`: L-DRIVER(59) → A-ENTRY(79); cell-path machinery reused as-is, chain
+   > interval rides omega, no step peeled — the leg starts inside the range). Remaining closure:
+   > A entry + cluster span (79 → 89), then the full stitch assembly.
 
 ## Risks / open questions
 
