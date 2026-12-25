@@ -107,6 +107,17 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > interval rides omega, no step peeled — the leg starts inside the range). Remaining closure:
    > A entry + cluster span (79 → 89), then the full stitch assembly.
 
+   > **Amendment (2026-12-25, J3a):** the "A entry + cluster span" closure splits in two — **J3a**
+   > (entry segment 79 → 92) landed (Update 7: `wlAEntrySegLabel` / `wl_a_entry_seg_succ` /
+   > `wl_a_entry_seg_upto_92` / J3a leg `wl_A_entry_leg_tmark2`: A-ENTRY(79) → FUSED_S(92) carrying
+   > TMARK2@4). New discharge pattern: SKEL_G(84)'s @10 = [] halt-edge (diverting to the FUSED
+   > variant at 61, outside the range) is unreachable on this orbit — ENTRY pushes onto @10 and every
+   > drain preserves it — so the audit threads a **conditional stack-shape invariant**
+   > `c.l ≠ some 79 → c.stk 10 ≠ []` and the bad branch dies by contradiction; no peel, no extra
+   > range labels. **J3b** (span 92 → … → 89) remains: multi-stack shaped δ with measure descent
+   > (FUSED 8-way split via RETAIN(93), FIN/legs/SV-pass/SE-chain) — a different machinery class.
+   > Then the full 25→89 stitch assembly.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

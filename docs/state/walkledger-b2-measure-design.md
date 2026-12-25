@@ -569,6 +569,32 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > conclusion needs one more `Or.inl` than a flat disjunction would); checkpoint lean/probe-l-closure.lean.
 > Remaining closure: A entry + cluster span (79 → 89) — then the full 25→89 stitch assembly.
 
+> **Update 7 (2026-12-25, A-entry segment closure + J3a leg landed):** increment 4 landed — J3 split
+> in two: **J3a** (entry segment 79 → 92) now, **J3b** (span 92 → … → 89) deferred. `wlAEntrySegLabel`
+> ({79, 80, 81, 82, 83, 84, 90, 91}) + `wl_a_entry_seg_succ` + `wlNonWriter4_of_a_entry_seg` +
+> `wl_a_entry_seg_upto_92` (closure mirror) + **`wl_A_entry_leg_tmark2`**: from any config at
+> A-ENTRY(79), some orbit reaches FUSED_S(92) carrying TMARK2@4. Witness: the landed
+> `wl_A_entry_path_reaches_cluster_gen` (zero-width 79→82→83→84→CC-chain→92 or dual-fuel
+> 79→80→81→84→…). Design note — **the invariant-threaded halt-edge discharge**: SKEL_G(84) with
+> @10 = [] diverts to the FUSED-cluster variant at label 61, outside the range; but on any orbit from
+> 79 that branch is unreachable (ENTRY pushes true/false onto @10; every drain fact in the segment
+> preserves @10 — SKEL_G's some-step writes @10 but nets to identity on it). So instead of peeling
+> (MAT pattern) or range-exclusion, the audit threads a **conditional stack-shape invariant**
+> `c.l ≠ some 79 → c.stk 10 ≠ []`: vacuous at ENTRY itself, established by each step's RHS read-off,
+> and the 84-nil branch dies by contradiction — the audit stays total with no extra range labels.
+> Non-writer battery rides the interval helper `wlNonWriter4_of_label_in_79_91` (all eight labels in
+> [79, 91]; omega between writer clusters — no per-label decide). Green in two probe rounds;
+> checkpoint lean/probe-a-closure.lean. New probe lessons: (1) `decide` refuses types containing free
+> variables **even when the truth value is constant** (`(⟨some 80, v, S⟩).l ≠ some 79`) — use the
+> explicit `fun heq => absurd (Option.some.inj heq) (by decide)`; (2) Function.update tower read-offs
+> at a ≠ index are **definitionally true** on literal Fin equality — `exact h10` closes them directly,
+> while `simp [Function.update]` actually gets stuck on the unfolded dite forms; (3) a bare anonymous
+> constructor under a projection in a `have` type annotation fails elaboration ("expected type could
+> not be determined") — inline the lambda at the application site where the expected type flows from
+> the lemma signature. Remaining: **J3b span segment** (92 → 89: FUSED 8-way shape split via
+> RETAIN(93), FIN(95)/legs(97), SV-pass(99/101), SE-chain {104–109} — multi-stack shaped δ with
+> measure descent, a different machinery class) — then the full 25→89 stitch assembly.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
