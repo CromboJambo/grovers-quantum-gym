@@ -74,6 +74,18 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    WalkLedger header (:739 "the DUP-loading step is the remaining provenance gap for cells(R)=T+1")
    stays open, now with a scoped owner.
 
+   > **Discharge update (2026-12-24):** both named gaps are closed. (a) Prelude-region facts: the
+   > repair/DUP_A/DUP_B step facts landed earlier; the shaped slot-accounting induction landed as
+   > `wl_acc_drain_clears_residue` / `wl_repair_drains_wrev` / `wl_dup_a_copies_tmark` /
+   > `wl_dup_b_seeds_tmark2`, composed by `wl_prelude_dup_loading` (commit 892645c): from ACC_DRAIN(25)
+   > with @4 = w_rev, @5 = t pinned, some orbit reaches CP_A(29) with @4 = t, @5 = t. (b) The
+   > "nothing writes @4 between DUP and B seeding" claim: discharged WITHOUT a per-label battery by a
+   > structural lift — `stepAux_stk4_preserved` (Stmt-tree induction: arms with `touches4 = false`
+   > preserve the stack through `stepAux`) + `wl_step_preserves_tmark2` (label-level, via definitional
+   > step unfolding) + `wl_step_preserves_tmark2_of_ne` (window consumption via `m_touches_4_false`).
+   > Remaining for cells(R)=T+1: orbit-route composition (CP_A → B exhaustion) only — every δ fact and
+   > invariance piece is proven. Probe checkpoint: lean/probe-slot4-lift.lean.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
@@ -83,6 +95,8 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
   facts, and the full accounting needs a slot-4 invariance battery across labels 29–130. Item 5
   re-scoped to the B.4 track (see item 5 above). Also noted: the DUP_B comment (:330 "exhaustion →
   halt") is stale — code pushes false @15 → goto 29 (PSV derivation); fix when prelude facts land.
+  *(2026-12-24: superseded — step facts + shaped accounting landed (892645c), and the invariance
+  battery discharged structurally via `stepAux_stk4_preserved`; see item 5 discharge update.)*
 - **Item 3 coupling**: fuel iteration without cycle-return composition risks proving the wrong
   statement (orbits that leave the R-cell path). Prefer landing it with the descent spec's rDrain
   leg; items 1/2/4 are standalone (item 5 re-scoped to B.4).

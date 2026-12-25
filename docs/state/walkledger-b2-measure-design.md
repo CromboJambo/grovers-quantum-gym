@@ -486,6 +486,18 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > Function.update into a DEPENDENT dite (Γ-indexed stk) and refuses to reduce it — kernel rfl does;
 > trailing-rfl pattern for all tower read-offs + append shuffles.
 
+> **Update 2 (2026-12-24, slot-4 structural lift):** the window-invariance half of item 5 discharged
+> WITHOUT a per-label battery: `stepAux_stk4_preserved` (Stmt-tree induction — arms with
+> `touches4 = false` preserve TMARK2@4 through `stepAux`; push/pop read-offs at k ≠ 4 via
+> `simp [Function.update, h4k]`, branch needs TWO IH binders, Lean 4 cases Bool `false`-first) +
+> `wl_step_preserves_tmark2` (label-level; `FinTM2.step` unfolds by rfl on constructor literals —
+> `FinTM2.step := Turing.TM2.step tm.m`, mathlib Computable.lean:43/97) +
+> `wl_step_preserves_tmark2_of_ne` (window consumption via `m_touches_4_false`). Lemma names worth
+> keeping: `Bool.or_eq_false_iff` (core @[simp], the or-extraction), `decide_eq_false_iff_not`
+> (mathlib, decide-to-negation). cells(R)=T+1 accounting now complete except orbit-route composition
+> (CP_A → B exhaustion): entry census + DUP-chain loading + window invariance + B-driver seed all
+> proven. Probe checkpoint: lean/probe-slot4-lift.lean; WalkLedger header provenance note updated.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

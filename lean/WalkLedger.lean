@@ -739,9 +739,12 @@ prelude repair drains WREV@4 → RFWD@6, freeing slot 4 (WalkPhase.lean:314; `wl
 B none-case pushes +1 (`wl_bdriver_none`, proven) → R consumes TMARK2@4 = T+1 markers
 (`wl_rdriver_some/none`, proven). Slot-4 writer set pinned machine-wide {26, 28, 130, 155} only
 (`m_touches_4_false`, decide-exhaustive over all 168 labels; δ scan finds exactly five
-`(4 : Fin 27)` occurrences) — the preservation window (labels 29–129) is a machine fact. Remaining
-for cells(R)=T+1: the DUP-chain slot-accounting induction (@4 = reverse(TMARK), @5 restored at CP_A
-entry); slot 4's WREV→TMARK2 reuse is the O-1 multiplexing, middle segment now pinned.
+`(4 : Fin 27)` occurrences) — the preservation window (labels 29–129) is a machine fact, lifted
+to step level by `stepAux_stk4_preserved` + `wl_step_preserves_tmark2_of_ne` (structural Stmt-tree
+induction; no per-label battery). DUP-chain slot accounting landed (`wl_prelude_dup_loading`:
+@4 = t, @5 = t at CP_A entry). Remaining for cells(R)=T+1: orbit-route composition (CP_A → B
+exhaustion) — all δ facts and invariance pieces are now proven. Slot 4's WREV→TMARK2 reuse is the
+O-1 multiplexing, fully pinned.
 
 **Evidence level: Proven invariant (level 3)** for all six driver-step operations, on symbolic
 parameters. Not claimed: cell-count composition (cycle-return induction) — deferred per ruling.
@@ -15250,6 +15253,107 @@ theorem wl_prelude_dup_loading : ∀ (o w_rev t e6 : List Bool),
 #print axioms wl_dup_a_copies_tmark
 #print axioms wl_dup_b_seeds_tmark2
 #print axioms wl_prelude_dup_loading
+
+-- ================= Slot-4 structural preservation lift (B.4 window gate) =================
+
+set_option maxHeartbeats 800000 in
+/-- **Structural slot-4 preservation lift.** Induction on the Stmt tree: any arm whose
+`touches4` predicate is false preserves TMARK2@4 through `stepAux`. push/pop at k ≠ 4 reduce
+the dependent update read-off (`simp [Function.update, h4k]` — the Γ-indexed stack makes the
+ite a dependent dite that simp alone won't close); peek/load/goto/halt never write the stack;
+branch splits on the Bool guard (Lean 4 declares `false` first — both recursive arguments get
+their own IH binder). This is the semantic bridge lifting `m_touches_4_false`'s structural arm
+predicate to step-level stack preservation: no per-label battery needed for the window. -/
+theorem stepAux_stk4_preserved : ∀ (s : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg)
+    (v : CCReg) (S : Fin 27 → List Bool),
+    touches4 s = false → (stepAux s v S).stk (4 : Fin 27) = S (4 : Fin 27) := by
+  intro s
+  induction s with
+  | push k f q ih =>
+    intro v S ht
+    simp only [touches4, Bool.or_eq_false_iff] at ht
+    have hd : decide (k = (4 : Fin 27)) = false := ht.1
+    rw [decide_eq_false_iff_not] at hd
+    have hstep : stepAux (Stmt.push k f q) v S =
+        stepAux q v (Function.update S k (f v :: S k)) := rfl
+    rw [hstep, ih v (Function.update S k (f v :: S k)) ht.2]
+    have h4k : ¬((4 : Fin 27) = k) := fun h => hd h.symm
+    simp [Function.update, h4k]
+  | peek k f q ih =>
+    intro v S ht
+    simp only [touches4, Bool.or_eq_false_iff] at ht
+    have hstep : stepAux (Stmt.peek k f q) v S = stepAux q (f v (S k).head?) S := rfl
+    rw [hstep]
+    exact ih (f v (S k).head?) S ht.2
+  | pop k f q ih =>
+    intro v S ht
+    simp only [touches4, Bool.or_eq_false_iff] at ht
+    have hd : decide (k = (4 : Fin 27)) = false := ht.1
+    rw [decide_eq_false_iff_not] at hd
+    have hstep : stepAux (Stmt.pop k f q) v S =
+        stepAux q (f v (S k).head?) (Function.update S k (S k).tail) := rfl
+    rw [hstep, ih (f v (S k).head?) (Function.update S k (S k).tail) ht.2]
+    have h4k : ¬((4 : Fin 27) = k) := fun h => hd h.symm
+    simp [Function.update, h4k]
+  | load a q ih =>
+    intro v S ht
+    simp only [touches4] at ht
+    have hstep : stepAux (Stmt.load a q) v S = stepAux q (a v) S := rfl
+    rw [hstep]
+    exact ih (a v) S ht
+  | branch f q₁ q₂ ih1 ih2 =>
+    intro v S ht
+    simp only [touches4, Bool.or_eq_false_iff] at ht
+    have hstep : stepAux (Stmt.branch f q₁ q₂) v S =
+        cond (f v) (stepAux q₁ v S) (stepAux q₂ v S) := rfl
+    rw [hstep]
+    cases hfv : f v
+    · exact ih2 v S ht.2
+    · exact ih1 v S ht.1
+  | goto f =>
+    intro v S _
+    rfl
+  | halt =>
+    intro v S _
+    rfl
+
+/-- **Label-level slot-4 preservation.** If the arm at label l' avoids slot 4
+(`touches4 (walkPhaseTM.m l') = false`), any step from a config at l' preserves TMARK2@4.
+`FinTM2.step` unfolds definitionally to `some (stepAux (m l') v S)` on constructor literals
+(rfl); transport is term-level — rw hits the implicit-transparency trap in this region. -/
+theorem wl_step_preserves_tmark2 {cfg cfg' : walkPhaseTM.Cfg} {l' : Fin 168}
+    (hL : cfg.l = some l') (hstep : walkPhaseTM.step cfg = some cfg')
+    (ht : touches4 (walkPhaseTM.m l') = false) :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  rcases cfg with ⟨l0, v, S⟩
+  have hl0 : l0 = some l' := by simpa using hL
+  subst hl0
+  have hunfold : walkPhaseTM.step (⟨some l', v, S⟩ : walkPhaseTM.Cfg) =
+      some (stepAux (walkPhaseTM.m l') v S) := rfl
+  -- term-level transport (rw hits the implicit-transparency trap on this region)
+  have hsa : stepAux (walkPhaseTM.m l') v S = cfg' :=
+    Option.some.inj (Eq.trans hunfold.symm hstep)
+  exact Eq.trans (congrArg (fun c => c.stk (4 : Fin 27)) hsa.symm)
+    (stepAux_stk4_preserved _ _ _ ht)
+
+/-- **Slot-4 preservation window — the spec-tmark2 item-5 invariance battery, discharged.**
+Any step from a label outside {26, 28, 130, 155} preserves TMARK2@4: `m_touches_4_false`
+(decide-exhaustive over all 168 labels) discharges the structural side for every window label.
+In particular labels 29–129 — the CP_A → B DRIVER window between DUP_B seeding and the +1 push —
+preserve TMARK2@4, with no per-label work. cells(R) = T+1 accounting now has: entry census
+(`wl_entry_wrev`) + DUP-chain loading (`wl_prelude_dup_loading`: @4 = t at CP_A entry) + this
+window invariance + B-driver seed (`wl_bdriver_none`); the remaining piece is orbit-route
+composition (CP_A → B exhaustion), not δ facts. -/
+theorem wl_step_preserves_tmark2_of_ne {cfg cfg' : walkPhaseTM.Cfg} {l' : Fin 168}
+    (hL : cfg.l = some l') (hstep : walkPhaseTM.step cfg = some cfg')
+    (h26 : l' ≠ (26 : Fin 168)) (h28 : l' ≠ (28 : Fin 168))
+    (h130 : l' ≠ (130 : Fin 168)) (h155 : l' ≠ (155 : Fin 168)) :
+    cfg'.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) :=
+  wl_step_preserves_tmark2 hL hstep (m_touches_4_false l' h26 h28 h130 h155)
+
+#print axioms stepAux_stk4_preserved
+#print axioms wl_step_preserves_tmark2
+#print axioms wl_step_preserves_tmark2_of_ne
 
 -- ================= P1 drain inductions (8h template twins) =================
 
