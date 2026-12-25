@@ -123,6 +123,19 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > 25→89 stitch assembly** (chain the landed MAT → L → A-entry → A-span legs into one
    > TMARK2-carrying corridor).
 
+   > **Amendment (2026-12-25, inc 6 stitch):** the stitch assembly landed same day (Update 9:
+   > `wl_A_corridor_tmark2` — CP_A(29) with cons-shaped BLANK@26 → POST_S(89), TMARK2@4 carried
+   > end-to-end over 29 → 31 → 32 → 36 → 59 → 79 → 92 → 89). New machinery: exact-value @26 orbit
+   > lift (`wl_step_stk26_preserved` + `wl_orbit_stk26_const`, labels outside {2, 36, 132}) + CP
+   > mini-package (`wlCPLabel` {29, 30} / total successor audit exiting at PUSH_ONE(31) / closure
+   > mirror) + dual-carry legs `wl_cp_leg_tmark2_p26` (29→31) and `wl_psv_leg_tmark2_p26` (32→36).
+   > Design note: the `_p26` reachability witnesses do NOT carry the gate through the closure/lift
+   > dance — their @26 conjuncts are about the witness config (step k), not the least-reach config
+   > (N ≤ k) — so the exact-value lift supplies @26 on the same orbit as @4. The corridor starts
+   > post-DUP: labels 26/28 are slot-4 writers (REPAIR/DUP_B transform @4), so `wl_prelude_dup_loading`'s
+   > shaped conclusion (@4 := t) is the upstream fact. Remaining for cells(R)=T+1: prelude segment
+   > (25→29) + corridor + B-driver seed composition.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

@@ -621,6 +621,43 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > checkpoint lean/probe-b-span.lean. Remaining: **the full 25→89 stitch assembly** (chain the
 > landed legs MAT → L → A-entry → A-span + the B-region legs into one TMARK2-carrying corridor).
 
+> **Update 9 (2026-12-25, skeleton-stitch assembly landed — inc 6):** increment 6 landed —
+> **`wl_A_corridor_tmark2`**: from CP_A(29) with cons-shaped BLANK@26 (`blank :: rest26`), some
+> orbit reaches POST_S(89) carrying TMARK2@4 unchanged. Route over the Update-3 skeleton:
+> 29 →(CP leg) 31 →(PUSH_ONE step) 32 →(PSV leg) 36 →(MAT leg, gate consumed) 59 →(L leg) 79
+> →(A-entry leg) 92 →(A-span leg) 89 — six landed legs chained by `wl_orbit_add` peels.
+> New machinery (minimal, all mirrors): **`wl_step_stk26_preserved`** (per-step exact @26
+> preservation outside {2, 36, 132} — generic-path pattern: hred + `m_touches_26_false` +
+> `stepAux_stk_26`) and **`wl_orbit_stk26_const`** (exact-value orbit lift, mirror of
+> `orbit_26_nonempty` with per-prefix label exclusions). CP mini-package: `wlCPLabel` {29, 30} +
+> successor audit (total — no halt-edge; exit at PUSH_ONE(31)) + closure mirror. Dual-carry legs
+> **`wl_cp_leg_tmark2_p26`** (29 → 31) and **`wl_psv_leg_tmark2_p26`** (32 → 36), each carrying
+> TMARK2@4 AND BLANK@26 via the two lifts on the same least-reach orbit.
+> - **Design note — why the `_p26` reachability witnesses don't carry the gate**: their @26
+>   conjuncts are about the *witness* config (at step k), not the *least-reach* config (at N ≤ k)
+>   that the closure/lift dance produces. The exact-value lift supplies @26 on the same orbit as
+>   @4 — one orbit, both conclusions, no witness mismatch. The `_p26` family stays useful for
+>   entry-anchored assemblies (e.g. `wl_prelude_reaches_mat_p26_reg`, which discharges the gate
+>   by construction from label 0).
+> - **Corridor starts at CP_A(29), not entry**: labels 26/28 are slot-4 writers (REPAIR drains
+>   WREV@4, DUP_B loads TMARK2@5 → @4), so the prelude *transforms* @4 rather than carrying it —
+>   `wl_prelude_dup_loading`'s shaped conclusion (@4 := t) is the upstream fact; the corridor's
+>   job starts post-DUP. Minimal conclusion: label 89 + @4 carried; downstream @26 nonemptiness
+>   is free via `orbit_26_nonempty` (unconditional lift).
+> - **Probe lessons (Λ-transparency cluster)**: `Λ := Fin 168` is a def, and three failure modes
+>   trace to it: (1) `decide` fails to synthesize `Decidable (some 29 = some 30 ∨ …)` at Option-Λ
+>   type — finish with explicit `Or.inl/inr rfl` instead; (2) `rw` through a constructor-literal
+>   bind term (`some {l := some 31, …} >>= step`) fails occurrence search at implicit transparency
+>   ("not type-correct under the implicit transparency level") — use atomic-pattern rws
+>   (`wl_orbit_succ_bind`, then the reachability equation) + defeq `exact`; (3) fresh-annotated
+>   constructor literals elaborate fine as terms (the friction is rw's pattern re-elaboration, not
+>   term formation). Also: `stepAux` is Mathlib's `Turing.TM2.stepAux` — needs
+>   `open Turing StateTransition TM2 Stmt`; rcases'd configs need the `cases l` + ∀-binder
+>   clean-typed hred pattern (`step_26_nonempty`'s shape) because the destructured stack carries
+>   `(k : K) → List (Γ k)` projections. Green in four probe rounds (15 → 3 → 3 → 0 errors);
+>   checkpoint lean/probe-c-corridor. Remaining for cells(R)=T+1: prelude segment (25→29, shaped
+>   @4 := t) + corridor + B-driver seed composition.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
