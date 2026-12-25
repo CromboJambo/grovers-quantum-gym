@@ -86,6 +86,14 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > Remaining for cells(R)=T+1: orbit-route composition (CP_A → B exhaustion) only — every δ fact and
    > invariance piece is proven. Probe checkpoint: lean/probe-slot4-lift.lean.
 
+   > **Follow-up (2026-12-24, orbit tool + route map):** `wl_orbit_tmark2_const_nonwriters` landed —
+   > orbit-level slot-4 invariance for any orbit off the writer set {26, 28, 130, 155} (generalizes
+   > `wl_r_orbit_tmark2_const`; predicate `wlNonWriter4`). Route grounding: the finite-leg skeleton
+   > 25 → 29 → 31 → 36 → 59 → 79 → 92 → 89 is fully landed (see b2-measure-design Update 3 for the
+   > leg inventory + gates); POST_S(89) hands off disjunctively via `wl_A_region_exit` (zero-width →
+   > DRIVER(130) direct; dual-fuel → A-loop iteration, descent territory). Remaining: the skeleton
+   > stitch + @26 BLANK gate threading — no new δ facts, no new reachability legs.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

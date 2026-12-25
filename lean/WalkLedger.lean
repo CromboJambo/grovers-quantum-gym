@@ -741,10 +741,16 @@ B none-case pushes +1 (`wl_bdriver_none`, proven) → R consumes TMARK2@4 = T+1 
 (`m_touches_4_false`, decide-exhaustive over all 168 labels; δ scan finds exactly five
 `(4 : Fin 27)` occurrences) — the preservation window (labels 29–129) is a machine fact, lifted
 to step level by `stepAux_stk4_preserved` + `wl_step_preserves_tmark2_of_ne` (structural Stmt-tree
-induction; no per-label battery). DUP-chain slot accounting landed (`wl_prelude_dup_loading`:
-@4 = t, @5 = t at CP_A entry). Remaining for cells(R)=T+1: orbit-route composition (CP_A → B
-exhaustion) — all δ facts and invariance pieces are now proven. Slot 4's WREV→TMARK2 reuse is the
-O-1 multiplexing, fully pinned.
+induction; no per-label battery), and to orbit level by `wl_orbit_tmark2_const_nonwriters` (any
+orbit off the writer set carries TMARK2@4 unchanged). DUP-chain slot accounting landed
+(`wl_prelude_dup_loading`: @4 = t, @5 = t at CP_A entry). Remaining for cells(R)=T+1: the route
+stitch itself — the finite-leg skeleton 25 → 29 → 31 → 36 → 59 → 79 → 92 → 89 is fully landed
+(`wl_prelude_dup_loading` / `wl_cp_b_reaches_31` / `wl_psv_loop_reaches_36` /
+`wl_mat_ctr_seed_reaches_driver` [gate: BLANK@26 ≠ [], threads from PEEL_BLANK] /
+`wl_L_fuel_iterate` / `wl_L_exit_reaches_79` / `wl_A_entry_path_reaches_cluster_gen` /
+`wl_A_cluster_span_reaches_89_reg`), and POST_S(89) hands off disjunctively (`wl_A_region_exit`:
+zero-width → DRIVER(130) direct; dual-fuel → A-loop iteration, descent territory). Slot 4's
+WREV→TMARK2 reuse is the O-1 multiplexing, fully pinned.
 
 **Evidence level: Proven invariant (level 3)** for all six driver-step operations, on symbolic
 parameters. Not claimed: cell-count composition (cycle-return induction) — deferred per ruling.
@@ -15354,6 +15360,59 @@ theorem wl_step_preserves_tmark2_of_ne {cfg cfg' : walkPhaseTM.Cfg} {l' : Fin 16
 #print axioms stepAux_stk4_preserved
 #print axioms wl_step_preserves_tmark2
 #print axioms wl_step_preserves_tmark2_of_ne
+
+-- ================= Orbit-level slot-4 invariance (B.4 route-composition tool) =================
+
+/-- Non-writer label condition: a config whose label is not one of the machine-wide TMARK2@4
+writer labels {26, 28, 130, 155} (`m_touches_4_false`). Every step FROM such a config preserves
+TMARK2@4 via `wl_step_preserves_tmark2`. -/
+def wlNonWriter4 (c : walkPhaseTM.Cfg) : Prop :=
+  ∃ l', c.l = some l' ∧ l' ≠ (26 : Fin 168) ∧ l' ≠ (28 : Fin 168) ∧
+    l' ≠ (130 : Fin 168) ∧ l' ≠ (155 : Fin 168)
+
+/-- **Slot-4 invariance along any orbit avoiding the writer labels.** Generalizes
+`wl_r_orbit_tmark2_const` from the rDrain cell path to the machine-wide writer set: if every
+config at index j < N has a non-writer label, the config at index N carries the same TMARK2@4 as
+the orbit's start. Induction on N via `wl_orbit_succ_bind` + Option-bind reduction (verbatim
+mirror of the r-version peel); each step discharged by `wl_step_preserves_tmark2` fed from
+`m_touches_4_false`. This is the composition tool for route theorems: any orbit staying off
+{26, 28, 130, 155} carries TMARK2@4 unchanged — the invariance half of the cells(R) = T+1
+seeding handoff (CP_A → B DRIVER), at orbit granularity. The route's finite-leg skeleton
+(25 → 29 → 31 → 36 → 59 → 79 → 92 → 89, all legs landed) visits only non-writer labels; the
+POST_S(89) disjunction (`wl_A_region_exit`) then hands off to DRIVER(130), whose none-case seed
+(`wl_bdriver_none_step`) makes @4 = true :: t — T+1 markers before R consumption. -/
+theorem wl_orbit_tmark2_const_nonwriters {cfg : walkPhaseTM.Cfg} :
+    ∀ N, (∀ j < N, ∃ c, wlOrbit j cfg = some c ∧ wlNonWriter4 c) →
+      ∀ cN, wlOrbit N cfg = some cN → cN.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) := by
+  intro N
+  induction N with
+  | zero =>
+    intro _ cN horbit
+    have h0 : wlOrbit 0 cfg = some cfg := rfl
+    rw [h0] at horbit
+    have hcN : cN = cfg := Option.some.inj horbit.symm
+    subst hcN
+    rfl
+  | succ k ih =>
+    intro hrange cN horbit
+    obtain ⟨c, horbit_k, hw_c⟩ := hrange k (Nat.lt_succ_self k)
+    have htmark_k : c.stk (4 : Fin 27) = cfg.stk (4 : Fin 27) :=
+      ih (fun j hj => hrange j (by omega)) c horbit_k
+    have hseq : walkPhaseTM.step c = some cN := by
+      have h1 := wl_orbit_succ_bind k cfg
+      rw [horbit_k] at h1
+      have h2 : (some c) >>= walkPhaseTM.step = walkPhaseTM.step c := rfl
+      rw [h2] at h1
+      rw [horbit] at h1
+      exact h1.symm
+    obtain ⟨l', hcL, hc26, hc28, hc130, hc155⟩ := hw_c
+    have ht4 : touches4 (walkPhaseTM.m l') = false :=
+      m_touches_4_false l' hc26 hc28 hc130 hc155
+    have hp := wl_step_preserves_tmark2 (cfg := c) (cfg' := cN) hcL hseq ht4
+    exact hp.trans htmark_k
+
+#print axioms wlNonWriter4
+#print axioms wl_orbit_tmark2_const_nonwriters
 
 -- ================= P1 drain inductions (8h template twins) =================
 

@@ -498,6 +498,25 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > (CP_A → B exhaustion): entry census + DUP-chain loading + window invariance + B-driver seed all
 > proven. Probe checkpoint: lean/probe-slot4-lift.lean; WalkLedger header provenance note updated.
 
+> **Update 3 (2026-12-24, orbit-level lift + route map):** grounding the orbit-route composition
+> produced two results. (a) `wl_orbit_tmark2_const_nonwriters` landed — orbit-level slot-4
+> invariance generalizing `wl_r_orbit_tmark2_const` from the rDrain cell path to the machine-wide
+> writer set {26, 28, 130, 155} (new predicate `wlNonWriter4`; verbatim mirror of the r-version
+> peel via `wl_orbit_succ_bind`, each step discharged by `wl_step_preserves_tmark2` +
+> `m_touches_4_false`). Green first-try; probe checkpoint lean/probe-orbit-stk4.lean (imports the
+> WalkLedger olean — `lake build WalkLedger` once to refresh it). (b) Route map: the finite-leg
+> skeleton 25 → 29 → 31 → 36 → 59 → 79 → 92 → 89 is FULLY landed — `wl_prelude_dup_loading` /
+> `wl_cp_b_reaches_31` / PUSH_ONE single step / `wl_psv_loop_reaches_36` (gate-free) /
+> `wl_mat_ctr_seed_reaches_driver` (gate: BLANK@26 = b::rest, threads from PEEL_BLANK per the inc
+> 8l gate note) / `wl_L_fuel_iterate` (consumes TMARK@5 → []) / `wl_L_exit_reaches_79` /
+> `wl_A_entry_path_reaches_cluster_gen` (gate-free) / `wl_A_cluster_span_reaches_89_reg`. POST_S(89)
+> hands off disjunctively (`wl_A_region_exit`): zero-width (@10 = [] or true-head) → DRIVER(130)
+> direct in one step; dual-fuel (false-head) → AW_A(87) drain pipeline → MAT_SEL(116) → GEN chain →
+> A-loop re-entry — per-cell ITERATION, wlADualFuelMeasure descent territory, not a finite stitch.
+> All route labels are non-writers, so the orbit lift threads @4 = t through any such orbit; the
+> next increment is the skeleton stitch (≈6 `wl_orbit_add` peels + @26 gate threading), landing
+> "some orbit reaches POST_S(89) with @4 = t" — one disjunctive step from the B-driver seed.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
