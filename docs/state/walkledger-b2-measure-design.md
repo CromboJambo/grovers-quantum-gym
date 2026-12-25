@@ -534,6 +534,24 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > disjunctions on open terms where `decide`/`simp` refuse. Remaining closures: MAT cluster
 > (36 → 59), L fuel iterate (has machinery — check reuse), A entry path + cluster span (79 → 89).
 
+> **Update 5 (2026-12-25, MAT drain closure + J2a leg landed):** increment 2 landed —
+> `wlMatDrainLabel` (post-dispatch labels {37, 38, 39, 40, 159, 160}) + `wl_mat_drain_succ`
+> (unified successor audit: PF branch 37→38, PT branch 39→40, both merging at 159; CTR seed
+> 159→160→**59**; every drain a pure self-loop from landed generic δ facts) +
+> `wlNonWriter4_of_mat_drain` + `wl_mat_orbit_upto_driver` (closure mirror) + **`wl_mat_leg_tmark2`**:
+> from MAT dispatch(36) with BLANK@26 = b :: rest, some orbit reaches L-DRIVER(59) carrying TMARK2@4.
+> Design note: label 36 is excluded from the closure range — its δ empty-@26 branch halts (no
+> some-successor), so the dispatch step is peeled separately under the gate; the reachability witness
+> composes directly from the post-dispatch config (`wl_mat_pf_a_reaches_38` / `wl_mat_pt_a_reaches_40`
+> → `wl_mat_pf_b/pt_b_reaches_159` → `wl_ctr_seed_reaches_59`). Green in two probe rounds; checkpoint
+> lean/probe-mat-closure.lean. New probe lessons: (1) a projection from an anonymous constructor
+> (`⟨...⟩.stk`) fails elaboration without a type ascription — write `(⟨...⟩ : walkPhaseTM.Cfg).stk`;
+> (2) after `rcases cfg` + `subst`, the goal's cfg prints in structure-eta form and
+> `rw [wl_orbit_add h]` fails its kabstract syntactic precheck against a constructor-form hypothesis —
+> compose at term level instead (`(wl_orbit_add (M := N₁) h1).trans hc'orbit`); refine/unification
+> handles the eta fine. Remaining closures: L fuel iterate (verify reuse of `wl_cell_succ_label`),
+> A entry + cluster span (79 → 89).
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

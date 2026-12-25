@@ -98,7 +98,11 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > range-closure lemmas** (the orbit lift's range hypothesis is not exposed by ∃-form
    > reachability) — see b2-measure-design Update 4. PSV closure landed first (`wl_psv_cycle_succ` /
    > `wl_psv_orbit_upto_mat` / J1 leg `wl_psv_leg_tmark2`: LOOP(32) → MAT dispatch(36) carrying
-   > TMARK2@4). Remaining closures: MAT cluster (36 → 59), L fuel iterate, A entry + cluster span.
+   > TMARK2@4). The MAT drain closure followed (Update 5: `wlMatDrainLabel` / `wl_mat_drain_succ` /
+   > `wl_mat_orbit_upto_driver` / J2a leg `wl_mat_leg_tmark2`: MAT dispatch(36) → L-DRIVER(59);
+   > closure covers the post-dispatch labels {37, 38, 39, 40, 159, 160} — label 36 excluded because
+   > its δ empty-@26 branch halts, dispatch peeled separately under the BLANK gate). Remaining
+   > closures: L fuel iterate, A entry + cluster span (79 → 89).
 
 ## Risks / open questions
 
