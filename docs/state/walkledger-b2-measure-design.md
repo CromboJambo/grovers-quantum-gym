@@ -595,6 +595,32 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > RETAIN(93), FIN(95)/legs(97), SV-pass(99/101), SE-chain {104–109} — multi-stack shaped δ with
 > measure descent, a different machinery class) — then the full 25→89 stitch assembly.
 
+> **Update 8 (2026-12-25, A-span segment closure + J3b leg landed):** increment 5 landed —
+> **J3b** (span 92 → … → 89). `wlASpanLabel` (explicit 24-label Or-chain [92, 115]) +
+> `wl_a_span_succ` + `wlNonWriter4_of_span_label` + `wl_a_span_upto_89` (closure mirror) +
+> **`wl_A_span_leg_tmark2`**: from any config at FUSED_S(92), some orbit reaches POST_S(89)
+> carrying TMARK2@4. Witness: the landed `wl_A_cluster_span_reaches_89_reg` (depletion loop +
+> FIN/RS/NC/SV + SE chain). Design note — **no halt-edge, no invariant**: every span successor
+> stays in [92, 115] ∪ {89} (the only exit is SE14's nil-case at 115 → 89), so the closure is a
+> plain range mirror with NO conditional stack-shape threading (contrast J3a's @10 invariant).
+> Range as an explicit Or-chain beat both `interval_cases` ("unsupported type Fin 168") and
+> `fin_cases` (wraps substituted Fin literals in beta-redexes `(fun i => i) ⟨0, ⋯⟩` that block
+> omega filtering and misalign bullets); rcases-with-rfl dispatch is the proven J3a pattern.
+> Shaped labels (92: wlFusedStk @17/@16/@14; 97: wlRSStk @25/@14; 98: wlNCStk @21/@17) rewrite
+> the stack into shape form via a **concrete-typed funext lemma** (`show ∀ T : Fin 27 → List Bool,
+> …` applied to the rcases'd `S : (k : K) → List (Γ k)`): the defeq bridge is essential because
+> simp on ite conditions over record-field-typed stacks stalls at implicit transparency. New probe
+> lessons: (1) Bool `cases` orders constructors [false, true] — use named `with | false => … |
+> true => …` patterns; (2) the SV/SE `_some_gen` facts take cons variables BEFORE the stack
+> argument (`v b rest S h`) — argument-order mismatches surface as "expected Bool" type errors;
+> (3) the last Or-chain disjunct is a bare equality — `Or.inr × 23 + rfl`, no `Or.inl` wrapper
+> (off-by-one at the chain tail); (4) `rw` does not delta-unfold defs when matching occurrences —
+> bridge `wlOrbitLabel N cfg = some 89` to the bind form with a defeq `have` before rewriting;
+> (5) implicit-argument witnesses: pass `(cfg := cfg)` explicitly when the first explicit argument
+> is a hypothesis mentioning cfg. Green in five probe rounds (104 → 95 → 64 → 3 → 0 errors);
+> checkpoint lean/probe-b-span.lean. Remaining: **the full 25→89 stitch assembly** (chain the
+> landed legs MAT → L → A-entry → A-span + the B-region legs into one TMARK2-carrying corridor).
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

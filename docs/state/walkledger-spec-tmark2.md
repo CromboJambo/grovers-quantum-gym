@@ -114,9 +114,14 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > variant at 61, outside the range) is unreachable on this orbit — ENTRY pushes onto @10 and every
    > drain preserves it — so the audit threads a **conditional stack-shape invariant**
    > `c.l ≠ some 79 → c.stk 10 ≠ []` and the bad branch dies by contradiction; no peel, no extra
-   > range labels. **J3b** (span 92 → … → 89) remains: multi-stack shaped δ with measure descent
-   > (FUSED 8-way split via RETAIN(93), FIN/legs/SV-pass/SE-chain) — a different machinery class.
-   > Then the full 25→89 stitch assembly.
+   > range labels. **J3b** (span 92 → … → 89) landed same day (Update 8: `wlASpanLabel` /
+   > `wl_a_span_succ` / `wl_a_span_upto_89` / J3b leg `wl_A_span_leg_tmark2`: FUSED_S(92) →
+   > POST_S(89) carrying TMARK2@4). No halt-edge in the span (every successor stays in
+   > [92, 115] ∪ {89}; only exit is SE14 nil-case 115 → 89), so the closure needs NO conditional
+   > invariant — plain range mirror over an explicit 24-label Or-chain; shaped labels 92/97/98
+   > bridge record-field stack typing via concrete-typed funext lemmas. Remaining: **the full
+   > 25→89 stitch assembly** (chain the landed MAT → L → A-entry → A-span legs into one
+   > TMARK2-carrying corridor).
 
 ## Risks / open questions
 
