@@ -35253,3 +35253,52 @@ theorem wl_A_terminates_wf {cfg : walkPhaseTM.Cfg}
 #print axioms wl_scope_assigned_of_region_A
 #print axioms wl_A_terminates_wf
 
+-- ============================================================================
+-- Inc 7 (skeleton-stitch arc): route stitch — prelude(25→29) + corridor(29→89).
+-- wl_prelude_corridor_tmark2: from ACC_DRAIN(25) with nonempty @26, some orbit
+-- reaches POST_S(89) carrying TMARK2@4 = t (DUP-loaded markers). Composes the two
+-- landed skeleton-stitch endpoints over wl_orbit_add; gate threading rides
+-- orbit_26_nonempty (unconditional lift) + cons decomposition — prelude labels
+-- 25–29 avoid the slot-26 writer set {2, 36, 132}, so nonemptiness alone feeds
+-- the corridor's cons-shaped BLANK@26 hypothesis. Upstream discharge of the
+-- hypothesis is entry-anchor territory: PEEL_BLANK(2) seeds @26 exactly once and
+-- no prelude label after the peel writes it (see :18928; cf.
+-- wl_prelude_reaches_mat_p26_reg). Remaining for cells(R)=T+1: B-driver seed
+-- handoff (wl_A_region_exit zero-width branch → DRIVER(130)) +
+-- wl_bdriver_none_step composition.
+-- ============================================================================
+
+/-- **Route stitch (inc 7)**: ACC_DRAIN(25) + nonempty @26 ⇒ POST_S(89) with TMARK2@4 = t.
+
+    Leg 1 `wl_prelude_dup_loading` (25 → 29, @4 := t via the DUP-chain slot
+    accounting); gate threading via `orbit_26_nonempty` along the prelude orbit +
+    cons decomposition; leg 2 `wl_A_corridor_tmark2` (29 → 89, @4 carried); glued
+    by `wl_orbit_add`. Probe D green in two rounds (1 error → 0); checkpoint
+    lean/probe-d-prelude-corridor.lean. -/
+theorem wl_prelude_corridor_tmark2 : ∀ (o w_rev t e6 : List Bool),
+    ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (25 : Fin 168) →
+      cfg.stk (9 : Fin 27) = o → cfg.stk (4 : Fin 27) = w_rev →
+      cfg.stk (5 : Fin 27) = t → cfg.stk (6 : Fin 27) = e6 →
+      cfg.stk (26 : Fin 27) ≠ [] →
+      ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧
+        c'.l = some (89 : Fin 168) ∧ c'.stk (4 : Fin 27) = t := by
+  intro o w_rev t e6 cfg h25 h9 h4 h5 h6 h26ne
+  -- Leg 1: prelude segment 25 → 29, @4 := t (DUP-chain slot accounting, commit 892645c)
+  obtain ⟨k₁, c₂₉, horb₁, hl₂₉, h4₂₉, _h5₂₉, _h6₂₉, _h9₂₉⟩ :=
+    wl_prelude_dup_loading o w_rev t e6 cfg h25 h9 h4 h5 h6
+  -- Gate threading: nonemptiness lifts unconditionally along the prelude orbit
+  have hne₂₉ : c₂₉.stk (26 : Fin 27) ≠ [] := orbit_26_nonempty h26ne horb₁
+  -- cons decomposition of nonemptiness
+  obtain ⟨b, r, hcons⟩ : ∃ (b : Bool) (r : List Bool), c₂₉.stk (26 : Fin 27) = b :: r := by
+    cases hc : c₂₉.stk (26 : Fin 27) with
+    | nil => exact absurd hc hne₂₉
+    | cons x y => exact ⟨x, y, rfl⟩
+  -- Leg 2: corridor 29 → 89 carrying @4 (inc 6 stitch, wl_A_corridor_tmark2)
+  obtain ⟨N, c₈₉, horb₂, hl₈₉, h4₈₉⟩ := wl_A_corridor_tmark2 hl₂₉ b r hcons
+  -- Glue: orbit additivity (term-mode Eq.trans pattern per inc 9c-3)
+  have horbFinal : wlOrbit (k₁ + N) cfg = some c₈₉ := by
+    rw [wl_orbit_add horb₁, horb₂]
+  exact ⟨k₁ + N, c₈₉, horbFinal, hl₈₉, h4₈₉.trans h4₂₉⟩
+
+#print axioms wl_prelude_corridor_tmark2
+

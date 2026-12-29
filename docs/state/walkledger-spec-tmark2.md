@@ -135,6 +135,14 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > post-DUP: labels 26/28 are slot-4 writers (REPAIR/DUP_B transform @4), so `wl_prelude_dup_loading`'s
    > shaped conclusion (@4 := t) is the upstream fact. Remaining for cells(R)=T+1: prelude segment
    > (25→29) + corridor + B-driver seed composition.
+   >
+   > **Inc 7 route-stitch (2026-12-29, probe D green in two rounds):** `wl_prelude_corridor_tmark2`
+   > lands — ACC_DRAIN(25) with nonempty @26 ⇒ some orbit reaches POST_S(89) carrying TMARK2@4 = t.
+   > Gate threading rides `orbit_26_nonempty` (unconditional lift) + cons decomposition; no new closure
+   > lemma needed (prelude labels 25–29 avoid the slot-26 writer set {2, 36, 132}). Upstream discharge
+   > of the @26 hypothesis is entry-anchor territory (PEEL_BLANK(2) seeds once; cf.
+   > `wl_prelude_reaches_mat_p26_reg`). Remaining for cells(R)=T+1: B-driver seed handoff
+   > (`wl_A_region_exit` zero-width branch → DRIVER(130)) + `wl_bdriver_none_step` composition.
 
 ## Risks / open questions
 

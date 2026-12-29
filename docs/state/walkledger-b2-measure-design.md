@@ -658,6 +658,17 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 >   checkpoint lean/probe-c-corridor. Remaining for cells(R)=T+1: prelude segment (25→29, shaped
 >   @4 := t) + corridor + B-driver seed composition.
 
+> **Update 10 (2026-12-29, skeleton-stitch arc inc 7 — route stitch):** `wl_prelude_corridor_tmark2`
+> composes the two landed endpoints: ACC_DRAIN(25) with nonempty @26 ⇒ POST_S(89) carrying TMARK2@4 = t.
+> Leg 1 `wl_prelude_dup_loading` (shaped @4 := t at CP_A(29)); gate threading via `orbit_26_nonempty`
+> (unconditional lift — prelude labels avoid the slot-26 writer set {2, 36, 132}) + cons decomposition
+> into the corridor's BLANK@26 hypothesis; leg 2 `wl_A_corridor_tmark2`; glued by `wl_orbit_add`.
+> Probe D green in two rounds (1 error → 0; lesson: `cases hc : e` generalizes goal occurrences — cons
+> branch closes with rfl, not hc). Full build green (6685 jobs, zero errors); axiom-clean
+> (propext/Classical.choice/Quot.sound). Checkpoint lean/probe-d-prelude-corridor.lean. Remaining for
+> cells(R)=T+1: B-driver seed handoff (`wl_A_region_exit` zero-width branch → DRIVER(130)) +
+> `wl_bdriver_none_step` composition.
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)
