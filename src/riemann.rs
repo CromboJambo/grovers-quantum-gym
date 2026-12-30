@@ -564,6 +564,25 @@ pub fn show_riemann_station() {
     println!("Reference: papers/riemann_zeta_champions/paper.pdf (RH-conditional computation;");
     println!("not a proof of RH — see README.md attribution note)\n");
 
+    // Zeta record-values attachment (arXiv:2612.42136 — see papers/zeta_record_values/)
+    println!("\n=== ZETA RECORD VALUES: EXTREME-HIGHT maxima (Dec 2026) ===");
+    println!("Anthony Stahura + Paul Stahura (arXiv:2612.42136 — computational record,");
+    println!("NOT a proof of RH, NOT RH-conditional): 22 new sample values of |Z(t)| =");
+    println!("|ζ(½+it)| beyond the published 16874.202 (Tihanyi–Kovács–Kovács,");
+    println!("exact abscissa t = 310678833629083965667540576593682.05); largest");
+    println!("28994.307 at t ≈ 2.04×10³³ via Odlyzko/Bober–Hiary lattice reduction");
+    println!("(LLL/fplll, γ=1/2, q=32) + truncated Euler products E10007 ranking +");
+    println!("Hiary evaluation with multiprecision height. Seven of the 22 sit at");
+    println!("smaller t than the published record — larger absolute values, not");
+    println!("new record-setters at their own height.");
+    println!("Distinct from the champions paper above: that list is RH-conditional");
+    println!("+ certified below 2^59 (Lemma B.10, Turing's method, interval");
+    println!("arithmetic); these are grid maxima in short intervals about lattice");
+    println!("candidates, no RH assumption, no certification. Gym scans at t ≤ 10⁴");
+    println!("cannot touch these heights — attachment only, no experiment.");
+    println!("Reference: papers/zeta_record_values/paper.pdf (computational record;");
+    println!("see README.md attribution note)\n");
+
     // Zeta-statistics attachments, Dec 2026 batch (see papers/riemann_sixth_moment/, papers/riemann_zeta_clt/)
     println!("\n=== RELATED: EXTREMAL & DISTRIBUTIONAL ZETA STATISTICS (Dec 2026) ===");
     println!("Sixth moment (Wang, arXiv:2612.15262 — UNCONDITIONAL): the Conrey–Ghosh conjecture");

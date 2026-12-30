@@ -1,0 +1,348 @@
+                                                         Computed values of the Riemann zeta function
+                                                on the critical line larger than the previously published maximum
+                                                                                Anthony Stahura∗                    Paul Stahura†
+                                                                                              24 December 2026
+
+
+                                                                                                     Abstract
+
+
+
+
+arXiv:2612.42136v1 [math.NT] 25 Dec 2026
+                                                  The largest published value of Hardy’s function |Z(t)| = |ζ( 12 + it)| known to us is due to Tihanyi, Kovács,
+                                                  and Kovács [10, 11]: |Z(t)| ≈ 16874.202 at t ≈ 3.106788336290840 × 1032 . We report twenty-two larger
+                                                  sample values of |Z(t)|, each a grid maximum of |Z| in a short interval about a lattice candidate. The largest
+                                                  is |Z| ≈ 28994.307 at t ≈ 2.039598903838916 × 1033 . Seven of the twenty-two occur at smaller t than the
+                                                  published record. Candidates come from Odlyzko / Bober–Hiary lattice reduction with first coordinates on a
+                                                  1/q grid (q = 32) and with phases weighted by (p/2)−γ (γ = 0.5), together with small-integer combinations
+                                                  and multiples of short vectors used to place centers in the target height range. We rank them by truncated
+                                                  Euler products. A center is kept only if E10007 ≥ 1.2 × 104 and the product still grows when more primes
+                                                  are included. We refine such a center by maximizing E10007 on a short fractional grid, and we order the
+                                                  retained centers by the geometric mean of E10007 and E100003 . We then evaluate Z on short intervals by
+                                                  Hiary’s algorithm, with the height carried in multiprecision. At lower height, without known abscissae, the
+                                                  same lattice construction with centers ranked by E541 places a candidate within 0.5 of 45 of the 85 successive
+                                                  maxima of |Z| in 1012 ≤ t ≲ 3.4 × 1017 in about 1.3 hours on four GPUs.
+
+
+                                           1      Setting
+                                           At height t ∼ 1032 , evaluating Z(t) by the Riemann–Siegel formula uses a main sum of length N ∼ (t/(2π))1/2 ∼
+                                           1015 . Dense sampling of t is not feasible. The usual method is to choose sparse candidate heights where many
+                                           small primes satisfy pit ≈ 1, and only then compute Z in a short interval about each guess [2, 7].
+                                               Table 1 lists selected large values, including the largest sample reported here. Odlyzko computed |Z| ≈ 1581.7
+                                           in 1989 [9]. Bober and Hiary later reached the 104 range using Lenstra–Lenstra–Lovász (LLL) [8] search together
+                                           with Hiary’s t1/3+o(1) evaluator [2, 7]. Tihanyi, Kovács, and Kovács raised the published record by Diophantine
+                                           approximation search and high-precision verification [10, 11].
+
+
+                                                                           Table 1: Selected large values of |Z(t)| (approximate t).
+                                                                         Date    |Z(t)|       t (approx.)       Reference
+                                                                                                         18
+                                                                         1989    1581.7       5.033 × 10        Odlyzko [9]
+                                                                         2018    16244.87     3.925 × 1031      Bober–Hiary [2]
+                                                                         2017    16874.202    3.107 × 1032      Tihanyi–Kovács–Kovács [10]
+                                                                         2026    28994.307    2.040 × 1033      Stahura–Stahura Table 2
+
+
+                                               The exact abscissa of the Tihanyi–Kovács–Kovács record is t = 310678833629083965667540576593682.05.
+
+
+                                           2      How we search
+                                           As in Odlyzko and Bober–Hiary, lattice reduction supplies sparse candidates, truncated Euler products rank
+                                           them, and Z is evaluated only nearby.
+                                               ∗ Independent researcher. Email address: anthony@stahura.net
+                                               † Independent researcher. Email address: paul+zeta@stahura.net
+
+
+
+
+                                                                                                          1
+2.1     Lattices and truncated Euler products
+Write
+                                                          ⃓1 − p−1/2−it ⃓−1
+                                                       ∏︂ ⃓
+                                            Ey (t) =
+                                                                        ⃓
+
+                                                       p≤y
+
+for the ordinary absolute Euler product through primes up to y (no extra weights on the factors). Each lattice
+is an Odlyzko-type simultaneous approximation lattice on the logarithms of the first m primes p1 , . . . , pm [9, 2].
+Given a target height T at the top of the search range, a dimensionless scale factor s, a height denominator q,
+and a weight exponent γ, set
+                                                         (︂ Λ log p )︂
+             Λ = round s (q T )(m+1)/m ,       βp = round                     ap = round 1024 (p/2)−γ ,
+                      (︁              )︁                                                (︁           )︁
+                                                                       ,
+                                                             2πq
+
+and let D be the geometric mean of ap1 , . . . , apm , rounded to an integer. We apply LLL [8], as implemented in
+fplll [5], to the basis
+                           b0 = D, ap1 βp1 , . . . , apm βpm ,   bi = api Λ ei (1 ≤ i ≤ m).
+                                (︁                          )︁
+
+The vector k b0 + i ni bi has coordinates kD, api (kβpi + ni Λ) , so it is short when every kβp is close to a
+                      ∑︁                        (︁                    )︁
+
+multiple of Λ, that is, when (k/q) log p/(2π) is close to an integer and hence pik/q ≈ 1 for every p ≤ pm . We use
+γ = 1/2, so larger primes contribute less to the lattice norm, and q = 32. After reduction each row is divided by
+its weights; its first coordinate c0 = k is then an integer, and the candidate height is c0 /q.
+    We do not use only the shortest reduced basis vectors. From a few of the shortest basis vectors we also form
+small integer linear combinations (coefficients in {−C, . . . , C}, typically C ≤ 3), and integer multiples of such
+vectors, so that a vector with |c0 |/q below the intended height range can still give a center inside that range.
+    We schedule (m, s, C) online rather than from a fixed list, mixing three kinds of move:
+  • Explore: draw a fresh (m, s, C), with m chosen as below and log-spaced scale factors s. At lower height
+    (t ∼ 1012 –1017 ) the same schedule uses smaller m, typically near 32.
+  • Exploit: after a lattice yields a large Ey , reuse that successful parameter set (an “elite”) with small changes in
+    m, a multiplicative change in s, and a small change in the combination bound C, so later work concentrates
+    near parameters that already produced large products.
+  • Escape: if a candidate falls in a Gram interval [gn , gn+1 ) already represented among retained centers, or if
+    many successive lattices add no new high-Ey height, jump farther in m and s instead of mild local mutation.
+The choice of which m to favor is a multi-armed bandit problem: the arms are the discrete values of m, and
+we use UCB1 (upper confidence bound) [1]. After each lattice the reward for that arm is large only when the
+lattice yields a new high-Ey candidate. Duplicates and already-dominated heights score near zero, so effort moves
+toward values of m that have produced large new products, while sparsely tried m stay competitive. Successful
+lattices are shared across machines. Coarse regions of (m, s, C) already examined are skipped, and near-duplicate
+heights at the same Gram index are kept only once.
+    Search effort is shared across the height range of t. Over the lattices whose candidates reached the evaluation
+queue at t > 1031 , m ranged from 20 to 96 and s from 0.11 to about 510.
+    After a preliminary screen by the Euler product over the first 25 primes (retaining the top quarter of candidates
+from each lattice), centers with large E10007 are refined by maximizing that product on a short fractional grid
+(±0.2 at step 0.01) about the candidate height c0 /q. We then extend the product through primes up to 106 , and
+further through primes up to 107 when E10007 ≥ 2.5 × 104 or 0.9 E10007 ≤ E106 < E10007 . A center passes the
+growth test if the deepest product computed is at least E10007 . Only centers with E10007 ≥ 1.2 × 104 that pass
+the growth test are eligible for automatic Riemann–Siegel evaluation. The ranking score of such a center is the
+geometric mean
+                                                  E10007 (t) E100003 (t).
+                                                √︁
+
+The ordered list that decides which center is evaluated next is sorted by this score. At these heights double
+precision gives no correct digits of the phases t log p modulo 2π, so we compute phases by fixed-point modular
+arithmetic and form the magnitude product in double precision, scoring many centers in parallel on GPUs.
+
+
+
+
+                                                             2
+2.2    Riemann–Siegel evaluation
+For the highest-scoring centers we run a Riemann–Siegel evaluation on a short interval about the refined cen-
+ter (typically of half-width 12 ), sampled at spacing ∆t ≈ 0.0011, using an implementation of Hiary’s t1/3+o(1)
+method [2, 7] with Taylor truncation order j = 10 in the quadratic exponential sums (the a priori truncation
+tables in [2] begin at higher order). The reported peak is the maximum of |Z| among those sample points. Inter-
+polating the samples, the continuous maximum exceeds the tabulated sample maximum by at most 0.44 over all
+rows of Table 2 (the largest gap is for |Z| ≈ 21769.822).
+    Precisely, we report the discrete sample maximum of
+                                                                         ∑︂
+                            ˆ︁ = 2 ℜ e−iθ(t) M(t)         ˜︂ ≈ M(t) =        n−1/2+it ,
+                                      (︁           )︁
+                            Z(t)              ˜︂      ,  M(t)
+                                                                            n≤N
+
+
+where M ˜︂ is the Riemann–Siegel main sum M as computed by Hiary’s method (height carried in multiprecision;
+the sum itself in double precision). The classical correction and remainder terms are omitted. After an exact
+main sum with the usual corrections, Gabcke’s bound gives a remainder below 0.053 t−5/4 < 10−40 at t ∼ 1032 [6]
+(as quoted by [2]); the omitted leading correction is of size ∼ t−1/4 ≈ 10−8 , which is negligible next to |Z| ∼ 104 .
+We do not have a rigorous a priori bound on |M   ˜︂ − M| at truncation order j = 10 tight enough for the printed
+digits.
+    A Gram point gn is defined by θ(gn ) = nπ, where θ is the Riemann–Siegel theta function; consecutive Gram
+points gn and gn+1 bound a short interval of length about 2π/ log(t/2π).
+
+
+3     Results
+Table 2 lists twenty-two sample maxima larger than the published record ≈ 16874.202, ordered by decreasing
+|Z(t)|. The published record is the last row. Each of our rows is the maximizing sample on its evaluation grid as
+above. Digits of |Z| are those of the computed sample maximum (rounded). t is that sample abscissa, rounded
+to four decimals. On the |Z| ≈ 17413.810 peak below, two separately configured Hiary-type evaluations of the
+same grid disagree by at most 4.67 × 10−4 in absolute value. We therefore print three decimals of each |Z|. That
+cross-check was done only for that one peak. The |Z| ≈ 17413.810 interval was found by lattice reduction before
+lattice parameters were recorded.
+    Figures 1 and 2 place the twenty-two sample maxima against published large values of |Z| and three empirical
+growth curves.
+
+
+
+
+                                                          3
+Table 2: Sample maxima larger than the published record (ordered by decreasing |Z(t)|). Last row: published
+record (Tihanyi–Kovács–Kovács). Columns m, s, and T are the lattice parameters of Section 2.1, with γ = 1/2
+and q = 32 for the three largest values and γ = 0 and q = 1 for the others; dashes mark parameters that were
+not recorded or do not apply.
+           |Z(t)|     t                                                log10 t m      s        T
+          28994.307    2039598903838915632848124150279189.6772 33.310 75 5.52 4 × 1033
+          27608.648    1749776624051426285087016612626644.5703 33.243 84 5.89 4 × 1033
+          26364.443    3604551704997294341003488564434169.3605 33.557 59 5.52 4 × 1033
+          26176.250    2968056316815183747631095234963351.9557 33.472 47 2.92 4 × 1033
+          25239.934     645266696326754595353755558253636.9999 32.810 40 0.65 4 × 1033
+          24746.506     553602798456997433382707945924475.0312 32.743 44 1.43 4 × 1033
+          23772.221    3637156049963108664689808831308872.9891 33.561 40 2.91 4 × 1033
+          23539.180    1201476947196421950516331008019691.9688 33.080 51 3.38 4 × 1033
+          23182.046     168561078954874952231349313414207.9990 32.227 47 0.14 4 × 1033
+          22985.947     675210451392310160603118898062226.0323 32.829 36 6.65 4 × 1033
+          22652.891     604987567081547267055688287899309.0066 32.782 44 1.15 4 × 1033
+          22185.096     507790201841507151478670118892467.0345 32.706 49 2.06 4 × 1033
+          21769.822    2070037372265802175221126758293577.9944 33.316 49 2.12 4 × 1033
+          21696.428     633639250948372633901567604736776.0477 32.802 41 0.68 4 × 1033
+          21076.516     531135933817106209824286637619013.0046 32.725 42 0.49 4 × 1033
+          20824.877     248599517725799162477970417656483.0232 32.396 47 17.47 3.2 × 1032
+          20640.789     650593600522587784436436182012242.9856 32.813 47 1.36 4 × 1033
+          20492.955     256693826110822156660636218338717.9534 32.409 46 71.84 3.2 × 1032
+          20003.777      87855934285455917708215602157498.0089 31.944 39 67.43 3.2 × 1032
+          19404.084     164322752631402078514528673740076.9976 32.216 44 0.40 4 × 1033
+          17990.266     103417801382762051204459810247658.0079 32.015 51 0.11 4 × 1033
+          17413.810     227252276716716690939396058862273.9874 32.357 —     —          —
+          16874.202      310678833629083965667540576593682.05         32.492 —      —         —
+
+
+
+
+                                                     4
+Figure 1: A successive maximum (gray) is the first peak of |Z| taller than every earlier peak (here up to t ≲
+3.4 × 1017 ; data of Conrey, Farmer, Hiary, Looi, Pearce-Crump, Rubinstein, Stahura, and Stahura [4]). Stars
+are the sample maxima of Table 2: the six largest |Z| in the same colors as in Figure 3, the rest in gray. The
+solid curve is the least-squares fit log |Z| = α + (β + δ/ log log t)(log t/ log log t)1/2 (log the natural logarithm)
+to the 233 successive maxima with t > ee (α ≈ −3.132, β ≈ 3.418, δ ≈ −1.074); the values of Table 2 are not
+used in the fit. The dashed black curve continues that fit. The blue dash-dot curve is the empirical description
+log |Z| ≈ 1.31(log t)1/2 − 1.1 of Conrey et al. [4], drawn for t > 103 . The red broken curve is their second
+empirical description log |Z| ≈ 0.55(log t log log t)1/2 + 0.5, drawn for t > 106 . Black diamonds are published
+large values [9, 2, 3, 11], not used in the fit.
+
+
+
+
+                                                          5
+Figure 2: Zoom of Figure 1 onto the height range of Table 2. Colored stars mark the six largest |Z|; gray stars are
+the remaining samples. The dashed black curve is the same fit to the successive maxima (α ≈ −3.132, β ≈ 3.418,
+δ ≈ −1.074). The blue and red curves are the two empirical descriptions of Conrey et al. [4] shown in Figure 1.
+
+
+
+
+                                                        6
+   Figure 3 plots |Z| at the sampled heights about the twenty-two peaks of Table 2. The left panel places each
+scan in its Gram interval [gn , gn+1 ], so the maxima sit at different fractions of that interval. The right panel
+zooms about each tabulated sample maximum (width 0.10).
+
+
+
+
+Figure 3: Sampled |Z(t)| near the twenty-two heights in Table 2. Left: position inside the Gram interval
+((t − gn )/(gn+1 − gn )). Right: zoom about each tabulated peak (t − tpeak ). Stars mark the tabulated maxima.
+The dotted line is the published record 16874.202.
+
+   The tabulated heights t are enough for re-evaluation with any Hiary-style Riemann–Siegel implementation on
+a short interval about each t.
+
+
+
+
+                                                        7
+4     Checks at lower height
+At 1012 ≤ t ≲ 3.4 × 1017 a list of successive maxima of |Z|, complete under the Riemann Hypothesis, is given
+by Conrey et al. [4]. There are 85 such maxima in that range. We ran the same lattice construction as above
+(γ = 1/2, q = 32) on four GPUs, without      √ using those abscissae as inputs. Here centers are ranked by E541
+alone rather than by the geometric mean E10007 E100003 , and the admission threshold E10007 ≥ 1.2 × 104 is not
+applied: it is calibrated for t ∼ 1032 , and at the known maxima in this range E10007 lies between about 430 and
+2500. This check therefore tests the lattice construction and an E541 ranking, not the full admission rule used for
+Table 2. A center matches a known maximum if it lies within 0.5 of it; at these heights that window spans about
+four to six Gram intervals.
+     After about 1.3 hours the search matched 45 of the 85 maxima (about 39 after 0.5 hours and 42 after 1 hour).
+Continuing to 4 hours added no further matches. Of the 40 unmatched maxima, 28 (70%) lie in 14 ≤ log10 t < 17
+(miss rates 53%, 48%, 71% in decades 14, 15, 16), and 5 more lie in decade 17 (miss rate 62%, 5 of 8), versus
+15%–36% in decades 12–13.
+     At t ∼ 1032 , Riemann–Siegel evaluation is costly, so a matched center must also sit high in the E541 -ordered
+list. We measure that position inside fixed two-decade buckets [1012 , 1014 ), [1014 , 1016 ), and [1016 , 1018 ). In each
+bucket, centers are sorted by decreasing E541 ; the rank of a matched center is its place in that list (rank 1 is
+best). These counts are cumulative: a center of rank 3 is counted in every column with threshold ≥ 3. Among the
+45 matched maxima at 1.3 hours, the median rank is 72. Of all 85 known maxima, the number whose matching
+center has rank ≤ K is
+
+                                            K             5       10   50   100
+                                            rank ≤ K      5       6    18   25
+
+The appendix lists every rediscovered maximum with its rank and with E541 , E10007 at the known abscissa.
+
+
+References
+ [1] P. Auer, N. Cesa-Bianchi, and P. Fischer, Finite-time analysis of the multiarmed bandit problem, Machine
+     Learning 47 (2002), 235–256.
+ [2] J. W. Bober and G. A. Hiary, New computations of the Riemann zeta function on the critical line, Exp.
+     Math. 27 (2018), no. 2, 125–137; arXiv:1607.00709.
+ [3] J. W. Bober and G. A. Hiary, Computations of the Riemann zeta function, data page, https://people.
+     maths.bris.ac.uk/~jb12407/data/zeta/, accessed December 2026.
+ [4] J. B. Conrey, D. W. Farmer, G. A. Hiary, S. Looi, A. Pearce-Crump, M. O. Rubinstein, A. Stahura, and
+     P. Stahura, Champions of the Riemann zeta function, arXiv:2612.39589, 2026.
+ [5] The FPLLL development team, fplll, a lattice reduction library, https://github.com/fplll/fplll.
+ [6] W. Gabcke, Neue Herleitung und explizite Restabschätzung der Riemann–Siegel-Formel, PhD thesis, Georg-
+     August-Universität Göttingen, 1979.
+ [7] G. A. Hiary, Fast methods to compute the Riemann zeta function, Ann. of Math. (2) 174 (2011), 891–946.
+ [8] A. K. Lenstra, H. W. Lenstra, Jr., and L. Lovász, Factoring polynomials with rational coefficients, Math.
+     Ann. 261 (1982), 515–534.
+ [9] A. M. Odlyzko, The 1020 -th zero of the Riemann zeta function and 175 million of its neighbors, un-
+     published manuscript, 1992 revision of a 1989 manuscript; https://www-users.cse.umn.edu/~odlyzko/
+     unpublished/.
+[10] N. Tihanyi, A. Kovács, and J. Kovács, Computing extremely large values of the Riemann zeta function, J.
+     Grid Computing 15 (2017), no. 4, 527–534.
+[11] N. Tihanyi, Numerical computing of extremely large values of the Riemann–Siegel Z-function, PhD thesis,
+     Eötvös Loránd University, 2019.
+
+
+                                                              8
+A     Rediscovered successive maxima
+  i log10 t⋆ t⋆                  rank E541 E10007
+                            15
+210   15.837   6.869284 × 10        1   2225   1761
+166   13.391   2.458788 × 1013      2   1263    769
+200   15.388   2.442419 × 1015      2   2070   1089
+229   17.293   1.965229 × 1017      2   2758   1669
+174   13.818   6.579137 × 1013      3   1226    901
+205   15.629   4.257233 × 1015     10   1664   1762
+159   12.766   5.831344 × 1012     11   1095    475
+196   15.274   1.879367 × 1015     11   1595   1046
+160   12.810   6.458553 × 1012     15   1076    609
+230   17.373   2.362329 × 1017     16   2162   2527
+221   16.673   4.715050 × 1016     18   1960   1730
+164   13.099   1.256262 × 1013     20   1029    552
+185   14.492   3.102498 × 1014     22   1480   1534
+227   17.057   1.139522 × 1017     25   1934   1849
+201   15.451   2.822895 × 1015     31   1503   1237
+207   15.656   4.531395 × 1015     38   1387   1582
+194   15.212   1.628273 × 1015     45   1366   1281
+216   16.278   1.897936 × 1016     47   1787   1671
+167   13.432   2.707020 × 1013     53    934    654
+189   14.704   5.060445 × 1014     54   1340   1465
+162   12.996   9.918400 × 1012     60   1014    658
+172   13.702   5.036715 × 1013     65   1045    848
+212   15.976   9.460455 × 1015     72   1278   1368
+197   15.279   1.899830 × 1015     74   1279   1010
+175   13.917   8.258265 × 1013     98    882    851
+161   12.873   7.466630 × 1012    106    863    510
+195   15.234   1.712699 × 1015    123   1190   1124
+179   14.289   1.946920 × 1014    138   1176    734
+152   12.377   2.381375 × 1012    146    821    583
+209   15.765   5.820848 × 1015    179   1158   2455
+169   13.617   4.141887 × 1013    195    828    771
+150   12.164   1.459387 × 1012    235    769    429
+220   16.653   4.497158 × 1016    279   1459   1828
+155   12.619   4.154423 × 1012    294    812    635
+178   14.194   1.562354 × 1014    301   1092   1282
+171   13.666   4.636670 × 1013    372    732    932
+177   14.049   1.118596 × 1014    526   1013    935
+151   12.247   1.765497 × 1012    559    676    590
+170   13.654   4.503859 × 1013    625    671    878
+180   14.342   2.196420 × 1014    664    947    731
+215   16.216   1.645160 × 1016    792   1221   2204
+153   12.413   2.589877 × 1012   1628    608    583
+154   12.507   3.210708 × 1012   1708    588    753
+156   12.679   4.778933 × 1012   2012    570    675
+181   14.397   2.492093 × 1014   2137    778   1360
+
+i is the index of the maximum in the list of [4]. Rank is the position of the matching center among the retained
+centers in its two-decade bucket, ordered by E541 (rank 1 is best). E541 and E10007 are evaluated at the known
+abscissa t⋆ .
+
+
+
+
+                                                       9
+
