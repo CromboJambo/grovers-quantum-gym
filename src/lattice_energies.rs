@@ -44,9 +44,21 @@
 //!    with Bernstein bounds over a parameter polytope; upstream ships a stdlib-only
 //!    Python checker on scaled-integer intervals, G = 10^60 — not mirrored here).
 //!
+//! 5. **Cubic factorization, prime splitting & taxicab sums (exact — chat-derived).**
+//!    From the "Product of Cubes" conversation (docs/station-plans/observer-cubes-cluster.md,
+//!    increment A): a³+b³+c³−3abc = (a+b+c)(a+ωb+ω²c)(a+ω²b+ωc) verified over all 729
+//!    triples in [−4,4]³; prime splitting for the 11 primes ≤ 31 classified by norm
+//!    representability and cross-checked against the p mod 3 rule (split ⟺ p ≡ 1 mod 3,
+//!    inert ⟺ p ≡ 2 mod 3, ramified p = 3 with N(1−ω) = 3 and (1−ω)² an associate of 3);
+//!    sums of two cubes enumerated — every sum ≤ 300 has a unique representation, and the
+//!    taxicab certificate 1729 = 1³+12³ = 9³+10³ closes the scan. Provenance: private
+//!    ChatGPT conversation, model not stated; every number re-derived by exact arithmetic
+//!    in this module, none carried over from the chat.
+//!
 //! ## Version status
 //!
-//! 0.0.1, `formalized: false`: exact classical checks + honestly-labeled simulations.
+//! 0.0.2, `formalized: false`: exact classical checks + honestly-labeled simulations.
+//! 0.0.2 adds the chat-derived cubic cluster (exp 5; observer-cubes-cluster.md increment A).
 //! Path to 0.1.0 per the refined policy: audited in-repo Lean for this station's OWN
 //! finite claims (candidate library `LatticeEnergyCertificates` — decidable identities
 //! about Eisenstein norms and explicit patch energies), theta-lift precedent.
@@ -57,9 +69,9 @@
 
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "lattice_energies",
-    version: "0.0.1",
+    version: "0.0.2",
     formalized: false,
-    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo.",
+    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo. Chat-derived cubic cluster (observer-cubes-cluster.md increment A, Dec 2026): a³+b³+c³−3abc identity over all 729 triples in [−4,4]³; prime splitting ≤ 31 by norm representability cross-checked against p mod 3 (split/inert/ramified, N(1−ω) = 3); taxicab enumeration — 26 distinct cube-sums ≤ 300 with no collisions, 1729 = 1³+12³ = 9³+10³ certificate.",
 };
 
 // ---------------------------------------------------------------------------
@@ -146,6 +158,11 @@ impl Eis {
             self.a * o.a - self.b * o.b,
             self.a * o.b + self.b * o.a - self.b * o.b,
         )
+    }
+
+    /// Complex conjugate in ℤ[ω]: a+bω ↦ a+bω² = (a−b) − bω. N(α) = α·conj(α).
+    fn conj(self) -> Self {
+        Eis::new(self.a - self.b, -self.b)
     }
 
     /// Plane coordinates (unit nearest-neighbor distance), scaled.
@@ -674,6 +691,208 @@ fn exp4_cohn_elkies() -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// Experiment 5: product of cubes — cubic factorization, prime splitting &
+// taxicab sums (exact). Chat-derived cluster: docs/station-plans/observer-cubes-
+// cluster.md, increment A. Provenance: private ChatGPT conversation ("Product of
+// Cubes", model not stated); every number below is re-derived by exact integer
+// arithmetic in this module — none carried over from the source chat.
+// ---------------------------------------------------------------------------
+
+/// Primes ≤ n by trial division (n is small; clarity over speed).
+fn primes_upto(n: i64) -> Vec<i64> {
+    (2..=n).filter(|p| (2..*p).all(|d| p % d != 0)).collect()
+}
+
+/// Smallest integer bound B with B² ≥ 2n. Since a²−ab+b² dominates (a²+b²)/2,
+/// every representation of norm n lies within ±B — so the search is exhaustive.
+fn norm_bound(n: i64) -> i64 {
+    let mut b = 0i64;
+    while b * b < 2 * n {
+        b += 1;
+    }
+    b
+}
+
+fn exp5_product_of_cubes() -> bool {
+    println!("\n───────────────────────────────────────────────────────────────────");
+    println!("EXP 5 — PRODUCT OF CUBES: FACTORIZATION, SPLITTING & TAXICAB (exact)");
+    println!("───────────────────────────────────────────────────────────────────");
+    println!("  Chat-derived cluster (observer-cubes-cluster.md, increment A). Provenance:");
+    println!("  private ChatGPT conversation, model not stated — every number below is");
+    println!("  re-derived by exact integer arithmetic in this module.");
+
+    // C3 — the cubic factorization identity over all 729 triples in [−4,4]³.
+    // a³+b³+c³−3abc = (a+b+c)(a+ωb+ω²c)(a+ω²b+ωc), computed exactly in ℤ[ω].
+    // Coordinates: ω² = −1−ω, so a+ωb+ω²c = (a−c)+(b−c)ω and a+ω²b+ωc = (a−b)+(c−b)ω.
+    let mut cubic_ok = true;
+    let mut triples = 0u64;
+    for a in -4..=4i64 {
+        for b in -4..=4i64 {
+            for c in -4..=4i64 {
+                triples += 1;
+                let lhs = Eis::new(a * a * a + b * b * b + c * c * c - 3 * a * b * c, 0);
+                let rhs = Eis::new(a + b + c, 0)
+                    .mul(Eis::new(a - c, b - c))
+                    .mul(Eis::new(a - b, c - b));
+                if rhs != lhs {
+                    cubic_ok = false;
+                }
+            }
+        }
+    }
+    println!(
+        "\n  C3  a³+b³+c³−3abc = (a+b+c)(a+ωb+ω²c)(a+ω²b+ωc) — all {} triples in [−4,4]³: {}",
+        triples,
+        mark(cubic_ok)
+    );
+
+    // C5 — prime splitting via brute-force norm representability, cross-checked
+    // against the p mod 3 classification and the χ₃ formula r(p) = 6Σχ₃(d).
+    println!("\n  C5  prime splitting in ℤ[ω] (primes ≤ 31): p ≡ 1 mod 3 splits,");
+    println!("      p ≡ 2 mod 3 inert, p = 3 ramifies — decided by norm search:");
+    println!("        p   p%3   class      r(p)  6Σχ₃(d)  witness π     π·π̄ = p");
+    let mut split_ok = true;
+    let primes = primes_upto(31);
+    for &p in &primes {
+        let residue = p % 3;
+        let bound = norm_bound(p);
+        let mut r = 0i64;
+        let mut witness: Option<Eis> = None;
+        for a in -bound..=bound {
+            for b in -bound..=bound {
+                if Eis::new(a, b).norm() == p {
+                    r += 1;
+                    if witness.is_none() {
+                        witness = Some(Eis::new(a, b));
+                    }
+                }
+            }
+        }
+        let class = if p == 3 {
+            "ramified"
+        } else if residue == 1 {
+            "split"
+        } else {
+            "inert"
+        };
+        let representable = witness.is_some();
+        let class_ok = match class {
+            "inert" => !representable,
+            _ => representable,
+        };
+        let formula_ok = r == r_formula(p);
+        if !(class_ok && formula_ok) {
+            split_ok = false;
+        }
+        // Splitting certificate: for a representable p, exhibit π with N(π) = p
+        // and verify π·π̄ = p exactly (N(α) = α·conj(α) in ℤ[ω]).
+        let mut conj_ok = true;
+        if let Some(pi) = witness {
+            conj_ok = pi.mul(pi.conj()) == Eis::new(p, 0);
+            if !conj_ok {
+                split_ok = false;
+            }
+        }
+        let wstr = match witness {
+            Some(pi) => format!("({},{})", pi.a, pi.b),
+            None => "—".to_string(),
+        };
+        println!(
+            "      {:>2}   {:>2}   {:<8}  {:>4}  {:>7}  {:<10}  {}",
+            p,
+            residue,
+            class,
+            r,
+            r_formula(p),
+            wstr,
+            if witness.is_some() {
+                mark(conj_ok)
+            } else {
+                "—"
+            }
+        );
+    }
+    println!(
+        "      all {} primes ≤ 31 agree with the p mod 3 rule and the χ₃ formula: {}",
+        primes.len(),
+        mark(split_ok)
+    );
+
+    // Ramified certificate: N(1−ω) = 3 and (1−ω)² = −3ω is an associate of 3.
+    let lam = Eis::new(1, -1); // 1 − ω
+    let neg_omega = Eis::new(0, -1); // −ω, a unit
+    let ramified_ok = lam.norm() == 3
+        && lam.mul(lam) == Eis::new(0, -3)
+        && neg_omega.norm() == 1
+        && neg_omega.mul(Eis::new(3, 0)) == lam.mul(lam);
+    println!(
+        "      ramified certificate: N(1−ω) = {}, (1−ω)² = −3ω = (−ω)·3 with N(−ω) = 1: {}",
+        lam.norm(),
+        mark(ramified_ok)
+    );
+
+    // C6 — sums of two cubes. Census convention: 0 ≤ a ≤ b (allowing 0³ = 0),
+    // sums ≤ 300; then the first taxicab collision over positive cubes.
+    let mut census: Vec<i64> = Vec::new();
+    for a in 0..=6i64 {
+        // 7³ = 343 > 300, so bases stop at 6.
+        for b in a..=6i64 {
+            let s = a * a * a + b * b * b;
+            if s <= 300 {
+                census.push(s);
+            }
+        }
+    }
+    let mut distinct = census.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    let census_ok = distinct.len() == census.len();
+    println!(
+        "\n  C6  sums of two cubes (0 ≤ a ≤ b): {} distinct values ≤ 300, all uniquely represented: {}",
+        distinct.len(),
+        mark(census_ok)
+    );
+
+    // First taxicab number: smallest n with two distinct positive-cube
+    // representations. Scan all pairs 1 ≤ a ≤ b with a³+b³ ≤ 2000, sort by sum;
+    // the first adjacent equal-sum pair is the smallest collision.
+    let mut pairs: Vec<(i64, i64, i64)> = Vec::new(); // (sum, a, b)
+    for a in 1..=12i64 {
+        // 13³ = 2197 > 2000.
+        for b in a..=12i64 {
+            let s = a * a * a + b * b * b;
+            if s <= 2000 {
+                pairs.push((s, a, b));
+            }
+        }
+    }
+    pairs.sort_unstable();
+    let first_collision = pairs.windows(2).find(|w| w[0].0 == w[1].0);
+    let taxicab_ok = match first_collision {
+        Some(w) => {
+            let (n, a1, b1) = w[0];
+            let (_, a2, b2) = w[1];
+            n == 1729 && (a1, b1) == (1, 12) && (a2, b2) == (9, 10)
+        }
+        None => false,
+    };
+    match first_collision {
+        Some(w) => println!(
+            "      first taxicab number (positive cubes, scan ≤ 2000): {} = {}³+{}³ = {}³+{}³: {}",
+            w[0].0,
+            w[0].1,
+            w[0].2,
+            w[1].1,
+            w[1].2,
+            mark(taxicab_ok)
+        ),
+        None => println!("      first taxicab number: none found below 2000 ✗"),
+    }
+
+    cubic_ok && split_ok && ramified_ok && census_ok && taxicab_ok
+}
+
+// ---------------------------------------------------------------------------
 // Station entry point
 // ---------------------------------------------------------------------------
 
@@ -690,9 +909,10 @@ pub fn show_lattice_energies_station() {
     let e2 = exp2_norm_representations();
     let e3 = exp3_gaussian_energies();
     let e4 = exp4_cohn_elkies();
+    let e5 = exp5_product_of_cubes();
 
     println!("\n══════════════════════════════════════════════════════════════════");
-    if e1 && e2 && e3 && e4 {
+    if e1 && e2 && e3 && e4 && e5 {
         println!("  ALL EXPERIMENTS CONSISTENT ✓");
         println!("\n  The thread, grounded: the triangular lattice's norm form a²−ab+b² is");
         println!("  controlled by χ₃ (discriminant −3) exactly as ℤ(i)'s splitting is by χ₄");
@@ -843,6 +1063,111 @@ mod tests {
             (f0_over_fhat0 - required).abs() > 0.1,
             "obstruction should be far from equality"
         );
+    }
+
+    #[test]
+    fn cubic_identity_all_729_triples() {
+        let mut count = 0u64;
+        for a in -4..=4i64 {
+            for b in -4..=4i64 {
+                for c in -4..=4i64 {
+                    count += 1;
+                    let lhs = Eis::new(a * a * a + b * b * b + c * c * c - 3 * a * b * c, 0);
+                    let rhs = Eis::new(a + b + c, 0)
+                        .mul(Eis::new(a - c, b - c))
+                        .mul(Eis::new(a - b, c - b));
+                    assert_eq!(rhs, lhs, "cubic identity fails at ({},{},{})", a, b, c);
+                }
+            }
+        }
+        assert_eq!(count, 729, "[−4,4]³ has 9³ = 729 triples");
+    }
+
+    #[test]
+    fn conj_product_is_the_norm() {
+        for a in -6..=6i64 {
+            for b in -6..=6i64 {
+                let alpha = Eis::new(a, b);
+                assert_eq!(
+                    alpha.mul(alpha.conj()),
+                    Eis::new(alpha.norm(), 0),
+                    "N(α) = α·ᾱ at ({},{})",
+                    a,
+                    b
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn prime_splitting_matches_mod3_classification() {
+        for &p in &primes_upto(31) {
+            let bound = norm_bound(p);
+            let mut reps = 0i64;
+            for a in -bound..=bound {
+                for b in -bound..=bound {
+                    if Eis::new(a, b).norm() == p {
+                        reps += 1;
+                    }
+                }
+            }
+            assert_eq!(reps, r_formula(p), "r({}) brute vs χ₃ formula", p);
+            if p == 3 || p % 3 == 1 {
+                assert!(reps > 0, "p={} must be norm-representable (ramified/split)", p);
+            } else {
+                assert_eq!(reps, 0, "inert prime p={} must not be representable", p);
+            }
+        }
+    }
+
+    #[test]
+    fn ramified_certificate_norm_and_associate() {
+        let lam = Eis::new(1, -1); // 1 − ω
+        assert_eq!(lam.norm(), 3, "N(1−ω) = 3");
+        let sq = lam.mul(lam);
+        assert_eq!(sq, Eis::new(0, -3), "(1−ω)² = −3ω");
+        let neg_omega = Eis::new(0, -1);
+        assert_eq!(neg_omega.norm(), 1, "−ω is a unit");
+        assert_eq!(neg_omega.mul(Eis::new(3, 0)), sq, "(1−ω)² is an associate of 3");
+    }
+
+    #[test]
+    fn taxicab_census_upto_300_is_collision_free() {
+        let mut sums = Vec::new();
+        for a in 0..=6i64 {
+            for b in a..=6i64 {
+                let s = a * a * a + b * b * b;
+                if s <= 300 {
+                    sums.push(s);
+                }
+            }
+        }
+        assert_eq!(sums.len(), 26, "26 pairs (a≤b) with cube-sum ≤ 300");
+        let mut distinct = sums.clone();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert_eq!(distinct.len(), 26, "all sums distinct — no collisions below 1729");
+    }
+
+    #[test]
+    fn first_taxicab_number_is_1729() {
+        let mut pairs: Vec<(i64, i64, i64)> = Vec::new();
+        for a in 1..=12i64 {
+            for b in a..=12i64 {
+                let s = a * a * a + b * b * b;
+                if s <= 2000 {
+                    pairs.push((s, a, b));
+                }
+            }
+        }
+        pairs.sort_unstable();
+        let w = pairs
+            .windows(2)
+            .find(|w| w[0].0 == w[1].0)
+            .expect("a collision must exist below 2000");
+        assert_eq!(w[0].0, 1729, "smallest taxicab number");
+        assert_eq!((w[0].1, w[0].2), (1, 12));
+        assert_eq!((w[1].1, w[1].2), (9, 10));
     }
 
     #[test]

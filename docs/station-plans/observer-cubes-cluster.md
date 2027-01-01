@@ -1,6 +1,6 @@
 # Station Plan: Observer-Cubes Cluster (chat-derived)
 
-Status: **proposed** — extraction + exact-arithmetic verification complete (2026-12-31); increments owner-steerable, nothing built yet.
+Status: **increment A landed** (2027-01-01 — lattice_energies 0.0.2, exp 5; see Build outcome); increment B home decided (extend distance_sets, owner 2027-01-01), not built; increment C pending B.
 Source: private ChatGPT conversation "Product of Cubes" (`chatgpt.com/c/6b35a8ed-08c0-83ea-a5af-7ceefcf2a316`), extracted 2026-12-31 via Hermes browser control (three scroll passes; the page lazy-loads older messages). Provider: OpenAI ChatGPT. **Model not stated in the extracted page content** — recorded as an attribution gap, not guessed. Earliest visible timestamp "Yesterday 6:59 PM" relative to extraction date → thread opened ~2026-12-30. User images attached in-thread: DTU Math 1b extremum demo, StudySmarter *Mittelsenkrechte* (perpendicular-bisector/circumcenter construction), TeXwelt *Gitter aus gleichseitigen Dreiecken* (triangular lattice) — the user's own attachments already point at both threads' gym homes.
 
 ## What the chat contains (two threads, one conversation)
@@ -63,3 +63,13 @@ G4 is the one genuinely new formal content: it says the equilibrium point scales
 ## Version path (per refined policy)
 
 Any increment lands at **0.0.x, `formalized: false`**. The 0.1.0 path for increment B would be audited in-repo Lean for the finite certificates (G1–G4 are decidable exact-rational statements — the theta-lift / LatticeEnergyCertificates precedent applies). External AI assistance is graded against re-derived claims throughout: every number above was re-computed from scratch on 2026-12-31, none carried over from the conversation.
+
+## Build outcome (increment A, landed 2027-01-01)
+
+Increment A shipped as experiment 5 in `src/lattice_energies.rs` (`exp5_product_of_cubes`, wired into the station display and consistency gate), station version 0.0.1 → 0.0.2 per owner direction — the repo's first patch-level bump; `formalized` stays false (no in-repo Lean for the new claims, per policy). Decisions and conventions it fixed:
+
+- **Census convention.** The verification table's "26 values ≤ 300" counts pairs (a,b) with 0 ≤ a ≤ b (allowing 0³ = 0); all 26 sums are distinct, so the collision-free claim holds under this convention. The experiment states the convention in its output header; the first-taxicab scan uses positive cubes exclusively (bases ≤ 12, sum ≤ 2000), so the 1729 certificate is convention-independent.
+- **Taxicab scan bound.** 1729 is certified as the smallest collision within the scanned bound (sum ≤ 2000), not proven minimal beyond it.
+- **Terminology ruling** (recorded above) governs increments B/C naming: place/perspective vocabulary; "observer" survives only in historical references. The cluster's file name stays as a historical label.
+- **Increment B home.** Owner decision (2027-01-01): extend `distance_sets` with the G1–G4 circumcenter certificates rather than a thin new station. Not built yet.
+- **Verification.** 6 new tests (station suite 16/16 green); full station run verified end-to-end — every displayed value matches this doc's verification table.
