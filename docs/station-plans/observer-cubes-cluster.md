@@ -1,0 +1,63 @@
+# Station Plan: Observer-Cubes Cluster (chat-derived)
+
+Status: **proposed** — extraction + exact-arithmetic verification complete (2026-12-31); increments owner-steerable, nothing built yet.
+Source: private ChatGPT conversation "Product of Cubes" (`chatgpt.com/c/6b35a8ed-08c0-83ea-a5af-7ceefcf2a316`), extracted 2026-12-31 via Hermes browser control (three scroll passes; the page lazy-loads older messages). Provider: OpenAI ChatGPT. **Model not stated in the extracted page content** — recorded as an attribution gap, not guessed. Earliest visible timestamp "Yesterday 6:59 PM" relative to extraction date → thread opened ~2026-12-30. User images attached in-thread: DTU Math 1b extremum demo, StudySmarter *Mittelsenkrechte* (perpendicular-bisector/circumcenter construction), TeXwelt *Gitter aus gleichseitigen Dreiecken* (triangular lattice) — the user's own attachments already point at both threads' gym homes.
+
+## What the chat contains (two threads, one conversation)
+
+**Thread 1 — cubes and Eisenstein integers.** The user asked whether there is a "product of cubes" analogue of sums of two squares / Gaussian primes. ChatGPT answered with Eisenstein integers ℤ[ω], ω = e^{2πi/3}: the triangular lattice; the identity a³+b³+c³−3abc = (a+b+c)(a+ωb+ω²c)(a+ω²b+ωc); products of cubes are themselves cubes; the quadratic form a²−ab+b² as the Eisenstein norm. It left an open fork: "number-theoretic equivalent of Gaussian primes for cubes" vs "special class of numbers expressible as products of cubes." The user's voice-input reply was garbled ("the sum of squares is the Fermi, no Gaussian primes? Whatever") and did not resolve the fork.
+
+**Thread 2 — three observers and the circumcenter.** The bulk of the conversation. Three anchors G (Geometric), A (Arithmetic), S (Structural) are investigative perspectives observing the same object, explicitly *not* constants. A fixed invariant is established: identity I ≠ 0 as origin — user's words: "Identity is the origin. Perspective is the reference frame." The observer's position changes continuously; P(t) = (G(t), A(t), S(t)) is a curve embedded in three dimensions, each coordinate the relationship to one observer. ChatGPT's key methodological warnings, preserved because they are the honest core:
+
+- "A curve that looks like an S from one angle might look like a loop, crossing, or even a straight line from another. So I wouldn't assume the S is the underlying object."
+- Model A (moving observer, fixed reference geometry) vs Model B (moving reference geometry); the user reaches toward B *plus* a moving observer — four points total, and "a single circumcircle generally cannot pass through all four."
+- The identity/equilibrium distinction: "Identity is the point from which you observe. Equilibrium is the point at which the three observations balance. They might coincide at certain moments, but they don't have to."
+
+The user's closing voice message (preserved verbatim in spirit): the wave connecting the three looks very different depending on relative position; you can never definitively be on any one; "somehow equidistant from all three"; S-shaped with a high and low point between each pair; "the top view doesn't exist"; the circumcenter "would expand and contract based on how close and far you get away from your perspective."
+
+## Verification (all exact arithmetic, no floats, 2026-12-31)
+
+Every load-bearing claim in the chat was re-derived independently. All green.
+
+| # | Claim | Method | Result |
+|---|-------|--------|--------|
+| C1 | N(a+bω) = a²−ab+b² equals α·ᾱ in ℤ[ω] | exact integer pairs, −10..10 | ✓ |
+| C2 | a³+b³ = (a+b)(a²−ab+b²); the quadratic factor IS an Eisenstein norm | exact, −15..15 | ✓ |
+| C3 | a³+b³+c³−3abc = (a+b+c)(a+ωb+ω²c)(a+ω²b+ωc) | exact over ℤ[ω], all 729 triples in −4..4 | ✓ |
+| C4 | norm multiplicativity N(αβ) = N(α)N(β) | exact, 13⁴ pairs | ✓ |
+| C5 | prime splitting: p≡1 (mod 3) split / p≡2 inert / p=3 ramified, via norm-representability | exact search, all 11 primes ≤ 31; N(1−ω)=3, (1−ω)² an associate of 3 | ✓ matches classical theory |
+| C6 | sums of two cubes: 26 values ≤ 300; taxicab 1729 = 1³+12³ = 9³+10³ | exact enumeration | ✓ |
+| C7 | product of two cubes is a cube, in ℤ and ℤ[ω] | exact | ✓ |
+| G1 | circumcenter CAN coincide with identity origin | (3,4),(−5,0),(0,−5) all at squared distance 25 from 0 → cc = (0,0) | ✓ |
+| G2 | circumcenter ≠ identity in general | right triangle (0,0),(4,0),(0,3) → cc = (2, 3/2), the hypotenuse midpoint | ✓ |
+| G3 | four generic points share no circumcircle | circle through first three; fourth point (2,3) residual 8 ≠ 0 | ✓ |
+| G4 | homothety tracks the circumcenter: cc({kP}) = k·cc({P}) | exact rationals, k ∈ {2, 1/3, −1} | ✓ — formalizes "expansion/contraction around identity" |
+| G5 | cube roots of unity are Eisenstein units (norm 1) → concyclic about identity; ω² = −1−ω | exact integer arithmetic in ℤ[ω] basis | ✓ — the bridge between the two threads |
+
+G4 is the one genuinely new formal content: it says the equilibrium point scales with the configuration while the identity origin stays fixed — exactly the chat's "circumcenter expands and contracts around you," made precise. G5 is the synthesis: the three cube roots of unity are an exact algebraic model of "three observers equidistant from identity" (they sit at 120° on the unit circle, all norm 1). The two threads the user experienced as separate converge on ω.
+
+## Mapping onto existing stations
+
+- **`lattice_energies`** (shipped 0.0.1): already operationalizes exact Eisenstein structure over ℤ[ω] — norm a²−ab+b², six minimal vectors = A₂ roots, r(n) = 6Σχ₃(d) representation counts, patch energies. Thread 1's core is *already in the gym*; what the chat adds is the cubic-factorization identity (C3), prime-splitting-via-norms (C5), and taxicab numbers (C6) — none of which are there today (grep: zero hits for taxicab/1729 in src/).
+- **`projection_convex`** (shipped): projection bodies, "shadows discard information." The chat's "the S might be a projection artifact" is this station's theme restated; no new machinery needed, only a cross-reference.
+- **`three_observers`** (shipped 0.0.1): ⚠️ **NAME COLLISION.** This station is about p-adic/archimedean *places* of ℚ (Ostrowski's exhaustive observer list). The chat's "three observers" are G/A/S *epistemic perspectives*. A future session grepping "three observers" will hit the p-adic station and conflate the two. They share nothing but the word. Any new material must not reuse that name; this doc is the disambiguation record.
+- **`abc_conjecture`** (shipped): Fermat adjacency lives here (Fermat mentions at abc_conjecture.rs:61,692,747). Thread 1's "Gaussian primes for cubes" fork touches FLT territory; the abc station is the natural cross-link, not a new home.
+- **`distance_sets`** (shipped): distance geometry, exact difference-vector counts. Candidate host for the G1–G4 circumcenter certificates if increment B proceeds.
+
+## Proposed increments (owner-steerable)
+
+**A — lattice_energies experiment: cubic factorization + prime splitting.** Add an experiment module to the existing station: C3 identity verified over ℤ[ω] on an explicit range, C5 prime-splitting table via norm-representability cross-checked against the p mod 3 classification, C6 taxicab enumeration. Small, exact, certificate-shaped — the gym's native discipline. Reuses the station's existing Eisenstein arithmetic; no new station. *Ready to build.*
+
+**B — circumcenter/identity certificates (G1–G4).** Finite exact-rational checks: coincidence (G1), generic distinction (G2), four-point non-cocircularity (G3), homothety tracking (G4). These are the only claims in the chat with genuinely new formal content. *Named gap:* no existing station owns "equilibrium vs origin" geometry; distance_sets is the closest fit but its scope is distinct-distance extremality, not circumcenter dynamics. Owner decision needed: extend distance_sets, or a thin new station. Do not build until the home is decided.
+
+**C — the ω-bridge (G5) as synthesis.** The Eisenstein unit circle {1, ω, ω²} as the exact model of three observers equidistant from identity. This is what makes the two threads one object rather than two. *Dependency:* only worth building after B lands; it is a cross-link, not standalone material.
+
+## Blocked / not gym-shaped (recorded so later sessions don't retry)
+
+- **The philosophical frame** (identity-as-fixed-invariant, perspective-as-reference-frame) is motivational context, not executable content. It earns no checkpoint on its own.
+- **The oscillation claim** ("the system naturally oscillates around dG = dA = dS") has *no falsifiable content yet*: the chat never specifies a dynamical system for P(t). Without a deformation rule there is nothing to simulate or certify. Per representation-earns-its-place: the G/A/S coordinate lift is currently a visualization frame, not a predictive representation — it adds no information beyond the observable distances. It would have to earn predictive power (e.g., a specified flow under which the oscillation claim becomes a theorem) before it belongs in the gym.
+- **The S-curve-as-underlying-object** reading is already retracted by ChatGPT in-thread and is contradicted by the projection_convex station's existence. Not resurrected.
+
+## Version path (per refined policy)
+
+Any increment lands at **0.0.x, `formalized: false`**. The 0.1.0 path for increment B would be audited in-repo Lean for the finite certificates (G1–G4 are decidable exact-rational statements — the theta-lift / LatticeEnergyCertificates precedent applies). External AI assistance is graded against re-derived claims throughout: every number above was re-computed from scratch on 2026-12-31, none carried over from the conversation.
