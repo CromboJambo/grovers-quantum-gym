@@ -1,6 +1,7 @@
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic
 
@@ -10,8 +11,9 @@ Scope per the cluster plan's version path (`docs/station-plans/projection-convex
 audited in-repo Lean for the station's own finite claims. The station
 (`src/projection_convex/`, family 087 checkpoints) verifies Mahler volume products,
 projection-body volumes, and cone-lift structure by exact rational arithmetic (i128
-num/den pairs); this library lands increments 1–2 — the Hanner recursion core and
-the simplex Santaló instances:
+num/den pairs); this library lands increments 1–4 — the Hanner recursion core, the
+simplex Santaló instances, the projection-body certificates, and the cone-lift
+structural core:
 
 - **Theorem 1** (`product_eq_four_pow_div_factorial`) — every Hanner body satisfies
   P(t) = 4^dim(t)/dim(t)! exactly. The station's Rust checkpoint (`mahler.rs::hanner_sweep`)
@@ -41,6 +43,28 @@ for n = 2..5 by exact rational arithmetic. Here:
 - **Theorem 6** (`santalo_product_n2`..`n5`) — the volume-product identities
   |Δ'|·|Δ'°| = (n+1)^(n+1)/(n!)² for n = 2..5, exactly as the station's tests assert.
 
+Increment 3 mirrors `projection_bodies.rs` (paper 05):
+
+- **Theorem 7** (`facet_cert_d2`..`d6`) — every facet of T_d satisfies the Gram
+  identity det(G_F) = |â_F|² (exact integer), plus Minkowski closure Σâ_F = 0:
+  coordinate facets have Gram = I (det 1), the slanted facet Gram = I+J (det d).
+- **Theorem 8** (`ratio_d2`..`d6`) — the simplex projection ratio R_d(T_d) = c_d =
+  (d+1)·d^d/d! exactly, assembled as in `simplex_ratio`.
+- **Theorem 9** (`cube_ratio_n2`..`n5`) — the cube projection ratio R_n(Q_n) = 2ⁿ.
+- **Theorem 10** (`hexagon_anchor`) — the independent dim-2 anchor: ΠT₂ is a
+  hexagon (six distinct nonzero subset sums of −e₁, −e₂, 𝟙) of area 3 by shoelace.
+- **Theorem 11** (`brannen_chain`) — the Brannen counterexample chain: every link
+  from c₁₀²/c₂₀ down to the paper's fraction, ending at 5588869/5505024 > 1.
+
+Increment 4 mirrors the certifiable core of `cone_lifts.rs` (family 095, papers 06/08):
+
+- **Theorem 12** (`choi_lam_triple`) — the Choi–Lam triple identity b(z,y) = z^TQ(y)z =
+  y^TM(z)y in GENERIC form over all integer components: one degree-4 polynomial
+  identity, subsuming the station's 73 sample points at once.
+- **Theorem 13** (`choi_lam_landmarks`) — the paper's proof landmarks: b(eᵢ,eᵢ) = 1 on
+  coordinate vectors, b(σ,σ) = 0 on all eight sign vectors.
+- **Theorem 14** (`cone_bookkeeping`) — dim 𝒱 = 23, deg p = 20, deg q = 16 arithmetic.
+
 Fidelity notes:
 - The `Hanner` inductive and the `dim`/`volume`/`product`/`polarTree` recursions mirror
   `mahler.rs` clause-for-clause (paper 01's eq:sum-volumes / eq:sum-products /
@@ -56,9 +80,19 @@ Fidelity notes:
   the polar (no other vertices) is the station's Σuᵢ = 0 argument — certified here in
   generic form by `santalo_feasibility_identity`; full polytope duality remains a future
   strengthening. Per-n determinants use kernel `decide` over ℤ matrices (never ℚ division).
+- Increment 3 certifies the arithmetic identities; `projection_bodies.rs` executably
+  checks the full vertex→Gram→determinant chain (facet construction included) — the
+  Gram literals here are Python-mirrored from `simplex_facets` + `gram_det` and
+  cross-verified before hardcoding (same trust structure as the station's own test).
+- Increment 4 certifies the generic algebraic core of the cone-lift checks; the
+  sample-based checks (Φ three-way agreement, factorization p = (det X)·q including
+  singular X, Schur cross-check, slice identity, evenness, homogeneity at t = 2) remain
+  Rust executable checkpoints — Lean certification would need a reducing integer-
+  determinant engine (Bareiss up to 16×16) plus an LCG mirror; future strengthening.
 
 Deferred increments (recorded in the audit doc):
-- Cone-lift structural checks (`cone_lifts.rs`, cluster plan checkpoint family 3).
+- Cone-lift sample-based checks (Φ agreement, factorization, Schur, slice/homogeneity)
+  — need a reducing Bareiss engine port; Rust executable checkpoints stand meanwhile.
 - Family-enumeration mirror + anchor polar-vertex mirrors (square↔diamond, cube↔octahedron).
 - Petty-bound comparisons (`petty_comparison`): n=4 exact rational part is display material;
   n=5 needs the attributed π < 355/113 bound — mathlib's 20-digit pi bounds could carry it.
@@ -525,3 +559,65 @@ theorem brannen_chain :
 #print axioms cube_ratio_n5
 #print axioms hexagon_anchor
 #print axioms brannen_chain
+
+-- ===========================================================================
+-- Increment 4 — cone-lift structural core (family 095, papers 06/08)
+-- Mirror of `cone_lifts.rs`: generic Choi–Lam triple identity, the paper's
+-- proof landmarks, and dimension/degree bookkeeping.
+-- ===========================================================================
+
+-- ---------------------------------------------------------------------------
+-- Theorem 12 — Choi–Lam triple identity, generic form. b(z,y) expanded exactly
+-- as `b_form` computes it (Σzᵢ²yᵢ² + Σzᵢ²y²_(i+1) − 2Σ_(i<j) zᵢyᵢzⱼyⱼ, cyclic);
+-- the middle expression is z^TQ(y)z with Q(y)_ii = yᵢ²+y²_(i+1), Q_ij = −yᵢyⱼ;
+-- the right expression is y^TM(z)y with M(z) the matrix of b(z,·). All three
+-- are the same degree-4 polynomial — `ring` closes both equalities.
+-- ---------------------------------------------------------------------------
+
+theorem choi_lam_triple (z₁ z₂ z₃ y₁ y₂ y₃ : ℤ) :
+    ((z₁*z₁)*(y₁*y₁) + (z₁*z₁)*(y₂*y₂) + (z₂*z₂)*(y₂*y₂) +
+     (z₂*z₂)*(y₃*y₃) + (z₃*z₃)*(y₃*y₃) + (z₃*z₃)*(y₁*y₁) -
+      2*((z₁*y₁)*(z₂*y₂) + (z₁*y₁)*(z₃*y₃) + (z₂*y₂)*(z₃*y₃))) =
+    (z₁*z₁*(y₁*y₁ + y₂*y₂) + z₂*z₂*(y₂*y₂ + y₃*y₃) + z₃*z₃*(y₃*y₃ + y₁*y₁) -
+      2*((z₁*y₁)*(z₂*y₂) + (z₁*y₁)*(z₃*y₃) + (z₂*y₂)*(z₃*y₃))) ∧
+    ((z₁*z₁)*(y₁*y₁) + (z₁*z₁)*(y₂*y₂) + (z₂*z₂)*(y₂*y₂) +
+     (z₂*z₂)*(y₃*y₃) + (z₃*z₃)*(y₃*y₃) + (z₃*z₃)*(y₁*y₁) -
+      2*((z₁*y₁)*(z₂*y₂) + (z₁*y₁)*(z₃*y₃) + (z₂*y₂)*(z₃*y₃))) =
+    ((z₁*z₁ + z₃*z₃)*(y₁*y₁) + (z₂*z₂ + z₁*z₁)*(y₂*y₂) +
+     (z₃*z₃ + z₂*z₂)*(y₃*y₃) -
+      2*((z₁*z₂)*(y₁*y₂) + (z₁*z₃)*(y₁*y₃) + (z₂*z₃)*(y₂*y₃))) := by
+  refine ⟨?_, ?_⟩ <;> ring
+
+-- ---------------------------------------------------------------------------
+-- Theorem 13 — the paper's proof landmarks: b(eᵢ,eᵢ) = 1 on the three
+-- coordinate vectors and b(σ,σ) = 0 on all eight sign vectors (expressions
+-- generated from `b_form`'s exact loop structure with components substituted).
+-- ---------------------------------------------------------------------------
+
+set_option maxRecDepth 4000 in
+theorem choi_lam_landmarks :
+    (((1*1)*(1*1) + (1*1)*(0*0) + (0*0)*(0*0) + (0*0)*(0*0) + (0*0)*(0*0) + (0*0)*(1*1)) - 2*((1*1)*(0*0) + (1*1)*(0*0) + (0*0)*(0*0)) = 1) ∧  -- b(e_1, e_1) = 1
+    (((0*0)*(0*0) + (0*0)*(1*1) + (1*1)*(1*1) + (1*1)*(0*0) + (0*0)*(0*0) + (0*0)*(0*0)) - 2*((0*0)*(1*1) + (0*0)*(0*0) + (1*1)*(0*0)) = 1) ∧  -- b(e_2, e_2) = 1
+    (((0*0)*(0*0) + (0*0)*(0*0) + (0*0)*(0*0) + (0*0)*(1*1) + (1*1)*(1*1) + (1*1)*(0*0)) - 2*((0*0)*(0*0) + (0*0)*(1*1) + (0*0)*(1*1)) = 1) ∧  -- b(e_3, e_3) = 1
+    (((-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1)) - 2*((-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1)) = 0) ∧  -- b(-1,-1,-1) = 0
+    (((-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(1*1) + (1*1)*(1*1) + (1*1)*(-1*-1)) - 2*((-1*-1)*(-1*-1) + (-1*-1)*(1*1) + (-1*-1)*(1*1)) = 0) ∧  -- b(-1,-1,1) = 0
+    (((-1*-1)*(-1*-1) + (-1*-1)*(1*1) + (1*1)*(1*1) + (1*1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1)) - 2*((-1*-1)*(1*1) + (-1*-1)*(-1*-1) + (1*1)*(-1*-1)) = 0) ∧  -- b(-1,1,-1) = 0
+    (((-1*-1)*(-1*-1) + (-1*-1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(-1*-1)) - 2*((-1*-1)*(1*1) + (-1*-1)*(1*1) + (1*1)*(1*1)) = 0) ∧  -- b(-1,1,1) = 0
+    (((1*1)*(1*1) + (1*1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(1*1)) - 2*((1*1)*(-1*-1) + (1*1)*(-1*-1) + (-1*-1)*(-1*-1)) = 0) ∧  -- b(1,-1,-1) = 0
+    (((1*1)*(1*1) + (1*1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1)) - 2*((1*1)*(-1*-1) + (1*1)*(1*1) + (-1*-1)*(1*1)) = 0) ∧  -- b(1,-1,1) = 0
+    (((1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(-1*-1) + (-1*-1)*(-1*-1) + (-1*-1)*(1*1)) - 2*((1*1)*(1*1) + (1*1)*(-1*-1) + (1*1)*(-1*-1)) = 0) ∧  -- b(1,1,-1) = 0
+    (((1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1)) - 2*((1*1)*(1*1) + (1*1)*(1*1) + (1*1)*(1*1)) = 0)   -- b(1,1,1) = 0
+    := by decide
+
+-- ---------------------------------------------------------------------------
+-- Theorem 14 — dimension/degree bookkeeping: dim 𝒱 = dim Sym⁴ + dim Sym⁴ + 3 =
+-- 10+10+3 = 23; the p-determinant matrix has entry degree 5 ((det X)·Z: 4+1;
+-- Φ_y(adj X): adjugate 3 + Q(y) 2) → deg p = 4·5 = 20 → deg q = 20−4 = 16.
+-- ---------------------------------------------------------------------------
+
+theorem cone_bookkeeping :
+    (4 * 5 / 2 = 10) ∧ (10 + 10 + 3 = 23) ∧ (4 * 5 = 20) ∧ (20 - 4 = 16) := by decide
+
+#print axioms choi_lam_triple
+#print axioms choi_lam_landmarks
+#print axioms cone_bookkeeping

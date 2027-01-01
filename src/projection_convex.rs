@@ -28,9 +28,9 @@ use crate::StationMeta;
 /// Station metadata (versioning policy: docs in lib.rs StationMeta).
 pub const STATION: StationMeta = StationMeta {
     name: "projection_convex",
-    version: "0.0.1",
-    formalized: false,
-    notes: "Mahler/Petty/hyperbolicity-cone checkpoints; external Lean scope cited (lean/docs 087/088/095), own claims are finite exact checks",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Mahler/Petty/hyperbolicity-cone checkpoints; own finite claims kernel-certified in lean/ProjectionConvexCertificates.lean (Hanner recursion, simplex Santaló n=2..5, projection-body facet/ratio certificates, cone-lift generic core); big theorems stay attributed external results (lean/docs 087/088/095)",
 };
 
 pub fn show_projection_convex_station() {

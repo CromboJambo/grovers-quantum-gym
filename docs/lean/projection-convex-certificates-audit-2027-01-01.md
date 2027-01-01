@@ -1,4 +1,4 @@
-# ProjectionConvexCertificates audit — 2027-01-01 (increments 1–3: Hanner recursion core, simplex Santaló instances, projection-body certificates)
+# ProjectionConvexCertificates audit — 2027-01-01 (increments 1–4: Hanner recursion core, simplex Santaló instances, projection-body certificates, cone-lift structural core)
 
 ## Scope
 
@@ -175,9 +175,48 @@ the identities themselves are kernel-checked.
 - `!![...]` matrix notation needs `import Mathlib.Data.Fin.VecNotation`; `Matrix.det`
   on it decides fine up to Fin 5 with `maxRecDepth 4000`.
 
-## Deferred increments (recorded for inc 4+)
+## Increment 4 — cone-lift structural core (family 095, papers 06/08)
 
-1. **Cone-lift structural checks** (`cone_lifts.rs`, cluster plan checkpoint family 3).
+Mirrors the certifiable core of `cone_lifts.rs`: the Choi–Lam triple identity in
+GENERIC form (strengthening: one polynomial identity subsumes the station's 73 sample
+points — 3 coordinate + 8 sign vectors + 64 LCG points — at once), the paper's proof
+landmarks, and dimension/degree bookkeeping.
+
+| Theorem | Statement | Station checkpoint mirrored |
+|---|---|---|
+| `choi_lam_triple` | b(z,y) = z^TQ(y)z = y^TM(z)y for ALL integer components (one degree-4 polynomial identity, `ring`) | `choi_lam_check` triple links (73 points) — subsumed generically |
+| `choi_lam_landmarks` | b(eᵢ,eᵢ) = 1 on coordinate vectors; b(σ,σ) = 0 on all eight sign vectors | `choi_lam_check` landmarks |
+| `cone_bookkeeping` | dim 𝒱 = 10+10+3 = 23; deg p = 4·5 = 20; deg q = 20−4 = 16 | `bookkeeping_check` |
+
+**Division of labor with the Rust checkpoint**: the sample-based cone-lift checks —
+Φ three-way agreement (block rule = Kronecker sum = C-form), factorization
+p = (det X)·q including singular X, Schur cross-check over ℚ, slice identity
+q(X,Z,0) = (det X)³·det Z, evenness in y, homogeneity at t = 2 — remain Rust
+executable checkpoints. Lean certification of those would need a reducing
+integer-determinant engine (Bareiss over ℤ up to 16×16, since mathlib's permutation-sum
+`Matrix.det` cannot decide at that size) plus an LCG mirror; recorded as future
+strengthening. The landmark expressions were generated from `b_form`'s exact loop
+structure with components substituted (no hand transcription).
+
+**Attributed external results** (per the station's own header — not formalization
+targets): p homogeneous of degree 20 in 23 variables, hyperbolic w.r.t. e = (I₄,I₄,0),
+the no-finite-SDP-representation-in-original-coordinates theorem, and the exact lift
+with auxiliary variables.
+
+### Increment 4 pitfalls
+
+- A trailing `--` comment on the last line of a generated conjunction swallows a
+  same-line `:= by proof` — always put the tactic block on its own line when generating.
+- An 11-conjunct `decide` over nested integer-literal products hits default recursion
+  depth — `set_option maxRecDepth 4000 in` per theorem (same family as the Fin-quantifier
+  cases). Receipts after the bump: landmarks + bookkeeping need NO axioms at all;
+  `choi_lam_triple` needs only `[propext]`.
+
+## Deferred increments (recorded for future work)
+
+1. **Cone-lift sample-based checks** (Φ agreement, factorization incl. singular X,
+   Schur cross-check, slice identity, evenness, homogeneity) — need a reducing Bareiss
+   engine port; Rust executable checkpoints stand meanwhile.
 2. **Family-enumeration mirror + anchor polar-vertex mirrors** (square↔diamond product
    8; cube↔octahedron product 64/3; octagon strict product 28/3 > 8).
 3. **Petty-bound comparisons** (`petty_comparison`): n=4 exact rational part is display
@@ -188,7 +227,11 @@ the identities themselves are kernel-checked.
 
 ## Version note
 
-Station `projection_convex` stays at **0.0.1**: the station's claims span all three
+**Version bumped 0.0.1 → 0.1.0, `formalized: true`** with increment 4: all three
 checkpoint families (Mahler/Hanner incl. simplex Santaló, projection bodies, cone
-lifts); increments 1–3 cover the first two families. Version bump waits until all
-families are formalized (or an explicit partial-claim scoping decision is recorded).
+lifts) now have kernel-certified structural/arithmetic cores in
+`lean/ProjectionConvexCertificates.lean` — 31 declarations, zero sorry/native_decide,
+receipts from no-axioms to the standard `[propext, Classical.choice, Quot.sound]` set.
+Scope exclusions recorded above (sample-based cone-lift checks remain Rust executable;
+big theorems attributed external) follow the theta-lift/three-observers precedent:
+formalize the mechanism checkpoints, attribute the inputs.
