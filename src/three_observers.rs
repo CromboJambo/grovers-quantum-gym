@@ -78,10 +78,15 @@
 //!
 //! ## Version status
 //!
-//! 0.0.1, `formalized: false`: exact classical checks only. Path to 0.1.0: audited
-//! in-repo Lean for this station's own finite claims (valuations, ultrametric
-//! inequality on explicit ranges, product formula on explicit fractions) — the
-//! theta-lift precedent shows the Mathlib lemmas make this cheap.
+//! 0.1.0, `formalized: true`: experiments 1, 3, and 4 are kernel-certified in
+//! `lean/ThreeObserversCertificates.lean` — valuation correctness on 1..64 by pure
+//! `decide` against a computable mirror of this station's `padic_val` loop; the
+//! ultrametric inequality in general form via Mathlib's
+//! `padicValRat.min_le_padicValRat_add`; and the product formula over all 4096
+//! fractions a/b as one cross-multiplied ℕ sweep (no division anywhere — kernel
+//! reduction of ℚ division does not go through under `decide`). Experiments 2, 5,
+//! and 6 remain Rust checkpoints (display statistics / limit statements, not finite
+//! certificates). Audit: `docs/lean/three-observers-certificates-audit-2027-01-01.md`.
 
 // ---------------------------------------------------------------------------
 // Station metadata
@@ -89,9 +94,9 @@
 
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "three_observers",
-    version: "0.0.1",
-    formalized: false,
-    notes: "One number line under three metrics — archimedean magnitude vs 2-adic/3-adic divisibility (Ostrowski 1916's exhaustive observer list): exact valuation table for 0..64, order-inversion counts between rulers, ultrametric certificates on all triples, product-formula sweep over every fraction with numerator and denominator ≤ 64, ball-geometry contrast (p-adic balls are sublattices), convergence divergence; historical lineage from Plato's cave to Berkovich.",
+    version: "0.1.0",
+    formalized: true,
+    notes: "One number line under three metrics — archimedean magnitude vs 2-adic/3-adic divisibility (Ostrowski 1916's exhaustive observer list): exact valuation table for 0..64, order-inversion counts between rulers, ultrametric certificates on all triples, product-formula sweep over every fraction with numerator and denominator ≤ 64, ball-geometry contrast (p-adic balls are sublattices), convergence divergence; historical lineage from Plato's cave to Berkovich. Lean-certified in ThreeObserversCertificates — valuation correctness on 1..64, the ultrametric inequality in general form, and the product-formula sweep over all 4096 fractions; experiments 2/5/6 remain Rust checkpoints.",
 };
 
 // ---------------------------------------------------------------------------

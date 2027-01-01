@@ -30,6 +30,7 @@ TARGETS = {
     "DistanceSetCertificates": "DistanceSetCertificates.lean",
     "LatticeEnergyCertificates": "LatticeEnergyCertificates.lean",
     "TensorRankCertificates": "TensorRankCertificates.lean",
+    "ThreeObserversCertificates": "ThreeObserversCertificates.lean",
 }
 
 NAME = r"[A-Za-z_][A-Za-z0-9_.'!?]*"

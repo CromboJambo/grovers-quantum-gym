@@ -71,3 +71,6 @@ name = "LatticeEnergyCertificates"
 
 [[lean_lib]]
 name = "TensorRankCertificates"
+
+[[lean_lib]]
+name = "ThreeObserversCertificates"
