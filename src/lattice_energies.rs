@@ -55,10 +55,18 @@
 //!    ChatGPT conversation, model not stated; every number re-derived by exact arithmetic
 //!    in this module, none carried over from the chat.
 //!
+//! 6. **The ω-bridge synthesis (exact — chat-derived).** From the same conversation
+//!    (docs/station-plans/observer-cubes-cluster.md, increment C; plan table G5): the cube
+//!    roots of unity {1, ω, ω²} as an exact model of three perspectives equidistant from
+//!    the identity place — units (norm 1, concyclic about the origin), centroid vanishing
+//!    (equilibrium FORCED to identity), equilateral with side² = 3 (the same element as
+//!    exp5's ramified certificate), and ω-rotation cycling the perspectives isometrically
+//!    ("where, not who" — the owner's terminology ruling made exact).
+//!
 //! ## Version status
 //!
 //! 0.0.2, `formalized: false`: exact classical checks + honestly-labeled simulations.
-//! 0.0.2 adds the chat-derived cubic cluster (exp 5; observer-cubes-cluster.md increment A).
+//! 0.0.2 adds the chat-derived cubic cluster + ω-bridge synthesis (exp 5–6; observer-cubes-cluster.md increments A + C).
 //! Path to 0.1.0 per the refined policy: audited in-repo Lean for this station's OWN
 //! finite claims (candidate library `LatticeEnergyCertificates` — decidable identities
 //! about Eisenstein norms and explicit patch energies), theta-lift precedent.
@@ -71,7 +79,7 @@ pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "lattice_energies",
     version: "0.0.2",
     formalized: false,
-    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo. Chat-derived cubic cluster (observer-cubes-cluster.md increment A, Dec 2026): a³+b³+c³−3abc identity over all 729 triples in [−4,4]³; prime splitting ≤ 31 by norm representability cross-checked against p mod 3 (split/inert/ramified, N(1−ω) = 3); taxicab enumeration — 26 distinct cube-sums ≤ 300 with no collisions, 1729 = 1³+12³ = 9³+10³ certificate.",
+    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo. Chat-derived cubic cluster (observer-cubes-cluster.md increment A, Dec 2026): a³+b³+c³−3abc identity over all 729 triples in [−4,4]³; prime splitting ≤ 31 by norm representability cross-checked against p mod 3 (split/inert/ramified, N(1−ω) = 3); taxicab enumeration — 26 distinct cube-sums ≤ 300 with no collisions, 1729 = 1³+12³ = 9³+10³ certificate. Chat-derived ω-bridge synthesis (observer-cubes-cluster.md increment C, G5): cube roots of unity {1,ω,ω²} as three perspectives equidistant from the identity place — units (norm 1), centroid vanishes (equilibrium forced to identity), equilateral with side² = 3 (exp5's ramified certificate element), ω-rotation cycles the perspectives isometrically.",
 };
 
 // ---------------------------------------------------------------------------
@@ -150,6 +158,10 @@ impl Eis {
 
     fn add(self, o: Self) -> Self {
         Eis::new(self.a + o.a, self.b + o.b)
+    }
+
+    fn sub(self, o: Self) -> Self {
+        Eis::new(self.a - o.a, self.b - o.b)
     }
 
     /// (a+bω)(c+dω) = (ac − bd) + (ad + bc − bd)ω, using ω² = −1 − ω.
@@ -893,6 +905,131 @@ fn exp5_product_of_cubes() -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// Experiment 6 — the ω-bridge synthesis (G5): three perspectives, one identity
+// place. Chat-derived cluster (observer-cubes-cluster.md, increment C).
+//
+// G5 (plan verification table): "cube roots of unity are Eisenstein units
+// (norm 1) → concyclic about identity; ω² = −1−ω" — the bridge between the
+// two threads. Every value below is re-derived by exact integer arithmetic in
+// this module; nothing is carried over from the source chat.
+//
+// Vocabulary per the owner ruling: identity = the fixed origin place; G/A/S
+// are PERSPECTIVES (reference positions), not observing subjects. "Where,
+// not who": E5 below makes that ruling exact — ω-rotation fixes the identity
+// and cycles the perspectives isometrically, so the configuration looks
+// identical from any of the three places.
+// ---------------------------------------------------------------------------
+
+fn exp6_omega_bridge() -> bool {
+    println!();
+    println!("── EXP 6 — THE ω-BRIDGE: THREE PERSPECTIVES, ONE IDENTITY PLACE (exact) ──");
+    println!("───────────────────────────────────────────────────────────────────");
+    println!("  Chat-derived cluster (observer-cubes-cluster.md, increment C — the");
+    println!("  synthesis). Provenance: private ChatGPT conversation, model not");
+    println!("  stated; every value re-derived by exact integer arithmetic here.");
+    println!("  Vocabulary per the owner ruling: identity = the fixed origin place;");
+    println!("  G/A/S are perspectives (reference positions), not observing subjects.");
+
+    let one = Eis::new(1, 0);
+    let omega = Eis::new(0, 1);
+    let omega2 = Eis::new(-1, -1); // the basis relation ω² = −1−ω, as an integer pair
+    let zero = Eis::new(0, 0);
+
+    // E1 — cube roots of unity, exactly: ω³ = 1, (ω²)³ = 1, and the basis
+    // relation ω·ω = −1−ω certified as the Eisenstein integer (−1,−1).
+    let omega3 = omega.mul(omega).mul(omega);
+    let omega2_3 = omega2.mul(omega2).mul(omega2);
+    let e1 = omega.mul(omega) == omega2 && omega3 == one && omega2_3 == one;
+
+    // E2 — units → concyclic about the identity: N(1) = N(ω) = N(ω²) = 1.
+    // All three perspectives sit at distance 1 from the origin place, at
+    // mutual 120° separation on the unit circle.
+    let norms = [one.norm(), omega.norm(), omega2.norm()];
+    let e2 = norms.iter().all(|&n| n == 1);
+
+    // E3 — equilateral, and the side IS thread 1's ramified prime: pairwise
+    // squared distances N(1−ω) = N(ω−ω²) = N(ω²−1) = 3. The element (1,−1)
+    // is exactly exp5's ramified certificate: (1−ω)² = −3ω = (−ω)·3 with
+    // N(−ω) = 1. Thread 1's ramified prime = thread 2's triangle side.
+    let d1 = one.sub(omega);
+    let d2 = omega.sub(omega2);
+    let d3 = omega2.sub(one);
+    let sides = [d1.norm(), d2.norm(), d3.norm()];
+    let lam_sq = d1.mul(d1); // (1−ω)²
+    let assoc = Eis::new(0, -1).mul(Eis::new(3, 0)); // (−ω)·3
+    let e3 = sides.iter().all(|&s| s == 3) && lam_sq == assoc;
+
+    // E4 — centroid vanishes: 1 + ω + ω² = 0 exactly. The equilibrium point
+    // of the three perspectives is FORCED to be the identity origin (the
+    // vanishing sum is the x²+x+1 factor of x³−1). Contrast G1/G2 in
+    // distance_sets: there coincidence was possible-but-not-generic; here
+    // it is structural.
+    let centroid = one.add(omega).add(omega2);
+    let e4 = centroid == zero;
+
+    // E5 — "where, not who": multiplication by ω fixes the origin and is an
+    // isometry (N(ωz) = N(z)), and it CYCLES the perspectives:
+    // ω·1 = ω, ω·ω = ω², ω·ω² = 1. The configuration looks identical from
+    // any of the three places; perspective identity drops out of the
+    // mathematics — the owner's terminology ruling as an exact statement.
+    let cycle_ok = omega.mul(one) == omega
+        && omega.mul(omega) == omega2
+        && omega.mul(omega2) == one;
+    let iso_samples = [one, omega, omega2, Eis::new(3, -2), Eis::new(-5, 4)];
+    let iso_ok = iso_samples.iter().all(|&z| omega.mul(z).norm() == z.norm());
+    let e5 = cycle_ok && iso_ok;
+
+    println!();
+    println!(
+        "  E1  cube roots of unity, exactly: ω³ = 1, (ω²)³ = 1, and the basis relation"
+    );
+    println!("      ω·ω = −1−ω certified as the Eisenstein integer (−1,−1): {}", mark(e1));
+    println!(
+        "  E2  units → concyclic about the identity: N(1) = N(ω) = N(ω²) = {} — all",
+        norms[0]
+    );
+    println!(
+        "      three perspectives at distance 1 from the origin place, mutual 120°: {}",
+        mark(e2)
+    );
+    println!(
+        "  E3  equilateral, and the side IS thread 1's ramified prime: pairwise squared"
+    );
+    println!(
+        "      distances N(1−ω) = N(ω−ω²) = N(ω²−1) = {} — the same element exp5",
+        sides[0]
+    );
+    println!(
+        "      certified as (1−ω)² = −3ω = (−ω)·3 with N(−ω) = 1: {}",
+        mark(e3)
+    );
+    println!("  E4  centroid vanishes: 1 + ω + ω² = 0 exactly — the equilibrium point of");
+    println!(
+        "      the three perspectives is FORCED to be the identity origin (x³−1 =");
+    println!(
+        "      (x−1)(x²+x+1)). Contrast G1/G2: there coincidence was possible-but-not-");
+    println!("      generic; here it is structural: {}", mark(e4));
+    println!(
+        "  E5  \"where, not who\": ω-rotation fixes the origin and is an isometry, and"
+    );
+    println!(
+        "      cycles the perspectives (ω·1 = ω, ω·ω = ω², ω·ω² = 1) — the configuration"
+    );
+    println!(
+        "      looks identical from any of the three places: {}",
+        mark(e5)
+    );
+
+    println!();
+    println!("  Cross-links: exp5's cubic identity factors through exactly these two");
+    println!("  nontrivial cube roots of unity (the perspective coordinates of (a,b,c));");
+    println!("  distance_sets section 4 (G1–G4) owns equilibrium-vs-identity geometry —");
+    println!("  G5 is where both threads converge on ω. One object, not two.");
+
+    e1 && e2 && e3 && e4 && e5
+}
+
+// ---------------------------------------------------------------------------
 // Station entry point
 // ---------------------------------------------------------------------------
 
@@ -910,9 +1047,10 @@ pub fn show_lattice_energies_station() {
     let e3 = exp3_gaussian_energies();
     let e4 = exp4_cohn_elkies();
     let e5 = exp5_product_of_cubes();
+    let e6 = exp6_omega_bridge();
 
     println!("\n══════════════════════════════════════════════════════════════════");
-    if e1 && e2 && e3 && e4 && e5 {
+    if e1 && e2 && e3 && e4 && e5 && e6 {
         println!("  ALL EXPERIMENTS CONSISTENT ✓");
         println!("\n  The thread, grounded: the triangular lattice's norm form a²−ab+b² is");
         println!("  controlled by χ₃ (discriminant −3) exactly as ℤ(i)'s splitting is by χ₄");
@@ -1168,6 +1306,71 @@ mod tests {
         assert_eq!(w[0].0, 1729, "smallest taxicab number");
         assert_eq!((w[0].1, w[0].2), (1, 12));
         assert_eq!((w[1].1, w[1].2), (9, 10));
+    }
+
+    #[test]
+    fn cube_roots_of_unity_are_exact() {
+        // E1: ω³ = 1, (ω²)³ = 1, and the basis relation ω·ω = −1−ω as the
+        // Eisenstein integer (−1,−1) — re-derived independently of exp5.
+        let one = Eis::new(1, 0);
+        let omega = Eis::new(0, 1);
+        let omega2 = Eis::new(-1, -1);
+        assert_eq!(omega.mul(omega), omega2);
+        assert_eq!(omega.mul(omega).mul(omega), one);
+        assert_eq!(omega2.mul(omega2).mul(omega2), one);
+        // ω² is also the conjugate of ω (both are the nonreal cube roots):
+        assert_eq!(omega.conj(), omega2);
+    }
+
+    #[test]
+    fn perspectives_are_units_concyclic_about_identity() {
+        // E2: all three perspectives have norm 1 — distance exactly 1 from
+        // the identity place, i.e. concyclic about it on the unit circle.
+        let one = Eis::new(1, 0);
+        let omega = Eis::new(0, 1);
+        let omega2 = Eis::new(-1, -1);
+        assert_eq!(one.norm(), 1);
+        assert_eq!(omega.norm(), 1);
+        assert_eq!(omega2.norm(), 1);
+    }
+
+    #[test]
+    fn equilateral_side_is_the_ramified_prime() {
+        // E3: pairwise squared distances all equal 3 — and the side element
+        // (1,−1) is exactly exp5's ramified certificate, re-derived here:
+        // (1−ω)² = −3ω = (−ω)·3 with N(−ω) = 1.
+        let one = Eis::new(1, 0);
+        let omega = Eis::new(0, 1);
+        let omega2 = Eis::new(-1, -1);
+        assert_eq!(one.sub(omega).norm(), 3);
+        assert_eq!(omega.sub(omega2).norm(), 3);
+        assert_eq!(omega2.sub(one).norm(), 3);
+        let lam_sq = one.sub(omega).mul(one.sub(omega));
+        assert_eq!(lam_sq, Eis::new(0, -1).mul(Eis::new(3, 0)));
+        assert_eq!(Eis::new(0, -1).norm(), 1); // −ω is a unit
+    }
+
+    #[test]
+    fn centroid_of_perspectives_vanishes() {
+        // E4: 1 + ω + ω² = 0 exactly — the equilibrium point of the three
+        // perspectives is forced to be the identity origin.
+        let sum = Eis::new(1, 0).add(Eis::new(0, 1)).add(Eis::new(-1, -1));
+        assert_eq!(sum, Eis::new(0, 0));
+    }
+
+    #[test]
+    fn omega_rotation_cycles_perspectives_isometrically() {
+        // E5: ω-rotation fixes the origin, preserves norms (isometry), and
+        // cycles the three perspectives — "where, not who" made exact.
+        let one = Eis::new(1, 0);
+        let omega = Eis::new(0, 1);
+        let omega2 = Eis::new(-1, -1);
+        assert_eq!(omega.mul(one), omega);
+        assert_eq!(omega.mul(omega), omega2);
+        assert_eq!(omega.mul(omega2), one);
+        for z in [one, omega, omega2, Eis::new(3, -2), Eis::new(-5, 4)] {
+            assert_eq!(omega.mul(z).norm(), z.norm());
+        }
     }
 
     #[test]

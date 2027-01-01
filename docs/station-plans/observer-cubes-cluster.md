@@ -1,6 +1,6 @@
 # Station Plan: Observer-Cubes Cluster (chat-derived)
 
-Status: **increments A + B landed** (2027-01-01 — lattice_energies 0.0.2 exp 5; distance_sets circumcenter certificates G1–G4; see Build outcomes); increment C (ω-bridge synthesis) unblocked, not built.
+Status: **all three increments landed** (2027-01-01 — A: lattice_energies 0.0.2 exp 5; B: distance_sets circumcenter certificates G1–G4; C: lattice_energies exp 6 ω-bridge synthesis G5; see Build outcomes). Cluster complete.
 Source: private ChatGPT conversation "Product of Cubes" (`chatgpt.com/c/6b35a8ed-08c0-83ea-a5af-7ceefcf2a316`), extracted 2026-12-31 via Hermes browser control (three scroll passes; the page lazy-loads older messages). Provider: OpenAI ChatGPT. **Model not stated in the extracted page content** — recorded as an attribution gap, not guessed. Earliest visible timestamp "Yesterday 6:59 PM" relative to extraction date → thread opened ~2026-12-30. User images attached in-thread: DTU Math 1b extremum demo, StudySmarter *Mittelsenkrechte* (perpendicular-bisector/circumcenter construction), TeXwelt *Gitter aus gleichseitigen Dreiecken* (triangular lattice) — the user's own attachments already point at both threads' gym homes.
 
 ## What the chat contains (two threads, one conversation)
@@ -52,7 +52,7 @@ G4 is the one genuinely new formal content: it says the equilibrium point scales
 
 **B — circumcenter/identity certificates (G1–G4).** Finite exact-rational checks: coincidence (G1), generic distinction (G2), four-point non-cocircularity (G3), homothety tracking (G4). These are the only claims in the chat with genuinely new formal content. *Named gap:* no existing station owns "equilibrium vs origin" geometry; distance_sets is the closest fit but its scope is distinct-distance extremality, not circumcenter dynamics. Owner decision needed: extend distance_sets, or a thin new station. Do not build until the home is decided. **(RESOLVED 2027-01-01: owner chose extend `distance_sets`; landed as section module `src/distance_sets/circumcenters.rs` — see Build outcome B.)**
 
-**C — the ω-bridge (G5) as synthesis.** The Eisenstein unit circle {1, ω, ω²} as the exact model of three observers equidistant from identity. This is what makes the two threads one object rather than two. *Dependency:* only worth building after B lands; it is a cross-link, not standalone material.
+**C — the ω-bridge (G5) as synthesis.** The Eisenstein unit circle {1, ω, ω²} as the exact model of three observers equidistant from identity. This is what makes the two threads one object rather than two. *Dependency:* only worth building after B lands; it is a cross-link, not standalone material. **(Dependency satisfied with B; landed 2027-01-01 as `lattice_energies` exp 6 — see Build outcome C.)**
 
 ## Blocked / not gym-shaped (recorded so later sessions don't retry)
 
@@ -82,3 +82,14 @@ Increment B shipped as section 4 of `distance_sets` (new module `src/distance_se
 - **Arithmetic.** The station's `exact` core is integer-only by design; these certificates need genuine rationals, so the module carries its own normalized i128 Rat (checked ops, gcd-normalized, den > 0). No floats anywhere; degenerate configurations panic loudly rather than slip through.
 - **Terminology ruling applied.** Section text uses place/perspective vocabulary: identity = fixed origin place, equilibrium = balance point (circumcenter), G/A/S = perspectives. "Observer" appears only in the historical source-chat quote.
 - **Verification.** 7 new tests (station suite 29/29, full lib 628/628 green); station run verified end-to-end — every displayed value matches this doc's verification table (G1 cc = (0,0); G2 cc = (2, 3/2); G3 residual 8; G4 k-table with det scaling).
+
+## Build outcome (increment C, landed 2027-01-01 — cluster complete)
+
+Increment C shipped as experiment 6 in `src/lattice_energies.rs` (`exp6_omega_bridge`, wired into the station display and consistency gate). Decisions and conventions it fixed:
+
+- **Home.** lattice_energies — the station owns the ℤ[ω] arithmetic, and C is a cross-link rather than new machinery (per this plan's own framing); `distance_sets` was not touched. The synthesis lives in exp6's E3/E4/cross-link text: thread 1's ramified-prime element (1−ω), N = 3, IS thread 2's equilateral-triangle side, and the vanishing centroid forces equilibrium onto identity.
+- **Checks.** E1 cube roots exact (ω³ = 1, (ω²)³ = 1, ω·ω = (−1,−1) — the basis relation as an integer pair); E2 units concyclic about the identity (norms all 1, mutual 120°); E3 equilateral, sides² all 3 — the ramified certificate ((1−ω)² = −3ω = (−ω)·3, N(−ω) = 1) re-derived independently of exp5; E4 centroid vanishes exactly (equilibrium FORCED to identity — structural, vs G1/G2's possible-but-not-generic coincidence); E5 ω-rotation is an origin-fixing isometry cycling the perspectives ("where, not who" made exact).
+- **Arithmetic.** New `Eis::sub` completes the arithmetic surface; no floats, all exact integer pairs.
+- **Version.** Stays 0.0.2 — same policy-faithful reasoning as increment B: patch bumps remain owner-directed, and A+C share the unreleased 0.0.2. If a cluster-level bump is wanted, 0.0.3 covers both.
+- **Terminology ruling applied.** Exp6 text uses place/perspective vocabulary throughout; "observer" appears only in the historical source-chat reference. E5 is the ruling's mathematical content: transitive ω-symmetry means perspective identity drops out of the mathematics.
+- **Verification.** 5 new tests (station suite 21/21, full lib 633/633 green); station run verified end-to-end — every displayed value matches this doc's G5 row.
