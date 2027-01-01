@@ -5130,3 +5130,15 @@ tail — the TMARK2 lifecycle arc (spec `walkledger-spec-tmark2.md`) continues a
 inc 9: endpoint-gate discharge (slot-7 writer scan along corridor 25–89 + @10
 zero-width entry anchor) then the R-phase consumption side. Both rulings above
 queue behind it.
+
+**Addendum (same session, post-ruling): inc 9 grounding outcome.** The first probe of the
+TMARK2 arc (`lean/probe-stk7-geometry.lean`, commit `d3b431d`) falsified the spec's planned
+"endpoint-gate discharge" route: POST_S(89) is visited once per orbit with BOTH inc-8 handoff
+gates failing (@10 mode-bit-false, @7 BRUN undrained — BRUN drains only at label 130 in region
+B, which follows A). The general seeding fact lives at B DRIVER(130): k+1 visits drain BRUN one
+item per B-cycle, visit k+1 seeds @4 := true::t → R-BRANCH(132). Full empirical route +
+re-scoped increment list: `walkledger-spec-tmark2.md` inc-9 amendment. Consequence for this
+session's track: the M3 emission-loop work at this stage is dominated by cell-cycle closure
+infrastructure (B / rMat / rDrain step facts — explicitly unlanded per WalkLedger's gap
+inventory), which exceeds the spec's original "medium — 3–5 increments" sizing. Sequencing
+checkpoint raised to the owner.
