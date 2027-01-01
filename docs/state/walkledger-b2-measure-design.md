@@ -669,6 +669,17 @@ carry no step facts and the full cells(R)=T+1 claim needs a slot-4 invariance ba
 > cells(R)=T+1: B-driver seed handoff (`wl_A_region_exit` zero-width branch → DRIVER(130)) +
 > `wl_bdriver_none_step` composition.
 
+> **Update 11 (2027-01-01, skeleton-stitch arc inc 8 — B-driver seed handoff):** `wl_post_s_bseed_tmark2`
+> lands the spec-tmark2 inc-7 remaining item: POST_S(89) carrying @4 = t with zero-width @10 condition +
+> BRUN@7 = [] ⇒ wlOrbit 2 reaches R-BRANCH(132) with @4 = `true :: t` — the +1 seed of cells(R)=T+1.
+> δ(89) zero-width branches update ONLY slot 10 (@4/@7 ride through); strengthened
+> `wl_bdriver_none_step_tmark2` makes the seed conjunct explicit (witness already had the shape). Orbit
+> glue via `wl_orbit_succ` ×2 + `wl_orbit_add` — pattern note: `show wlOrbit (1 + 1)` first, a bare
+> literal `2` misses the `N + M` rewrite pattern. Axioms clean [propext, Classical.choice, Quot.sound];
+> probe-e ~1 s; checkpoint lean/probe-e-bseed-handoff.lean. Remaining for cells(R)=T+1: endpoint-gate
+> discharge (@10/@7 at the corridor endpoint — entry-anchor territory; a slot-7 writer scan along 25–89
+> would decide @7 threading) + R-phase consumption side (R_DRIVER(155)).
+
 **inc 6e (2026-12-20, Spec 4 item 2):** L→A transition reachability. CONST_DRAIN_A(161) δ coverage
 (`wl_const_drain_a_some_gen` discard step + `wl_const_drain_a_none_gen` → A-ENTRY(79)) +
 `wl_const_drain_a_reaches_79` (induction on CONST@16; nil = one none-step, cons = discard step + IH)

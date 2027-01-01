@@ -144,6 +144,22 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > `wl_prelude_reaches_mat_p26_reg`). Remaining for cells(R)=T+1: B-driver seed handoff
    > (`wl_A_region_exit` zero-width branch → DRIVER(130)) + `wl_bdriver_none_step` composition.
 
+   > **Amendment (2027-01-01, inc 8 — B-driver seed handoff):** The remaining item landed —
+   > `wl_post_s_bseed_tmark2`: POST_S(89) carrying TMARK2@4 = t, zero-width GENFUEL@10 condition
+   > (@10 = [] or head true), BRUN@7 = [] ⇒ `wlOrbit 2` reaches R-BRANCH(132) with @4 = `true :: t` —
+   > the +1 seed of cells(R)=T+1. Composition: δ(89) zero-width branches (`wl_post_s_none_gen` /
+   > `wl_post_s_true_gen`; both update ONLY slot 10, so @4/@7 ride through — slot reads via
+   > `simp [Function.update]`, Fin-literal disequalities decide outright) + strengthened
+   > `wl_bdriver_none_step_tmark2` (seed conjunct `c'.stk 4 = true :: cfg.stk 4` explicit — the old
+   > statement left it inside the witness; proof mirrors the key-lemma shaped-form pattern) + orbit glue
+   > (`wl_orbit_succ` ×2 + `wl_orbit_add`; pattern note: the goal must be `show`n as `wlOrbit (1 + 1)`
+   > — a bare literal `2` does not match the `N + M` rewrite pattern). Axioms clean
+   > [propext, Classical.choice, Quot.sound] (in-file receipts); probe lean/probe-e-bseed-handoff.lean
+   > (~1 s). **Remaining for cells(R)=T+1**: endpoint-gate discharge (@10 zero-width + @7 = [] at the
+   > corridor endpoint — entry-anchor territory; a slot-7 writer scan along 25–89 would decide whether
+   > @7 threads from entry, cf. inc 7's `orbit_26_nonempty` lift) + the R-phase consumption side
+   > (R_DRIVER(155) orbit eating the seeded markers).
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
