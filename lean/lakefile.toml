@@ -74,3 +74,6 @@ name = "TensorRankCertificates"
 
 [[lean_lib]]
 name = "ThreeObserversCertificates"
+
+[[lean_lib]]
+name = "ProjectionConvexCertificates"
