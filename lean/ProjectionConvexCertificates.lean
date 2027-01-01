@@ -58,9 +58,12 @@ Fidelity notes:
   strengthening. Per-n determinants use kernel `decide` over ℤ matrices (never ℚ division).
 
 Deferred increments (recorded in the audit doc):
-- Projection-body certificates (c_d = (d+1)·d^d/d!, R_n(Q_n) = 2ⁿ, Brannen counterexample
-  ratio 5588869/5505024 > 1) and cone-lift structural checks.
+- Cone-lift structural checks (`cone_lifts.rs`, cluster plan checkpoint family 3).
 - Family-enumeration mirror + anchor polar-vertex mirrors (square↔diamond, cube↔octahedron).
+- Petty-bound comparisons (`petty_comparison`): n=4 exact rational part is display material;
+  n=5 needs the attributed π < 355/113 bound — mathlib's 20-digit pi bounds could carry it.
+- Product-identity multiset check (`product_identity_t2`): structurally trivial (both sides
+  built by the same recipe); its content reduces to the d=2 facet certificate above.
 -/
 
 open Nat
@@ -358,3 +361,167 @@ theorem santalo_product_n5 :
 #print axioms santalo_cert_n5
 #print axioms santalo_product_n2
 #print axioms santalo_product_n5
+
+-- ===========================================================================
+-- Increment 3 — projection-body certificates (paper 05)
+-- Mirror of `projection_bodies.rs`: facet Gram identities, projection ratios,
+-- the dim-2 hexagon anchor, and the Brannen counterexample chain.
+-- ===========================================================================
+
+-- ---------------------------------------------------------------------------
+-- Claim 1 — simplex facet Gram identity det(G_F) = |â_F|², d = 2..6, plus
+-- Minkowski closure Σâ_F = 0. Mirrors `verify_simplex_facets` + the test
+-- `simplex_facet_gram_identity_d2_to_d6`.
+-- ---------------------------------------------------------------------------
+
+set_option maxRecDepth 4000 in
+theorem facet_cert_d2 :
+    -- T_2: 2 coordinate facets (Gram = I, det 1 = |−eᵢ|²) + slanted facet
+    -- (Gram = I+J, det 2 = |𝟙|²); Minkowski closure Σâ_F = 0.
+    (Matrix.det (!![1] : Matrix (Fin 1) (Fin 1) ℤ) = 1) ∧
+    (Matrix.det (!![1] : Matrix (Fin 1) (Fin 1) ℤ) = 1) ∧
+    (Matrix.det (!![2] : Matrix (Fin 1) (Fin 1) ℤ) = 2) ∧
+    ((-1) + (0) + (1) = 0) ∧
+    ((0) + (-1) + (1) = 0) := by decide
+set_option maxRecDepth 4000 in
+theorem facet_cert_d3 :
+    -- T_3: 3 coordinate facets (Gram = I, det 1 = |−eᵢ|²) + slanted facet
+    -- (Gram = I+J, det 3 = |𝟙|²); Minkowski closure Σâ_F = 0.
+    (Matrix.det (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1) ∧
+    (Matrix.det (!![2, 1; 1, 2] : Matrix (Fin 2) (Fin 2) ℤ) = 3) ∧
+    ((-1) + (0) + (0) + (1) = 0) ∧
+    ((0) + (-1) + (0) + (1) = 0) ∧
+    ((0) + (0) + (-1) + (1) = 0) := by decide
+set_option maxRecDepth 4000 in
+theorem facet_cert_d4 :
+    -- T_4: 4 coordinate facets (Gram = I, det 1 = |−eᵢ|²) + slanted facet
+    -- (Gram = I+J, det 4 = |𝟙|²); Minkowski closure Σâ_F = 0.
+    (Matrix.det (!![1, 0, 0; 0, 1, 0; 0, 0, 1] : Matrix (Fin 3) (Fin 3) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0; 0, 1, 0; 0, 0, 1] : Matrix (Fin 3) (Fin 3) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0; 0, 1, 0; 0, 0, 1] : Matrix (Fin 3) (Fin 3) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0; 0, 1, 0; 0, 0, 1] : Matrix (Fin 3) (Fin 3) ℤ) = 1) ∧
+    (Matrix.det (!![2, 1, 1; 1, 2, 1; 1, 1, 2] : Matrix (Fin 3) (Fin 3) ℤ) = 4) ∧
+    ((-1) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (-1) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (-1) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (-1) + (1) = 0) := by decide
+set_option maxRecDepth 4000 in
+theorem facet_cert_d5 :
+    -- T_5: 5 coordinate facets (Gram = I, det 1 = |−eᵢ|²) + slanted facet
+    -- (Gram = I+J, det 5 = |𝟙|²); Minkowski closure Σâ_F = 0.
+    (Matrix.det (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] : Matrix (Fin 4) (Fin 4) ℤ) = 1) ∧
+    (Matrix.det (!![2, 1, 1, 1; 1, 2, 1, 1; 1, 1, 2, 1; 1, 1, 1, 2] : Matrix (Fin 4) (Fin 4) ℤ) = 5) ∧
+    ((-1) + (0) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (-1) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (-1) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (-1) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (0) + (-1) + (1) = 0) := by decide
+set_option maxRecDepth 4000 in
+theorem facet_cert_d6 :
+    -- T_6: 6 coordinate facets (Gram = I, det 1 = |−eᵢ|²) + slanted facet
+    -- (Gram = I+J, det 6 = |𝟙|²); Minkowski closure Σâ_F = 0.
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, 1, 0, 0; 0, 0, 0, 1, 0; 0, 0, 0, 0, 1] : Matrix (Fin 5) (Fin 5) ℤ) = 1) ∧
+    (Matrix.det (!![2, 1, 1, 1, 1; 1, 2, 1, 1, 1; 1, 1, 2, 1, 1; 1, 1, 1, 2, 1; 1, 1, 1, 1, 2] : Matrix (Fin 5) (Fin 5) ℤ) = 6) ∧
+    ((-1) + (0) + (0) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (-1) + (0) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (-1) + (0) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (-1) + (0) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (0) + (-1) + (0) + (1) = 0) ∧
+    ((0) + (0) + (0) + (0) + (0) + (-1) + (1) = 0) := by decide
+
+-- ---------------------------------------------------------------------------
+-- Claim 2 — simplex projection ratio R_d(T_d) = c_d = (d+1)·d^d/d!, d = 2..6.
+-- Mirrors `simplex_ratio` assembly: |ΠT_d| = (d+1)/((d−1)!)^d, |T_d| = 1/d!,
+-- R_d = |ΠT_d|/|T_d|^(d−1). The extrusion identity feeding |ΠT_d| for d ≥ 3 is
+-- an attributed input of the station; dim 2 is independently anchored below.
+-- ---------------------------------------------------------------------------
+
+theorem ratio_d2 :
+    (((3 : ℚ) / (Nat.factorial 1 : ℚ) ^ 2) /
+        ((1 / (Nat.factorial 2 : ℚ)) ^ 1)) =
+      ((3 * (2 : ℚ) ^ 2) / (Nat.factorial 2 : ℚ)) := by norm_num
+theorem ratio_d3 :
+    (((4 : ℚ) / (Nat.factorial 2 : ℚ) ^ 3) /
+        ((1 / (Nat.factorial 3 : ℚ)) ^ 2)) =
+      ((4 * (3 : ℚ) ^ 3) / (Nat.factorial 3 : ℚ)) := by norm_num
+theorem ratio_d4 :
+    (((5 : ℚ) / (Nat.factorial 3 : ℚ) ^ 4) /
+        ((1 / (Nat.factorial 4 : ℚ)) ^ 3)) =
+      ((5 * (4 : ℚ) ^ 4) / (Nat.factorial 4 : ℚ)) := by norm_num
+theorem ratio_d5 :
+    (((6 : ℚ) / (Nat.factorial 4 : ℚ) ^ 5) /
+        ((1 / (Nat.factorial 5 : ℚ)) ^ 4)) =
+      ((6 * (5 : ℚ) ^ 5) / (Nat.factorial 5 : ℚ)) := by norm_num
+theorem ratio_d6 :
+    (((7 : ℚ) / (Nat.factorial 5 : ℚ) ^ 6) /
+        ((1 / (Nat.factorial 6 : ℚ)) ^ 5)) =
+      ((7 * (6 : ℚ) ^ 6) / (Nat.factorial 6 : ℚ)) := by norm_num
+
+-- ---------------------------------------------------------------------------
+-- Claim 3 — cube projection ratio R_n(Q_n) = 2ⁿ, n = 2..5. Mirrors
+-- `cube_projection`: |ΠQ_n| = (2·2^(n−1))^n, |Q_n| = 2ⁿ, R_n = |ΠQ_n|/|Q_n|^(n−1).
+-- ---------------------------------------------------------------------------
+
+theorem cube_ratio_n2 :
+    ((((2 * 2 ^ 1 : ℚ)) ^ 2) / ((2 ^ 2 : ℚ) ^ 1)) = (2 ^ 2 : ℚ) := by norm_num
+theorem cube_ratio_n3 :
+    ((((2 * 2 ^ 2 : ℚ)) ^ 3) / ((2 ^ 3 : ℚ) ^ 2)) = (2 ^ 3 : ℚ) := by norm_num
+theorem cube_ratio_n4 :
+    ((((2 * 2 ^ 3 : ℚ)) ^ 4) / ((2 ^ 4 : ℚ) ^ 3)) = (2 ^ 4 : ℚ) := by norm_num
+theorem cube_ratio_n5 :
+    ((((2 * 2 ^ 4 : ℚ)) ^ 5) / ((2 ^ 5 : ℚ) ^ 4)) = (2 ^ 5 : ℚ) := by norm_num
+
+-- ---------------------------------------------------------------------------
+-- Claim 4 — independent dim-2 anchor: ΠT₂ is a hexagon of area 3. Mirrors
+-- `anchor_projection_simplex_2d` + test `triangle_area_anchor_d2`: generators
+-- (−e₁, −e₂, 𝟙); the 8 subset sums are (0,0), (−1,0), (0,−1), (−1,−1), (1,1),
+-- (0,1), (1,0), (0,0) — exactly two at the origin, six distinct nonzero
+-- vertices; angular sort around 0 gives the order below; shoelace = 6, area 3.
+-- ---------------------------------------------------------------------------
+
+theorem hexagon_anchor :
+    List.Nodup [(1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1), (0, -1)] ∧
+    ((1 * 1 - 1 * 0) + (1 * 1 - 0 * 1) + (0 * 0 - (-1) * 1) +
+     ((-1) * (-1) - (-1) * 0) + ((-1) * (-1) - 0 * (-1)) + (0 * 0 - 1 * (-1)) = 6) ∧
+    ((6 : ℚ) / 2 = 3) := by
+  refine ⟨?_, ?_, ?_⟩
+  · decide
+  · decide
+  · norm_num
+
+-- ---------------------------------------------------------------------------
+-- Claim 5 — Brannen counterexample chain: c₁₀²/c₂₀ = 5588869/5505024 > 1.
+-- Mirrors `counterexample_ratio` + test `brannen_counterexample_chain`: the
+-- derivation c₁₀²/c₂₀ = 11²·C(20,10)·10²⁰/(21·20²⁰) = 121·C(20,10)/(21·2²⁰)
+-- uses links (i) and (ii); the fraction equals the paper's 22355476/22020096
+-- (= 4·5588869/4·5505024 reduced). All equalities cross-multiplied over ℕ —
+-- never kernel decide on ℚ division.
+-- ---------------------------------------------------------------------------
+
+theorem brannen_chain :
+    Nat.choose 20 10 * (Nat.factorial 10) ^ 2 = Nat.factorial 20 ∧
+    2 ^ 20 * 10 ^ 20 = 20 ^ 20 ∧
+    121 * Nat.choose 20 10 = 22355476 ∧
+    21 * 2 ^ 20 = 22020096 ∧
+    22355476 * 5505024 = 5588869 * 22020096 ∧
+    5588869 > 5505024 := by decide
+
+#print axioms facet_cert_d2
+#print axioms facet_cert_d6
+#print axioms ratio_d2
+#print axioms ratio_d6
+#print axioms cube_ratio_n2
+#print axioms cube_ratio_n5
+#print axioms hexagon_anchor
+#print axioms brannen_chain
