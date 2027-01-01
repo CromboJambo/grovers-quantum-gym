@@ -5236,3 +5236,19 @@ declaration. **Next increment (inc 13 — route-fact assembly)**: (a) drain-pipe
 (b) `wl_B_fuel_iterate` @4 seed conjunct (B cell-unit labels {117–129, 131} non-writers);
 then compose the full route fact POST_S(89)@4=t ∧ reg.B=none ⇒ DRIVER_B(130) with both preserved
 — the input B.3 correspondence needs for cells(R)=T+1 (Addendum 3 item 5, leg 4a critical path).
+
+**Addendum 5 (same session, post-inc-13): inc 13 landed — the route-stitch arc is complete.**
+12 declarations spliced into WalkLedger (inc 13 section after inc 12; probe provenance
+`lean/probe-aroute-post89.lean`; `lake build WalkLedger` green; axioms [propext, Classical.choice,
+Quot.sound] on every declaration). Headline **`wl_A_post_89_route_tmark2`**: POST_S(89) with
+reg.B = none ∧ TMARK2@4 = tmark2 ⇒ some orbit reaches DRIVER_B(130) with reg.B = none and @4 =
+tmark2 — all three POST_S branches covered ungated (zero-width nil/true exit in one step; dual-fuel
+runs the drain pipeline + inc-12 iteration), no @10 conjunct (nothing downstream of DRIVER_B reads
+it). Also landed: `wl_B_fuel_iterate_tmark2` — @4 survives B's fuel consumption (cell-path bridge
+`wl_b_cellpath_nonwriter4` + visit-consume mirror riding `wl_orbit_tmark2_const_nonwriters`), so
+the none-step handoff seeds R with exactly T+1 markers. Correction recorded in the spec: the
+inc-13 proposal's "89 → 87×3 → 88×3 → …" segment description was a garbled grounding trace; the
+real pipeline is 89 →(1 step)→ 87 →rfwd→ 88 →scr→ 86 →push→ 85 →runw→ 116. **Next increment
+(inc 14)**: compose the seeding chain (route fact + B iteration + none-step handoff → R consumption
+accounting) and scope the B.3 per-region cell-count correspondence — the last WalkLedger-side input
+to leg 4a's M3′c-2 families.

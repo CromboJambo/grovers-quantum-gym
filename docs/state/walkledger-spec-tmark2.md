@@ -272,6 +272,32 @@ seed conjunct (B cell-unit labels {117–129, 131} non-writers — mechanical); 
 route fact: POST_S(89) with reg.B = none ∧ TMARK2@4 = tmark2 ⇒ DRIVER_B(130) with both preserved —
 the input B.3 correspondence needs for cells(R)=T+1 (design doc §9.38 Addendum 3, leg 4a critical path).
 
+> **Amendment (2027-01-01, inc 13 — route-fact assembly LANDED).** Both pieces landed and were
+> spliced into WalkLedger (inc 13 section after inc 12; probe provenance `lean/probe-aroute-post89.lean`;
+> all green, axioms [propext, Classical.choice, Quot.sound] on every declaration). Correction to the
+> proposal's segment description: the pipeline is POST_S(89) →(1 step)→ AW_A(87) →rfwd→ AW_B(88)
+> →scr→ BF_B(86) →push→ BF_A(85) →runw→ MAT_SEL(116) — the "×3"/"×2" multiplicities above were a
+> garbled grounding trace, not label counts. Landed: (a) the three `_reg` drains extended with a
+> trailing TMARK2@4 conjunct + `wl_A_drain_pipeline_exit_reg_tmark2` (drain labels {85–88} off the
+> writer set; successor update towers touch only the drained slot + @10/@11, so slot-4 read-offs
+> reduce by kernel computation — no preservation lemma needed inside the drains); (b)
+> **`wl_B_fuel_iterate_tmark2`** — @4 = tmark2 survives B's fuel consumption (bridge
+> `wl_b_cellpath_nonwriter4`: cell path {117–129} ∪ {131} off the writer set; visit-consume mirror:
+> first step updates @7 only, tail carried by `wl_orbit_tmark2_const_nonwriters`). Headline:
+> **`wl_A_post_89_route_tmark2`** — POST_S(89) with reg.B = none ∧ TMARK2@4 = tmark2 ⇒ DRIVER_B(130)
+> with both preserved, all three POST_S branches covered ungated (zero-width nil/true exit in one
+> step via `wl_post_s_none_gen`/`wl_post_s_true_gen`; dual-fuel runs pipeline + iteration). Design
+> note: no @10 conjunct — the dual-fuel path arrives with @10 = [] for free, zero-width branches
+> arrive with @10 = rest, and nothing downstream of DRIVER_B reads @10 (B keys on BRUN@7; the
+> none-step handoff pushes TMARK2@4). The route-stitch arc is complete end-to-end: prelude legs →
+> POST_S(89) → route fact → B fuel iteration → none-step handoff seeds R with T+1 markers.
+
+**Next increment (inc 14 — seeding-chain composition + B.3 scoping)**: compose the landed pieces
+into the cells(R)=T+1 seeding chain (route-fact arrival at 130 + `wl_B_fuel_iterate_tmark2` +
+none-step handoff `wl_bdriver_none_step` with @4 := true :: t → R-region consumption accounting),
+then scope the B.3 per-region cell-count correspondence (design doc §9.38 Addendum 3 item 5) — the
+last WalkLedger-side input to leg 4a's M3′c-2 families.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
