@@ -1,4 +1,3 @@
-module
 import Mathlib.Data.Nat.Totient
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Real.Basic

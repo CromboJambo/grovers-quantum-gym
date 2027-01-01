@@ -1,4 +1,3 @@
-module
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Data.Real.Basic
 import Mathlib.Tactic

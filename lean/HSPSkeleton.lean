@@ -22,7 +22,8 @@ This elevates the computational verification in src/grover_coset_search.rs from
 "checked on this instance" to "proven for all equivariant skeleton functions."
 -/
 
-import ConcreteGroups
+import Mathlib.GroupTheory.SpecificGroups.Dihedral
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.GroupTheory.QuotientGroup.Basic

@@ -1,4 +1,3 @@
-module
 import Mathlib
 
 /-! # TensorRankCertificates — Strassen ⟨2⟩ identity certificates for `tensor_rank_geometry`

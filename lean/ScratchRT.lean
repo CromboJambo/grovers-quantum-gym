@@ -1,4 +1,3 @@
-module
 
 /-
 P vs NP: Formalization in Lean 4

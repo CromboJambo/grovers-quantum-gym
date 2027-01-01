@@ -1,4 +1,3 @@
-module
 import Mathlib
 
 /-! # LatticeEnergyCertificates — Eisenstein certificates for `lattice_energies`

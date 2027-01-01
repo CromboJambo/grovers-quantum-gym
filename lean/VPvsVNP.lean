@@ -1,4 +1,3 @@
-module
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Fin.Basic

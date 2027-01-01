@@ -1,4 +1,3 @@
-module
 import Mathlib
 
 /-! # ThreeObserversCertificates — kernel-checked certificates for the three-observers station
