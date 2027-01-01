@@ -1,0 +1,1901 @@
+                  The arithmetic tensor curve
+                                   A guide to Papers I–XXIX
+                                   OpenAI   December 30, 2026
+
+
+Overview
+Let F be a number field. We construct a stack CF which we call the arithmetic tensor
+curve of F (although it is not an algebraic curve in the usual sense). It has several features
+of Deninger’s proposed foliated dynamical system attached to Spec OF (the Arakelov
+compactification of Spec OF ) [23, pp. 168–169, 180–181]. In particular it carries an action
+of R, the time flow. Write ϕx for flow by time x. On isomorphism classes of marked
+positions, each prime v of norm qv gives a closed orbit of period log qv , and each archimedean
+place gives a fixed point.
+    The construction uses asymptotic tensor geometry. We fix an admissible Euclidean
+tensor price on rational tensors and construct the stacks for all F as compatible covers of
+CQ , equipped with flows, arithmetic sections and degrees.
+    Deninger’s proposal is motivated by the analogy with a smooth projective geometrically
+connected curve C/Fq . The f geometric points over a closed point v of degree f form one
+orbit under the q-power Frobenius Fr. Join each z to Fr z by an oriented interval of length
+log q. The resulting circle has length f log q = log |κ(v)|.
+
+                   z
+
+                                                                                                 ∞
+                 3 log q                     log 2       log 3             log 5          ···
+          Fr z             Fr2 z                                                                fixed
+
+
+   A closed point of degree 3 on C                   Orbits at 2, 3, 5, . . . , ∞ on CQ
+
+
+   In Weil’s generalization [90] of Riemann’s explicit formula [72] to the Dedekind zeta
+function ζF , the terms at v occur at multiples of log qv . Deninger proposed to interpret
+                                                                                1 (C , Q )
+them as successive returns along a closed orbit. He envisaged an analogue of Hét   Fq   ℓ
+on which the generator of the flow would have the nontrivial zeros of ζF as eigenvalues. If
+the generator is 12 + iD with D self-adjoint on a Hilbert space, all these zeros have real
+part 12 . This is Deninger’s version of the Hilbert–Pólya strategy [69, 24].
+   We construct a Hilbert space whose inner product comes from a height pairing. We
+use it to carry out the Hilbert–Pólya strategy for the generalized Riemann hypothesis for
+Hecke L-functions. The count of zeros uses the Riemann hypothesis for Dedekind zeta
+functions and Artin holomorphy.
+   We realize the global Langlands group as the group ZF of motions. To each unitary
+cuspidal representation of GLn (AF ) we attach a unitary local system of rank n on CF ,
+equivariant for the flow. We use it to prove the generalized Ramanujan conjecture and
+the grand Riemann hypothesis. For L-algebraic cuspidal representations we obtain a
+correspondence with irreducible geometric Galois representations.
+   For an abelian variety A/F we realize A(F ) ⊗ C as the space of stationary harmonic
+one-forms on CF with coefficients in the first homology of A. The inner product induced
+by a polarization recovers the Néron–Tate pairing. Later sections treat geometric origin,
+transfer for reductive groups, integral cohomology and dependence on the tensor price.
+
+                                               1
+                  1. The arithmetic tensor curve and its spectrum                           2
+
+
+1.1. The curve and its square
+On C ×Fq C the graph of the q m -power Frobenius meets the diagonal in C(Fqm ). With
+C̄ = CFq and Φ the geometric Frobenius, the trace formula gives
+                    ∑︂
+                            deg v = 1 + q m − tr Φm | Hét
+                                                       1
+                                                 (︁                 )︁
+                                                           (C̄, Qℓ ) ,      ℓ ∤ q.        (1)
+                  deg v|m
+
+Weil [88, 89] adapted Severi’s theory of correspondences on the square [81] to prove that
+                                               √
+all the eigenvalues on H 1 have absolute value q.
+    Manin [55] asked for absolute Cartesian powers of Spec Z. On Spec Z×Z Spec Z = Spec Z
+the two projections coincide. We take Cartesian powers of the arithmetic tensor curve CF ,
+so that on CF2 we can apply the flow to one factor while fixing the other.
+Arithmetic bundles. We construct CF from arithmetic bundles. An arithmetic system
+has an exact tensor functor B ↦→ Bη from coherent objects to generic fibers, with a degree
+on the former and a rank on the latter. An arithmetic bundle is a coherent object with no
+nonzero subobject of rank zero (I, §4.1). Over k(D) this is torsion-freeness in Coh(D), so
+we recover vector bundles on the smooth complete curve D. Over a number field we can
+think of a bundle as an Arakelov structure on its generic fiber.
+The tensor price. When the indices of a nonzero rational matrix M are at distance d,
+d log rank M adds under tensor products at fixed sites and cannot increase under separate
+linear maps. A Euclidean tensor price [60] extends these rules to tensors via Strassen’s
+asymptotic spectrum [84]. Its planar restriction over Q is a geometric tensor functional [66].
+    Following Rodgers [73] we define admissibility by a test at 2. Admissible prices exist
+and extend to F . Fix sites and an F -tensor T ̸= 0. Suppose that for arbitrarily large k, at
+each place v in a finite set S an F -tensor approximates T ⊗k to relative error ≤ e−kav and
+saves at least kδ in price, with δ, av > 0 fixed. Then v∈S [Fv : Qv|Q ]av /[F : Q] ≤ h(T ) for
+                                                      ∑︁
+
+the logarithmic projective height (Euclidean at infinity, sup elsewhere) (I, Theorem 2.2).
+The curve. This bound gives bundles with compatible evaluations at all places. From
+finitely many commuting operators we form commutative rings of coordinates by a double
+commutant condition at each evaluation, allowing auxiliary tensor factors. We take the
+union over finite sets of tensor factors, invert the reindexing arrows and identify pairs of
+positions in the closure of the diagonal (I, §§21.3–21.7).
+    We use the trivial Grothendieck topology on affine tests equipped with positions and
+evaluations of tuples. On the presheaf Y of positions, time translation commutes with the
+action of a compact group K ↠ GQ . Let KF be the preimage of GF = Gal(Q/F ). Taking
+stack quotients by the constant groups in the presheaf topos gives
+
+                   CF = [KF \Y ] −→ [K\Y ] = CQ ,             CFn ≃ [KFn \Y n ].
+                                                                             k
+On a test T the groupoid CF (T ) has objects y ∈ Y (T ) and arrows y −
+                                                                     → ky, k ∈ KF . In the
+group of motions ZF = R × KF , the R-factor induces the flow on CF (I, Theorem 1.2).
+We compute cyclic intersection numbers on its powers (IV, Theorem 18.6).
+Related work. Scholze [77, p. 86] constructs a Frobenius flow on the Gestalt [M (Z)]Berk .
+In logarithmic time R≥0 acts with period log p on [M (Fp )]Berk . In his notes on shtukas [79,
+§4.4] he proposes an analytic stack (Spec Z)Weil
+                                            S . The quotient of the locus 0 < |p| < 1 by
+the flow should be the Fargues–Fontaine curve [29] for Qp relative to S. A local comparison
+with CQ remains open.
+                    1. The arithmetic tensor curve and its spectrum                          3
+
+
+1.2. The Hilbert space of harmonic one-forms
+Write H for the Hilbert space of harmonic one-forms on Y . The forms on CF with trivial
+coefficients pull back to HKF . To give an idea of these spaces, we describe their analogues
+for the curve C/Fq .
+
+The function field analogy
+Fix an identification Qℓ ≃ C and put H 1 (C̄) = Hét
+                                                   1 (C̄, Q ). By (1), the numerator of ζ (s)
+                                                           ℓ                             C
+            −s       1
+is det(1 − q Φ | H (C̄)). One Frobenius eigenvalue α gives infinitely many zeros, all the
+solutions of q s = α. To see these zeros individually we use the following analogue of HKF ,
+
+                                    L2 [0, log q), H 1 (C̄) .
+                                        (︁                  )︁
+
+
+By Weil’s theorem we can make q −1/2 Φss unitary for a Hermitian norm, where Φss is the
+semisimple part of Φ. Extend u from the interval to R by u(y + log q) = q −1/2 Φss u(y). Let
+
+                                  (Tx u)(y) = ex/2 u(y + x).
+
+Then Tlog q = Φss . For Φss w = αw and q s = α, the function e(s−1/2)y w has eigenvalue
+esx under Tx . As w runs through an orthogonal eigenbasis we get a Fourier basis. The
+generator thus has each zero of ζC as an eigenvalue with the right multiplicity (cf. Deninger’s
+construction in [31, §4.2]).
+    We now vary the coefficients. For a lisse ℓ-adic sheaf on a dense open of C, Grothendieck’s
+trace formula [34, Theorem 5.1] computes the Euler product on the open by cohomology
+with compact support. To include the other places we take the direct image on C, whose
+stalks there are the inertia invariants. In the analogue of H we keep the interval [0, log q)
+and replace H 1 (C̄) by
+                                             L∨
+                                   ⨁︂
+                                                   1
+                                              b ⊗ H (C̄, j∗ L).
+                                   ˆ︃
+                                      [L]
+
+Here b is a geometric generic point. We sum over irreducible lisse Qℓ -sheaves on dense opens
+j : U ↪→ C̄, up to generic isomorphism, whose classes have finite Frobenius orbit. The dual
+fiber gives multiplicity rank L as in the regular representation [70, proof of Theorem 6.4].
+We take the Hilbert sum for a choice of Hermitian norms.
+
+Elliptic families
+Over a number field there is no common time step log q. To construct H we return to an
+idea from the proof of the rank inequality ords=1 L(E, s) ≤ rank E(Q) [64, §1.3.3, §10].
+Over k(D), a point of a constant elliptic curve M/k gives a map P : D → M . From the
+exact functor P ∗ : Vect(M ) → Vect(D) we recover both the height deg P ∗ OM ([0]) and the
+coordinates of P as ratios of sections. More generally, Artin and Tate [85, §§3–4] used
+Néron’s description of heights by intersections on an elliptic surface.
+   We take M : y 2 = x3 − x over Q, for which [i] gives the complex structure on H. We
+imitate pullback by a Q-linear exact functor from Vect(M n ) to arithmetic bundles at a
+marked level, taking the trivial line to a bundle of positive rank. Such a functor is called a
+family in [64, Definition 10.7]. We can think of it as a synthetic point of M n .
+   To average points by addition on M we have to divide them by integers. We use
+compatible functors on the division tower of M n , with transition maps from m′ to m | m′
+given by multiplication by m′ /m.
+                   1. The arithmetic tensor curve and its spectrum                           4
+
+
+The height pairing
+A row x ∈ Q(i)n , called a mark, now specifies a point of the family. At each level m
+clearing the denominators, the integral row mx gives a map M n → M (II, §3.2).
+    Let B and B0 be the images under the functor at level m of (mx)∗ OM ([0]) and the
+trivial line, respectively. The height (deg B − deg B0 )/ rank B0 is quadratic in x. By placing
+two marked families on independent factors and polarizing the height, we obtain a positive
+semidefinite pairing on their real span. We divide out its null space and complete. Since
+the maps for refinement of the marked level are isometries, we define H as the completion
+of the union. Its vectors are represented by Cauchy sequences of linear combinations of
+marked families.
+                         Elliptic families in arithmetic bundles
+
+
+             Pair independent copies                      Evaluate by section maps
+            and complete in the norm                         and average points
+
+
+                                         h ↦→ b(h)
+                A Hilbert space H                       A section b(h) for each h ∈ H
+
+
+
+                     An isometry onto harmonic pairs of sections
+
+    To explain the horizontal arrow, suppose a point of height q gives the vector h. The
+difference of two independent placements of the point has height 2(q − ∥h∥2 ). Averaging n
+independent copies preserves h and divides q − ∥h∥2 by n. Consequently the limit in the
+height completion is independent of the placement, and gives a section b(h) on Y .
+    As in Deninger’s proposal for a Hodge star [24], the geometric pairings give an antiunitary
+J with J 2 = −1 and an alternating form with ω(h, Jh) = ∥h∥2 . With opposite components
+for complex multiplication on the complexified sections, h ↦→ (b+ (h), b− (Jh)) is an isometry
+onto the space of harmonic one-forms (II, Theorem 22.3).
+
+Counting the forms
+In order to determine the multiplicities in H, we prescribe orders of vanishing on sections,
+following Stepanov and Bombieri [83, 10]. Two conditions a time log p apart can coincide
+at p, affecting the degree of their common kernel.
+    Write P (x, k) for the order at time x and label k in a compact Lie quotient of K.
+Assume P ≥ 0 is bounded and Borel measurable with bounded time support, and that the
+                      ∫︁
+initial rank exceeds P (x, k) dx dk, where dk is Haar probability. Up to a term linear in
+the remaining rank, the negative of the normalized degree of the generic kernel is a sum,
+possibly infinite, over irreducible types ρ and frequencies t of
+                               ⃦∫︂                                  ⃦2
+                        mρ (t) ⃦
+                                     e(1/2+it)x P (x, k)ρ(k)−1 dx dk ⃦
+                                                                    ⃦
+                               ⃦                                          .
+                         2 ⃦                                         ⃦
+                                                                     HS
+Nonnegative ranks on all powers force mρ (t) to be integral. For instance mρ (t) = 3/2 at
+t ̸= 0 would give limiting rank (3/2)(1/2)(−1/2) on three copies.
+    Inflate ρ to K. The right action (x, k) ↦→ e(1/2+it)x ρ(k)−1 occurs mρ (t) times in H.
+Degree gives the upper bound, and the construction of independent copies the lower bound
+(II, Theorem 1.1).
+                    1. The arithmetic tensor curve and its spectrum                           5
+
+
+1.3. The trace formula and the Riemann hypothesis
+Since pullback by ϕx preserves rank and scales degree by ex , it scales the height pairing by
+ex as well. Thus e−x/2 ϕ∗x is unitary on HKF . By strong continuity we can write
+
+                                         e−x/2 ϕ∗x = eixD1
+
+for a self-adjoint operator D1 . To carry out the Hilbert–Pólya strategy we have to identify
+the eigenvalues of 12 + iD1 , the generator of pullback, with the nontrivial zeros of ζF .
+    To this end we average e−x/2 ϕ∗x against a smooth function h of compact support in
+x > 0, obtaining an operator of trace class. Write Lh(z) = 0∞ h(x)ezx dx and m(t) =
+                                                                 ∫︁
+
+dim ker(D1 − t). The analogue of (1) reads
+               ∑︂                                     ∑︂
+                    Iv (h) = Lh(− 21 ) + Lh( 12 ) −        m(t)Lh(it)    (IV, §2.4).
+                v                                     t
+
+On the right is the alternating trace in degrees zero, one and two. In degrees zero and two
+pullback acts on lines by 1 and ex , respectively. On the left each finite prime contributes
+once for each return,
+                                                  qv−j/2 h(j log qv ).
+                                               ∑︂
+                            Iv (h) = (log qv )
+                                                j≥1
+
+At a real place the fixed point contributes 0∞ e−x/2 h(x)/(1 − e−2x ) dx. At a complex place
+                                           ∫︁
+
+the denominator is 1 − e−x . Tests meeting time zero also see the discriminant.
+    Weil’s explicit formula [90, (11)] has the same local terms. In place of the degree-one
+sum it has the sum of Lh(s − 21 ) over the nontrivial zeros s of ζF , counted with multiplicity.
+    In fact we count the zeros independently of the construction of forms. Paper I uses
+the Riemann hypothesis for Dedekind zeta functions [61] and Artin holomorphy [58] in
+the finite Galois case. It combines degree formulas [67, Thm. 27.1] with elliptic curve
+measurements [65, §§8–9] (I, Theorem 8.8). Already this gives the divisor in ℜs > 0 for
+finite-image twists over F of tensor products of symmetric powers of non-CM elliptic curves
+over Q, in unitary normalization with bad and ramified factors omitted. All zeros there
+lie on the critical line. The pole order at 1 is the dimension of the invariants in the joint
+representation (I, Theorem 24.1).
+    For every unitary Hecke character χ of F we compare the degree formula with the
+classical explicit formula (II, §25). Let Dχ denote the analogous self-adjoint operator on
+forms with coefficients in χ. The comparison and the count of forms give the following
+result.
+
+Theorem (Generalized Riemann hypothesis). Every zero of the completed Hecke L-
+function ΛF (s, χ) has real part 12 , and
+
+              ords=1/2+it ΛF (s, χ) = dimC ker(Dχ − t)             (II, Theorem 1.2).
+
+Intersection with the diagonal. On Y × Y the graph of z meets the diagonal where
+zy = y. On CF × CF , the smooth time average above gives a class whose degree on
+the diagonal is the alternating trace (IV, Corollary 18.5). One suitable averaging profile
+supported in arbitrarily short time about zero, the compact markings and the intersection
+numbers of cycles of all lengths n ≥ 2 on Y n suffice to recover the spectrum with every
+unitary coefficient (IV, Theorem 1.3).
+                   1. The arithmetic tensor curve and its spectrum                          6
+
+
+Local parameters and the divisor with coefficients
+A unitary coefficient is a finite-dimensional continuous unitary representation V of
+ZF = R × KF . By the KF -action the constant sheaf V on Y descends to a local system
+on CF (I, Proposition 21.20). The R-action lifts the flow to this system.
+   For the Euler factor at v we restrict V to the stabilizer of a position over v. For any
+admissible price we can mark the curve so that for all F, v the stabilizers are
+                   WFv × SU(2)      (v finite),        WFv     (v archimedean).
+Here WFv is the local Weil group. At finite places we recover inertia Iv × 1 with its upper
+ramification filtration (III, Theorem 1.1).
+    Above p, time log p acts by arithmetic Frobenius on the inertia orbits of the sheets
+of CF → CQ . The cycle for v | p has length fv , the residue degree, so the period is
+fv log p = log qv (I, Theorem 21.16).
+Detecting the SU(2) factor. The elliptic curve y 2 + xy = x3 + p has split multiplicative
+reduction at p. On the associated plane the first two averaged return traces at p are
+p−1/2 , p−1 (III, Corollary 2.2). The average over inertia thus has nonzero image. Inertia
+fixes a line pointwise, hence the plane by unitarity and determinant one. If the action fac-
+tored through WQp , the traces would be tr B, tr(B 2 ) for a single B ∈ SL2 (C), contradicting
+tr(B 2 ) = (tr B)2 − 2 (III, Theorem 14.1).
+    Returning to an arbitrary V , write its restriction at v as k Ek ⊗ Symk C2 , where WFv
+                                                                ⨁︁
+
+acts on Ek . Each Symk C2 gives a monodromy block of length k + 1. For a lift Φv of
+arithmetic Frobenius we have
+                                            det(1 − qv−s−k/2 Φv | EkIv )−1 .
+                                       ∏︂
+                         Lv (V, s) =
+                                       k
+                            −j/2
+For the jth return put r = qv . Averaging u ∈ SU(2) with density det(1 − ru)−1 against
+Haar probability gives rk id/(k + 1) on Symk C2 . Thus the trace counts one end of the
+block. At time zero the whole block enters the conductor (III, Theorems 1.2 and 22.1).
+   On the curve we take forms with coefficients in V ∨ ,
+                                   HF1 (V ∨ ) = (H ⊗ V ∨ )KF .
+Pullback transports the coefficient back to the initial fiber. For Dχ we take V to be the
+pullback of χ̄ from the idèle class group. Write HFj (V ∨ )s for the forms in degree j on
+which time x acts by esx . For the completed function Λ(V, s) we obtain
+               ords Λ(V, · ) = dim HF1 (V ∨ )s − dim HF0 (V ∨ )s − dim HF2 (V ∨ )s        (2)
+(IV, Theorem 1.1). Degrees zero and two give poles on ℜs = 0, 1 respectively. Degree
+one gives every zero, with multiplicity. With Deninger’s scale 2π [23, (3)], multiplying
+the regularized alternating determinant in IV, Theorem 3.2 by 2[F :Q] dim V /2 Q(V )s/2 gives
+Λ(V, s) itself. The conductor Q(V ) includes |DF |dim V .
+Related work. Connes [14] interpreted the explicit formula as a trace formula. With
+Consani and Marcolli [17] he studied Weil positivity on the adèle class space. Connes and
+Consani constructed the square of the arithmetic site [15] and proposed a Riemann–Roch
+approach on the square of the scaling site [16].
+   In his proposal for shtukas, Scholze [79, Remark 4.7] asks for a theory of complex local
+systems that would include even nonalgebraic cuspidal representations. We now turn to
+the local systems on CF attached to such representations.
+                                 2. Langlands reciprocity                                      7
+
+
+2.1. The global Langlands group
+Langlands [53] proposed that the isobaric automorphic representations of GLn over F ,
+for varying n, should be parametrized by representations of a single group. In Kottwitz’s
+formulation [45, §12], this group is an extension of the global Weil group WF by a compact
+group and comes equipped with homomorphisms from the local Langlands groups.
+    We realize the global Langlands group as the group of motions ZF = R × KF of §1.1.
+Recall that a finite-dimensional unitary representation of ZF gives a unitary local system
+on CF equivariant for the flow. We first explain how the local parameters of an automorphic
+representation can be read off from such a system.
+
+Local parameters and the Frobenius convention
+Fix a place v of F and a position ξ over v in Y . By §1.3 we have an embedding
+                                                    ⎧
+                                                         Fv × SU(2)    v ∤ ∞,
+                                                    ⎨W
+                     ȷξ,F : Lv ↪→ ZF ,       Lv =
+                                                    ⎩WF
+                                                          v            v | ∞,
+
+with image the stabilizer of ξ. The composite with ZF → WF is induced by the localization
+WFv → WF .
+   Suppose v is finite. Choose a lift Φv ∈ WFv of arithmetic Frobenius. Then
+
+                                zv := ȷξ,F (Φv , 1) = (log qv , hv )
+
+fixes ξ. In other words, after flowing for time log qv we can bring ξ back to itself by hv ∈ KF .
+We call zv a first return over v.
+    To a unitary cuspidal automorphic representation π of GLn (AF ) we attach a represen-
+tation Vπ of ZF such that, at every unramified v, Vπ (zv ) belongs to the Satake conjugacy
+class of πv . We use the normalization of local reciprocity in which a uniformizer maps to
+geometric Frobenius. Accordingly we put Pπ := Vπ∨ .
+
+Theorem (Langlands correspondence for GLn ). The map π ↦→ Pπ is a bijection from
+unitary cuspidal automorphic representations of GLn (AF ) to irreducible continuous unitary
+representations of ZF of dimension n, up to isomorphism. At every place v we have
+
+                    recv (πv ) ≃ Pπ ◦ ȷξ,F   (VIII, Theorems 1.1 and 1.2).
+
+Here recv denotes the local Langlands correspondence. At finite places we extend the
+SU(2)-action algebraically to SL2 (C).
+The structure of ZF . As predicted by Arthur [2], the kernel of the projection ZF → WF
+is a product of simply connected compact simple groups (X.A, Theorem 1.1). Although
+Arthur expected the extension to be nonsplit, it admits a continuous splitting. For any
+fixed splitting, however, the primes where the resulting lifts of Frobenius are conjugate to
+the first returns have density zero (X, Theorem 1.2).
+    The group ZF over WF is independent of the choice of tensor price (see §7.2). For
+two such choices, consider local maps inducing the same localization WFv → WF . At an
+archimedean place they are conjugate. At a finite place we know this after restriction to
+⟨w⟩ × SU(2) for any w ∈ WFv . Whether one conjugation works for all w remains open. On
+each global orbit of simple factors, this condition can be tested by finitely many polynomial
+invariants of tuples of Weil–Deligne matrices (X, Theorem 1.3, Corollary 7.5).
+                                2. Langlands reciprocity                                  8
+
+
+2.2. Ramanujan and the grand Riemann hypothesis
+Let π be a unitary cuspidal automorphic representation of GLn (AF ). Recall that at a finite
+place v where πv is unramified, its Hecke eigenvalues determine a semisimple conjugacy
+class Av = Av (π) in GLn (C), the Satake parameter of πv . Write
+                                                         n
+                    Lv (s, π) = det(1 − qv−s Av )−1 =        (1 − αv,j qv−s )−1 .
+                                                        ∏︂
+
+                                                        j=1
+
+The Ramanujan conjecture predicts that the αv,j have absolute value 1. For example, for
+the cusp form ∆ this amounts to the bound |τ (p)| ≤ 2p11/2 proved by Deligne [19].
+    In order to formulate the conjecture at an arbitrary place v, recall that πv is the
+                                                              b
+Langlands quotient of the normalized induction from δj | det |vj , where the δj are unitary
+and square integrable modulo the center and b1 ≥ · · · ≥ br are real. Then πv is tempered
+if and only if all the bj vanish. This gives the following formulation of the generalized
+Ramanujan conjecture (cf. Langlands [53, §2] and Sarnak [74, p. 663]).
+
+Theorem (Generalized Ramanujan conjecture). For every π as above, πv is tempered at
+every v (VII, Theorem 1.2).
+   In particular, for GL2 over Q, temperedness at infinity implies Selberg’s 1/4 conjec-
+ture [80]. Namely, for any congruence subgroup Γ ⊆ SL2 (Z), the spectrum of the hyperbolic
+Laplacian on Γ\H, off the constants, is contained in [1/4, ∞) (VII, Corollary 10.3).
+
+Theorem (Grand Riemann hypothesis). Every zero of the completed standard L-function
+Λπ has real part 12 . The same holds for the completed Rankin–Selberg L-function of any
+two such representations, possibly of different ranks (VII, Theorems 1.1 and 11.1).
+
+From cusp forms to global Langlands parameters
+Both results arise in proving one direction of the correspondence of §2.1, namely, in
+constructing from π the unitary local system on CF given by Vπ . We make no algebraicity
+assumption on π. Indeed, at an unramified v the αv,j are the eigenvalues of the unitary
+operator Vπ (zv ). On the other hand, once we identify Λπ with Λ(Vπ , · ), the divisor
+formula (2) puts its zeros on the critical line.
+    In rank one Vπ is the pullback of π −1 from the idèle class group. For n > 1 we start
+with a cusp form in π and construct a function m : ZFn → C which already determines the
+character of Vπ . There is a loose analogy with first constructing a pseudocharacter and
+then realizing it as the trace of a Galois representation (cf. [51, Remark 11.8]). Here m
+itself is not a pseudocharacter of ZF . The point of allowing n arguments is that we can
+translate each one independently.
+    To explain this, let us take n = 2 and start with any two-dimensional representation
+ρ of ZF . Let dρ (g1 , g2 ) be the determinant of the matrix whose ith row is the ith row of
+ρ(gi ). Then
+                            dρ (g1 z, g2 ) + dρ (g1 , g2 z) = tr ρ(z) dρ (g1 , g2 ).
+In particular, taking g1 = g2 = 1 gives tr ρ(z) = dρ (z, 1) + dρ (1, z).
+   Thus in this calculation we started with ρ and obtained dρ , whereas in the proof we
+proceed in the opposite direction. Although we have yet to construct Vπ , we already know
+what its character at an unramified return zv should be, namely tr Av (π). We use these
+numbers as eigenvalues in a system of equations for m.
+                                     2. Langlands reciprocity                               9
+
+
+The simultaneous Hecke equations
+Suppose n ≥ 2. By twisting by a unitary norm character we may assume π is centered, i.e.,
+trivial on the common positive scalars at infinity. Write Ri (z) for right translation by z in
+the ith argument. We construct a nonzero continuous function m satisfying
+            ∑︂                                 ∏︂
+                      Ri (zv )m = tr Av m,         (1 + uRi (zv ))m = det(1 + uAv ) m.
+              i                                i
+
+We impose the first equation at all conjugate positions above almost all places of residue
+degree one. For the polynomial identity in u it suffices to use one position over one
+unramified finite place (VII, Theorem 2.1).
+Constructing m. In the proofs of reciprocity over function fields by Drinfeld [25, 26] in
+rank two and L. Lafforgue [49] in arbitrary rank, one works with moduli of shtukas. For
+a shtuka with several legs, partial Frobenius moves one leg at a time (cf. [51]). Here we
+translate individual lattice modifications at a prime (cf. [92]).
+    Fix a nonzero smooth K∞ -finite cusp form g ∈ π. Its values supply the coefficients
+of a cycle of lattice modifications. The reason for using this cycle is that its normalized
+intersection with the cycle for ḡ tends to the Petersson norm squared of g as we shrink a
+neighborhood of the identity at infinity (VII, (13.2) and (13.8)).
+    The difficulty is to get the same m as v varies. We construct the section maps
+simultaneously (VII.A, Theorem 1.1) and compare their evaluations on a common source
+(VII.B, Theorem 1.1). The intersection calculation gives a section with nonzero limiting
+evaluation (VII, Theorem 14.2). Moving a modification through one period inserts a matrix
+in the corresponding factor of an alternating volume tensor. Summing over the factors
+gives multiplication by the trace, just as in rank two. After smoothing, we obtain m
+(VII, Proposition 45.1).
+Recovering Vπ . In a nonzero Fourier component of m, each irreducible KF -representation
+of dimension d with a given time exponent occurs in a multiple of d arguments. Taking one
+copy for every d such arguments gives a representation of dimension n (VII, Theorem 3.1).
+Rankin–Selberg positivity and the determinant at one place give unitarity, and the simple
+pole for (π, π ∨ ) at 1 gives irreducibility (Theorem 1.3). In fact we have
+              ∑︂
+                       Ri (z)m = tr Vπ (z) m       (z ∈ ZF )     (VII, Theorem 8.1).
+                  i
+
+Thus we can read off tr Vπ (z) by evaluating at any tuple where m does not vanish.
+   To identify Λπ with Λ(Vπ , · ) we compare the explicit formulas, using a mean-square
+bound for the traces of powers of Av missing from the Hecke equations. Finally, we use
+cuspidal twists of smaller rank to prove temperedness even when Lv (s, π) = 1 (VII, §§3–11).
+The joint spectrum. One can realize π, its parameter and the zeros of Λπ in a single
+Hilbert space. On cusp forms tensored with harmonic forms we impose the equality of
+the adjoint Hecke operator with n times the conjugacy average of hv (VII, (12.9)). For
+centered π of rank n ≥ 2, the representation
+
+                                         ˆ︁ Vπ∨ ⊗ (x ↦→ eitx )
+                                        π⊗                                                (3)
+
+of GLn (AF ) × KF × R occurs with multiplicity ord1/2+it Λπ (VII, Theorem 1.4). Here time
+x acts by pullback through −x, multiplied by ex/2 .
+                                 2. Langlands reciprocity                                     10
+
+
+2.3. Local-global compatibility and functoriality
+To complete the proof of the correspondence in §2.1, we have to identify the local parameters
+at every place and show that every irreducible unitary representation of ZF occurs. We
+explain why the first assertion is useful in proving the second.
+Local-global compatibility. At a ramified place, equality of Euler factors and conductors
+need not determine monodromy. For example, let WFv act on a plane by a ramified scalar
+character χ. Whether SU(2) acts trivially or by its standard representation, the Euler
+polynomial is 1 and the conductor is the same. After twisting by χ−1 , the two polynomials
+have degrees 2 and 1, the respective dimensions of the monodromy kernels.
+   More generally, by comparing the factors of pairs we recover the lengths of the mon-
+odromy blocks and isolate the local ϵ-factors. Henniart’s converse theorem [38, §1.4] then
+identifies the irreducible Weil representation in each block.
+Surjectivity. Let P be an irreducible unitary representation of ZF of dimension n. In
+rank n ≥ 2 the projection to the joint spectrum (3) is a strong limit of prime averages
+(VII, Proposition 12.5). A priori it could annihilate the entire KF -type of P . In order to
+find π with Pπ ≃ P , we observe that by the divisor formula (2),
+
+                       − ords=1 Λ(P ∨ ⊗ Pπ , s) = dim HomZF (P, Pπ ).
+
+Thus it suffices to find a cuspidal twist giving a pole. Indeed, poles occur in pairs iu, 1 + iu,
+and we can move the latter to 1 by a unitary norm twist of π.
+    We adapt the converse arguments of Jacquet and Langlands [40] and Cogdell and
+Piatetski-Shapiro [13]. If all the twists of ranks 1 through n were entire, two sums of
+Whittaker functions with Fourier-dual tests would have equal L2 norms on each slice of fixed
+determinant norm. It is the conductor in the functional equation that determines which
+slices to compare. Local-global compatibility ensures that the determinant norms agree. For
+n ≥ 2 and arbitrarily small determinant norms, we can choose tests so that one norm has
+a power lower bound while the other decays faster than every power (VIII, Theorem 6.1).
+For n = 1 we apply the argument to P ⊕ P , in which case a pole forces the cuspidal twist
+to have rank one. In particular, ZFab ≃ A×       ×
+                                             F /F .
+
+Functoriality for general linear groups. Given unitary cuspidal representations πi of
+ranks ni and an algebraic representation r : i GLni (C) → GLm (C), we can now write
+                                            ∏︁
+
+                                                            ⨁︂
+                                  r(Pπ1 , . . . , Pπk ) ≃        P τj .
+                                                            j
+
+The isobaric sum ⊞j τj , with multiplicities, is the functorial transfer. It is cuspidal if and
+only if the parameter is irreducible. For any finite extension E/F , restriction to ZE gives
+base change, while induction and tensor induction give transfers from E to F , all with the
+prescribed local parameters (VIII, Theorem 1.3).
+
+Theorem (Strong Artin conjecture). For every irreducible continuous complex repre-
+sentation A of GF with finite image there is a unique unitary cuspidal representation
+π of GLdim A (AF ) with local parameters A|WFv and trivial monodromy. Here Pπ is the
+pullback of A. With arithmetic Frobenius in the Artin function, LF (s, A) = Lπ∨ (s)
+(VIII, Corollary 16.4).
+                                 2. Langlands reciprocity                                    11
+
+
+2.4. The two directions of algebraic reciprocity
+We now relate representations of ZF that are algebraic at infinity to ℓ-adic representations
+of GF . Fix an isomorphism ι : Qℓ ≃ C. Recall that a continuous finite-dimensional
+Qℓ -representation of GF is geometric if it is unramified almost everywhere and de Rham
+at every v | ℓ. We call a representation of ZF algebraic if at each archimedean place its
+restriction to C× is a sum of characters z a z̄ b with a, b ∈ Z. For automorphic representations
+the same condition on the archimedean parameters is called L-algebraicity [12].
+
+Theorem (Algebraic reciprocity). For all n ≥ 1 we have the following bijections on
+isomorphism classes in rank n (VI, Theorem 1.1, VIII, Theorem 18.1).
+
+      Irreducible geometric    VI     Irreducible algebraic   VIII   L-algebraic cuspidal
+            U of GF                       RF (U ) of ZF                Σ of GLn (AF )
+
+
+   At every finite place v we have an isomorphism
+                                     (︁        )︁
+                                WD recv (Σv ) ≃ ι WDv (U )
+
+as Weil–Deligne representations, before Frobenius semisimplification. At v | ℓ we use the
+potentially semistable periods of U .
+    We emphasize that F is arbitrary and that the Hodge–Tate weights need not be distinct.
+In fact at τ : F ↪→ C the characters are z a z̄ w−a , where a runs through the weights at ι−1 τ
+with multiplicity and w is twice the mean over all embeddings. We give the cyclotomic
+character Hodge–Tate weight 1.
+    For regular L-algebraic cuspidal representations over totally real or CM fields, Harris,
+Lan, Taylor and Thorne [37, Corollary 7.14] and Scholze [78, Cor. 5.4.2, Rem. 5.4.6]
+constructed semisimple Galois representations with the prescribed Satake classes almost
+everywhere. For a weight-one cuspidal eigenform the dual of the Deligne–Serre representa-
+tion [22] has Hodge–Tate weights 0, 0.
+    In the right arrow we allow real powers of the norm. For RF (U ) = ewx/2 Pπ
+with π centered we take Σ = π| det |w/2 . The completed arithmetic function of U is
+ΛΣ∨ (VIII, Corollary 18.3). The arithmetic Euler factor uses arithmetic Frobenius on
+(Dv /Nv Dv )Iv for the Weil–Deligne module Dv . For Qℓ (1), a positive return at v ∤ ℓ has
+eigenvalue qv , while the Satake eigenvalue of Σv = | · |v is qv−1 , the eigenvalue of geometric
+Frobenius.
+
+Weight–monodromy and semisimplicity of Frobenius
+For irreducible geometric U the arithmetic weight w is an integer. At each finite v let
+(rv , Nv ) be its Weil–Deligne pair and M• the monodromy filtration centered at zero. Thus
+Nvj identifies grM          M
+                  j with gr−j for j ≥ 0. On grade j each eigenvalue of arithmetic Frobenius
+                     (w−j)/2
+has absolute value qv        under every complex embedding. Moreover rv and every rv (g)
+are semisimple (V, Theorems 1.1 and 1.2). Traces alone cannot distinguish a Jordan block
+from a scalar matrix.
+    For a smooth proper variety over a finite extension of Qp with residue field of size q, in
+étale cohomological degree i the absolute value for geometric Frobenius on grade j is q (i+j)/2
+(V, Corollary 52.4). For ℓ ̸= p this is Deligne’s weight–monodromy conjecture [18, §§8–9].
+It holds also on potentially semistable periods at p. After Frobenius semisimplification the
+pair, including N , is independent of ℓ (VI, Remark 113.4).
+                                2. Langlands reciprocity                                   12
+
+
+From Frobenius traces to representations
+Recall that in the Taylor–Wiles method [91, 86] one uses the Galois representations attached
+to modular forms to prove the modularity of Galois representations. Here we prove both
+directions of the left arrow in the diagram independently of the cuspidal correspondence.
+In fact, we use the construction of RF (U ) in proving the converse.
+From Galois to the curve. Applying ι to the matrices of U need not preserve continuity.
+For illustration take F = Q and U irreducible geometric. At unramified primes p ̸= ℓ, the
+traces of powers of arithmetic Frobenius ϕp lie in one number field. We seek a character
+on K with values
+                               tr P (hjp ) = p−jw/2 ι tr U (ϕjp )
+on powers of the compact part hp of the return. By purity the normalized eigenvalues have
+modulus one. To realize them on the chosen curve we compare sections at two positions.
+Moving both together preserves their relative label. Moving just one by log p recovers the
+action of hp (VI, Theorem 40.1).
+From the curve to Galois. Conversely, an algebraic coefficient need not factor through
+GF . Consider one of weight zero over Q. We include it in a larger self-dual coefficient τ
+and prove algebraicity and height bounds for its prime traces. Interpolation to increasing
+ℓ-adic precision gives a continuous class function
+                                            ∑︂
+                                       f=        ci tr Ui
+                                             i
+
+on GQ , with Ui distinct simple and ci ∈ Q× (VI, Theorem 93.1). We do not yet know that
+f is a pseudocharacter. Half the regular character of the Klein four-group, for instance, is
+a character on every cyclic subgroup, yet all four coefficients are 1/2 (VI, Example 93.2).
+A criterion for being de Rham. Let U be continuous, semisimple over a finite extension
+of Qℓ , unramified almost everywhere. Then U is de Rham above ℓ if and only if for every
+unramified v ∤ ℓ the trace av of arithmetic Frobenius lies in a single number field and has
+logarithmic Weil height O(log qv ) (VI, criterion from ordinary traces).
+   Applying a version of this criterion for weighted sums of traces, we find that each Ui is
+geometric. We can therefore form RQ (Ui ) on the same curve on which we started with τ .
+After separating weights, orthogonality of characters on K identifies ci with the multiplicity
+of RQ (Ui ) in τ . We then take the desired constituent.
+   Varying ℓ with the coefficient fixed gives companions. For any finite list of semisimple
+geometric representations, one number field suffices to realize their companions over its
+completions, with matching Weil–Deligne pairs everywhere (VI, Theorem 1.3).
+Hasse–Weil. For a smooth proper X/F the dual of its degree-i étale cohomology has
+arithmetic weight i. Semisimplification preserves the conductor and all bad Euler factors
+(V, Proposition 53.8). The completed function continues meromorphically and satisfies
+Λi (X, s) = ±Λi (X, 1 + i − s). All its zeros have real part (1 + i)/2 (VI, Theorem 1.2,
+Corollary 113.3). Reciprocity then identifies the automorphic factors and the local root
+numbers (VIII, (18.5)).
+The unramified Fontaine–Mazur conjecture. A continuous ℓ-adic representation
+of GF ramified at finitely many places, all away from ℓ, is geometric with all Hodge–
+Tate weights zero. Hence it is semisimple (XIII, Theorem 2.5) and has finite image
+(XVII, Proposition 2.5), as predicted in [33, Conjecture 5a].
+                          3. Orders, points, and special values                             13
+
+
+3.1. The Bloch–Kato conjecture on orders of vanishing
+Let U be a geometric ℓ-adic representation over a number field F , pure of weight −1 for
+geometric Frobenius. With the corresponding coefficient R = RF (U ) on the curve,
+                       dim HF1 (R)0 = ords=0 L(U, s) = dim Hf1 (F, U ).
+Here Hf1 is the Bloch–Kato Selmer group [9] and 0 denotes the stationary forms, fixed
+by the flow. Indeed R = ex/2 R0 with R0 unitary (§2.4). Since pullback acts by inverse
+time on the coefficient, HF1 (R)0 = HF1 (R0 )1/2 . The first equality thus follows from (2) for
+V = (R0 )∨ .
+   To illustrate the second equality, take the rational Tate module U = Vℓ A of an abelian
+variety A/F . Then L(U, s) = L(A/F, 1 + s) and the cokernel of the Kummer map A(F ) ⊗
+Qℓ ↪→ Hf1 (F, U ) is Vℓ Ш(A/F ) (XI, Proposition 2.7), which vanishes by the finiteness of the
+Tate–Shafarevich group [62, Theorem 1.1]. Thus we recover ords=1 L(A/F, s) = rank A(F )
+(XII, Corollary 1.3), the rank conjecture of Birch and Swinnerton-Dyer [6] generalized by
+Tate [85].
+   For P ∈ A(F ) choose Q0 = P and ℓQm+1 = Qm over F . The Kummer class of P is
+represented by the extension of Qℓ by U with action
+                (︄          )︄
+                 g|U   cP (g)
+        g ↦−→                 ,     cP (g) = (gQm − Qm )m ,      g ∈ GF = Gal(F /F ).      (4)
+                  0      1
+
+    XI, Theorem 1.1 bounds the Selmer dimension by the central order. In (4) a good
+Frobenius ϕ away from ℓ fixes (1−ϕ)−1 cP (ϕ), 1 . Changing the divisions translates all these
+                               (︁              )︁
+
+points together. Their differences detect independence of classes and transform linearly on
+graphs in the square of the curve. For semisimple U , XII, Theorem 1.1 proves the reverse
+inequality. For an elliptic curve over Q we compare two columns of sections satisfying the
+same equations on Laurent coefficients, modulo solutions for the split extension. Synthetic
+arithmetic cohomology [68] at ℓ bounds their common rank above by twice the Selmer
+dimension, and harmonic forms at infinity bound it below by twice the order.
+
+Mixed weights
+Here we use geometric weights, the negatives of the arithmetic weights of §2.4. Every
+geometric U has a unique increasing weight filtration W with grW j U semisimple and pure
+of weight j (XIII, Theorem 2.5). We continue the Euler product L(U, s) using geometric
+Frobenius on (ker Nv )Iv for the actual Weil–Deligne pair (Dv , Nv ) at each finite v. For
+semisimple U this is the arithmetic product on U ∨ , since Dv∨ /Nv∨ Dv∨ = (ker Nv )∨ .
+   The Selmer group consists of classes of extensions of 1 by U that vanish on inertia away
+from ℓ and over the crystalline period ring above ℓ. For U ! = U ∨ (1), XIII, Theorem 1.1
+proves the conjecture as formulated by Bellaïche and Chenevier [5, Conjecture 5.1.3]
+                        ords=0 L(U ! , s) = dim Hf1 (F, U ) − dim U GF .                   (5)
+In weight −1 every geometric class is finite, U GF = 0 and the orders for U and U ! agree.
+For the trivial line over Q, L(U ! , s) = ζ(s + 1) has a pole. Omitting any finite set of Euler
+factors relaxes the finite condition there, keeping the middle term geometric. Tate twists
+give the orders at every integer.
+   Geometric Galois representations form a category of cohomological dimension one, as
+Fontaine conjectured [32, §12.6] (XIII, Corollary 5.2). In particular, extensions lift through
+surjections of coefficients.
+                           3. Orders, points, and special values                                 14
+
+
+3.2. From Galois extensions to one-forms
+The Frobenius polynomials of the Kummer extension (4) at good places are independent
+of the entire column cP . More generally these polynomials determine a geometric rep-
+resentation M only up to semisimplification. To recover the extensions we use Higgs
+fields.
+
+The arithmetic nonabelian Hodge correspondence
+Let AF be the category of geometric Qℓ -representations of GF . For each embedding
+ι : Qℓ ↪→ C, write (AF )C for its Tannakian scalar extension along ι. We have exact
+symmetric tensor equivalences
+                      {︄                              }︄       {︄                       }︄
+                            Higgs bundles on CF                      flat logarithmic
+          (AF )C ≃                                         ≃                                 .
+                           equivariant for the flow                 connections on CF
+The first equivalence is noncanonical, even after fixing ι (XIII, Corollary 83.3). At each
+admissible Euclidean tensor price, one marked curve with its covers works for all ℓ, ι. The
+comparisons respect restriction and induction and intertwine the full unfiltered Weil–Deligne
+functors at every finite place, including those above ℓ (XIII, Theorem 1.2).
+    The bundle V attached to M corresponds to its semisimplification grW M . The Higgs
+field θ lowers weight and records the extensions. It vanishes if and only if M is semisimple.
+    The bundles come from representations of ZF algebraic at infinity. We mark the infinite
+orbits and those over S, allowing S to vary over finite sets of finite places. A Higgs field
+is a map θ : V → V ⊗ ΞS , with ΞS the sheaf of one-forms representing stationary classes.
+For (4) central time splits the bundle as VU ⊕ 1. A stationary harmonic one-form ωP takes
+the place of cP in θ (IX, Theorem 1.1).
+    At a finite place the Higgs field gives the part of monodromy between grades, which
+vanishes outside S. For example, the ℓ-power roots of a prime p ̸= ℓ give a Kummer
+extension over Q by the Tate line of weight −2. Its residues at p, ∞ are 1, −1 in the bases
+of IX, Example 8.4. At p monodromy sends a lift of 1 to the Tate generator. As Scholl [76,
+§II] computed in this example, splitting restores the factor (1 − p−s )−1 .
+    To obtain a flat connection we have to correct for the cup square. Indeed, products of
+one-forms vanish in the Higgs algebra, but the closed matrix a representing θ in the cochains
+of the curve and its marked orbits can have a2 ̸= 0. By IX, Theorem 1.2 a primitive h(a2 )
+supported at infinity annihilates all positive-degree global cochains. Thus d+a−h(a2 ) is flat
+with unchanged finite residues. This gives the second equivalence (IX, Theorem 13.7). For
+connections the finite condition in (5) is local Weil–Deligne splitting (IX, Theorem 14.1).
+
+Deninger’s proposal and the height pairing
+For an elliptic curve E/Q, Deninger [24, Example 5] proposed an Abel–Jacobi map
+                                                                                     2 (E).
+identifying E(Q) ⊗ C with the 1-eigenspace of the flow generator on his conjectural H!∗
+The Hodge inner product would give the negative of his height pairing on cycles.
+   For any abelian variety A/F take R = RF (Vℓ A). Our analogue on CF is the harmonic
+regulator A(F ) ⊗ C ≃ HF1 (R)0 , P ↦→ uP (XIV, Theorem 1.1). The exponent is 0 since
+L(Vℓ A, s) = L(A/F, s + 1). For each symmetric ample line bundle L on A,
+              ⟨uP , uQ ⟩L = h
+                            ˆ︁ L (P + Q) − h
+                                           ˆ︁ L (P ) − h
+                                                       ˆ︁ L (Q)       (P, Q ∈ A(F )).            (6)
+     ˆ︁ L is the absolute Néron–Tate height. In particular ∥uP ∥2 = 2h
+Here h                                                               ˆ︁ L (P ). We can choose
+                                                                L
+the tensor equivalence with ωP = uP (XIV, §4.2).
+                         3. Orders, points, and special values                             15
+
+
+3.3. Recovering a point
+The tensor equivalence alone does not specify the length of the form attached to P . Over Q
+we could double all the extension maps in weight −1 while preserving every finite operator.
+This would quadruple the squared norm for a fixed point in (6).
+   In fact one nonzero height suffices to normalize the comparison. Over Q, recall i, J
+from §1.2. Complexifying the real harmonic space before taking coefficients gives two
+copies of HQ1 (R) , one for each of the eigenvalues ±i. In Paper XIV we give the Selmer
+                 0
+spaces at all primes a common rational realization. Comparison of sections identifies the
+sum of the two copies with its complexified R-part tensored with a plane.
+   By comparing cup products we find that i, J, extended complex linearly, act on the
+plane alone. There the antilinear factor of conjugation squares to −1 and its composite
+with J fixes a real line in the +i-eigenspace. One height specifies a vector e+ on this line
+up to sign, and ux is the form corresponding to x ⊗ e+ (XIV, Theorem 3.2). For fixed
+measurements the sign is common to all the maps.
+   For example, we can use the height of the point
+                        P∗ = (25/4, 75/8),      E∗ : y 2 = x3 − 25x.                       (7)
+Since x has pole divisor 2[0] and x(2P∗ ) = 1681/144, further doublings give 2ˆ︁ h[0] (P∗ ) ≥
+(log 1681)/4 > 0 (XIV, Corollary 40.4).
+    Integration recovers x = degF (ux ⌣ CF ) for every pure coefficient of geometric weight
+−1. Pull back one completed class CQ built from dual bases and divide by [F : Q] to
+obtain CF (XIV, Theorem 6.1). For E∗ the cup dual α of uP∗ contributes 2⟨α ⌣ xP∗ ⟩ to
+CQ . Here xP∗ is the Kummer class and 2 the coefficient dimension (XIV, Example 6.2).
+    The rational classes lifting at every prime to cohomology with integral Tate module
+coefficients give the Mordell–Weil lattice modulo torsion. To recover torsion, we retain the
+lifts. For example, P∗ and (−4, 6) differ by the 2-torsion point (0, 0). Their forms agree,
+but their lifts differ at 2 alone (XIV, Proposition 55.1).
+
+One point in a multiple zero
+For a non-CM elliptic curve E/Q of rank r > 0, XVIII, Theorem 1.1 varies the good Euler
+factors so that the zeros near 1 are 1 + uλj . The λj ∈ iR are the distinct eigenvalues of a
+small real operator skew for the height pairing. For small nonzero u the completed function
+has infinite order of growth and leaves the cuspidal class (XVIII, Proposition 6.2).
+    Pullback at u = 0 identifies the branch classes on a marked surface isometrically with the
+orthogonal projections uP,j of uP (XVIII, Theorem 12.3). For real u, opposite crossings by
+uλj /i cancel in the spectral flow of Atiyah, Patodi and Singer [4, §7]. Their contributions
+to the height add. We have j ∥uP,j ∥2 = 2h
+                              ∑︁              ˆ︁ (P ) = hˆ︁ (P ).
+                                                [0]        2[0]
+    Suppose for example that r = 3, with eigenvalues 0, ±ia. If a nontorsion point makes
+an angle φ with the stationary axis in the height metric, the two conjugate eigenlines share
+equally in the remaining height.
+                   Displacement from 1            0       iau      −iau
+                                                        1         1
+                   Fraction of the height      cos2 φ        2
+                                                        2 sin φ
+                                                                       2
+                                                                  2 sin φ
+Rotating the axis changes the fractions without moving the zeros. For generic directions
+every nontorsion rational point projects nontrivially on every branch. Thus one branch
+class determines the point modulo torsion. In rank at least three even one exact fraction
+determines its rational line (XVIII, Proposition 12.2). In rank two both fractions are 1/2.
+                               3. Orders, points, and special values                         16
+
+
+3.4. The leading coefficient and its individual factors
+As Birch observed (see Milne [56, §3]), the density of rational points depends on the size of
+the generators. We express Tate’s formula [85, §1] for an abelian variety A/F in terms of
+determinants on the stationary forms and their orthogonal complement.
+   We have degF ⟨ux ⌣ uy ⟩ = ihF (x, y) for Selmer classes x, y in Tate-dual coefficients
+of weight −1, in that order. For P ∈ A(F ) and Q ∈ A∨ (F ), hF (xP , e∗ xQ ) on their
+Kummer classes is the negative of the summed Poincaré height. Here e is the duality of
+XIV, Proposition 40.1. The polarization form uses −e◦(λL )∗ , canceling this sign. Applying
+J to the second harmonic factor and dividing by [F : Q] gives (6).
+   On the stationary space the regulator RF (A) is the absolute determinant of the summed
+heights in bases of A(F ), A∨ (F ) modulo torsion. Let Θ be the time generator centered at
+s = 1. By (5) and finiteness of Ш, dim ker Θ = rank A(F ) = r. XV, Proposition 2.2 omits
+the r stationary factors (s − 1)/(2π) in Paper IV to obtain
+                          (︄                  )︄
+                               −Θ ⃓⃓                                       L(r) (A/F, 1)
+                                   ⃓
+                   detζ                            = (2π) r−[F :Q] dim A                 .   (8)
+                               2π ⃓(ker Θ)⊥                                      r!
+
+    In this subsection L uses geometric Frobenius and includes all finite Euler factors.
+    The remaining terms in Tate’s formula enter through the volumes of two groups. Put
+G1 = Hom(A∨ (F ), R/Z). In rank one, for generators P, Q modulo torsion of summed
+height h, the character from tP takes the value 2πht mod Z on Q. Thus each circle has
+length 1/(2π|h|) in the coordinate t.
+    The group G2 parametrizes locally soluble A-torsors with a point at each completion and
+an affine coordinate for A(F ) ⊗ R. The construction draws on Bloch’s covolume formula [7,
+(1.13)] and the work of Zagier [93] and Ramachandran [71] on torsors. With the measures
+and period ΩF (A) of XV, (3.5)–(3.7) and Tamagawa numbers cv , XV, Theorem 3.3 gives
+                                                                                    ∏︁
+               vol G2                      ΩF (A)RF (A) #Ш(A/F ) v∤∞ cv
+                      = (2π)r−[F :Q] dim A                              .
+               vol G1                           #A(F )tors #A∨ (F )tors
+XV, Theorem 1.1 equates this ratio with (8) using the Birch and Swinnerton-Dyer for-
+mula [59, Thm. 1.1]. Given the rank equality and finiteness of Ш, this is equivalent to the
+leading-term formula (XV, Theorem 4.1).
+
+Recovering a phase
+Over Q(i) take A : y 2 = x3 + (1 − i)x, with P = (i, 1). Complex multiplication splits the
+L-function into two factors with simple central zeros. Their derivatives c, c̄ have arguments
+π/16, −π/16 (XV.B, Proposition 6.1). Although the height of P occurs in each derivative,
+the leading coefficient L′′ (A/Q(i), 1)/2 = |c|2 determines neither argument.
+    Kato [41, §2.1] proposed compatible zeta elements in determinant lines. At each
+prime XV.A, Theorem 1.2 constructs integral bases of the inverse determinants of Galois
+cohomology with compact support, compatible on all finite Galois quotients. The Artin
+leading terms at −1 fix the bases and thus the signed terms at all integers.
+    For any pure potentially abelian coefficient, including an algebraic Hecke character,
+XV.B, Theorem 1.1 expresses the leading Laurent coefficients at all embeddings as evalua-
+tions of a single vector over the coefficient field for each integer. We use periods on the
+marked curve, heights at the center and regulators elsewhere. Theorem 1.2 identifies the
+integral bases with those fixed by the Artin values.
+                                   4. Geometric origin                                    17
+
+
+4.1. The Fontaine–Mazur conjecture
+Let F be a number field and U an irreducible ℓ-adic representation of GF over k = Qℓ . In
+modern terms, Fontaine and Mazur [33, Conjecture 1] predict that
+                                                               i
+               U is geometric    ⇐⇒     U is a subquotient of Hét (XF , k)(t)
+for some smooth projective X/F and integers i, t. As in §2.4, geometric means unramified
+outside finitely many places and de Rham above ℓ.
+    We prove the conjecture when the Hodge–Tate weights of U over all embeddings form
+the set {0, 1} (cyclotomic weight 1). More precisely, if U is geometric, it is then a summand
+of Vℓ A ⊗Qℓ k for an F -simple abelian variety A/F (XVII, Theorem 1.1), unique up to
+F -isogeny by Faltings [28, §5, Corollary 1].
+    For example, either eigenline of i on Vℓ E ⊗ k for E : y 2 = x3 − x over Q(i) has weight
+0 at one embedding and 1 at the other. Thus either line determines E up to isogeny.
+    More generally, call U of abelian type if it is generated by the Vℓ A ⊗ k over F under
+tensor products, sums, duals and subquotients. Since tensor powers can have widely
+separated weights, we give a criterion in terms of the monodromy group. For semisimple
+                                                             ∏︁
+geometric U , let G be the Zariski closure of its image and J J the simply connected cover
+of (G◦ )der , with J simple. Project the Hodge–Tate cocharacters at all embeddings and
+their G-conjugates to J ad and lift them rationally to J. Call a simple J-module allowed if
+for each lift its weights differ by at most one. By XVII, Theorem 1.2, U is of abelian type
+if and only if the allowed modules tensor-generate U |J for every J.
+    Khare and Larsen [42, proof of Theorem 1] compared Tate modules by joint monodromy.
+Over a finite extension a nontrivial allowed module admits a geometric lift with distinct
+torus weights. For a suitable lift, XVII, Theorem 5.1 finds one Tate module such that for
+each Galois element some ratio αi /αj , i ̸= j, of eigenvalues on the lift occurs among those
+on the Tate module. Agreement at a positive proportion of primes suffices to show that
+the adjoint action is of abelian type (Lemmas 5.2–5.3).
+    To recover the scalars, we use Deligne’s theorem on absolute Hodge classes [20, The-
+orem 2.11] and density at one prime (XVI.B, Theorem 2.1). These identify connected
+monodromy on abelian varieties with the Mumford–Tate group over Qℓ [63]. Matching
+Hodge and Hodge–Tate cocharacters recovers the lift up to a geometric character, itself
+of abelian type (XVII, Propositions 6.2 and 6.6). For weights 0, 1, Riemann’s criterion,
+specialization and Weil restriction give A/F (§7).
+    If each J has some nontrivial allowed module, one smooth projective X/F and one
+twist realize U in every arithmetic weight (XVII, Theorems 1.3 and 55.3). For Spin2r this
+includes half-spin even if only the vector module qualifies. Here −1 acts as −1 on half-spin
+but trivially on vector tensor powers. Fontaine–Mazur remains open in general.
+
+Adelic open image
+The square of the cyclotomic character of GQ has open, independent local images but
+index 2r in the product of unit groups at r odd primes. Its cocharacter generates 2Z.
+   Let C be the identity component of a finite-type rational quotient of the Betti tensor
+group of pure systems on one arithmetic tensor curve. Take any finite extension F ′ /F
+over which the image lies in C. In a maximal torus T of CQ take the coroots Φ∨ and
+Hodge–Tate cocharacters µτ at all embeddings of F ′ . By XVII, Theorem 3.5,
+                                                      ZΦ∨ +
+                                                              ∑︂
+            GF ′ has open image in C(Af )     ⇐⇒                   Zµτ = X∗ (T ).
+                                                              τ
+                                   4. Geometric origin                                     18
+
+
+4.2. The Abel–Jacobi image on a given variety
+On an elliptic curve the Abel–Jacobi image of [P ] − [0] is the Kummer class of P . Consider
+now cycles of codimension two on a smooth projective threefold X/F . Taking U =
+  3 (X , Q )(2), we have the Abel–Jacobi map
+Hét  F    p
+
+                             CH2 (X)hom ⊗ Qp −→ Hf1 (F, U ).
+
+Write W for its image. Bloch and Kato [9, (5.2), Conjecture 5.3] and Jannsen predict
+that W = Hf1 (F, U ). The order formula (5) gives the dimension of Hf1 (F, U ). Finding that
+many independent Abel–Jacobi classes on X remains open in general.
+
+Support on surfaces and on curves
+Paper XVI tests how small a subset of X can support a Selmer class. First divide U by
+the image T of integral cohomology. For D = U/T the Selmer group S ⊂ H 1 (F, D) uses
+the images of the local finite conditions for U . A representative of s ∈ S on X is a class
+in H 4 (X, (Qp /Zp )(2)) vanishing over F . Its first Hochschild–Serre edge is the image of s
+under D ↪→ H 3 (XF , (Qp /Zp )(2)).
+   Let S1 (resp. S0 ) consist of the classes in S admitting a representative supported on a
+union of surfaces (resp. curves). Now a surface can contribute degree-two cohomology to
+degree four on X, whereas for curves purity leaves only fundamental classes. For large p,
+XVI, Theorem 1.1 gives
+                               S1 = S,       S0 = im(W → S).
+Here p ≥ 15 suffices for the first equality and the bound for the second may depend on X,
+but both bounds are uniform in finite extensions of F .
+    At small p the inclusion of D need not induce an injection on H 1 . Yet at every p,
+S1 /S0 has corank dim Hf1 (F, U ) − dim W . Thus W = Hf1 (F, U ) exactly when S1 /S0 is
+finite, possibly nonzero (XVI, Corollary 33.2). For x ∈ Hf1 (F, U ), Corollary 3.5 gives
+
+                x∈W       ⇐⇒     p−a x maps into S0 for arbitrarily large a.
+
+On the arithmetic tensor curve this is a rank test. Write ux for the stationary form of x
+under a comparison as in §3.2. Take xa spanning W and a basis yb of the whole Selmer space
+for U ∨ (1). By perfect duality Cab = degF ⟨uxa ⌣ uyb ⟩ has rank dim W . Appending the
+row of x preserves this rank exactly when x ∈ W (XVI, Proposition 3.4). No comparison
+with cycle heights is needed.
+
+Higher cycles and one good fiber
+Over F∞ = F (µp∞ ), after one more Tate twist, the image of every s ∈ S has a representative
+in Bloch’s CH3 (XF∞ , 2; Qp /Zp ) [8] (XVI, Theorem 1.2). The difficulty with descending
+this result is that restriction can kill s.
+    On E∗ in (7), R = (−10 + 5i, 25 + 25i) is a half of Q = (−4, 6). The nonzero discrete
+Kummer class of g ↦→ gR − R vanishes over Q(i), hence in the tower at 2. Subtract the
+same local half of Q from both images of R in Q13 . Their difference R̄ − R = (−5, 0)
+detects the class (XVI, Example 47.2).
+    In general, we retain a trivialization at one good place away from p. Using higher cycles
+both on the fibers there in the tower and on a smooth projective model relative to these
+fibers, we recover by descent the Selmer groups for T /pa T = D[pa ] at every p, a, with local
+conditions pulled back from D (XVI, Theorem 1.3).
+                                   4. Geometric origin                                      19
+
+
+4.3. Geometric origin of an extension
+Suppose now that we vary the variety supporting the cycle. We need a map from its
+cohomology to the given coefficient respecting Betti, Hodge and filtered de Rham structures,
+all Galois actions and their comparisons. It need not come from an algebraic correspondence.
+    Let Apair (F ) be the rational tensor category generated, with subquotients, by the
+relative cohomology of algebraic pairs over F and Tate twists. We follow the notation of
+XXIX, §160 for the category denoted by M(F ) in XVI.A.
+
+The least higher Chow degree
+Let e be a nonsplit extension 0 → U → M → 1 → 0 in Apair (F ), with U of negative weights.
+The Tate line has Hodge weight −2. We seek a smooth Z/F , a class z ∈ CHb (Z, r)Q with
+zero geometric cycle class, and a map
+                 f : H 2b−r−1 (Z)(b) −→ U       such that      f∗ AJ(z) = e.
+For such a pushout, im f contains the smallest subobject U ′ ⊆ U modulo which e splits. By
+Deligne, the source has weights at least −r − 1. If U ′ has lowest weight −d, then r ≥ d − 1.
+XVI.A, Theorem 1.1 attains equality. An ordinary cycle (r = 0) suffices exactly when U ′
+is pure of weight −1.
+    One smooth affine cubic hypersurface attains the individual minima for a whole finite-
+dimensional space of classes (Theorem 1.2). For odd h ≥ 3, two classes in a rank-three U
+can agree in every semisimple quotient of U and have minima 1 and 2h−1 (Proposition 5.3).
+
+Starting from one Galois representation
+Starting with an ℓ-adic representation and seeking an object of Apair (F ), we have to realize
+even the extensions invisible in the good Frobenius polynomials (recall (4)).
+    If U is a positive Tate twist of a subquotient of a finite sum of relative homologies,
+Ext1Apair (F ) (1, U ) ⊗ Qℓ maps isomorphically to the space of geometric extensions of Qℓ by
+Uℓ for every ℓ (XVI.B, Theorem 16.1).
+    For finite L/Qℓ , we realize every geometric GQ -representation over L whose simple
+constituents are Tate twists of elliptic homologies over Q. We allow subquotients after
+extending scalars to L (XVI.D, Theorem 1.1). To illustrate the difficulty, let Hi be the
+first homology of an elliptic curve Ei /Q. Consider an action of the form
+                          ⎛                 ⎞
+                          gC     x(g) z(g)           C = H2 (2) {2, 3}
+                   g ↦−→ ⎝ 0      gB y(g)⎠ ,         B = H1 (1) {1, 2}
+                         ⎜                 ⎟
+                           0       0   gA            A = H0     {0, 1}.
+The Hodge–Tate weights of adjacent blocks overlap. For y the Weil pairing gives A∨ ⊗ B ≃
+H0 ⊗ H1 , with no positive twist. On X = E0 × E1 , CH2 (X, 1)Q gives every rational
+extension of A by B. Over Qℓ the regulator gives all geometric extensions of the unit by
+H 2 (XQ , Qℓ )(2) (XVI.C, Theorem 1.1, Corollary 7.3). Likewise for x.
+    Fix both extensions. The isomorphism classes of ways of joining them with these
+identifications form, if nonempty, a torsor under Ext1 (A, C) (Grothendieck [35, Prop. 9.3.8]).
+Even with x, y fixed and nonsplit, varying z can make the least rank of a rational system
+supplying this six-dimensional representation 6, 8 or 10 (XVI.D, Proposition 10.1).
+    Now A∨ ⊗ C ≃ (H0 ⊗ H2 )(1) is a positive twist. After a change of coefficients on motives
+preserving realizations (XVI.D, Theorem 5.1), the degree-two obstruction to joining the
+extensions vanishes. Comparison in degree one gives the prescribed z.
+                      5. Functoriality and the discrete spectrum                              20
+
+
+5.1. Transfer of automorphic forms
+In §2.3 we described functoriality for GLn in terms of tensor operations on representations
+of ZF . In Paper XIX we construct integral operators on the automorphic forms themselves.
+It will be helpful to keep the following example in mind.
+    Let π be unitary cuspidal on GL4 (AF ). At an unramified place the exterior square takes
+the four Satake eigenvalues αi to the six products αi αj for i < j. Kim [43, Theorem A]
+obtained an isobaric lift to GL6 with these Satake classes almost everywhere. By Paper VIII
+its cuspidal constituents correspond to the irreducible summands of 2 Pπ .
+                                                                       ⋀︁
+
+    Fix any nonzero smooth cusp form ϕ in π. Following a proposal of Laurent Laf-
+forgue [50, Conjectures I.11–I.12], we construct kernels Kx on [GL4 ]2 × [GL6 ], where
+[G] = G(F )\G(AF ). For every smooth form d in the lift we can choose a test x such that
+                             ∫︂ reg
+                                       Kx (a, b, z)ϕ(b) db = ϕ(a)d(z).
+                              [GL4 ]
+
+Fix a with ϕ(a) ̸= 0 and divide by ϕ(a) to recover d. The source can be a product of
+general linear groups and their inner forms. We obtain the full Langlands standard module
+on the split target (XIX, Theorem 1.2).
+   In constructing Kx by Poisson summation, we have to include boundary terms, just as
+on a matrix space we include singular matrices. In our version of Braverman–Kazhdan
+summation [11, Conjecture 6.1], the group is open in an affine monoid. At each rational
+boundary point the summand depends on the adelic germ of the test and can differ
+even from its limit there (XIX, Theorem 1.1). In our example the sum is on GL4 × GL5 .
+Omitting the boundary can destroy the symmetry needed to extend the action to GL6 . The
+calculation of Eisenstein residues uses harmonic forms at central zeros and their pairings.
+   The auxiliary group also supplies the grading needed for summation. Indeed, we need
+a rational character pairing positively with every weight of the dual torus on the datum.
+The determinant on GL5 pairs to one with each weight of 2 Std4 ⊗ Std5 , so no grading is
+                                                          ⋀︁
+
+required of the transfer.
+
+Cuspidal L-functions from one point count
+Recall the point count (1) over a finite field. Over Q there are 4φ(m) points of naive height
+m on P1 . Thus the height zeta function is 4ζ(s − 1)/ζ(s). Its poles in the critical strip
+give all the nontrivial zeros of ζ, with multiplicity.
+    Fix N ≥ 1. In XX, Theorem 1.1 we obtain an analogue for all centered unitary cuspidal
+representations (πj )j≥1 on GLn (AQ ), 1 ≤ n ≤ N , by counting positive integral points on a
+single smooth quartic hypersurface over Z by their largest coordinate. It is isomorphic to
+affine space, but the embedding uses (3) and its rank-one analogue. Each πj has its own
+line of poles in the shifted height zeta function. A zero 1/2 + iy of Λπj contributes the pair
+                                       1      1
+                                          +       ± i(y + 1).
+                                       2 4j
+The ordinates y and −y −2 give the same pair, and the orders add. Yet the poles on the line
+determine πj itself (XX, Theorem 4.2). At a good prime p, a Landau mean over positive
+pole ordinates recovers pi Tp (πj ) + p−i Tp (πj∨ ), where Tp is the Satake trace. Multiplying by
+p−i gives the trace on a positive return of Vπj ⊕ e−2ix Vπ∨j , with x denoting time. Tensor
+with Vτ∨ for a centered candidate τ . Only the first summand has frequency zero, so the
+resulting L-function has a pole at 1 precisely when τ ≃ πj . This recovers individual zeros
+with multiplicity at every level. Unitary norm twists translate the ordinates.
+                      5. Functoriality and the discrete spectrum                             21
+
+
+5.2. The generalized Ramanujan conjecture and strict transfer
+For GLn every unitary cuspidal automorphic representation is tempered at every place
+(§2.2). Cuspidality alone does not suffice in general. For example, for a Saito–Kurokawa lift
+of full level on GSp4 with trivial central character, the normalized spin Satake eigenvalues
+at p include p1/2 and p−1/2 [30, (4.2)].
+    Every cuspidal representation of GLn is globally generic (Piatetski-Shapiro and Shalika).
+That is, some cusp form in it has a nonzero Whittaker coefficient for a nondegenerate
+character. This gives a local Whittaker model at every place.
+    We prove the generalized Ramanujan conjecture for globally generic unitary cuspidal
+representations of quasi-split reductive groups. In fact a Whittaker model at a single place
+implies temperedness everywhere, and we need quasi-splitness only there. Temperedness
+at infinitely many places also suffices, as Shahidi [82, Conjecture 6.4] conjectured in the
+quasi-split cuspidal case. XXI, Theorem 1.3 extends both criteria to the discrete spectrum
+and to constituents of normalized unitary parabolic induction from discrete data on Levis.
+    Let G/F be connected reductive and π an irreducible unitary automorphic subquotient
+weakly contained in automorphic L2 with fixed character on the positive real split center.
+At a finite place v where a hyperspecial subgroup fixes a nonzero vector of πv , write sv for
+the normalized Satake class, including the pinned Frobenius action. At any such spherical
+place XXI, Theorem 1.1 gives
+
+           qv ∈
+              / Spec(Ad(sv ) | Lie G)
+                                   ˆ︁ ⇐⇒ πv is tempered
+
+                                         ⇐⇒ πw is tempered at every spherical w.
+In the discrete spectrum and its unitary inductions the test implies temperedness at all
+places, including the ramified and infinite ones. Every discrete copy is then cuspidal.
+    Thus a single eigenvalue detects nontemperedness. For the constants on split PGL2 the
+eigenvalues are qv , 1, qv−1 . In general the curve gives sv = [qvh cv ] with one real grading h
+and a commuting compact part cv . On grade b the eigenvalues have modulus qvb . When
+h ̸= 0 we find a nonzero grade-one vector fixed by Ad(cv ), giving the eigenvalue qv exactly.
+    If the spherical parameter is bounded in an algebraic representation, Corollary 1.5 gives
+a completed L-function with the prescribed good factors and all zeros on the critical line.
+At the remaining places the completion uses the restrictions on the curve.
+
+Strict transfer
+For transfer it matters that we prescribe the full local parameter. For example, the
+ordinary parameters ϕπv of the trivial and Steinberg representations of PGL2 (Fv ), v finite,
+on WFv × SL2 (C) are respectively
+
+             (u, g) ↦−→ b(u),        (u, g) ↦−→ g,     b(u) = diag(|u|1/2 , |u|−1/2 ).
+
+At g = b(u) the infinitesimal parameters agree, yet only Steinberg is tempered.
+   Let E/F be finite and f : L (GE ) → L H admissible, with H/E quasi-split of dual types
+A–D and G2 . For any irreducible automorphic subquotient π on G(AF ), XXII, Theorem 1.1
+gives a single irreducible automorphic subquotient σ on H(AE ) satisfying
+
+                                ϕσw ∼H
+                                     ˆ︁ fw ◦ (ϕπv |Ww′ )    (w | v).
+
+In strict transfer, one conjugator at w works on Ww′ , the Weil group with the Deligne
+factor adjoined at finite places. The lift need not be discrete. For other targets see §5.4.
+                     5. Functoriality and the discrete spectrum                               22
+
+
+5.3. Discrete and cuspidal multiplicities
+The representations with a given ordinary local parameter form an L-packet. For a choice
+of πv , spherical almost everywhere, we seek the discrete multiplicity of π = ′v πv . Labesse
+                                                                               ⨂︁
+
+and Langlands [48] studied this for SL2 . Arthur [3] and Mok [57, Theorem 2.5.2] gave
+multiplicity formulas for classical groups in their respective ranges.
+    In XXII, Theorem 1.2 we give a formula for every connected reductive G/F , including
+inner forms. The sum is indexed by Arthur parameters p : ZF × SL2 (C)A → L G, p(z, a) =
+r(z)j(a). Here r lifts ZF → WF , has bounded dual coordinates and commutes with the
+algebraic j. We require ellipticity, i.e. (Lie G  ˆ︁ der )p = 0. We match the given unitary
+character on the positive real split center. At almost every v, r is unramified and evaluating
+                                              −1/2 1/2
+p on geometric Frobenius with a = diag(qv , qv ) gives the Satake class of πv . Up to
+dual conjugacy and locally trivial central twists there are finitely many such [p].
+    For the local Arthur packets we keep the whole homomorphism j, distinct from the
+Deligne factors that record local monodromy. Each πv has a multiplicity space Mpv (πv ),
+zero off the packet. With coherent markings a finite group S + (p) of symmetries of p acts
+diagonally on Mp (π) = ′v Mpv (πv ). Writing ϵp for Arthur’s sign character, we have
+                          ⨂︁
+
+                               ∑︂       1          ∑︂
+                 mdisc (π) =                                 ϵp (s) w(p, s) tr(s | Mp (π)).   (9)
+                                     |S + (p)|
+                               [p]               s∈S + (p)
+
+For dual types A–D and G2 all the weights w(p, s) are one, so the contribution of [p] is
+dim HomS + (p) (ϵp , Mp (π)). For the other types see §5.4.
+    The sum over [p] is important even for split SO8 . In XXII, Example 3.6, the two
+orientations of an irreducible orthogonal representation give distinct global classes, since
+both elements of its orthogonal centralizer {±I} have determinant one. Locally, reflection
+in a fixed line centralizes the image, so the two maps are conjugate in SO8 . For the tensor
+of generic members selected by the pinning, the formula gives multiplicity two. Each class
+contributes one to the sum, without distinguishing the two copies of π.
+
+Cuspidality and base change
+For types A–D linear conditions on ϵp ⊗ Mp (π) express the vanishing of all proper constant
+terms. To count cuspidal copies, twist the common kernel by the inverse marking character
+and sum the invariant dimensions over [p] (XXIII, (4.1), Theorem 31.2). The twist preserves
+the character of the whole space but can change that of the kernel.
+    XXIII, Theorem 1.1 classifies the admissible maps to classical groups for which, over
+every finite extension
+                    √  of F , every cuspidal input has a strict cuspidal lift. For base change
+                     3
+of GLn to K = Q( 2) the criterion is gcd(n, 6) = 1, since the normal closure has degree
+                                                                       √
+six. Over K we need quadratic base change, as K ⊗Q K ≃ K × K( −3).
+    For base change of a classical group along K/F , XXIII, Theorem 1.2 bounds each
+multiplicity m = mcusp or m = mdisc . Suppose the normal closure has odd degree, prime
+to n for each factor An−1 and to 3 if triality occurs. For every Π over K and fixed ω,
+                                                 ∑︂
+                               m(Π) ≥                   dK/F (π, Π) m(π).
+                                                 ◦ =ω
+                                            π : ωπ
+
+The nonnegative integers dK/F are positive only for strict matches, with at least one per
+input. Fixing the character ωπ◦ of Z(G)◦ (AF ) is essential. Even for Gm the three characters
+from a cyclic cubic extension all lift to the trivial character, of multiplicity one.
+                      5. Functoriality and the discrete spectrum                            23
+
+
+5.4. Transfer and multiplicity for exceptional groups
+Strict transfer to every quasi-split target is equivalent to two open assertions over all
+number fields (XXIV, Theorem 1.1). In both, the source is quasi-split and π is everywhere
+tempered, cuspidal and globally generic for a rational Whittaker datum.
+    (i) Strict transfer to split E8 holds for any nonsurjective admissible L-embedding f
+with bounded dual coordinates on f (1, WF ) and whole image in no conjugate of a proper
+rational L-Levi.
+    (ii) Split E8 admits strict base change along every finite nonnormal extension with no
+proper intermediate field.
+    Maps into E8 can be elementwise conjugate without being conjugate [54, Thm. 3.4].
+To descend to split E7 we need conjugacy in a Levi subgroup H of derived type E7 . Take
+s ∈ Z(H)◦ of finite order with centralizer H in E8 (C). Twist both maps so that some
+inertia element maps to s. Every conjugator now lies in H (XXIV, §1.2). To use (i), let a
+Weil element invert the central torus. This preserves ellipticity (Corollary 8.3).
+
+The exceptional weights
+In (9), w(p, s) is a product over r-orbits of simple ideals of types F4 , E6 , E7 , E8 in the
+                        G)j,s . It is open whether every factor h, computed over the stabilizer
+derived algebra of (Lie ˆ︁
+field, equals one.
+    For split F4 fix the local maps of a bounded elliptic ordinary parameter (j = 1). Let
+N count the global classes with these maps and R sum their reciprocal centralizer orders.
+The identity has the same weight h ≥ 0 in each class. All other weights are one. The
+tensor of generic members selected by the pinning has pinned multiplicity
+
+                                      n = N − R + Rh.
+
+Thus h = 1 if and only if n = N . One nontrivial centralizer gives R < N , ruling out the
+only obstruction n = 0 to transfer here (XXII, Corollary 222.1, Proposition 298.1).
+    Suppose the exponents at infinity are regular root-integral, i.e., at each embedding
+the first exponent pairs to a nonzero integer with every root. For bounded elliptic Weil
+actions of type F4 , XXVI.A, Theorem 1.1 proves h = 1. The image normalizes a maximal
+torus and acts through a finite group on the nondegenerate zero-weight plane in the
+26-dimensional representation. For general ordinary parameters ker(ZF → WF ) can move
+the plane.
+    For regular root-integral target parameters, Theorem 65.2 gives strict transfer to split
+F4 /F . An extra hypothesis enters only if the image of f projects into a proper algebraic
+subgroup of F4 (C) and the tuple has a bounded elliptic ordinary realization with one of
+the three Zariski closures of types A1 , A1 × G2 , A1 × A1 specified in §65. In that case we
+assume, for one such realization, Hypothesis 65.1 on signed Euler ranks at 2 in types D, E6 .
+The tests of Corollary 130.2 suffice.
+    For E6 , E7 , E8 in the same Weil range, Theorem 6.2 proves h = 1 assuming simultaneous
+Hecke identities on the same cohomology classes for split E8 over totally imaginary fields
+(Hypothesis 6.1). Proposition 124.1 gives the identities away from the coefficient prime p.
+At p, it suffices that a uniform power of p kill the torsion operators in parts (1)–(2) of
+Corollary 125.20 and that those in (3) vanish.
+    Over totally real fields, Zariski dense bounded regular root-integral ordinary parameters
+for split E8 give pinned multiplicity one unconditionally (Proposition 33.4).
+                       6. Integral cohomology and its operators                                24
+
+
+6.1. Integral reciprocity
+We study the Hecke action on cochains of locally symmetric spaces for GLn over F , retaining
+the p-torsion. Over C the eigenvalues with multiplicities determine a finite-order operator
+up to conjugacy. Modulo p they need not even determine its order.
+    For Gm with cocharacter t ↦→ t−1 at level 7 the Shimura points are the three embeddings
+of the real cubic subfield of Q(ζ7 ). Hecke translation by 2 ∈ (Z/7)× /{±1} cycles them.
+Its pullback T on F3 -valued functions has only the eigenvalue 1. A Galois element σ of
+cyclotomic class 2 acts on points by the same permutation, on functions by inverse pullback.
+If f is the indicator of one point, the basis f, T f, T 2 f gives the regular representation
+
+             F3 [Z/3] ≃ F3 [u]/(u3 ),     T = 1 + u,       σ = T −1 = 1 − u + u2 .
+
+Setting u = 0 makes T, σ and 1 indistinguishable (XXVIII, Proposition 2.1).
+
+The local correspondence at p
+In higher rank we use sheaves on stacks of Galois parameters, as Emerton, Gee and
+Hellmann proposed for GLn [27, Conjecture 6.1.15]. Take a marked inner form of a
+reductive group over a p-adic field and coefficients admitting the required residue field
+embeddings. XXV, Theorem 1.1 gives a fully faithful embedding of the derived category
+of smooth p-power torsion representations in twisted quasi-coherent complexes on the local
+parameter stack. The marking and Whittaker reference determine the twist.
+    Trivializing the twist at an integral parameter gives a profinite O-module B, where
+O is the ring of integers with uniformizer ϖ. We recover B from its coinvariants by
+compact opens with their projections and translations. The packet modulo ϖs consists of
+continuous O-linear maps λ : B → O/ϖs . Even for a sum of two characters, reducing the
+characteristic-zero unit ball can miss some λ. In fact λ lifts modulo ϖs+r precisely when it
+kills B[ϖr ] (Theorem 1.2). For example, the identity on B = O/ϖ cannot lift modulo ϖ2 .
+The ordinary fiber of a coherent sheaf detects this obstruction.
+
+The global comparison for GLn
+Fix real signs, a residual semisimplification over a splitting field and a finite ramification set
+S containing the places above p. We pull the derived duals of the local packet sheaves back
+to the global parameter stack and pair their derived tensor product with the sign coefficient.
+At every prime and depth the compact realization is the shifted compact dual of ordinary
+cochains in this block, with pullbacks transposed. Here ordinary allows all slopes and
+arbitrary support. XXVI, Theorem 407.2 also gives the map forgetting compact supports.
+For v ∈/ S the monic Hecke polynomial Pn,v and the geometric Frobenius polynomial for
+the universal Galois determinant law agree as derived operators on the whole diagram.
+    Since locally symmetric spaces need not be algebraic, we use the boundary of a
+Shimura variety, as Clozel proposed and Scholze did for torsion (XXVI, Section 1.5). Over
+totally real F we use a Hilbert–Siegel Levi with a GLn factor, at 2 also a unitary Levi
+with a linear factor over a CM extension. In higher rank maps of motives may exist
+only after local analytification. Genericity of the complex period point at one tensor
+price (XXIX, Proposition 50.3) lets us compare finite lists jointly on graded cohomology
+(XXVIII, Theorem 53.9).
+    The boundary argument (XXVIII, Sections 184–186) uses XXVI’s local results and
+conditional lifts to compare auxiliary Whittaker coefficients over F (XXVI, Theorem 383.3).
+Since the auxiliary field may depend on the rank and lifting requires all ranks over one field,
+we descend modulo ϖ (Theorem 406.4) before lifting over F (Theorem 387.9). Stability
+and a dimension bound remove the Whittaker tests (Section 364, Theorem 369.1).
+                       6. Integral cohomology and its operators                                25
+
+
+6.2. Hecke eigenclasses and eigenvarieties
+An absolutely irreducible residual parameter r̄ of rank n prescribes Hecke eigenvalues
+outside S. We describe the eigenvalues at S that can occur on the same class.
+      For odd p, complex conjugation at a real place of sign η must have multiplicities
+⌈n/2⌉, ⌊n/2⌋ for η, −η. We form the packets Πv from the full local restrictions, using
+r̄v∨ (1 − n) at v | p. Take any compact open JS ⊂ GS = v∈S GLn (Fv ), hyperspecial
+                                                                  ∏︁
+
+level elsewhere and coefficients in any finite-dimensional smooth JS -module V ∨ . Put
+H = EndGS (c- IndG        S
+                        JS V ) and D = HomJS (V, ⊠v∈S Πv ). For example, if JS imposes equality
+in a finite quotient at two places, inverse characters there cancel.
+      Write (r1 , r2 ) for the signature of F . Divide out one common positive scalar at infinity
+and retain stabilizer cohomology. In ordinary, compactly supported or interior cohomology,
+the eigenspace for r̄ vanishes below an = r1 ⌊n2 /4⌋ + r2 n2 . In degree an it is a sum of copies
+                                                            (︁ )︁
+
+of D as a right H-module, one if p or n is odd. For any commuting family in H, every joint
+eigencharacter occurring with r̄ in any degree already occurs here (XXVI, Theorems 8.2
+and 407.2). For modular curves see Corollaries 8.3 and 386.3.
+      One principal tame level suffices for all Serre weights of finitely many semisimple r̄
+with allowed signs. There and at deeper principal levels, ordinary cohomology with a
+                   ∏︁
+finite smooth v|p GLn (Ov )-module gives the prescribed eigenvalues away from p and
+the level precisely when some composition factor ⊠v σv has σv∨ ↪→ Πv at every v | p
+(XXVII, Proposition 7.1, Theorem 8.6).
+
+Refinements and the dimension of the eigenvariety
+At 2 the Hecke polynomial X 2 + 24X + 211 of Ramanujan’s ∆ has roots A, B of valuations
+3, 8. ∆(z) − B∆(2z) and ∆(z) − A∆(2z) at level Γ0 (2) share Hecke eigenvalues away from
+2 but have respective U2 -eigenvalues A, B. Neither slope is a filtration jump (0, 11), so
+neither crystalline Frobenius eigenline gives a Galois subrepresentation. Either gives a
+triangulation, i.e., a full saturated flag in the (φ, Γ)-module of r∆ (XXVII, Section 1.1).
+    Fix an absolutely irreducible p-adic r, n ≥ 2, unramified outside S, with these real multi-
+plicities even at p = 2. For tame level J and coefficient τ ∨ set L = HomJ (τ, ⊠v∈S, v∤p Πv (rv ))
+using smooth standard modules. In degree an of signed completed cohomology the r-
+eigenspace is the completed tensor product of L and the Banach packets at p (Theorem 2.2).
+    Weight and diagonal Hecke eigenvalues specify ordered characters βv,i of Fv× . They
+occur with r at finite slope in signed ordinary distribution cohomology precisely when L ̸= 0
+and at each v | p we can obtain (βv,i ϵ1−i )i , for ϵ cyclotomic, from the quotient characters
+of a triangulation of rv , allowing finite coefficient extension. In Hansen’s order [36, §6.2]
+each step exchanges two weights at one embedding by opposite algebraic twists if the later
+exceeds the earlier by a positive integer (Equation (10.1)).
+    Each such system occurs in degrees an , . . . , an +ℓ, ℓ = r1 ⌈n/2⌉+r2 n−1 (Theorem 15.2).
+The ordered Betti eigenvariety records these systems as weights vary. For geometric r,
+even with repeated weights, each branch of the reduced germ has dimension [F : Q]n − ℓ =
+1 + r1 ⌊n/2⌋ + r2 n, the weight dimension minus the interval width (Theorems 15.3 and 16.1).
+Counting equations gives the lower bound. For odd r it meets the upper bound from a
+jointly generic presentation of the Galois restriction maps (XXIX, Theorem 124.1).
+    Hansen predicted occurrence at the conductor and a dimension formula [36, Conjec-
+tures 1.2.3–1.2.5, 1.1.4]. XXVII, Section 21 proves the latter at interior regular classical
+points. His preprint requires trivial weight on global scalar units in the level. At p = 2,
+(Sym2 r∆ )(1) has signed classes at tame conductor one, all excluded since −I3 ↦→ η = −1.
+                       6. Integral cohomology and its operators                               26
+
+
+6.3. Hecke and Galois actions on Shimura cohomology
+Langlands [52] and Kottwitz [46] studied traces of Frobenius and Hecke operators. For a
+Shimura variety YJ over an algebraic closure of its reflex field E, we want both actions on
+                              RΓc (YJ , Z/ph ) −→ RΓ(YJ , Z/ph ).                           (10)
+Its image on cohomology is interior cohomology and its cone computes the boundary. Even
+p, p2 : Zp → Zp agree modulo p but have first Bocksteins 1, 0 respectively.
+    For every pure datum and every p, XXVIII, Corollary 197.2 determines the system (10)
+up to isomorphism with effective finite-adelic and GE -actions, gradings and changes of
+depth and adjoint-neat level, given relative origins for component labels.
+    For simple adjoint factors outside absolute type A1 , fix central levels and shrink the
+derived level at p. The inverse limits by trace agree in middle degree. Varying the signature
+and adjusting the degree at p preserves the multiplicity module, so we can recover it from
+functions on finite double coset sets for a definite form. Every map in middle degree
+equivariant under a common small open subgroup extends uniquely to the limits of (10)
+(Theorems 28.5 and 112.3). In type A1 higher-rank classical groups give the Hilbert and
+quaternionic comparisons (Theorem 190.2).
+
+A reciprocity formula modulo p
+Emerton, Gee and Hellmann [27, Conjecture 9.3.2] credit Emerton and Zhu with a proposed
+pairing on parameter space. Fix k = Fp , a sufficiently large finite set of active primes includ-
+ing p, hyperspecial level elsewhere and small enough central levels (XXVIII, Sections 3.2
+and 3.4). For the effective group L and neat level J put PJ = k[L/J].
+   On the global parameter stack X the Shimura cocharacter gives a bundle V with Galois
+operators. To construct ΨPJ we start at small product levels with the packets of §6.1 at
+p and the Fargues–Scholze spectral action at other active primes. We dualize the local
+transforms before pullback and tensor product, then use descent and change of level. For
+every pure datum Theorem 9.3 gives a finite-order line L such that for all such J
+               RΓc (YJ , k)[m](m) ≃ R HomX (ΨPJ , V ⊗ L),           m = dim YJ .            (11)
+The derived Hecke operators of Schneider and Venkatesh [75, 87] act by precomposition, GE
+by postcomposition. If no residual parameter matching given Hecke eigenvalues outside the
+active primes normalizes a proper parabolic of the dual group, they can occur only in degree
+m with either support and never on torsion for smooth lattice coefficients (Corollary 192.2).
+    To prove that L in (11) is a line we must compute multiplicities, since doubling a packet
+preserves the operator identities. For example, take a bounded ordinary parameter b : ZF →
+E7sc (C) over totally real F , with Zariski-dense adjoint image and first real exponents
+conjugate to half the sum of the positive coroots. Without the extra hypotheses of §5.4 the
+multiplicity weight of Ad b is 0 or 1 (Theorem 73.1). If it were zero, certain sums of special-
+value ratios would stabilize, since after clearing a common denominator their successive
+differences are algebraic integers tending to zero uniformly in all embeddings. But at one
+prime each sum has larger valuation than the limit, so the weight is 1 (Theorem 109.1).
+    On each integral component there is a regular period point (Section 15, Theorem 65.4).
+At these points of type zero the adjoint image is jointly dense and the definite tower gives
+one copy of the packet even in outer E6 (Corollary 109.2), although its J-invariants may
+vanish. The Whittaker multiplicity is a line near such a point (Theorem 137.4) and, by
+Taylor–Wiles patching over an auxiliary field and descent, everywhere (Theorems 152.6
+and 164.7).
+                       6. Integral cohomology and its operators                               27
+
+
+6.4. Recovering the absolute Galois group
+The Hecke polynomials Pn,v of §6.1 let us recover the absolute Galois group GF . At any
+one prime p and finite depth, in any infinite set of ranks n ≥ 2, take ordinary cohomology
+in degree an (§6.2) at all levels and in all blocks. Regular projective tests at every v | p give
+smooth modules Hn . At one such place with fixed prolongation supply just the wild inertia
+action ρn on one factor of exterior degree one in the test (XXVI, Proposition 408.1).
+    Take linear operators xn on the right of Hn , equivariant away from p. For each wild
+inertia element δ and finite list of vectors h of possibly different ranks, require one v ∤ p
+where all satisfy
+                            h ∈ HnGLn (Ov ) ,    hPn,v (xn ρn (δ)) = 0.
+If a single g ∈ GF induces the xn , Chebotarev gives Frobenius conjugate to gδ in a suitable
+finite quotient, and Cayley–Hamilton gives the equation. Conversely the tuples passing the
+test, with pointwise convergence, give precisely GF (Theorems 378.2 and 408.2).
+    Testing vertices and edges of a graph of ranks suffices precisely when deleting any finite
+initial segment leaves it connected. For example, we may join successive available ranks.
+
+Lifting endomorphisms of a Shimura tower
+Away from p, Zhu [94, Conjecture 4.60] proposed taking maps of local parameter sheaves
+to maps of Shimura cohomology. Fix the Shimura group G and tame level. Let T be either
+tower at p in (10) or the arrow. We seek to lift all G(Qp )-equivariant endomorphisms of
+T , even those mixing Hecke eigenspaces, preserving composition.
+    Write Φ for the local functor of §6.1 and U for its right adjoint. A complex (or arrow)
+N on the parameter stack with an identification U N ≃ T gives a map
+
+                               R End(N ) −→ R EndG(Qp ) (T ).
+
+By full faithfulness this is an equivalence for N = ΦT . The difficulty arises when we require
+Galois support, i.e., that after reduction the derived fibers vanish outside the continuous
+Galois parameters. Over a discrete field of characteristic p, continuity forces finite image,
+ruling out a transcendental eigenvalue of unramified Frobenius.
+    Take a real quadratic Hilbert modular surface with constant coefficients, the neutral
+split local marking and full center. At every nonsplit prime, including ramified primes
+and 2, there is at every depth an initial bounded-below N with Galois support and
+prescribed comparison. Every degree-zero endomorphism lifts uniquely to N , compatibly
+with composition and reduction (XXVIII, Corollary 210.1).
+             √
+    Over Q( 5) take the integral tower with coefficients E0 /OE0 for suitable finite E0 /Qp .
+At the split prime 11 a realization with Galois support gives an equivalence on derived
+endomorphisms. At the inert prime 3 no bounded-below N with Galois support admits a
+unital section of the displayed map of associative ring spectra, even after inverting 3 on
+maps (XXVIII, Theorem 209.1, Example 209.2).
+    At 3 two Hecke values of the quadratic base change of ∆ force an absolutely irreducible
+local parameter into the support. Up to isogeny, cones and retracts isolate a simple module
+M of the packet algebra. A section would induce a splitting on graded self-extensions.
+By injectivity in degrees zero and one, the map followed by its section would fix these
+classes for M and hence their products. But one such product is nonzero in degree nine,
+whereas the corresponding group module has no self-extensions above degree eight. Thus
+at 3 for either cochain tower ΦT has a nonzero derived fiber outside the Galois locus
+(Corollary 209.3).
+                           7. Periods and the choice of a curve                               28
+
+
+7.1. Euler’s constant and special values
+A real period is an absolutely convergent integral of a rational function over a semialgebraic
+set, both defined over Q. Kontsevich and Zagier [44, §1.1] conjectured that Euler’s constant
+γ is not a period. In fact we prove that γ is transcendental over the ring of periods.
+    On any one of our curves, let M be the field over Q generated by the entries in
+rational bases of the complex period matrices of all systems over Q (§7.2). It contains all
+Kontsevich–Zagier periods, since they occur on algebraic pairs (Huber and Müller-Stach [39,
+Lemma 12.2.4]). By XXIX, Corollary 131.2,
+                                             (︁                )︁
+                                  trdegM M γ, log(2π) = 2.
+Recall that ζ(1 + z) = 1/z + γ + O(z) and ζ ′ (0)/ζ(0) = log(2π) [44, §3.6]. If we omit the
+Euler factor at 3 and divide out the leading term at 1, we find
+                                  1 − 3−1−z        log 3
+                                                      (︃             )︃
+                       z ζ(1 + z)           =1+ γ+       z + O(z 2 ).                        (12)
+                                   1 − 3−1           2
+                ∫︁ 3
+Since log 3 =    1 dx/x is a period, the coefficient of z is still transcendental over M .
+
+What signed central values determine
+To recover the individual derivatives c, c̄ in §3.4, we used, at each prime p, compatible
+bases of determinant lines over the integral group rings of finite Galois quotients. The
+         √ give the Kubota–Leopoldt functions [47] for ζ and for the quadratic character
+same bases
+χ8 of Q( 2)/Q. At s = 1 + z write either germ as
+                                                  (︂ ∑︂        )︂
+                                      az m exp            λd z d .
+                                                   d≥1
+
+Changing bases multiplies the germs by analytic units. Keeping periods and heights fixed,
+we now prescribe rank-zero values in place of Artin values. For every abelian variety A/Q
+and idempotent e ∈ EndQ (A) ⊗ Q, put X = eH1 (A). We prescribe the signed central value
+L(X, 0) whenever X is simple and potentially abelian, e(A(Q) ⊗ Q) = 0 and X ̸≃ X ∨ (1).
+We need individual values, since reciprocal changes of basis cancel on the sum of X and its
+Tate dual.
+    At 2 these rank-zero tests fix every λd , although a can vary. This holds whenever we
+vary a Tate exponent from h to h + z for an absolutely irreducible Artin representation α
+of GQ and h ∈ Z such that complex conjugation acts by −1 on α(h).
+    At an odd prime a linear combination over Q of these coefficients is fixed exactly when,
+for each h, d, the corresponding combination of the characters tr α vanishes on elements of
+odd order in a common finite quotient (XXIX, Theorem 1.2). In our example 1 and χ8
+agree there. Thus in each degree either coefficient can change, but their difference is fixed.
+    Modulo z 2 , the varying part of a Tate twist is 1 + z logp ϵ, where ϵ is the cyclo-
+tomic character. This extension of Qp by itself is not de Rham. Allowing extensions of
+geometric representations, we consider restriction from global to local Galois cochains.
+The tensor data for these maps, without determinant bases, determine a field Kp ⊃ Q
+(XXIX, Definition 52.3). For the original bases the coefficients λd , taken for all distinct
+such α(h) and all d ≥ 1, are algebraically independent over Kp (XXIX, Theorem 1.3).
+    For each p we can choose a Q-isomorphism Qp ≃ C carrying all these coefficients to
+their complex counterparts with the factor at p omitted. At 3 it takes λ1 for ζ to γ + 12 log 3
+in (12). With the isomorphism fixed, the rank-zero tests allow the image of λ1 to vary at 3
+but not at 2.
+                             7. Periods and the choice of a curve                          29
+
+
+7.2. Changing the arithmetic tensor curve
+A function field in one variable over a finite field determines its smooth projective curve.
+For a number field the construction in §1.1 involves a choice of admissible Euclidean tensor
+price, which matters only for tensors of order > 2. We make this and certain choices in
+measuring sections once for all F . It is not clear whether different prices give equivalent
+curves with their flows, arithmetic sections and degrees.
+   We can, however, compare the groups of motions. For two suitably marked curves,
+X, Theorem 1.1 identifies the groups ZF over WF , up to conjugation by the kernel. The
+identification preserves time and the cuspidal labels in (3) on every field cover. The zeros
+and their multiplicities agree. At a finite place v, it remains open in general whether the
+maps WFv × SU(2) → ZF with the same Weil localization are conjugate (§2.1).
+   On both curves, XIII, Theorem 1.2 compares logarithmic connections with coefficients
+algebraic at infinity to geometric Galois representations. Using the same ℓ and embedding
+Qℓ ↪→ C, we obtain a complex tensor equivalence identifying the unfiltered Weil–Deligne
+functors at every finite place.
+   Both curves give the same leading coefficient and height pairing for an abelian variety
+A/F . With the metric (6) for a fixed L, a unitary map intertwines time on forms and
+carries each point form uP on one curve to uP on the other (XV, Remark 4.2).
+
+The two rational structures
+Over Q, a period matrix compares the Betti and de Rham rational structures on one
+complex vector space. An equivalence of complex categories alone does not specify their
+relative position. Consider log 3 in (12). For H1 (Gm , {1, 3}) take as Betti basis a positive
+loop around zero and the interval from 1 to 3. Integration of dx/x and the boundary in
+the basis [3] − [1] give the rows of
+                                              (︄        )︄
+                                               2πi log 3
+                                       P∞ =              .                                (13)
+                                                0    1
+At every ℓ this pair gives the Kummer extension of Qℓ by Qℓ (1) attached to 3 (Deligne [21,
+Prop. 14.2]). Moving the endpoint to 5 changes the extension and the period, leaving every
+Galois trace unchanged. Keeping 3 fixed, we recover the classical comparison (13) at every
+price.
+   We can ask for agreement even for systems with no known geometric origin. At each
+price XXIX, Theorem 9.2 constructs a rational category of systems M(F ) containing
+Apair (F ) of §4.3. After Tannakian scalar extension, realization gives tensor equivalences
+                        {︁                                         }︁
+          M(F )Qℓ ≃          geometric Qℓ -representations of GF        (all primes ℓ).
+Fontaine [32, §12.4] envisaged this equivalence for realizations of motives.
+   Over Q, fix the embeddings and prolongations at all places. For a system on curve
+i = 0, 1, let Pi,v compare its Betti space Bi to its de Rham space Di over C at infinity and
+Fontaine’s BdR,p at p. We seek rational isomorphisms fB : B0 → B1 and fD : D0 → D1
+preserving weights. The first must respect the Galois actions on Bi ⊗ Qp at every p, the
+second the Hodge filtration. We require
+                                 fD P0,v = P1,v fB   for every v.                         (14)
+An automorphism of C over Q can move log 3 while preserving all algebraic relations. Here
+the scalars are fixed and the same rational maps must work everywhere.
+                          7. Periods and the choice of a curve                              30
+
+
+7.3. Periods shared by different curves
+Let Mi be the categories of systems over Q for a family of admissible prices. Take their
+intersection C = i Mi up to isomorphism as in (14). These common systems include all
+                 ⋂︁
+
+those of geometric origin, generated by the cohomology of algebraic pairs and Tate twists
+under tensor operations and subquotients (XXIX, Proposition 149.1).
+    There are rational tensor equivalences among the Mi preserving both filtrations, good
+reduction and local splitting of weights (XXIX, Proposition 151.2). In (14) the maps may
+depend on the system. Restricting to systems with common simple constituents, we can
+choose equivalences that fix all of C (Corollary 151.4).
+
+Counting independent periods
+In (13) the extension adds log 3 to the periods on the diagonal. In general, let G be the
+group of tensor automorphisms of the Betti functor on the tensor category generated by a
+finite list of systems. The transcendence degree of their complex periods attains the upper
+bound dim G imposed by the tensor relations (XXIX, Proposition 50.3). Grothendieck’s
+period conjecture predicts such an equality for the motivic Galois group (André [1, §§2.3,
+3.4]), which we have not identified with G.
+    Passing to the weight-graded pieces replaces G by its reductive quotient. Thus the
+dimension of its unipotent radical counts the independent periods added by extensions.
+    By XXIX, Theorem 1.1 we can exhaust M0 by such categories. At step d the unipotent
+radical Ud of the Betti group Gd has nilpotency class at most d. We can select at least
+(1 − O(d−3 )) dim Ud additional entries from systems of geometric origin, jointly algebraically
+independent over Q at each place separately. A single choice of equivalences of the full
+categories preserves the Galois actions and period matrices of all these systems.
+    The lists of simple constituents grow rapidly with d. We choose them so that most
+entries come from iterated extensions of twists of two-dimensional Galois representations
+attached to level-one modular forms. Large weight gaps allow us to realize the whole
+extension as in §4.3 (XXIX, Proposition 154.4, Theorem 155.3).
+
+A criterion for agreement on every system
+If C omits even one system of M0 , restricting to common systems at step d reduces the
+transcendence degree of the complex periods by at least d−C dim Gd for some C > 0 and
+all large d. The relative loss could still tend to zero. With a different exhaustion, the
+exponential growth rate alone detects a missing system.
+    We assign a fixed cost to each generator of the Lie algebra of the unipotent radical and
+count words of total cost at most n. A missing simple system eliminates generators, while
+a missing extension of common constituents imposes a relation wherever a certain word
+occurs. Either reduces the growth rate.
+    Write tv (S, n) for the transcendence degree over Q of the periods at v from S at this
+step, and put γ(S) = lim supn n−1 log(1 + tv (S, n)). For suitable costs, at any one place v,
+XXIX, Theorem 160.2 gives
+
+                       γ(C) = γ(M0 )     ⇐⇒      C = Mi    for every i.
+
+Two questions remain open. Is every pure system common? Is every iterated extension of
+common simple systems common? Affirmative answers would identify all the systems with
+their Galois actions and numerical periods even if the curves themselves were inequivalent.
+                             The arithmetic tensor curve                                  31
+
+
+The papers
+In the text, citations with Roman numerals open the indicated results. The titles below
+open the papers. Keep the guide and papers in their original folders and use a PDF reader
+that supports links between files. Bracketed numbers lead to the bibliography, where titles
+link to online sources.
+
+The curve, its local groups and its spectrum                                Guide, §§1.1–1.3
+
+I         The arithmetic tensor curve and the zeros of Euler products
+II        Harmonic forms and Hilbert–Pólya operators for Hecke L-functions
+III       Local Weil groups and ramification on the arithmetic tensor curve
+IV        Spectral determinants and the zeros of completed L-functions
+
+Galois representations and automorphic forms                                Guide, §§2.1–2.4
+
+V         Weight–monodromy and Frobenius semisimplicity from one coefficient prime
+VI        Geometric Galois representations and their companions on the arithmetic tensor
+          curve
+VII.A     Lattice modifications and spaces of sections on the arithmetic tensor curve
+VII.B     Specialization of section maps on the arithmetic tensor curve
+VII       The grand Riemann hypothesis and the generalized Ramanujan conjecture
+VIII      Langlands reciprocity and functoriality for general linear groups over number
+          fields
+
+The global Langlands group and Higgs bundles                          Guide, §§2.1, 3.2, §7.2
+
+IX        Higgs bundles, logarithmic connections, and orders of vanishing
+X.A       Simple connectivity of the Weil kernel of the arithmetic tensor curve
+X         The canonical Langlands group and its local maps
+
+Central zeros, heights and special values                        Guide, §§3.1–3.4, §§7.1–7.2
+
+XI        Selmer groups and the multiplicity of a central zero
+XII       Central orders and Bloch–Kato Selmer groups
+XIII      Mixed reciprocity and the Bloch–Kato conjecture
+XIV       Selmer heights as cup products on the arithmetic tensor curve
+XV        Leading terms and arithmetic volumes for abelian varieties
+XV.A      Signed special values of Artin L-functions
+XV.B      Periods and signed leading terms of algebraic Hecke L-functions
+                            The arithmetic tensor curve                                   32
+
+
+The papers (continued)
+
+Geometric origin                                                       Guide, §§4.1–4.3, §7.3
+
+XVI      Abel–Jacobi images and the support of Selmer classes
+XVI.A    The least higher Chow degree of an extension
+XVI.B    Galois density at one prime and extensions by positive twists
+XVI.C    Surjectivity of the higher regulator on products of elliptic curves over the
+         rationals
+XVI.D    Geometric origin of iterated elliptic extensions
+XVII     The Fontaine–Mazur conjecture in Hodge–Tate weights zero and one
+
+A moving central zero                                                            Guide, §3.3
+
+XVIII    Arithmetic spectral flow and the heights of rational points
+
+Summation, transfer and multiplicity                                        Guide, §§5.1–5.4
+
+XIX      Nonlinear Poisson summation and transfer on automorphic forms
+XX       All cuspidal L-functions of bounded rank in one quartic point count
+XXI      Ramanujan for reductive groups
+XXII     Strict transfer and the arithmetic multiplicity formula
+XXIII    Universal cuspidal transfer and sharp base change
+XXIV     Strict transfer reduced to two tests for split E8
+
+Local and integral theory                                                   Guide, §§5.4–6.4
+
+XXV      Integral packets in the p-adic local Langlands correspondence
+XXVI     Integral Hecke actions and reciprocity over number fields
+XXVI.A   Multiplicity weights for exceptional groups and transfer to split F4
+XXVII    Local packets and the dimensions of ordered eigenvarieties
+XXVIII   Hecke actions on Shimura towers and their integral cohomology
+
+Periods and the tensor price                                                Guide, §§7.1–7.3
+
+XXIX     Periods, special values, and the choice of arithmetic tensor curve
+                                          References                                             33
+
+
+References
+ [1] Y. André, Groupes de Galois motiviques et périodes, Séminaire Bourbaki, Exp. 1104,
+     Astérisque 390 (2017), 1–26.
+ [2] J. Arthur, A note on the automorphic Langlands group, Canad. Math. Bull. 45 (2002), no. 4,
+     466–482.
+ [3] J. Arthur, The Endoscopic Classification of Representations: Orthogonal and Symplectic
+     Groups, Amer. Math. Soc. Colloq. Publ. 61, American Mathematical Society, Providence, RI,
+     2013.
+ [4] M. F. Atiyah, V. K. Patodi, and I. M. Singer, Spectral asymmetry and Riemannian geometry.
+     III, Math. Proc. Cambridge Philos. Soc. 79 (1976), 71–99.
+ [5] J. Bellaïche and G. Chenevier, Families of Galois representations and Selmer groups,
+     Astérisque 324, Société Mathématique de France, 2009.
+ [6] B. J. Birch and H. P. F. Swinnerton-Dyer, Notes on elliptic curves. II, J. Reine Angew. Math.
+     218 (1965), 79–108.
+ [7] S. Bloch, A note on height pairings, Tamagawa numbers, and the Birch and Swinnerton-Dyer
+     conjecture, Invent. Math. 58 (1980), 65–76.
+ [8] S. Bloch, Algebraic K-theory, motives, and algebraic cycles, Proc. Internat. Congr. Math.
+     (Kyoto, 1990), Vol. I, Math. Soc. Japan, Tokyo, 1991, 43–54.
+ [9] S. Bloch and K. Kato, L-functions and Tamagawa numbers of motives, in The Grothendieck
+     Festschrift, vol. I, Progr. Math. 86, Birkhäuser, 1990, 333–400.
+[10] E. Bombieri, Counting points on curves over finite fields, Séminaire Bourbaki 1972/73, exp.
+     430, Lecture Notes in Math. 383, Springer, Berlin, 1974, 234–241.
+[11] A. Braverman and D. Kazhdan, γ-functions of representations and lifting, with an appendix
+     by V. Vologodsky, Geom. Funct. Anal., Special Volume, Part I (2000), 237–278.
+[12] K. Buzzard and T. Gee, The conjectural connections between automorphic representations and
+     Galois representations, in Automorphic forms and Galois representations, Vol. 1, London
+     Math. Soc. Lecture Note Ser. 414, Cambridge University Press, 2014, 135–187.
+[13] J. W. Cogdell and I. I. Piatetski-Shapiro, Converse theorems for GLn , Publ. Math. IHÉS 79
+     (1994), 157–214.
+[14] A. Connes, Trace formula in noncommutative geometry and the zeros of the Riemann zeta
+     function, Selecta Math. (N.S.) 5 (1999), 29–106.
+[15] A. Connes and C. Consani, Geometry of the arithmetic site, Adv. Math. 291 (2016), 274–329.
+[16] A. Connes and C. Consani, The Riemann–Roch strategy: Complex lift of the Scaling Site, in
+     Advances in Noncommutative Geometry, Springer, Cham, 2019, 53–125.
+[17] A. Connes, C. Consani, and M. Marcolli, The Weil proof and the geometry of the adèles class
+     space, in Algebra, Arithmetic, and Geometry: In Honor of Yu. I. Manin, vol. I, Progr. Math.
+     269, Birkhäuser, Boston, 2009, 339–405.
+[18] P. Deligne, Théorie de Hodge I, Actes du Congrès International des Mathématiciens (Nice,
+     1970), t. I, Gauthier-Villars, 1971, 425–430.
+[19] P. Deligne, La conjecture de Weil. I, Publ. Math. IHÉS 43 (1974), 273–307.
+[20] P. Deligne, Hodge cycles on abelian varieties, notes by J. S. Milne, in Hodge cycles, motives,
+     and Shimura varieties, Lecture Notes in Math. 900, Springer, Berlin, 1982, 9–100.
+[21] P. Deligne, Le groupe fondamental de la droite projective moins trois points, in Galois Groups
+     over Q, Math. Sci. Res. Inst. Publ. 16, Springer, New York, 1989, 79–297.
+[22] P. Deligne and J.-P. Serre, Formes modulaires de poids 1, Ann. Sci. École Norm. Sup. (4) 7
+     (1974), 507–530.
+[23] C. Deninger, Some analogies between number theory and dynamical systems on foliated spaces,
+     Doc. Math., Extra Vol. ICM 1998, vol. I, 163–186.
+                                           References                                             34
+
+
+[24] C. Deninger, The Hilbert–Polya strategy and height pairings, in Casimir Force, Casimir
+     Operators and the Riemann Hypothesis, G. van Dijk and M. Wakayama (eds.), De Gruyter,
+     Berlin, 2010, 275–283.
+[25] V. G. Drinfeld, Two-dimensional ℓ-adic representations of the Galois group of a global field of
+     characteristic p and automorphic forms on GL(2), Zap. Nauchn. Sem. LOMI 134 (1984),
+     138–156 (in Russian).
+[26] V. G. Drinfeld, Cohomology of compactified moduli varieties of F -sheaves of rank 2 , Zap.
+     Nauchn. Sem. LOMI 162 (1987), 107–158, with corrections, ibid. 168 (1988), 45–47.
+[27] M. Emerton, T. Gee, and E. Hellmann, An introduction to the categorical p-adic Langlands
+     program, in The Langlands program II: Geometrization of the Langlands correspondence, Proc.
+     Sympos. Pure Math. 112.2, Amer. Math. Soc., 2025, 167–419.
+[28] G. Faltings, Endlichkeitssätze für abelsche Varietäten über Zahlkörpern, Invent. Math. 73
+     (1983), 349–366, with erratum in 75 (1984), 381.
+[29] L. Fargues and J.-M. Fontaine, Courbes et fibrés vectoriels en théorie de Hodge p-adique,
+     Astérisque 406, Société Mathématique de France, Paris, 2018.
+[30] D. W. Farmer, A. Pitale, N. C. Ryan, and R. Schmidt, Survey article: Characterizations of
+     the Saito–Kurokawa lifting, Rocky Mountain J. Math. 43 (2013), 1747–1757.
+[31] M. Flach and B. Morin, Deninger’s conjectures and Weil-Arakelov cohomology, Münster J.
+     Math. 13 (2020), 519–540.
+[32] J.-M. Fontaine, Valeurs spéciales des fonctions L des motifs, Séminaire Bourbaki, exp. 751,
+     Astérisque 206 (1992), 205–249.
+[33] J.-M. Fontaine and B. Mazur, Geometric Galois representations, in Elliptic curves, modular
+     forms, & Fermat’s last theorem (Hong Kong, 1993), Ser. Number Theory I, International
+     Press, 1995, 41–78.
+[34] A. Grothendieck, Formule de Lefschetz et rationalité des fonctions L, Séminaire Bourbaki 9
+     (1964–1966), exp. 279, 41–55.
+[35] A. Grothendieck, Modèles de Néron et monodromie, with an appendix by M. Raynaud, in
+     Groupes de monodromie en géométrie algébrique I (SGA 7), Exp. IX, Lecture Notes in Math.
+     288, Springer, Berlin, 1972, 313–523.
+[36] D. Hansen, Universal eigenvarieties, trianguline Galois representations, and p-adic Langlands
+     functoriality, appendix by J. Newton, J. Reine Angew. Math. 730 (2017), 1–64. Numbering as
+     in arXiv:1412.1533v1.
+[37] M. Harris, K.-W. Lan, R. Taylor and J. Thorne, On the rigid cohomology of certain Shimura
+     varieties, Res. Math. Sci. 3 (2016), Art. 37.
+[38] G. Henniart, Une caractérisation de la correspondance de Langlands locale pour GL(n), Bull.
+     Soc. Math. France 130 (2002), 587–602.
+[39] A. Huber and S. Müller-Stach, Periods and Nori motives, with contributions by B. Friedrich
+     and J. von Wangenheim, Ergeb. Math. Grenzgeb. (3) 65, Springer, Cham, 2017.
+[40] H. Jacquet and R. P. Langlands, Automorphic forms on GL(2), Lecture Notes in Math. 114,
+     Springer-Verlag, Berlin, 1970.
+[41] K. Kato, Tamagawa number conjecture for zeta values, in Proceedings of the International
+     Congress of Mathematicians (Beijing, 2002), vol. II, Higher Education Press, 2002, 163–171.
+[42] C. B. Khare and M. Larsen, Abelian varieties with isogenous reductions, C. R. Math. Acad.
+     Sci. Paris 358 (2020), 1085–1089.
+[43] H. H. Kim, Functoriality for the exterior square of GL4 and the symmetric fourth of GL2 ,
+     with Appendix 1 by D. Ramakrishnan and Appendix 2 by H. H. Kim and P. Sarnak, J. Amer.
+     Math. Soc. 16 (2003), no. 1, 139–183.
+[44] M. Kontsevich and D. Zagier, Periods, in Mathematics Unlimited—2001 and Beyond,
+     Springer, Berlin, 2001, 771–808.
+                                          References                                            35
+
+
+[45] R. E. Kottwitz, Stable trace formula: cuspidal tempered terms, Duke Math. J. 51 (1984),
+     no. 3, 611–650.
+[46] R. E. Kottwitz, Shimura varieties and λ-adic representations, in Automorphic forms, Shimura
+     varieties, and L-functions, Vol. I, Perspect. Math. 10, Academic Press, 1990, 161–209.
+[47] T. Kubota and H. W. Leopoldt, Eine p-adische Theorie der Zetawerte. Teil I: Einführung der
+     p-adischen Dirichletschen L-Funktionen, J. Reine Angew. Math. 214/215 (1964), 328–339.
+[48] J.-P. Labesse and R. P. Langlands, L-indistinguishability for SL(2), Canad. J. Math. 31
+     (1979), no. 4, 726–785.
+[49] L. Lafforgue, Chtoucas de Drinfeld et correspondance de Langlands, Invent. Math. 147 (2002),
+     1–241.
+[50] L. Lafforgue, Noyaux du transfert automorphe de Langlands et formules de Poisson non
+     linéaires, Jpn. J. Math. 9 (2014), 1–68.
+[51] V. Lafforgue, Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale, J.
+     Amer. Math. Soc. 31 (2018), 719–891.
+[52] R. P. Langlands, Shimura varieties and the Selberg trace formula, Canad. J. Math. 29 (1977),
+     1292–1299.
+[53] R. P. Langlands, Automorphic representations, Shimura varieties, and motives. Ein Märchen,
+     in Automorphic forms, representations and L-functions, Part 2, Proc. Sympos. Pure Math.
+     33, Amer. Math. Soc., 1979, 205–246.
+[54] M. Larsen, On the conjugacy of element-conjugate homomorphisms II, Quart. J. Math.
+     Oxford Ser. (2) 47 (1996), 73–85.
+[55] Yu. I. Manin, Lectures on zeta functions and motives, Astérisque 228 (1995), 121–163.
+[56] J. S. Milne, Arithmetic duality, lecture at The Legacy of John Tate, and Beyond, Harvard
+     University, 2025, revised February 28, 2026.
+[57] C. P. Mok, Endoscopic classification of representations of quasi-split unitary groups, Mem.
+     Amer. Math. Soc. 235 (2015), no. 1108.
+[58] OpenAI, Artin holomorphy and positive interpolation, preprint, December 25, 2026.
+[59] OpenAI, The Birch and Swinnerton-Dyer conjecture for abelian varieties over number fields,
+     preprint, December 25, 2026.
+[60] OpenAI, Euclidean geometry in the asymptotic spectrum of tensors, preprint, November 24,
+     2026.
+[61] OpenAI, The extended Riemann hypothesis for Dedekind zeta functions, preprint, December
+     11, 2026.
+[62] OpenAI, Finiteness of Tate–Shafarevich groups of abelian varieties over number fields,
+     preprint, December 19, 2026.
+[63] OpenAI, The Mumford–Tate conjecture for abelian varieties, preprint dated December 9,
+     2026, December 11 edition.
+[64] OpenAI, On the Birch and Swinnerton-Dyer conjecture for elliptic curves over Q, preprint,
+     December 19, 2026.
+[65] OpenAI, The Riemann hypothesis for elliptic curves over Q and their symmetric powers,
+     preprint, December 19, 2026.
+[66] OpenAI, Simultaneous adelic comparison and arithmetic tensor geometry, preprint, December
+     14, 2026.
+[67] OpenAI, Synthetic arithmetic cohomology I. Construction and Riemann–Roch, preprint,
+     December 25, 2026.
+[68] OpenAI, Synthetic arithmetic cohomology II. Comparison to Galois cohomology, preprint,
+     December 25, 2026.
+[69] G. Pólya, Letter to A. Odlyzko, January 3, 1982, in A. Odlyzko, Correspondence about the
+     origins of the Hilbert–Polya conjecture.
+                                            References                                               36
+
+
+[70] J. P. Pridham, Galois actions on homotopy groups of algebraic varieties, Geom. Topol. 15
+     (2011), 501–607.
+[71] N. Ramachandran, A note on the Bloch-Tamagawa space and Selmer groups, Proc. Japan
+     Acad. Ser. A Math. Sci. 91 (2015), 61–65.
+[72] B. Riemann, Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse, Monatsber.
+     Königl. Preuss. Akad. Wiss. Berlin (1859), 671–680.
+[73] J. Rodgers, A fixed-prime criterion for adelic tensor comparison: Sharp entropy bounds and
+     measured lattices over rational sequence fields, preprint, December 15, 2026.
+[74] P. Sarnak, Notes on the generalized Ramanujan conjectures, in Harmonic analysis, the trace
+     formula, and Shimura varieties, Clay Math. Proc. 4, Amer. Math. Soc., 2005, 659–685.
+[75] P. Schneider, Smooth representations and Hecke modules in characteristic p, Pacific J. Math.
+     279 (2015), 447–464.
+[76] A. J. Scholl, Remarks on special values of L-functions, in L-Functions and Arithmetic,
+     London Math. Soc. Lecture Note Ser. 153, Cambridge University Press, 1991, 373–392.
+[77] P. Scholze, Geometry and Higher Category Theory, lecture notes, winter 2025/26.
+[78] P. Scholze, On torsion in the cohomology of locally symmetric varieties, Ann. of Math. (2)
+     182 (2015), 945–1066.
+[79] P. Scholze, Shtukas over Spec(Z): Ein Jugendtraum, lecture notes, winter 2026/27, December
+     2026.
+[80] A. Selberg, On the estimation of Fourier coefficients of modular forms, in Theory of Numbers,
+     Proc. Sympos. Pure Math. 8, Amer. Math. Soc., Providence, RI, 1965, 1–15.
+[81] F. Severi, Trattato di geometria algebrica. Vol. I, parte I. Geometria delle serie lineari, Nicola
+     Zanichelli, Bologna, 1926.
+[82] F. Shahidi, Arthur packets and the Ramanujan conjecture, Kyoto J. Math. 51 (2011), 1–23.
+[83] S. A. Stepanov, On the number of points of a hyperelliptic curve over a finite prime field,
+     Math. USSR-Izv. 3 (1969), 1103–1114.
+[84] V. Strassen, The asymptotic spectrum of tensors, J. Reine Angew. Math. 384 (1988), 102–152.
+[85] J. Tate, On the conjectures of Birch and Swinnerton-Dyer and a geometric analog, Séminaire
+     Bourbaki 9 (1964–1966), exp. 306, 415–440.
+[86] R. Taylor and A. Wiles, Ring-theoretic properties of certain Hecke algebras, Ann. of Math. (2)
+     141 (1995), 553–572.
+[87] A. Venkatesh, Derived Hecke algebra and cohomology of arithmetic groups, Forum Math. Pi 7
+     (2019), e7, 119 pp.
+[88] A. Weil, On the Riemann hypothesis in function-fields, Proc. Natl. Acad. Sci. USA 27 (1941),
+     345–347.
+[89] A. Weil, Sur les courbes algébriques et les variétés qui s’en déduisent, Actualités Sci. Ind.
+     1041, Hermann, Paris, 1948.
+[90] A. Weil, Sur les “formules explicites” de la théorie des nombres premiers, Comm. Sém. Math.
+     Univ. Lund, tome supplémentaire (1952), 252–265.
+[91] A. Wiles, Modular elliptic curves and Fermat’s last theorem, Ann. of Math. (2) 141 (1995),
+     443–551.
+[92] L. Xiao and X. Zhu, Cycles on Shimura varieties via geometric Satake, preprint, 2017.
+[93] D. Zagier, The Birch-Swinnerton-Dyer conjecture from a naive point of view, in Arithmetic
+     Algebraic Geometry, Progr. Math. 89, Birkhäuser, Boston, 1991, 377–389.
+[94] X. Zhu, Coherent sheaves on the stack of Langlands parameters, in The Langlands program II:
+     Geometrization of the Langlands correspondence, Proc. Sympos. Pure Math. 112.2, Amer.
+     Math. Soc., 2025, 39–123.
+

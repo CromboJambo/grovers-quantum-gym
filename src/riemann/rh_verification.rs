@@ -9,6 +9,11 @@
 //! by Lean kernel + nanoda, con-leche, leanchecker. This station provides numerical
 //! stress-testing of the same claim.
 //!
+//! Second GRH track (Dec 30, 2026): OpenAI Math family 389, *The arithmetic tensor curve*
+//! (Papers I–XXIX) claims the Grand Riemann Hypothesis + generalized Ramanujan for GL_n via
+//! Deninger-style flow / Hilbert–Pólya geometry built on asymptotic tensor geometry; no Lean
+//! artifact mentioned. Reading guide attached at papers/arithmetic_tensor_curve/.
+//!
 //! References:
 //!   - Remark: papers/riemann_hypothesis/paper.pdf (also at https://alpo.ge/remark.pdf)
 //!   - Lean repo: https://github.com/leanprover-community/riemann-hypothesis

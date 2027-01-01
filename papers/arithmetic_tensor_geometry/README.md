@@ -52,6 +52,12 @@ functional." Main content (per the abstract):
   `tensor_rank_geometry` covers the Strassen/tensor-decomposition side; this
   paper is the published analysis tying those threads to the announced ERH
   proofs discussed in the riemann station's post-RH-proof anchor section.
+  Family 389 (Dec 30, *The arithmetic tensor curve*, attached at
+  `papers/arithmetic_tensor_curve/`) makes the machinery lineage explicit: its
+  construction uses asymptotic tensor geometry with an admissible Euclidean
+  tensor price on rational tensors — the same functional-theoretic input this
+  paper analyzes — to build a unifying object claiming GRH + generalized
+  Ramanujan for GL_n. Whether it cites these analyses was not checked.
 - `pdftotext` extraction degrades math symbols in the usual way; load-bearing
   statements were checked against the arXiv abstract.
 
