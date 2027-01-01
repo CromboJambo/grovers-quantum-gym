@@ -1,4 +1,4 @@
-# ProjectionConvexCertificates audit — 2027-01-01 (increments 1–4: Hanner recursion core, simplex Santaló instances, projection-body certificates, cone-lift structural core)
+# ProjectionConvexCertificates audit — 2027-01-01 (increments 1–5: Hanner recursion core, simplex Santaló instances, projection-body certificates, cone-lift structural core + sample-based certificates)
 
 ## Scope
 
@@ -212,17 +212,58 @@ with auxiliary variables.
   cases). Receipts after the bump: landmarks + bookkeeping need NO axioms at all;
   `choi_lam_triple` needs only `[propext]`.
 
+## Increment 5 — cone-lift sample-based certificates (family 095, papers 06/08)
+
+Completes the deferred cone-lift family: Φ three-way agreement + symmetry, factorization
+p = (det X)·q including singular X, slice identity q(X,Z,0) = (det X)³·det Z, evenness in
+y, homogeneity at t = 2, the Schur cross-check over ℚ, and endpoint values — over the
+station's full 31-sample set (7 fixed landmarks + 24 LCG sweep points, seed 0x5EEDC0DE).
+
+**Schur-cleared route (the engine-free certification of q)**: instead of porting a 16×16
+Bareiss engine, q is certified through the integer matrix
+N = dx·Z − C(Q(y)⊗I₄)(I₃⊗adj X)Cᵀ — well-defined for ALL X including singular ones.
+Block-associativity gives C(Q⊗adj X) = C(Q⊗I₄)(I₃⊗adj X), hence det(N) = p exactly; the
+Schur complement of the 16×16 block matrix then yields q·dx = det(N). The bundles
+kernel-recompute det(X), det(Z), det(M_p), det(N) as 4×4 determinants (mathlib, Fin 4);
+the station's own 16×16 q values enter as literals.
+
+| Theorem group | Claim | Kernel content |
+|---|---|---|
+| `phi_three_way_cert_1..4` | Φ_y(X) block = Kronecker sum = C(Q⊗T)Cᵀ + symmetry, 31 samples | matrix equalities over ℤ literals |
+| `factorization_cert_1..4` | p = (det X)·q incl. singular X | det(X), det(M_p), det(N) recomputed; q·dx = det(N) |
+| `slice_cert_1..4` | q(X,Z,0) = (det X)³·det Z | det(X), det(Z) recomputed |
+| `evenness_cert_1..4` | p(X,Z,−y) = p, q(X,Z,−y) = q | det(M_p(−y)) recomputed |
+| `homogeneity_cert_1..4` | p(2X,2Z,2y) = 2²⁰p, q(2X,2Z,2y) = 2¹⁶q | det(M_p scaled) recomputed |
+| `schur_cert_1..3` | p = (det X)⁴·det(Z − Φ_y(X⁻¹)), cleared to ℤ | pure integer arithmetic — `[propext]` only |
+| `endpoint_cert` | p(e) = q(e) = 1 at e = (I₄,I₄,0) | det(M_p) recomputed |
+
+**Cross-verification**: all sample data came from a Python mirror of the station's exact
+construction (LCG, Bareiss, adjugate, Φ forms, poly_p/poly_q) and was diffed
+value-for-value against a temporary dump of the actual Rust station — zero mismatches
+across all 31 samples (X, Z, y, dx, p, q, det N) before any literal was hardcoded. The
+dump test was reverted; `git status` clean apart from the Lean/doc changes. Division of
+labor: matrix assembly is mirror-trusted (inc-3 precedent); every determinant and
+arithmetic identity is kernel-checked.
+
+### Increment 5 pitfalls
+
+- **A single `decide` over a conjunction past ~40 leaves fails Decidable-instance
+  synthesis** on Lean 4.37 ("failed to synthesize Decidable" pointing at the whole
+  goal; not recursion depth — maxRecDepth 40000 does not help, and any 5-sample subset
+  passes while 6 fails). Fix: `by repeat' (first | apply And.intro | decide)` — split
+  the conjunction first, decide each leaf individually. Robust at any chunk size;
+  ~220 Fin-4 determinants across 24 theorems check in ~6s.
+- The Schur cross-check stays in cleared-denominator form (p·s_den = dx⁴·s_num over ℤ),
+  never kernel `decide` on ℚ division — same idiom as incs 1–3.
+
 ## Deferred increments (recorded for future work)
 
-1. **Cone-lift sample-based checks** (Φ agreement, factorization incl. singular X,
-   Schur cross-check, slice identity, evenness, homogeneity) — need a reducing Bareiss
-   engine port; Rust executable checkpoints stand meanwhile.
-2. **Family-enumeration mirror + anchor polar-vertex mirrors** (square↔diamond product
+1. **Family-enumeration mirror + anchor polar-vertex mirrors** (square↔diamond product
    8; cube↔octahedron product 64/3; octagon strict product 28/3 > 8).
-3. **Petty-bound comparisons** (`petty_comparison`): n=4 exact rational part is display
+2. **Petty-bound comparisons** (`petty_comparison`): n=4 exact rational part is display
    material; n=5 needs the attributed π < 355/113 bound — mathlib's 20-digit pi bounds
    (`Real.pi_lt_31415926536` era) could carry it rigorously.
-4. **Product-identity multiset check** (`product_identity_t2`): structurally trivial
+3. **Product-identity multiset check** (`product_identity_t2`): structurally trivial
    (both sides built by the same recipe); content reduces to the d=2 facet certificate.
 
 ## Version note
@@ -232,6 +273,11 @@ checkpoint families (Mahler/Hanner incl. simplex Santaló, projection bodies, co
 lifts) now have kernel-certified structural/arithmetic cores in
 `lean/ProjectionConvexCertificates.lean` — 31 declarations, zero sorry/native_decide,
 receipts from no-axioms to the standard `[propext, Classical.choice, Quot.sound]` set.
-Scope exclusions recorded above (sample-based cone-lift checks remain Rust executable;
-big theorems attributed external) follow the theta-lift/three-observers precedent:
-formalize the mechanism checkpoints, attribute the inputs.
+Scope exclusions recorded above (big theorems attributed external) follow the
+theta-lift/three-observers precedent: formalize the mechanism checkpoints, attribute
+the inputs.
+
+**Increment 5 addendum**: the sample-based cone-lift family — previously excluded as
+needing a 16×16 Bareiss engine port — is now kernel-certified via the Schur-cleared
+route (above); no version change (station stays 0.1.0, `formalized: true`). Library now
+56 declarations + 31 Φ-form defs, zero sorry/native_decide.
