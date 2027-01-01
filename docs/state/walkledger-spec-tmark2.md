@@ -245,6 +245,33 @@ labels {61–78, 161–166} for @10 writes (empirically none — length drops by
 (ii) FUSED-depletion sub-cycle termination (finite by stack depletion, `wl_a_fused_allnone` → FIN);
 (iii) non-writer lift over the cycle labels (interval/omega argument as in `wlNonWriter4_of_span_label`).
 
+> **Amendment (2027-01-01, inc 12 — TMARK2@4 mirror battery + A-loop iteration carry): the
+> MAT_SEL-seeded half of the proposal LANDED.** 35 declarations spliced into WalkLedger (inc 12
+> section after inc 11c; probe provenance `lean/probe-aroute-tmark2.lean`, all green, axioms
+> [propext, Classical.choice, Quot.sound] on every declaration). Core deliverable:
+> **`wl_A_cycle_iteration_tmark2`** — from MAT_SEL(116) with @10 = fuel, pos-2 = none, and
+> TMARK2@4 = tmark2, some orbit reaches DRIVER_B(130) with @10 = [], pos-2 = none, AND
+> TMARK2@4 = tmark2 (induction on |fuel|; dispatch mf/mt → GEN traverse → cycle body → IH).
+> All three sub-obligations discharged: (i)/(ii) ride the landed inc 11b/11c stk10_reg battery —
+> @4 threaded as a trailing conjunct through every mirror (MAT_SEL dispatch, RESTORE_C/S drains,
+> FIN→NEWCTR, GEN drain families ×4 + traverses, FUSED routing + strong-induction depletion twin,
+> NEWCTR SumC, E-chain drains ×4 + full 69→116 composition, MAT_SEL exit); (iii) resolved by
+> **per-waypoint preservation** (`wl_step_preserves_tmark2_of_ne` + `m_touches_4_false`, decide-
+> exhaustive) instead of the proposed interval/omega lift — decision note: mechanical threading of
+> ~15 existing mirrors is guaranteed-green and lower-risk than a fresh succ-audit over 29+
+> data-dependent branch labels. Threading mechanisms observed: single-step mirrors discharge @4 by
+> rfl (δ successors keep slot 4 definitionally); list-induction drains thread the IH conjunct
+> (slot-4 shape-independence of wlRCStk/wlRSStk/wlNCStk, as @10 already had); explicit segment
+> compositions use `Function.update_of_ne` (hoisted `have` — inline terms lose implicit synthesis);
+> FUSED threads through the continuation helper with `stepAux_stk4_preserved`.
+
+**Next increment (inc 13 — route-fact assembly)**: (a) drain-pipeline @4 twin — POST_S(89) dual-fuel
+segment 89 → 87×3 → 88×3 → 86 → 85×2 → MAT_SEL(116) carrying @4 (labels {85–89} off the writer set;
+mirror of `wl_A_drain_pipeline_exit` + the inc 11g-i disjunction shape); (b) `wl_B_fuel_iterate` @4
+seed conjunct (B cell-unit labels {117–129, 131} non-writers — mechanical); then compose the full
+route fact: POST_S(89) with reg.B = none ∧ TMARK2@4 = tmark2 ⇒ DRIVER_B(130) with both preserved —
+the input B.3 correspondence needs for cells(R)=T+1 (design doc §9.38 Addendum 3, leg 4a critical path).
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

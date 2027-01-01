@@ -5218,3 +5218,21 @@ lives. Re-derived against primary sources:
 with @4 = t preserved and reg.B = none at arrival; probe-first per house pattern; "descent
 territory" (wlFuelSlot .A = none by design). The TMARK2 spec amendment's "queued per ruling 2"
 line is corrected in the same pass.
+
+**Addendum 4 (same session, post-inc-12): the route-stitch core landed — MAT_SEL-seeded A-loop
+iteration carries TMARK2@4.** Inc 12 spliced 35 declarations into WalkLedger (section after inc
+11c; probe provenance `lean/probe-aroute-tmark2.lean`; `lake build WalkLedger` green, 6685 jobs;
+import smoke check green). Core theorem **`wl_A_cycle_iteration_tmark2`**: from MAT_SEL(116) with
+@10 = fuel, pos-2 = none, TMARK2@4 = tmark2 ⇒ some orbit reaches DRIVER_B(130) with @10 = [],
+pos-2 = none, TMARK2@4 = tmark2. The TMARK2 spec's three open sub-obligations from the grounding
+session are all discharged: (i) cycle-label δ audit — rode the landed inc 11b/11c stk10_reg
+battery; (ii) FUSED-depletion termination — strong-induction mirror with @4 threading through the
+continuation helper (`stepAux_stk4_preserved`); (iii) non-writer lift — resolved by per-waypoint
+`wl_step_preserves_tmark2_of_ne` + `m_touches_4_false` instead of the proposed interval/omega
+lift (mechanical threading of ~15 mirrors: guaranteed green, lower risk than a fresh succ-audit
+over 29+ data-dependent branch labels). Axioms [propext, Classical.choice, Quot.sound] on every
+declaration. **Next increment (inc 13 — route-fact assembly)**: (a) drain-pipeline @4 twin
+(POST_S(89) dual-fuel segment 89 → … → MAT_SEL(116), labels {85–89} off the writer set);
+(b) `wl_B_fuel_iterate` @4 seed conjunct (B cell-unit labels {117–129, 131} non-writers);
+then compose the full route fact POST_S(89)@4=t ∧ reg.B=none ⇒ DRIVER_B(130) with both preserved
+— the input B.3 correspondence needs for cells(R)=T+1 (Addendum 3 item 5, leg 4a critical path).
