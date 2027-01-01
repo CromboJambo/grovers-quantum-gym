@@ -1,7 +1,7 @@
 name = "positional-compress"
 version = "0.0.2"
 lake_version = "1.0.0"
-lean_version = "v4.36.0"
+lean_version = "v4.37.0-rc2"
 
 [[require]]
 scope = "leanprover-community"
