@@ -1,6 +1,6 @@
 # Formalization Survey — Wave 2 (2027-01-01)
 
-Status: **analysis complete** — candidate ranking for the next formalization wave.
+Status: **complete** — item 1 closed (incs 1–5, commits a422814..09ba4bc); item 2 closed Jan 2027 (GroverCosetCertificates, path (b) landed — see below); item 3 deferred to the external track as ranked.
 Supersedes the December survey whose four options are fully consumed
 (#1+#2 distance_sets Part 5 + LatticeEnergyCertificates `9545bad`, #4 tensor_rank
 `cdc4fe4`, #3 three_observers `fdf7ba2`).
@@ -66,6 +66,15 @@ Lean-artifact decision" sits in the repair queue (§8 Next targets).
   the existing related libraries (ExprLocallyNameless `orbitFunction`, HSPSkeleton
   `mem_refactoring_stabilizer`) explicitly.
 - **Effort**: small-medium. Closes an audit-mandated decision point either way.
+- **CLOSED (Jan 2027)**: path (b) landed — the general machinery came nearly free
+  once mathlib's orbit-stabilizer theorem (`MulAction.card_orbit_mul_card_stabilizer_eq_
+  card_group`) and HSPSkeleton's `Program`/`RefactoringGroup` abbreviations were found.
+  New `lean/GroverCosetCertificates.lean`: transitivity (single orbit, all k/m via
+  per-slot `Equiv.swap`), HSP promise in general iff form, the full cardinality chain
+  |G| = (m!)^k / |orbit| = m^k / |Stab| = ((m−1)!)^k, station instance arithmetic as
+  pure `decide`, and ⌊8π⌋ = 25 via mathlib π bounds. Station re-earned 0.1.0/
+  `formalized: true` (audit §8's condition satisfied); success-probability bound stays
+  a Rust float checkpoint. Audit: `docs/lean/grover-coset-certificates-audit-2027-01-01.md`.
 
 ### 3. `abc_conjecture` (deferred)
 

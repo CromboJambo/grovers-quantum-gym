@@ -77,3 +77,6 @@ name = "ThreeObserversCertificates"
 
 [[lean_lib]]
 name = "ProjectionConvexCertificates"
+
+[[lean_lib]]
+name = "GroverCosetCertificates"

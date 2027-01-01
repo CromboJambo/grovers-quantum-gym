@@ -23,9 +23,9 @@ use std::fmt;
 /// Station metadata for the quantum gym.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "grover_coset_search",
-    version: "0.0.1",
-    formalized: false,
-    notes: "Grover's algorithm on coset-structured code search with Rust-side orbit-stabilizer verification (Dec 2026); no Lean artifact — see docs/lean/audit-2026-12-15.md",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Grover's algorithm on coset-structured code search (Dec 2026). Lean artifact: lean/GroverCosetCertificates.lean — general orbit-stabilizer theorems for G = (S_m)^k acting on {0,…,m−1}^k (transitivity, HSP promise, |orbit|·|Stab| = |G|, |G| = (m!)^k, |orbit| = m^k, |Stab| = ((m−1)!)^k), station instance arithmetic (24⁵/6⁵/1024; 36/4/9), Grover iteration count ⌊8π⌋ = 25; audit: docs/lean/grover-coset-certificates-audit-2027-01-01.md. Success-probability bound (sin² > 0.95) stays a Rust float checkpoint.",
 };
 
 // ============================================================================
