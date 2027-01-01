@@ -16,9 +16,9 @@ use crate::ml_export::{GymTrainingRecord, current_timestamp};
 /// Station metadata for versioning and formalization tracking.
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "shor_grover_composition",
-    version: "0.1.0",
+    version: "0.0.1",
     formalized: false,
-    notes: "Shor-Grover composition interface — where the algorithms meet and what breaks",
+    notes: "Shor-Grover composition interface — where the algorithms meet and what breaks; version reset 0.1.0 → 0.0.1 (2027-01-01) per the refined policy — born at 0.1.0 in the first commit (Dec 5, `10af12e`), predating the policy, no Lean artifact; same class as the Dec-15 audit's positional_tracing/grover_coset_search resets. Re-earns 0.1.0 on audited in-repo Lean for the station's own finite claims.",
 };
 
 /// Shor's output: periodic structure found by period-finding.
