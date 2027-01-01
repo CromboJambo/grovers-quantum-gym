@@ -73,10 +73,22 @@ correspondence, 1,473 pp.).
 ## Scope caveats (what this does NOT imply)
 
 - Deep arithmetic geometry / Langlands theory — the gym's exact-checkpoint station methodology
-  has limited surface here. The only visible finitary hooks: **Paper XX** (bounded-rank cuspidal
-  L-functions via one quartic point count — finite-field point counts are decidable exact
-  arithmetic) and **Paper V** (Frobenius semisimplicity from one coefficient prime). A station
-  decision requires a deep-look extraction pass on XX first; do not assume checkpoint surface.
+  has limited surface here. A deep-look pass (2027-01-01, paper.pdf fetched + extracted) examined
+  both candidate hooks and found **no certifiable finite surface**:
+  - **Paper XX** (92 pp.): Theorem 1.1 is an *existence* statement ("for each integer N ≥ 1 there
+    is a smooth quartic hypersurface S over ℤ…"); the quartic is built inside the proof by
+    Diophantine string-encoding (Lemma 2.2: integral polynomials Q_ℓ(m, y) whose positive integral
+    solutions encode tagged strings with prescribed count asymptotics m^d + m^d·c_m + O(m^{d−A})),
+    and no explicit small-N polynomial is given anywhere in the paper. The point count is over ℤ
+    (not finite fields), and the theorem needs the full height zeta function's meromorphic
+    continuation — poles at ½ + 1/(4j) ± i(y+1) encoding the L-function zeros, Re s = ½ a natural
+    boundary. That is analysis, not decidable arithmetic; bounded point counts certify nothing
+    about the zeros without it.
+  - **Paper V**: weight–monodromy + Frobenius semisimplicity at every finite place from one
+    coefficient prime — a universal p-adic Hodge theory theorem (sharp integrality bounds even for
+    nonsplit extensions), no bounded computation.
+  Family 389 therefore stays **attachment-only**; do not re-open a station decision without new
+  material that changes this analysis.
 - The priority N.B. means several results may have independent proofs elsewhere — cite the
   series as "a common geometric approach," not sole provenance.
 - No station display wiring yet (attachment-only pass); `guide.txt` pdftotext extraction
@@ -87,5 +99,6 @@ correspondence, 1,473 pp.).
 
 Discovered via owner pointer to openai/math history.md on 2027-01-01; verified against the
 history.md family-389 entry, the release's guide README (paper table), and guide.pdf /
-guide.txt (local extraction) same day. Institutional release; no AI-generation indication
-observed in the guide source.
+guide.txt (local extraction) same day. Paper XX deep-look same day (paper.pdf fetched +
+extracted): resolved the attachment's open finitary-hook question in the negative — see Scope
+caveats. Institutional release; no AI-generation indication observed in the guide source.
