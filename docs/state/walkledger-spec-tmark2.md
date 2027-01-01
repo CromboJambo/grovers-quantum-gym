@@ -200,7 +200,7 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    >    none visited between POST_S and the seed).
    >
    > **Re-scoped remaining work for cells(R)=T+1 (AMENDED 2027-01-01, post-inc-9 survey — see design
-   > doc §9.38 Addendum 2):**
+   > doc §9.38 Addenda 2–3):**
    > - ~~**9-seed**~~ **LANDED as B.2 inc 8g** — the "B DRIVER seeding fact" above re-described landed
    >   machinery: `wl_B_fuel_iterate` (:12973; consumes ALL BRUN markers, one cell visit per marker,
    >   gated reg.B = none) + `wl_bdriver_none_step` (seed conjunct @4 := true::tmark2) +
@@ -212,8 +212,10 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    >   DUP-chain loading + window invariance + B-driver seed all proven; remaining = orbit-route
    >   composition CP_A → B exhaustion — the region-A dual-fuel segment (POST_S(89) → A-loop
    >   iteration → 130, @4 = t preserved, reg.B = none at arrival). "Descent territory"
-   >   (wlFuelSlot .A = none by design). Serves :5197/final assembly — NOT leg 4a's critical path;
-   >   queued per the §9.38 ruling-2 work order.
+   >   (wlFuelSlot .A = none by design). CORRECTED (design doc §9.38 Addendum 3): this is M3′c-1/B.4
+   >   work ON leg 4a's critical path — B.3 correspondence needs the R region's T+1 cell count — not
+   >   :5197 work; ruling 2's Rust-simulator-first order governs the G3 evaluator site only. Next
+   >   increment: probe-first grounding of the region-A dual-fuel route fact.
 
 ## Risks / open questions
 

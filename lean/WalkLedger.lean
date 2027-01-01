@@ -2984,7 +2984,7 @@ example (S : Fin 27 → List Bool) :
 -- gated B closure (8f), generalized visit-consume both drivers (8e/8g), B fuel iteration + rMat handoff
 -- (8g: wl_B_fuel_iterate/wl_B_handoff_to_rmat), config-level dispatch strengthening (9c-2), and
 -- wl_A_terminates_all (11g-x). True remainder for cells(R)=T+1: the region-A dual-fuel route stitch
--- only (header provenance note :746; B.2 Update 2). See design doc §9.38 Addendum 2.]**
+-- only (header provenance note :746; B.2 Update 2). See design doc §9.38 Addenda 2–3.]**
 --   • cycle-return composition: SKELETON(60) → core → E10 → DRIVER(59) as one finite cell path (the
 --     driver-section comment already flags this as riding the B.2 measure work); without it, per-cell
 --     iteration is not yet composed into a per-region bound.

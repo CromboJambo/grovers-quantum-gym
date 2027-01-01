@@ -5179,3 +5179,42 @@ cell-cycle closure infrastructure" claim:
 9-seed being new critical-path work; it landed as inc 8g, so there is nothing to grind. The
 standing track pick (leg 4a via M3 emission loops) resumes directly. The region-A route stitch
 remains queued as :5197-adjacent work per ruling 2's Rust-simulator-first work order.
+
+**Addendum 3 (same session, post-"go" architecture re-derivation): Addendum 2's leg-4a/WalkLedger
+separation claims were WRONG — corrected here.** Root cause: Addendum 2 read the §9.23 milestone
+map (which CookLevinBuilder.lean's own header marks SUPERSEDED by §9.27 V-A staging, "retained as
+historical plan") as the current program, without checking where the M3′c-1 general-theorem layer
+lives. Re-derived against primary sources:
+
+1. **walkPhaseTM is the M3′c-1 machine.** WalkPhase.lean header: "canonical WalkPhase machine
+   definition (M3′c-1)"; B.2/B.4 increments carry `feat(M3′c-1)` commit labels (e.g. c6301a8);
+   its SCRATCH output ties to `encodeFormula (gadget_initial_partial M T n x₀)` — the initial
+   family only (StreamModel pins; UPDATE 41 three-way chain machine ≡ literal ≡ generator ≡
+   encoder GREEN at instance level, haltStep 1498 both blanks).
+2. **WalkLedger is that machine's general-theorem layer.** §9.36.I sequence: validity +
+   cfgWalkPhase ✓ (e13df8b), StreamModel ✓ (592e8ad), termination/B.2 ✓ (wl_walk_full_termination
+   capstone, unconditional), **B.4 ledger-bound/TMARK2-lifecycle work IN PROGRESS** (this
+   session's workstream; TMARK2 spec owner-picked 2026-12-20 as a live weave), B.3 output
+   correspondence pending ("assemble the general theorem only after interfaces are stable").
+   UPDATE 41: "Next: step 5 — termination + ledger upper bound (first proof-heavy layer)."
+3. **Leg 4a's critical path runs THROUGH WalkLedger.** B.3 correspondence needs per-region cell
+   counts; the R region's T+1 right-padding cells ARE the TMARK2 arc's target (§9.36.A structural
+   law table: "R fuel = T + 1 … TMARK2 = T copied ++ boundary 1"). Addendum 2's claims that
+   "leg 4a is independent of the WalkLedger route stitch" and that the stitch "serves :5197" were
+   both wrong. (:5197/G3 evaluator is a separate machine line — G3Evaluator.lean, §9.14b walls;
+   ruling 2's Rust-simulator-first work order governs THAT site only.)
+4. **UPDATE 45's :6180 item is incomplete, not wrong** on its sorry-site analysis: it described
+   CookLevinBuilder's component line (M1′-M3′: encoding round-trips, parseTM, deltaTM, setupTM —
+   the V-A closed-schema pieces + emissionCopies tape layout) without the walkPhaseTM/WalkLedger
+   general-theorem layer the M3′c-1 program actually builds. Its "single FinTM2 machine, no comp
+   lemma" note remains valid for the eventual outputsFun assembly. How the component machines and
+   walkPhaseTM compose at M4 is an open interface question — flagged, not resolved here.
+5. **Corrected leg 4a path**: finish B.4/TMARK2 (region-A dual-fuel route stitch = the true
+   remainder of cells(R)=T+1) → B.3 correspondence theorem → M3′c-2 families (transitions/
+   consistency/accept/headUniqueness, riding CookLevinBuilder positional lemmas + emissionCopies;
+   §9.36.D.1) → M4 assembly (outputsFun) → M5 discharge :6239.
+
+**Next increment**: region-A dual-fuel route fact — POST_S(89) → A-loop iteration → DRIVER_B(130)
+with @4 = t preserved and reg.B = none at arrival; probe-first per house pattern; "descent
+territory" (wlFuelSlot .A = none by design). The TMARK2 spec amendment's "queued per ruling 2"
+line is corrected in the same pass.
