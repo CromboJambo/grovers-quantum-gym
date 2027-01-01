@@ -5142,3 +5142,40 @@ session's track: the M3 emission-loop work at this stage is dominated by cell-cy
 infrastructure (B / rMat / rDrain step facts — explicitly unlanded per WalkLedger's gap
 inventory), which exceeds the spec's original "medium — 3–5 increments" sizing. Sequencing
 checkpoint raised to the owner.
+
+**Addendum 2 (same session, post-checkpoint): checkpoint premise dissolved — record corrected.**
+A follow-up survey of WalkLedger's landed inventory falsified the addendum's "dominated by
+cell-cycle closure infrastructure" claim:
+
+1. **The gap inventory at WalkLedger :2985 is stale** (predates B.2 incs 8a–8h/9c-2). Landed
+   since: BRUN@7 battery ×14 (inc 8a), TMARK2@4 rDrain battery ×19 (inc 8b), orbit lifts + range
+   closures for both regions (inc 8c, gate-free slot facts), reg.B preservation battery + gated B
+   range closure (inc 8f), generalized visit-consume with @7/reg.B conjuncts for both drivers
+   (incs 8e/8g), **B-side fuel iteration + rMat handoff (inc 8g: `wl_B_fuel_iterate_aux` :12926,
+   `wl_B_fuel_iterate` :12973, `wl_B_handoff_to_rmat` :12986 — from any DRIVER_B(130) config with
+   reg.B = none, some orbit consumes ALL BRUN markers and seeds @4 := true::t → R-BRANCH(132))**,
+   config-level dispatch strengthening (inc 9c-2), and `wl_A_terminates_all` (inc 11g-x —
+   wlATerminates discharged unconditionally). Build green at correction time.
+2. **The TMARK2 spec's inc-9 amendment "9-seed" item was therefore redundant** — it re-described
+   inc 8g's landed handoff as new work (survey error: the TMARK2 spec frontier was read without
+   cross-checking B.2 incs 8e–8h/9c-2). The spec amendment is corrected in place.
+3. **The true remaining WalkLedger piece for cells(R)=T+1** is the route stitch only — per the
+   WalkLedger header provenance note (:746) and B.2 Update 2: entry census + DUP-chain loading +
+   window invariance + B-driver seed are all proven; what remains is orbit-route composition
+   CP_A → B exhaustion, i.e. the region-A dual-fuel segment (POST_S(89) → A-loop iteration → 130),
+   "descent territory" (wlFuelSlot .A = none by design). This grounds :5197/final assembly — it is
+   NOT on leg 4a's critical path.
+4. **Leg 4a (the session track) is independent of the WalkLedger route stitch.** Leg 4a =
+   TM2ComputableInPolyTime f via CookLevinBuilder (§9.23 milestone map): M0–M3′c-1 landed, zero
+   sorries; §9.22's serialization wall was resolved by the 2026-12-17 fix pass (lenPref dropped
+   from and/or children; post-fix sizes linear — "leg 4a now statable as provable"). Remaining:
+   M3 gadget emission loops (five families) → M4 assembly (outputsFun) → M5 discharge. The builder
+   machine parses M_v's encoding and emits over δ copies — no walkPhaseTM dependency. Open question
+   for the M5 stage only: whether the discharge routes through TM2ComputableInPolyTime.comp (:232,
+   mathlib proof_wanted, tracked isolated/low-priority in the repair ledger) or constructs a single
+   bounded-iteration machine directly.
+
+**Sequencing resolved**: the owner's clarify pick ("grind the re-scoped arc") was predicated on
+9-seed being new critical-path work; it landed as inc 8g, so there is nothing to grind. The
+standing track pick (leg 4a via M3 emission loops) resumes directly. The region-A route stitch
+remains queued as :5197-adjacent work per ruling 2's Rust-simulator-first work order.

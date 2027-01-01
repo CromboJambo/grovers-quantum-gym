@@ -1,22 +1,13 @@
 import WalkLedger
 
 /-!
-# probe-stk7-geometry — TMARK2 inc 9 grounding: POST_S/DRIVER visit geometry on cfgWP(false)
+# probe-stk7-geometry — TMARK2 inc 9/10 grounding: seeding route + O@18 timeline
 
-Question (walkledger-spec-tmark2.md, inc 8 amendment): at the corridor endpoint POST_S(89),
-the seed handoff `wl_post_s_bseed_tmark2` requires @10 zero-width AND BRUN@7 = []. But
-`wl_entry_brun` says @7 = replicate B false at entry (B = n − (2|w|+1) ≥ 0), and the δ scan
-finds NO writer of slot 7 anywhere in WalkPhase.lean except label 130's pop — so @7 cannot
-thread from entry as [] on a first arrival when B > 0.
-
-This probe settles the route geometry empirically (scan-authoritative, house pattern):
-iterate cfgWP(false)'s orbit and dump every visit to {89, 130, 131, 132, 155, 156, 158}
-with step number + slots @4 (TMARK2) / @7 (BRUN) / @10 (GENFUEL) contents.
-
-Predictions to test:
-- P1: POST_S(89) is visited multiple times (A-region dispatch hub), not once.
-- P2: label 130 is visited B+1 times (once per BRUN item + the exhausting visit that seeds).
-- P3: at the seeding visit (→132), @7 = [] and @4 grew by one marker.
+Inc 9 (landed, commit d3b431d): POST_S seeding route falsified; seeding lives at B DRIVER(130).
+Inc 10 question: O@18 accumulates during B cell units (SKELETON_B + phases 5-8 push), yet DRAIN
+runs only ~4 steps at ^1495 — something must drain O@18 mid-walk. This probe dumps the O@18
+length timeline (every change) + label visits to {89,130,131,132,155,156,157,158}, scan-
+authoritative on cfgWP(false).
 -/
 
 open Turing StateTransition TM2 Stmt
@@ -39,21 +30,23 @@ def bits : List Bool → String
 partial def scanGeometry (maxN : Nat) (cfg : walkPhaseTM.Cfg) : IO Unit := do
   let mut cur : Option walkPhaseTM.Cfg := some cfg
   let mut n := 0
-  let mut visits89 := 0
+  let mut prevO18 : Nat := (cfg.stk (18 : Fin 27)).length
   let mut visits130 := 0
   while n < maxN && cur.isSome do
     cur := walkPhaseTM.step cur.get!
     n := n + 1
     if let some c := cur then
+      let o18 := (c.stk (18 : Fin 27)).length
+      if o18 != prevO18 then
+        IO.println s!"^{n} O18: {prevO18} → {o18} (lbl={match c.l with | none => "halt" | some l => toString l.val})"
+        prevO18 := o18
       match c.l with
       | some l =>
         let v := l.val
-        if v == 89 || v == 130 || v == 131 || v == 132 || v == 155 || v == 156 || v == 158
-            || (n >= 679 && n <= 790) then
-          if v == 89 then visits89 := visits89 + 1
-          if v == 130 then visits130 := visits130 + 1
-          IO.println s!"^{n} lbl={v} @4={bits (c.stk (4 : Fin 27))} @7={bits (c.stk (7 : Fin 27))} @10={bits (c.stk (10 : Fin 27))}"
+        if v == 130 then visits130 := visits130 + 1
+        if v == 89 || v == 130 || v == 132 || v == 155 || v == 156 || v == 157 || v == 158 then
+          IO.println s!"^{n} lbl={v} @4={bits (c.stk (4 : Fin 27))} @7={bits (c.stk (7 : Fin 27))} @10.len={(c.stk (10 : Fin 27)).length} @18.len={o18}"
       | none => IO.println s!"^{n} HALTED"
-  IO.println s!"=== total: visits(89)={visits89} visits(130)={visits130} steps={n}"
+  IO.println s!"=== total: visits(130)={visits130} steps={n}"
 
 #eval scanGeometry 1600 (cfgWP false)

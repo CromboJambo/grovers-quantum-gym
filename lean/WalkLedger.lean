@@ -2979,6 +2979,12 @@ example (S : Fin 27 → List Bool) :
 -- the boundary discipline of level (i)+(iii): no exit fires above its witness's floor.
 --
 -- **What remains gated for `walk_terminates` (explicit inventory — §7 evidence gate stays OPEN):**
+-- **[SUPERSEDED 2027-01-01: this inventory predates B.2 incs 8a–8h/9c-2/11g-x. Landed since: B/rDrain
+-- cell-cycle batteries (8a BRUN ×14, 8b TMARK2 ×19), orbit lifts + range closures (8c), reg.B battery +
+-- gated B closure (8f), generalized visit-consume both drivers (8e/8g), B fuel iteration + rMat handoff
+-- (8g: wl_B_fuel_iterate/wl_B_handoff_to_rmat), config-level dispatch strengthening (9c-2), and
+-- wl_A_terminates_all (11g-x). True remainder for cells(R)=T+1: the region-A dual-fuel route stitch
+-- only (header provenance note :746; B.2 Update 2). See design doc §9.38 Addendum 2.]**
 --   • cycle-return composition: SKELETON(60) → core → E10 → DRIVER(59) as one finite cell path (the
 --     driver-section comment already flags this as riding the B.2 measure work); without it, per-cell
 --     iteration is not yet composed into a per-region bound.

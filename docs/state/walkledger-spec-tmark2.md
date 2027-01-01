@@ -188,24 +188,32 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > 3. The general seeding fact lives at B DRIVER: *from 130 with @7 = replicate k false and @4 = t,
    >    the orbit visits 130 exactly k+1 times — first k take the some branch (pop BRUN, one B cell
    >    unit each, cycle-return via 131 → FUSED_B/RESTORE_S/NEWCTR/O-drain loops → 129 → 130), visit
-   >    k+1 takes the NONE branch and seeds @4 := true::t → R-BRANCH(132).* Requires: (a) B cycle-return
+   >    k+1 takes the NONE branch and seeds @4 := true::t → R-BRANCH(132).* ~~Requires: (a) B cycle-return
    >    closure over labels {131, 117–129} with data-dependent drain-loop counts (fuel-iteration
    >    machinery, mirror of the L-region cell-path closures J2b), (b) BRUN-drain induction over
-   >    replicate k false. Size: medium-large (the L closure took multiple updates).
+   >    replicate k false. Size: medium-large (the L closure took multiple updates).~~
+   >    **[AMENDED 2027-01-01: (a)+(b) LANDED as B.2 inc 8g — `wl_B_fuel_iterate_aux`/`wl_B_fuel_iterate`
+   >    (:12926/:12973) + `wl_bdriver_none_step` + `wl_B_handoff_to_rmat` (:12986). Survey error: the
+   >    TMARK2 frontier was read without cross-checking B.2 incs 8e–8h/9c-2.]**
    > 4. @4 = t preservation from corridor through region A to the seeding visit is empirically confirmed
    >    (@4=ff at ^361/^679/^783) and covered structurally by `m_touches_4_false` (writers {26,28,130,155};
    >    none visited between POST_S and the seed).
    >
-   > **Re-scoped remaining work for cells(R)=T+1:**
-   > - **9-seed** (new, supersedes endpoint-gate discharge): B DRIVER seeding fact above — cycle-return
-   >   closure + BRUN-drain induction. The arc's critical path.
-   > - **Item 3+4 standalone half** (unchanged, on-spec): R_DRIVER consumption orbit eating the seeded
-   >   markers → exhaustion → BASE_TT(156) → DRAIN(158) → halt (`wl_R_exit_reaches_halt`); needs item 2
-   >   (generalized R-driver pop for opaque stacks) + item 1 phase-scoped (@4 invariance over rMat
-   >   132–136, post-seeding window — empirically confirmed at ^784→^793).
-   > - Upstream composition (corridor → POST_S dual-fuel → region-A exit → 130 with @4 = t): the
-   >   region-A GENFUEL segment (^361→^679, 318 steps on cfgWP) is descent territory; its route fact
-   >   composes AFTER 9-seed and item 3+4 land.
+   > **Re-scoped remaining work for cells(R)=T+1 (AMENDED 2027-01-01, post-inc-9 survey — see design
+   > doc §9.38 Addendum 2):**
+   > - ~~**9-seed**~~ **LANDED as B.2 inc 8g** — the "B DRIVER seeding fact" above re-described landed
+   >   machinery: `wl_B_fuel_iterate` (:12973; consumes ALL BRUN markers, one cell visit per marker,
+   >   gated reg.B = none) + `wl_bdriver_none_step` (seed conjunct @4 := true::tmark2) +
+   >   `wl_B_handoff_to_rmat` (:12986; 130 + reg.B = none ⇒ orbit to R-BRANCH(132)). Nothing to grind.
+   > - **Item 3+4 standalone half**: rDrain consumption stack landed (incs 8b–8e: TMARK2 battery ×19,
+   >   generalized visit-consume, `wl_R_unconditional_exit`, `wl_R_exit_reaches_halt`); per B.2 Update
+   >   2 the count accounting is complete except orbit-route composition.
+   > - **Route stitch = the true remainder** (WalkLedger header :746 + B.2 Update 2): entry census +
+   >   DUP-chain loading + window invariance + B-driver seed all proven; remaining = orbit-route
+   >   composition CP_A → B exhaustion — the region-A dual-fuel segment (POST_S(89) → A-loop
+   >   iteration → 130, @4 = t preserved, reg.B = none at arrival). "Descent territory"
+   >   (wlFuelSlot .A = none by design). Serves :5197/final assembly — NOT leg 4a's critical path;
+   >   queued per the §9.38 ruling-2 work order.
 
 ## Risks / open questions
 
