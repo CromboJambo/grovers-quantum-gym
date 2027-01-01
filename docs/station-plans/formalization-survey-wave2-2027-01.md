@@ -85,6 +85,8 @@ Family 383), and the audit §8 routes abc to the **external ftw3 pipeline** for 
 paper's own Lean solution (Sutherland rebuild shows a known comparator failure on
 `MinimalFourTermException` worth investigating — external track, not station
 formalization). Effort medium, yield moderate; revisit only after 1–2.
+**Verdict recorded 2027-01-01**: `docs/lean/abc-sutherland-verdict-2027-01-01.md`
+(deferral is a decision; bounded pipeline task + statement-fidelity caveat defined).
 
 ## Tier 2 — partial / adjacent (not station formalization)
 
@@ -92,9 +94,11 @@ formalization). Effort medium, yield moderate; revisit only after 1–2.
   a decidable core, but the station is exploration-centric with no own-certificate
   framing in its header; the repo already carries zeta Lean infrastructure
   elsewhere (`docs/riemann/zeta-champions.md`). No wave-2 claim.
-- **Repair queue (audit §8)**: PvsNP G3 `?sim` sorry (`SAT_in_NP`),
-  SimpleTMToFinTM2 spec completion, PositionalCompress aux lemma — library repairs,
-  separate track from station formalization.
+- **Repair queue (audit §8)**: PvsNP G3 `?sim` sorry (`SAT_in_NP`) — library repairs,
+  separate track from station formalization. Re-scoped 2027-01-01 (repair ledger
+  UPDATE 44): SimpleTMToFinTM2 discharged Dec 17 and PositionalCompress aux lemma
+  discharged Dec 16; the remaining item is exactly PvsNP G3's 5 sorries, mapped with
+  a dependency order in `docs/state/cooklevin-verifier-repair.md`.
 
 ## Tier 3 — not certifiable (reasons recorded)
 

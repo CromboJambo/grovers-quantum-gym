@@ -1232,3 +1232,33 @@ The clarify prompt timed out; proceeded with the recommended default. The
 awkward `P_subset_NP` dependency (FinTM2→SimpleTM simulation) is now a
 documented sorry (:732) folded into G4's scope. The Cook-Levin chain (G2–G5)
 does not need `P_subset_NP`, so this does not block the critical path.
+
+**UPDATE 44 (2027-01-01, repair-queue status audit — wave-2 campaign close-out):**
+the Dec-15 repair queue is re-scoped against the current tree. **Two of its three
+items are already discharged**: `SimpleTMToFinTM2` ships with zero sorries (discharge
+landed 2026-12-17 — see `docs/lean/simpletm-to-fintm2-discharge-2026-12-17.md`; the
+Dec-15 audit's line numbers 555/684/698 are stale) and `PositionalCompress`'s
+`compress_reconstruct_aux_lossless` was discharged 2026-12-16. **The remaining item
+is PvsNP G3**, whose standalone sorry count is exactly 5, all mapped:
+
+| # | Site | Theorem | Missing infrastructure |
+|---|------|---------|------------------------|
+| 1 | :232 | `PolyTimeReducible.trans` | `TM2ComputableInPolyTime.comp` — mathlib has NO composition lemma for TM2 machines (verified: `Computability/TuringMachine/Computable.lean` contains zero `comp` declarations); the Wanted file cited in the comment is not vendored in the pinned checkout. **Isolated**: no downstream consumer of `.trans` exists in PvsNP.lean — discharging it unblocks nothing else. |
+| 2 | :755 | `P_subset_NP` | FinTM2→SimpleTM simulation bridge. `BridgeInterop` (G4 wiring) covers SimpleTM↔BridgeTM eager/lazy equivalence only — the mathlib-FinTM2 direction does not exist. NOT on the Cook–Levin critical path (ledger's own note). |
+| 3 | :805 | `InNP_union` | Sequential/branching composition of two SimpleTMs on `pairEncode` input (tag-bit dispatch between vL/vM machines). Local-model composition — the ledger's ripple list rates this "easier than mathlib's". |
+| 4 | :5197 | `SAT_in_NP` (`?sim`) | G3 evaluator machine — architecture v2 designed in `docs/state/g3-evaluator-design.md` (§9.22 amendment: the lenPref and/or scheme was dead-ended; structural child delimiters re-established the round-trip family). Multi-session build. |
+| 5 | :6180 | `NP_reduces_to_SAT` leg 4a (G5b) | TM2-computability of f = encodeFormula ∘ cookLevinFormulaPartial: formula-construction computability + poly-bound bookkeeping, routed through the same missing `TM2ComputableInPolyTime.comp`. Depends on #1's infrastructure. |
+
+**Dependency order for the campaign**: #3 (local composition, self-contained) →
+#1 (FinTM2 sequential composition with tape transfer; unblocks #5) → #5 (leg 4a) →
+#4 (evaluator machine, needs #1/#5's machinery for the reduction side) → #2
+(optional; not on any critical path). Honest scoping: none of these is a one-shot
+lemma — #1 requires building sequential composition for mathlib's FinTM2 machines
+(state routing + tape transfer between alphabets), which is the single biggest
+piece of missing infrastructure and gates both #4 and #5.
+
+**Also recorded this pass**: the projection-convex wave-2 series closed at inc 6
+(commit `a15b6f3`) — no interaction with G3, but it consumed the queue slot that
+the Dec-15 audit had reserved for "SimpleTMToFinTM2 spec completion", which turned
+out to be already done. Wiki repair-queue sentence corrected in the same pass
+(`6b29cb3`).
