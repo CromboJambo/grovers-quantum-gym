@@ -49,9 +49,9 @@ use crate::StationMeta;
 /// Station metadata (versioning policy: docs in lib.rs StationMeta).
 pub const STATION: StationMeta = StationMeta {
     name: "distance_sets",
-    version: "0.1.0",
+    version: "0.2.0",
     formalized: true,
-    notes: "Distance-set checkpoints; own finite claims formalized in lean/DistanceSetCertificates.lean (31 declarations, axiom-clean audit 2026-12-16); external Lean scope cited (lean/docs 073/167); Falconer attributed, not simulated; chat-derived circumcenter certificates (G1–G4, observer-cubes-cluster.md increment B): exact-rational checks — coincidence with the identity origin, generic distinction via the hypotenuse midpoint, four-point non-cocircularity (residual 8), homothety tracking cc(kP) = k·cc(P) — Rust-only checkpoints, a Lean pass would be the 0.2.0 trigger",
+    notes: "Distance-set checkpoints; own finite claims formalized in lean/DistanceSetCertificates.lean (31 declarations at 0.1.0, axiom-clean audit 2026-12-16; Part 5 circumcenter certificates + general support theorems bring it to 55 declarations, audit 2027-01-01); external Lean scope cited (lean/docs 073/167); Falconer attributed, not simulated; chat-derived circumcenter certificates (G1–G4, observer-cubes-cluster.md increment B): exact-rational checks — coincidence with the identity origin, generic distinction via the hypotenuse midpoint, four-point non-cocircularity (residual 8), homothety tracking cc(kP) = k·cc(P) — formalized as Part 5 with general support theorems: circumcenter_equidistant subsumes the [−2,2]² defining-property sweep, circumcenter_unique makes G1 structural, circumcenter_homothety is G4 for all k ≠ 0",
 };
 
 pub fn show_distance_sets_station() {

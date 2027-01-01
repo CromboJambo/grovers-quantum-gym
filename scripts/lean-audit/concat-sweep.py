@@ -28,6 +28,7 @@ TARGETS = {
     "CookLevinControls (orphan)": "CookLevinControls.lean",
     "ThetaLiftMechanism": "ThetaLiftMechanism.lean",
     "DistanceSetCertificates": "DistanceSetCertificates.lean",
+    "LatticeEnergyCertificates": "LatticeEnergyCertificates.lean",
 }
 
 NAME = r"[A-Za-z_][A-Za-z0-9_.'!?]*"

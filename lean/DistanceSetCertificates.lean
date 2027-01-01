@@ -10,8 +10,10 @@ internal OpenAI model — raw research data, not peer-reviewed).
 
 Following the theta-lift precedent (`ThetaLiftMechanism.lean`), this library
 formalizes only the station's OWN finite exact claims — decidable lemmas about
-distance multisets of explicit configurations plus two general mechanism
-theorems. What stays attributed and is NOT formalized here:
+distance multisets of explicit configurations plus general mechanism
+theorems (Parts 1–2) and circumcenter certificates with their general
+supporting theorems (Part 5). What stays attributed and is NOT formalized
+here:
 
 - The four vendored papers' theorems themselves (family 166 has no Lean
   formalization anywhere upstream as of d8a83e95f; families 073/167 are
@@ -41,6 +43,11 @@ Contents:
 4. Decidable instances mirroring the station's tables: grid distinct-distance
    counts (2×2 → 2, 3×3 → 5), unit-pair counts, and small-scale Jacobi /
    Gauss-circle certifications of the counting machinery.
+5. Circumcenter certificates G1–G4 (chat-derived cluster, increment B):
+   `circumcenter_homothety` (cc(kP) = k·cc(P), general), `circumcenter_equidistant`
+   (the defining property, general — subsumes the station's [−2,2]² sweep),
+   `circumcenter_unique` (G1 made structural), and the concrete G1–G4
+   instances with their decidable premises.
 
 Build: `lake build DistanceSetCertificates` from `lean/`.
 -/
@@ -363,5 +370,280 @@ set_option maxRecDepth 40000 in
 theorem gauss_circle_sum_20 : (Finset.Icc 0 20).sum r2Z
     = (((Finset.Icc (-4 : ℤ) 4) ×ˢ Finset.Icc (-4 : ℤ) 4).filter
         (fun p => p.1 ^ 2 + p.2 ^ 2 ≤ 20)).card := by decide
+
+/-! ## Part 5 — circumcenter certificates G1–G4 (chat-derived cluster)
+
+Provenance: private ChatGPT conversation "Product of Cubes", thread 2
+(docs/station-plans/observer-cubes-cluster.md, increment B; model not
+stated). Every value is re-derived by exact rational arithmetic in-module —
+none carried over from the source chat. Vocabulary per the owner ruling:
+identity = the fixed origin place; equilibrium = the configuration's balance
+point (here its circumcenter); G/A/S are perspectives, not observing
+subjects. "Where, not who": appearance at a given place is identical for
+anyone occupying it, so identity drops out of the mathematics.
+
+Mirrors `src/distance_sets/circumcenters.rs`: G1 coincidence, G2 distinction
+(Thales), G3 non-cocircularity residual 8, G4 homothety tracking — plus the
+general theorems that subsume them: `circumcenter_equidistant` generalizes
+the station's finite sweep over non-degenerate integer triples in [−2,2]²,
+and `circumcenter_unique` makes G1 structural (the identity origin IS the
+circumcenter exactly when it is equidistant from all three vertices).
+-/
+
+
+/-- Squared distance over ℚ points (exact; no square roots — sqrt is
+injective on nonnegatives, so squared comparisons settle everything). -/
+def dist2Q (p q : ℚ × ℚ) : ℚ := (p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2
+
+/-- Signed double-area determinant d = 2[x₁(y₂−y₃) + x₂(y₃−y₁) + x₃(y₁−y₂)].
+Nonzero ⟺ non-collinear (circumcenter exists and is unique). Quadratic in
+the coordinates: det2Q(kP) = k²·det2Q(P). -/
+def det2Q (a b c : ℚ × ℚ) : ℚ :=
+  2 * (a.1 * (b.2 - c.2) + b.1 * (c.2 - a.2) + c.1 * (a.2 - b.2))
+
+/-- Cramer numerator for the circumcenter's x-coordinate. -/
+def uxNum (a b c : ℚ × ℚ) : ℚ :=
+  (a.1 ^ 2 + a.2 ^ 2) * (b.2 - c.2) +
+    (b.1 ^ 2 + b.2 ^ 2) * (c.2 - a.2) +
+    (c.1 ^ 2 + c.2 ^ 2) * (a.2 - b.2)
+
+/-- Cramer numerator for the circumcenter's y-coordinate. -/
+def uyNum (a b c : ℚ × ℚ) : ℚ :=
+  (a.1 ^ 2 + a.2 ^ 2) * (c.1 - b.1) +
+    (b.1 ^ 2 + b.2 ^ 2) * (a.1 - c.1) +
+    (c.1 ^ 2 + c.2 ^ 2) * (b.1 - a.1)
+
+/-- Circumcenter by Cramer's rule over exact rationals. Non-degeneracy is an
+explicit hypothesis (the Rust module panics on collinear input; Lean makes
+the domain explicit instead). -/
+def circumcenterQ (a b c : ℚ × ℚ) (_hd : det2Q a b c ≠ 0) : ℚ × ℚ :=
+  (uxNum a b c / det2Q a b c, uyNum a b c / det2Q a b c)
+
+/-! ## General theorems -/
+
+/-- The determinant scales quadratically under homothety about the origin:
+det(kP) = k²·det(P). -/
+theorem det2Q_homothety (k : ℚ) (a b c : ℚ × ℚ) :
+    det2Q (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2)
+      = k ^ 2 * det2Q a b c := by
+  simp only [det2Q]
+  ring
+
+/-- Non-degeneracy is preserved by nonzero homothety. -/
+theorem det2Q_homothety_ne_zero {k : ℚ} (hk : k ≠ 0) (a b c : ℚ × ℚ)
+    (hd : det2Q a b c ≠ 0) :
+    det2Q (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2) ≠ 0 := by
+  rw [det2Q_homothety]
+  exact fun h => hd ((mul_eq_zero.mp h).resolve_left (pow_ne_zero 2 hk))
+
+/-- **Homothety tracks the circumcenter** (G4, general form): cc(kP) = k·cc(P)
+for every k ≠ 0. The equilibrium place scales with the configuration while
+the identity origin stays fixed — the chat's "expands and contracts" made
+precise, for all scalings rather than the station's three instances. -/
+theorem circumcenter_homothety (k : ℚ) (hk : k ≠ 0) (a b c : ℚ × ℚ)
+    (hd : det2Q a b c ≠ 0) :
+    circumcenterQ (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2)
+        (det2Q_homothety_ne_zero hk a b c hd)
+      = (k * (circumcenterQ a b c hd).1, k * (circumcenterQ a b c hd).2) := by
+  have hd' : det2Q (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2) ≠ 0 :=
+    det2Q_homothety_ne_zero hk a b c hd
+  have hk2 : k ^ 2 ≠ 0 := pow_ne_zero 2 hk
+  have hux : uxNum (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2)
+      = k ^ 3 * uxNum a b c := by
+    simp only [uxNum]; ring
+  have huy : uyNum (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2)
+      = k ^ 3 * uyNum a b c := by
+    simp only [uyNum]; ring
+  have hdet : det2Q (k * a.1, k * a.2) (k * b.1, k * b.2) (k * c.1, k * c.2)
+      = k ^ 2 * det2Q a b c := det2Q_homothety k a b c
+  simp only [circumcenterQ]
+  refine Prod.ext ?_ ?_
+  · rw [hux, hdet]
+    field_simp
+  · rw [huy, hdet]
+    field_simp
+
+/-- **The defining property** (general form): the circumcenter is equidistant
+from all three vertices. This subsumes the Rust station's finite sweep over
+non-degenerate integer triples in [−2,2]² — the general statement holds for
+every non-collinear triple over ℚ. -/
+theorem circumcenter_equidistant (a b c : ℚ × ℚ) (hd : det2Q a b c ≠ 0) :
+    dist2Q (circumcenterQ a b c hd) a = dist2Q (circumcenterQ a b c hd) b ∧
+    dist2Q (circumcenterQ a b c hd) b = dist2Q (circumcenterQ a b c hd) c := by
+  simp only [circumcenterQ, dist2Q]
+  constructor
+  · field_simp
+    simp only [uxNum, uyNum, det2Q]
+    ring
+  · field_simp
+    simp only [uxNum, uyNum, det2Q]
+    ring
+
+/-- **Uniqueness**: any two points equidistant from a non-collinear triple
+coincide. G1's content made structural: the identity origin IS the
+circumcenter exactly when it is equidistant from all three vertices. -/
+theorem circumcenter_unique (a b c p q : ℚ × ℚ) (hd : det2Q a b c ≠ 0)
+    (hp : dist2Q p a = dist2Q p b ∧ dist2Q p b = dist2Q p c)
+    (hq : dist2Q q a = dist2Q q b ∧ dist2Q q b = dist2Q q c) :
+    p = q := by
+  -- Equidistance gives two orthogonality conditions on v := p − q: the
+  -- difference of squared-distance equations is linear in the point.
+  -- Orthogonality conditions on v := p − q, via explicit key identities
+  -- (difference of squared distances is linear in the point; ring only).
+  have orth1 : 2 * ((p.1 - q.1) * (b.1 - a.1) + (p.2 - q.2) * (b.2 - a.2)) = 0 := by
+    have key : 2 * ((p.1 - q.1) * (b.1 - a.1) + (p.2 - q.2) * (b.2 - a.2))
+        = (dist2Q p a - dist2Q p b) - (dist2Q q a - dist2Q q b) := by
+      simp only [dist2Q]; ring
+    rw [key, hp.1, hq.1]
+    ring
+  have orth2 : 2 * ((p.1 - q.1) * (c.1 - a.1) + (p.2 - q.2) * (c.2 - a.2)) = 0 := by
+    have key : 2 * ((p.1 - q.1) * (c.1 - a.1) + (p.2 - q.2) * (c.2 - a.2))
+        = (dist2Q p a - dist2Q p c) - (dist2Q q a - dist2Q q c) := by
+      simp only [dist2Q]; ring
+    rw [key, hp.1.trans hp.2, hq.1.trans hq.2]
+    ring
+  -- Cramer on the 2×2 system: its determinant D equals det2Q(a,b,c)/2 ≠ 0.
+  have hD : (b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1) ≠ 0 := by
+    intro hcontra
+    apply hd
+    have key : det2Q a b c
+        = 2 * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)) := by
+      simp only [det2Q]; ring
+    rw [key, hcontra]
+    ring
+  have hv1₂ : 2 * ((p.1 - q.1) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1))) = 0 := by
+    have key : 2 * ((p.1 - q.1) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)))
+        = (c.2 - a.2) * (2 * ((p.1 - q.1) * (b.1 - a.1) + (p.2 - q.2) * (b.2 - a.2)))
+          - (b.2 - a.2) * (2 * ((p.1 - q.1) * (c.1 - a.1) + (p.2 - q.2) * (c.2 - a.2))) := by
+      ring
+    rw [key, orth1, orth2]
+    ring
+  have hv2₂ : 2 * ((p.2 - q.2) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1))) = 0 := by
+    have key : 2 * ((p.2 - q.2) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)))
+        = (b.1 - a.1) * (2 * ((p.1 - q.1) * (c.1 - a.1) + (p.2 - q.2) * (c.2 - a.2)))
+          - (c.1 - a.1) * (2 * ((p.1 - q.1) * (b.1 - a.1) + (p.2 - q.2) * (b.2 - a.2))) := by
+      ring
+    rw [key, orth2, orth1]
+    ring
+  have hv1 : p.1 - q.1 = 0 := by
+    have h1 : (p.1 - q.1) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)) = 0 :=
+      (mul_eq_zero.mp hv1₂).resolve_left (by norm_num)
+    exact (mul_eq_zero.mp h1).resolve_right hD
+  have hv2 : p.2 - q.2 = 0 := by
+    have h1 : (p.2 - q.2) * ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)) = 0 :=
+      (mul_eq_zero.mp hv2₂).resolve_left (by norm_num)
+    exact (mul_eq_zero.mp h1).resolve_right hD
+  exact Prod.ext (sub_eq_zero.mp hv1) (sub_eq_zero.mp hv2)
+
+/-! ## G1 — equilibrium CAN coincide with the identity place -/
+
+-- Premises, decidable: all three points at squared distance 25 from the
+-- origin; non-collinear with det = 120.
+theorem g1_premise_equidistant :
+    dist2Q (3, 4) (0, 0) = 25 ∧ dist2Q (-5, 0) (0, 0) = 25 ∧
+      dist2Q (0, -5) (0, 0) = 25 := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [dist2Q] <;> norm_num
+
+theorem g1_premise_noncollinear : det2Q (3, 4) (-5, 0) (0, -5) = 120 := by
+  simp only [det2Q]; norm_num
+
+/-- **G1.** The circumcenter of {(3,4), (−5,0), (0,−5)} is exactly the origin:
+the three points are equidistant from it (squared distance 25) and
+non-collinear, so uniqueness forces cc = identity. -/
+theorem g1_circumcenter_is_identity_origin :
+    circumcenterQ (3, 4) (-5, 0) (0, -5) (by simp only [det2Q]; norm_num) = (0, 0) := by
+  have horigin : dist2Q (0, 0) (3, 4) = dist2Q (0, 0) (-5, 0) ∧
+      dist2Q (0, 0) (-5, 0) = dist2Q (0, 0) (0, -5) := by
+    refine ⟨?_, ?_⟩ <;> simp only [dist2Q] <;> norm_num
+  have heqcc := circumcenter_equidistant (3, 4) (-5, 0) (0, -5)
+    (by simp only [det2Q]; norm_num)
+  exact (circumcenter_unique (3, 4) (-5, 0) (0, -5) (0, 0)
+    (circumcenterQ (3, 4) (-5, 0) (0, -5) (by simp only [det2Q]; norm_num))
+    (by simp only [det2Q]; norm_num) horigin heqcc).symm
+
+/-! ## G2 — generically it does NOT coincide (Thales) -/
+
+theorem g2_circumcenter :
+    circumcenterQ (0, 0) (4, 0) (0, 3) (by simp only [det2Q]; norm_num) = (2, 3 / 2) := by
+  simp only [circumcenterQ, uxNum, uyNum, det2Q]
+  ext <;> norm_num
+
+/-- Thales: the circumcenter is the hypotenuse midpoint, and it is not the
+identity origin; all three squared radii are 25/4. -/
+theorem g2_thales_and_radii :
+    (2, 3 / 2) = ((4 + 0) / 2, (0 + 3) / 2) ∧ (2, 3 / 2) ≠ (0, 0) ∧
+      dist2Q (2, 3 / 2) (0, 0) = 25 / 4 ∧ dist2Q (2, 3 / 2) (4, 0) = 25 / 4 ∧
+      dist2Q (2, 3 / 2) (0, 3) = 25 / 4 := by
+  refine ⟨by ext <;> norm_num,
+    fun h => absurd (congrArg Prod.fst h) (by norm_num),
+    by simp only [dist2Q]; norm_num,
+    by simp only [dist2Q]; norm_num,
+    by simp only [dist2Q]; norm_num⟩
+
+/-! ## G3 — four generic points share NO circumcircle -/
+
+theorem g3_unit_triangle :
+    circumcenterQ (0, 0) (1, 0) (0, 1) (by simp only [det2Q]; norm_num) = (1 / 2, 1 / 2) ∧
+      dist2Q (1 / 2, 1 / 2) (0, 0) = 1 / 2 := by
+  refine ⟨?_, ?_⟩
+  · simp only [circumcenterQ, uxNum, uyNum, det2Q]; ext <;> norm_num
+  · simp only [dist2Q]; norm_num
+
+/-- The residual of (2,3) against that circle is exactly 8 ≠ 0 — an integer,
+so the failure to be concyclic carries no float ambiguity. -/
+theorem g3_residual_is_eight :
+    dist2Q (2, 3) (1 / 2, 1 / 2) - dist2Q (1 / 2, 1 / 2) (0, 0) = 8 := by
+  simp only [dist2Q]; norm_num
+
+/-! ## G4 — homothety tracking: instances at k ∈ {2, 1/3, −1} -/
+
+theorem g4_base_circumcenter :
+    circumcenterQ (1, 2) (5, 3) (2, 7) (by simp only [det2Q]; norm_num) = (97 / 38, 163 / 38) := by
+  simp only [circumcenterQ, uxNum, uyNum, det2Q]
+  ext <;> norm_num
+
+theorem g4_base_det : det2Q (1, 2) (5, 3) (2, 7) = 38 := by
+  simp only [det2Q]; norm_num
+
+-- The three station instances, computed directly over exact rationals
+-- (mirroring the Rust tests' asserted values), plus the determinant
+-- scaling facts det(kP) = k²·det(P).
+theorem g4_instance_k2 :
+    circumcenterQ (2, 4) (10, 6) (4, 14) (by simp only [det2Q]; norm_num)
+      = (97 / 19, 163 / 19) := by
+  simp only [circumcenterQ, uxNum, uyNum, det2Q]
+  ext <;> norm_num
+
+theorem g4_instance_k_third :
+    circumcenterQ (1 / 3, 2 / 3) (5 / 3, 1) (2 / 3, 7 / 3)
+      (by simp only [det2Q]; norm_num)
+      = (97 / 114, 163 / 114) := by
+  simp only [circumcenterQ, uxNum, uyNum, det2Q]
+  ext <;> norm_num
+
+theorem g4_instance_k_neg1 :
+    circumcenterQ (-1, -2) (-5, -3) (-2, -7) (by simp only [det2Q]; norm_num)
+      = (-97 / 38, -163 / 38) := by
+  simp only [circumcenterQ, uxNum, uyNum, det2Q]
+  ext <;> norm_num
+
+theorem g4_det_scaling :
+    det2Q (2, 4) (10, 6) (4, 14) = 4 * 38 ∧
+      det2Q (1 / 3, 2 / 3) (5 / 3, 1) (2 / 3, 7 / 3) = (1 / 3) ^ 2 * 38 ∧
+      det2Q (-1, -2) (-5, -3) (-2, -7) = (-1) ^ 2 * 38 := by
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [det2Q] <;> norm_num
+
+-- The general theorem instantiated at the station's k-table: one worked
+-- connection between the structural content and the instances.
+theorem g4_homothety_at_k2 :
+    circumcenterQ ((2 : ℚ) * 1, (2 : ℚ) * 2) ((2 : ℚ) * 5, (2 : ℚ) * 3)
+        ((2 : ℚ) * 2, (2 : ℚ) * 7)
+        (det2Q_homothety_ne_zero (by norm_num) (1, 2) (5, 3) (2, 7)
+          (by simp only [det2Q]; norm_num))
+      = ((2 : ℚ) * (97 / 38), (2 : ℚ) * (163 / 38)) := by
+  have h := circumcenter_homothety 2 (by norm_num) (1, 2) (5, 3) (2, 7)
+    (by simp only [det2Q]; norm_num)
+  rw [g4_base_circumcenter] at h
+  exact h
 
 end DistanceSetCertificates

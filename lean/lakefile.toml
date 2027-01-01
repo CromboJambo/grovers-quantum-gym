@@ -65,3 +65,6 @@ name = "WalkPhase"
 
 [[lean_lib]]
 name = "WalkLedger"
+
+[[lean_lib]]
+name = "LatticeEnergyCertificates"

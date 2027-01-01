@@ -93,3 +93,26 @@ Increment C shipped as experiment 6 in `src/lattice_energies.rs` (`exp6_omega_br
 - **Version.** Landed within unreleased 0.0.2; owner directed the cluster-level bump 0.0.2 → 0.0.3 on 2027-01-01 (covering increments A + C; `formalized` stays false — no in-repo Lean for the new claims).
 - **Terminology ruling applied.** Exp6 text uses place/perspective vocabulary throughout; "observer" appears only in the historical source-chat reference. E5 is the ruling's mathematical content: transitive ω-symmetry means perspective identity drops out of the mathematics.
 - **Verification.** 5 new tests (station suite 21/21, full lib 633/633 green); station run verified end-to-end — every displayed value matches this doc's G5 row.
+
+
+## Post-cluster: Lean formalization pass (2027-01-01)
+
+Owner-commissioned after the cluster landed ("go for #1 and #2" — the two ranked
+formalization candidates from the post-0.0.3 survey):
+
+- **#1 distance_sets G1–G4 → DistanceSetCertificates Part 5**: circumcenter
+  certificates over exact ℚ mirroring `src/distance_sets/circumcenters.rs`,
+  plus three general support theorems (equidistance subsumes the [−2,2]²
+  sweep; uniqueness makes G1 structural; homothety is G4 for all k ≠ 0).
+  55 declarations, concat-sweep clean (zero sorryAx). Station 0.1.0 → 0.2.0 —
+  the trigger named in the December audit.
+- **#2 lattice_energies exp5/exp6 → new LatticeEnergyCertificates**: local
+  ℤ[ω] ring + general norm identities + cubic factorization over all of ℤ³ +
+  prime certificates ≤ 31 + E1–E5 ω-bridge + taxicab/census. 36 declarations,
+  concat-sweep clean. Station 0.0.3 → 0.1.0, `formalized: true`.
+
+Audits: `docs/lean/distance-set-certificates-part5-audit-2027-01-01.md`,
+`docs/lean/lattice-energy-certificates-audit-2027-01-01.md`. Scope exclusions
+(rep formula, general splitting law, patch energies, universal optimality)
+recorded in the lattice audit. The cluster's Rust checkpoints remain as
+executable cross-validation; the Lean pass adds kernel-checked content on top.

@@ -65,12 +65,21 @@
 //!
 //! ## Version status
 //!
-//! 0.0.3, `formalized: false`: exact classical checks + honestly-labeled simulations.
-//! 0.0.2 adds the chat-derived cubic cluster (exp 5; observer-cubes-cluster.md increment A).
-//! 0.0.3 adds the ω-bridge synthesis (exp 6; increment C) — owner-directed cluster-level bump.
-//! Path to 0.1.0 per the refined policy: audited in-repo Lean for this station's OWN
-//! finite claims (candidate library `LatticeEnergyCertificates` — decidable identities
-//! about Eisenstein norms and explicit patch energies), theta-lift precedent.
+//! 0.1.0, `formalized: true`: the candidate library named below shipped as
+//! `lean/LatticeEnergyCertificates.lean` — local ℤ[ω] ring (mathlib carries
+//! GaussianInt but no Eisenstein integers), general norm identities
+//! (multiplicativity, N(α) = α·ᾱ, ω-isometry), the cubic factorization in
+//! general form over all of ℤ³, prime certificates ≤ 31 (splitting witnesses,
+//! inert boxes exceeding the completeness bound, 2N ≥ a²+b²), E1–E5 ω-bridge
+//! certificates, taxicab 1729 + collision-free census. 36 declarations,
+//! concat-method axiom sweep clean (zero sorryAx), audit 2027-01-01. Scope
+//! exclusions recorded there: rep formula r(n) = 6Σχ₃(d) (Dirichlet characters),
+//! general splitting law (quadratic reciprocity), patch energies (f64
+//! simulation), universal optimality (upstream per lean/docs/090.md).
+//! History: 0.0.3 adds the ω-bridge synthesis (exp 6; increment C) —
+//! owner-directed cluster-level bump. 0.0.2 adds the chat-derived cubic
+//! cluster (exp 5; increment A). Exact classical checks + honestly-labeled
+//! simulations throughout.
 
 // ---------------------------------------------------------------------------
 // Station metadata
@@ -78,9 +87,9 @@
 
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "lattice_energies",
-    version: "0.0.3",
-    formalized: false,
-    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo. Chat-derived cubic cluster (observer-cubes-cluster.md increment A, Dec 2026): a³+b³+c³−3abc identity over all 729 triples in [−4,4]³; prime splitting ≤ 31 by norm representability cross-checked against p mod 3 (split/inert/ramified, N(1−ω) = 3); taxicab enumeration — 26 distinct cube-sums ≤ 300 with no collisions, 1729 = 1³+12³ = 9³+10³ certificate. Chat-derived ω-bridge synthesis (observer-cubes-cluster.md increment C, G5): cube roots of unity {1,ω,ω²} as three perspectives equidistant from the identity place — units (norm 1), centroid vanishes (equilibrium forced to identity), equilateral with side² = 3 (exp5's ramified certificate element), ω-rotation cycles the perspectives isometrically.",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Triangular-lattice optimality cluster (OpenAI family 090, Sept 2026 — unnamed internal OpenAI model): exact Eisenstein-integer structure (ℤ[ω], norm a²−ab+b², six minimal vectors = A₂ roots, dual Gram 4/3), representation counts r(n) = 6Σχ₃(d) verified against brute force, atomic-certificate node set computed mod 36 with scaling-compatibility table, density-matched Gaussian-mixture patch energies (simulation), Cohn–Elkies covolume² = 12 exact + certificate-obstruction gap (√3 ≠ 2π). External Lean scope: lean/docs/090.md comparators; not mirrored in-repo. Chat-derived cubic cluster (observer-cubes-cluster.md increment A, Dec 2026): a³+b³+c³−3abc identity over all 729 triples in [−4,4]³; prime splitting ≤ 31 by norm representability cross-checked against p mod 3 (split/inert/ramified, N(1−ω) = 3); taxicab enumeration — 26 distinct cube-sums ≤ 300 with no collisions, 1729 = 1³+12³ = 9³+10³ certificate. Chat-derived ω-bridge synthesis (observer-cubes-cluster.md increment C, G5): cube roots of unity {1,ω,ω²} as three perspectives equidistant from the identity place — units (norm 1), centroid vanishes (equilibrium forced to identity), equilateral with side² = 3 (exp5's ramified certificate element), ω-rotation cycles the perspectives isometrically. Eisenstein certificates formalized in lean/LatticeEnergyCertificates.lean (36 declarations, concat-method axiom sweep clean — zero sorryAx — audit 2027-01-01): local ℤ[ω] ring mirroring the Rust Eis surface, norm multiplicativity + N(α) = α·ᾱ + ω-isometry (general), cubic factorization in general form over all of ℤ³ (strictly stronger than the 729-triple sweep, which remains as executable checkpoint), prime certificates ≤ 31 — splitting witnesses π·π̄ = p for 7/13/19/31, inert boxes for 2/5/11/17/23/29 exceeding the completeness bound implied by the formalized inequality 2N ≥ a²+b² — E1–E5 ω-bridge certificates (cube roots exact, units concyclic, equilateral side² = 3, ramified (1−ω)² = −3ω, centroid vanishes, perspective cycling), taxicab 1729 + collision-free census ≤ 300. Scope: rep formula and general splitting law stay out (Dirichlet characters / quadratic reciprocity).",
 };
 
 // ---------------------------------------------------------------------------
