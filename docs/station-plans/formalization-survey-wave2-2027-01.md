@@ -116,11 +116,12 @@ formalization). Effort medium, yield moderate; revisit only after 1–2.
 
 ## Policy note
 
-`shor_grover_composition` sits at **0.1.0 + `formalized: false`** — born at 0.1.0
+`shor_grover_composition` sat at **0.1.0 + `formalized: false`** — born at 0.1.0
 in its first commit (Dec 5, `10af12e`), predating the refined versioning policy;
 same class as the Dec-15 audit's positional_tracing/grover_coset_search resets.
-Fix queued with owner approval: reset to 0.0.1, notes updated, README/CHANGELOG/wiki
-lockstep (audit precedent).
+**Resolved 2027-01-01** (owner-approved, commit `9ce8708`): reset to 0.0.1,
+notes updated with the re-earn condition; README/wiki carry no stale references
+(station absent from both tables).
 
 ## Recommendation
 
