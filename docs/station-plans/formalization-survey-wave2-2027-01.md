@@ -1,6 +1,6 @@
 # Formalization Survey — Wave 2 (2027-01-01)
 
-Status: **complete** — item 1 closed (incs 1–5, commits a422814..09ba4bc); item 2 closed Jan 2027 (GroverCosetCertificates, path (b) landed — see below); item 3 deferred to the external track as ranked.
+Status: **complete** — item 1 closed (incs 1–6, commits a422814..HEAD; inc 6 closes the deferred tail Jan 2027); item 2 closed Jan 2027 (GroverCosetCertificates, path (b) landed — see below); item 3 deferred to the external track as ranked.
 Supersedes the December survey whose four options are fully consumed
 (#1+#2 distance_sets Part 5 + LatticeEnergyCertificates `9545bad`, #4 tensor_rank
 `cdc4fe4`, #3 three_observers `fdf7ba2`).

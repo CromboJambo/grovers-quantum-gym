@@ -256,15 +256,38 @@ arithmetic identity is kernel-checked.
 - The Schur cross-check stays in cleared-denominator form (p·s_den = dx⁴·s_num over ℤ),
   never kernel `decide` on ℚ division — same idiom as incs 1–3.
 
-## Deferred increments (recorded for future work)
+## Increment 6 — deferred tail closed (2027-01-01)
 
-1. **Family-enumeration mirror + anchor polar-vertex mirrors** (square↔diamond product
-   8; cube↔octahedron product 64/3; octagon strict product 28/3 > 8).
-2. **Petty-bound comparisons** (`petty_comparison`): n=4 exact rational part is display
-   material; n=5 needs the attributed π < 355/113 bound — mathlib's 20-digit pi bounds
-   (`Real.pi_lt_31415926536` era) could carry it rigorously.
-3. **Product-identity multiset check** (`product_identity_t2`): structurally trivial
-   (both sides built by the same recipe); content reduces to the d=2 facet certificate.
+All three deferred items landed in `lean/ProjectionConvexCertificates.lean`
+(Theorems 22–28; library now 1414 lines with 70 axiom receipts):
+
+1. **Anchor polar-vertex mirrors** — square↔diamond (6 normal pairs, 2 singular,
+   vertices {±e₁,±e₂}) and cube↔octahedron (56 triples over the 8 corner half-spaces,
+   24 singular, 24 feasible, vertices {±eᵢ}); octagon strict witness 14·(2/3) = 28/3 > 8;
+   join anchor I⊕₁(I⊕₁I) vertex set {±eᵢ} + volume 4/3 (cross-checks the octahedron
+   decomp and inc-1's recursion); octahedron volume by eight |det| = 1 tetrahedra,
+   8/6 = 4/3. **Typo corrected**: this section previously said "cube↔octahedron product
+   64/3" — the station's `anchor_cube_octahedron` expects `Rat::new(64, factorial 3)`
+   = 64/6 = **32/3** = 4³/3! (mahler.rs:341), which is what the certificate proves.
+2. **Petty-bound comparisons** — n=4: π⁴ cancels exactly → 1024/81; n=5: carried by
+   mathlib's 20-digit bounds (`Real.pi_gt_d20`/`pi_lt_d20`, note the upper bound ends
+   …847) — strictly stronger than the station's attributed π < 355/113 route, which is
+   now subsumed.
+3. **Product-identity multiset check** — T₂×T₂ generator multiset + closure + ratio
+   36 = c₂².
+
+**Encoding decisions recorded**: feasibility for sign-vector normals uses the L1
+characterization (max over ± signs of ⟨s,y⟩ = ‖y‖₁ ≤ d), cross-checked against direct
+half-space enumeration before any literal was hardcoded (zero mismatches: square 6
+pairs/2 singular, cube 56/24/24); octagon normals are NOT sign vectors, so its bundle
+uses direct 8-normal sign-aware integer comparisons, and infeasible pairs carry their
+kernel-checked strict violation as the exclusion certificate. Cramer numerators enter
+as ℤ `decide` bundles (square 6 leaves, cube 56, octagon 28 — under the ~40-leaf
+Decidable-synthesis limit per theorem); ℚ identities separated into norm_num leaves.
+Python mirror of `exact.rs` + `mahler.rs` + `projection_bodies.rs` verified every
+literal; one mirror divergence caught and fixed (station's angular sort is stable
+without a magnitude tiebreak). Receipts: standard trio only, zero sorry/native_decide;
+import gate green.
 
 ## Version note
 
@@ -281,3 +304,7 @@ the inputs.
 needing a 16×16 Bareiss engine port — is now kernel-certified via the Schur-cleared
 route (above); no version change (station stays 0.1.0, `formalized: true`). Library now
 56 declarations + 31 Φ-form defs, zero sorry/native_decide.
+
+**Increment 6 addendum**: the deferred tail (anchors, polar mirrors, Petty comparisons,
+product identity) is closed — see above. No version change (station stays 0.1.0,
+`formalized: true`). Library now 70 axiom receipts, zero sorry/native_decide.
