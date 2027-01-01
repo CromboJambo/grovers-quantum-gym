@@ -29,7 +29,16 @@
 //! ‖·‖₂ convention exactly). The station's own finite claims are formalized
 //! in-repo: lean/DistanceSetCertificates.lean (grid difference-set theorem,
 //! fiber invariance, circle+center exception; audit 2026-12-16).
+//!
+//! The chat-derived circumcenter certificates (G1–G4, observer-cubes-cluster.md
+//! increment B) extend the station's scope with exact-rational checks on what
+//! point sets determine geometrically: circumcenter coincidence with the
+//! identity origin (G1), generic distinction via the right-triangle hypotenuse
+//! midpoint (G2), four-point non-cocircularity with an exact integer residual
+//! (G3), and homothety tracking cc(kP) = k·cc(P) (G4). Source: private ChatGPT
+//! conversation, model not stated; every number re-derived in-module.
 
+pub mod circumcenters;
 pub mod exact;
 pub mod grids;
 pub mod pinned;
@@ -42,7 +51,7 @@ pub const STATION: StationMeta = StationMeta {
     name: "distance_sets",
     version: "0.1.0",
     formalized: true,
-    notes: "Distance-set checkpoints; own finite claims formalized in lean/DistanceSetCertificates.lean (31 declarations, axiom-clean audit 2026-12-16); external Lean scope cited (lean/docs 073/167); Falconer attributed, not simulated",
+    notes: "Distance-set checkpoints; own finite claims formalized in lean/DistanceSetCertificates.lean (31 declarations, axiom-clean audit 2026-12-16); external Lean scope cited (lean/docs 073/167); Falconer attributed, not simulated; chat-derived circumcenter certificates (G1–G4, observer-cubes-cluster.md increment B): exact-rational checks — coincidence with the identity origin, generic distinction via the hypotenuse midpoint, four-point non-cocircularity (residual 8), homothety tracking cc(kP) = k·cc(P) — Rust-only checkpoints, a Lean pass would be the 0.2.0 trigger",
 };
 
 pub fn show_distance_sets_station() {
@@ -70,10 +79,11 @@ pub fn show_distance_sets_station() {
     let g = grids::print_grid_section();
     let p = pinned::print_pinned_section();
     let u = unit_distances::print_unit_section();
+    let c = circumcenters::print_circumcenter_section();
     print_falconer_attribution();
 
     println!("\n══════════════════════════════════════════════════════════════════");
-    if g && p && u {
+    if g && p && u && c {
         println!("  ALL CHECKPOINTS CONSISTENT ✓");
         println!("\n  The thread, grounded: grids force distance repetitions — that is");
         println!("  exactly what makes them extremal — but paper 02 says repetitions");
@@ -87,7 +97,11 @@ pub fn show_distance_sets_station() {
         println!("  concrete. Paper 04 bounds the unit scale, and the classical");
         println!("  two-square identities certify the counting machinery against known");
         println!("  mathematics. Distance sets: aggregate order, per-pin rarity, and");
-        println!("  the integer function r₂ underneath all of it.");
+        println!("  the integer function r₂ underneath all of it. The chat-derived");
+        println!("  circumcenter certificates close the loop from the geometry side:");
+        println!("  equilibrium (circumcenter) and identity (origin place) coincide on");
+        println!("  one explicit triangle, generically part company — and homothety");
+        println!("  tracks the equilibrium point while the origin stays fixed.");
     } else {
         println!("  CHECK FAILED ✗ — see ✗ marks above.");
     }
@@ -110,14 +124,14 @@ pub fn show_distance_sets_station() {
     println!("    four-square theorems as order context for the grid ratios.");
 }
 
-/// Section 4 — Falconer attribution (paper 01 / family 073). The plan's
+/// Section 5 — Falconer attribution (paper 01 / family 073). The plan's
 /// δ-net Cantor-dust simulation was DROPPED in the scope remap: Hausdorff
 /// dimension > d/2 ⇒ positive Lebesgue measure of Δ(E) is a limit concept
 /// with no honest finite proxy; a float experiment would be theater without
 /// certificate content. Attributed instead, with the reason stated precisely.
 fn print_falconer_attribution() {
     println!();
-    println!("── 4. FALCONER DISTANCE CONJECTURE (paper 01, family 073) — ATTRIBUTED ─");
+    println!("── 5. FALCONER DISTANCE CONJECTURE (paper 01, family 073) — ATTRIBUTED ─");
     println!("   Statement (lean/docs/073.md, verified verbatim against upstream):");
     println!("   \"The formalization proves the Falconer distance conjecture in every");
     println!("   dimension. For every integer d ≥ 2 and compact set E ⊂ ℝᵈ with");

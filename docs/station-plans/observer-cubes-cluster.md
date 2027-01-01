@@ -1,6 +1,6 @@
 # Station Plan: Observer-Cubes Cluster (chat-derived)
 
-Status: **increment A landed** (2027-01-01 — lattice_energies 0.0.2, exp 5; see Build outcome); increment B home decided (extend distance_sets, owner 2027-01-01), not built; increment C pending B.
+Status: **increments A + B landed** (2027-01-01 — lattice_energies 0.0.2 exp 5; distance_sets circumcenter certificates G1–G4; see Build outcomes); increment C (ω-bridge synthesis) unblocked, not built.
 Source: private ChatGPT conversation "Product of Cubes" (`chatgpt.com/c/6b35a8ed-08c0-83ea-a5af-7ceefcf2a316`), extracted 2026-12-31 via Hermes browser control (three scroll passes; the page lazy-loads older messages). Provider: OpenAI ChatGPT. **Model not stated in the extracted page content** — recorded as an attribution gap, not guessed. Earliest visible timestamp "Yesterday 6:59 PM" relative to extraction date → thread opened ~2026-12-30. User images attached in-thread: DTU Math 1b extremum demo, StudySmarter *Mittelsenkrechte* (perpendicular-bisector/circumcenter construction), TeXwelt *Gitter aus gleichseitigen Dreiecken* (triangular lattice) — the user's own attachments already point at both threads' gym homes.
 
 ## What the chat contains (two threads, one conversation)
@@ -50,7 +50,7 @@ G4 is the one genuinely new formal content: it says the equilibrium point scales
 
 **A — lattice_energies experiment: cubic factorization + prime splitting.** Add an experiment module to the existing station: C3 identity verified over ℤ[ω] on an explicit range, C5 prime-splitting table via norm-representability cross-checked against the p mod 3 classification, C6 taxicab enumeration. Small, exact, certificate-shaped — the gym's native discipline. Reuses the station's existing Eisenstein arithmetic; no new station. *Ready to build.*
 
-**B — circumcenter/identity certificates (G1–G4).** Finite exact-rational checks: coincidence (G1), generic distinction (G2), four-point non-cocircularity (G3), homothety tracking (G4). These are the only claims in the chat with genuinely new formal content. *Named gap:* no existing station owns "equilibrium vs origin" geometry; distance_sets is the closest fit but its scope is distinct-distance extremality, not circumcenter dynamics. Owner decision needed: extend distance_sets, or a thin new station. Do not build until the home is decided.
+**B — circumcenter/identity certificates (G1–G4).** Finite exact-rational checks: coincidence (G1), generic distinction (G2), four-point non-cocircularity (G3), homothety tracking (G4). These are the only claims in the chat with genuinely new formal content. *Named gap:* no existing station owns "equilibrium vs origin" geometry; distance_sets is the closest fit but its scope is distinct-distance extremality, not circumcenter dynamics. Owner decision needed: extend distance_sets, or a thin new station. Do not build until the home is decided. **(RESOLVED 2027-01-01: owner chose extend `distance_sets`; landed as section module `src/distance_sets/circumcenters.rs` — see Build outcome B.)**
 
 **C — the ω-bridge (G5) as synthesis.** The Eisenstein unit circle {1, ω, ω²} as the exact model of three observers equidistant from identity. This is what makes the two threads one object rather than two. *Dependency:* only worth building after B lands; it is a cross-link, not standalone material.
 
@@ -73,3 +73,12 @@ Increment A shipped as experiment 5 in `src/lattice_energies.rs` (`exp5_product_
 - **Terminology ruling** (recorded above) governs increments B/C naming: place/perspective vocabulary; "observer" survives only in historical references. The cluster's file name stays as a historical label.
 - **Increment B home.** Owner decision (2027-01-01): extend `distance_sets` with the G1–G4 circumcenter certificates rather than a thin new station. Not built yet.
 - **Verification.** 6 new tests (station suite 16/16 green); full station run verified end-to-end — every displayed value matches this doc's verification table.
+
+## Build outcome (increment B, landed 2027-01-01)
+
+Increment B shipped as section 4 of `distance_sets` (new module `src/distance_sets/circumcenters.rs`; Falconer attribution renumbered to section 5), station version stays **0.1.0** — policy-faithful: minor bumps are tied to new *formalized* sections, and G1–G4 ship as Rust-only exact-rational checkpoints. A Lean pass over the four certificates (all decidable exact-rational statements) would be the **0.2.0 trigger** and should extend the wiki's version-policy line per policy. Decisions and conventions it fixed:
+
+- **Certificates.** G1 coincidence with the identity origin ({(3,4),(−5,0),(0,−5)}, all at squared distance 25, det = 120, cc = (0,0)); G2 generic distinction via the right-triangle hypotenuse midpoint (cc = (2, 3/2), squared radii 25/4); G3 four-point non-cocircularity with exact integer residual 8; G4 homothety tracking cc(kP) = k·cc(P) for k ∈ {2, 1/3, −1} plus det(kP) = k²·det(P). Defining property additionally swept on every non-degenerate integer triple in [−2,2]².
+- **Arithmetic.** The station's `exact` core is integer-only by design; these certificates need genuine rationals, so the module carries its own normalized i128 Rat (checked ops, gcd-normalized, den > 0). No floats anywhere; degenerate configurations panic loudly rather than slip through.
+- **Terminology ruling applied.** Section text uses place/perspective vocabulary: identity = fixed origin place, equilibrium = balance point (circumcenter), G/A/S = perspectives. "Observer" appears only in the historical source-chat quote.
+- **Verification.** 7 new tests (station suite 29/29, full lib 628/628 green); station run verified end-to-end — every displayed value matches this doc's verification table (G1 cc = (0,0); G2 cc = (2, 3/2); G3 residual 8; G4 k-table with det scaling).
