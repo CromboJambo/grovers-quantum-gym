@@ -5266,3 +5266,19 @@ orbit theorem; labels 132–154 off the writer set so @4 rides `wl_orbit_tmark2_
 inc 15; Gap R-2 = cell-count promotion (DERIVED-level per walkledger-cell-count-derivation.md §1),
 rides on R-1 + B.2 measure work. With R-1 landed, the seed side of cells(R)=T+1 becomes a single
 orbit fact POST_S(89) → R-DRIVER(155) with @4 = true :: tmark2.
+
+**Addendum 7 (same session, post-inc-15): Gap R-1 LANDED — seeding chain end-to-end.**
+`wl_rmat_route_tmark2` + `wl_A_post_89_seeds_rdriver_tmark2` spliced into WalkLedger (inc 15; probe
+`lean/probe-rmat-route.lean`; green, axioms clean). The planned route was NOT the `wl_orbit_tmark2_
+const_nonwriters` lift — the landed umbrella is ∃-form, so the route was re-proved with explicit
+orbit equations + @4 conjuncts: four drain legs (133→134→155 PF chain, 135→136→155 PT chain, each a
+drain-stack induction with @4 as IH conjunct), the umbrella over wlRMatLabel gated on the sole halt
+arm (SEL@26 = [] at 132), and the end-to-end fact POST_S(89) ∧ reg.B=none ∧ @4=t ∧ @26≠[] ⇒ orbit
+to R-DRIVER(155) with @4 = true :: t. **The seed side of cells(R)=T+1 is now a single orbit fact**
+(gated on @26 ≠ [], which threads by `orbit_26_nonempty`; upstream discharge at POST_S entry remains
+entry-anchor territory). Gap R-2 (cell-count promotion) still rides B.2 measure work. Process
+lessons recorded in the spec amendment: simp's rfl discharger cannot delta-unfold the K/Γ record
+projections (reducible transparency) — dependent/non-dependent stack mixing needs trailing `; rfl`
+or the aux-lemma idiom over non-dependent binders; ∃-form leg composition carries labels
+propositionally (`hl₁`, never `rfl`).
+

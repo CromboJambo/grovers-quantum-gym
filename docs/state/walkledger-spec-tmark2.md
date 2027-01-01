@@ -330,6 +330,32 @@ step battery into an orbit-level route theorem 132 → 155 with @4 carried (orbi
 non-writer range), then the seeding chain extends end-to-end: POST_S(89) → … → R-DRIVER(155) with
 @4 = true :: tmark2 — one orbit fact away from stating cells(R)=T+1's seed side as a single theorem.
 
+> **Amendment (2027-01-01, inc 15 — Gap R-1 LANDED).** `wl_rmat_route_tmark2` +
+> `wl_A_post_89_seeds_rdriver_tmark2` spliced into WalkLedger (inc 15 section after inc 14; probe
+> provenance `lean/probe-rmat-route.lean`; green, axioms clean `[propext, Classical.choice,
+> Quot.sound]`). **Gap R-1 discharged** — but NOT via the planned `wl_orbit_tmark2_const_nonwriters`
+> lift: the landed umbrella `wl_rmat_reaches_driver` is ∃-form (label-level reachability), so the
+> route was re-proved with explicit orbit equations + @4 conjuncts. Six declarations: four drain legs
+> (`wl_rmat_{pf_a,pf_b,pt_a,pt_b}_route_tmark2`: 133→134, 134→155, 135→136, 136→155, each an
+> induction on the drain stack with @4 as IH conjunct — all route labels {132–136} off the writer
+> set and every shaped successor reads slot 4 definitionally), the umbrella `wl_rmat_route_tmark2`
+> (any wlRMatLabel config reaches R_DRIVER(155) with @4 carried, gated on the sole halt arm: SEL@26
+> = [] at 132), and the end-to-end `wl_A_post_89_seeds_rdriver_tmark2` (POST_S(89) ∧ reg.B=none ∧
+> @4=t ∧ @26≠[] ⇒ orbit to R-DRIVER(155) with @4 = true :: t — seeds +1 before R consumes). The
+> @26 hypothesis threads along the seeding orbit by `orbit_26_nonempty` (unconditional lift);
+> upstream discharge of @26 ≠ [] at POST_S entry remains entry-anchor territory (named gap, cf.
+> inc 7/8 gate handling). **Process lessons (4 probe iterations: 38 → 14 → 4 → 0 errors):**
+> (1) `walkPhaseTM.K`/`Γ` are FinTM2 record projections (`K := Fin 27`, `Γ _ := Bool`); simp's rfl
+> discharger runs at reducible transparency and cannot delta-unfold them, so eta bridges mixing the
+> rcases'd dependent stack with non-dependent shaped-stack machinery leave syntactically-reflexive
+> residuals (`[] = []`, `S k = S k`) unsolved — the pretty-printer hides the type mismatch. Fixes:
+> explicit trailing `; rfl` (the landed idiom) or the aux-lemma idiom below. (2) Drain-leg proof
+> structure must mirror `wl_rmat_pf_a_reaches_b`: rcases first, then an INTERNAL induction over
+> non-dependent binders (`S' : Fin 27 → List Bool`), applied at the end to the dependent stack; the
+> IH takes `(v') (S')` as separate arguments — a packed Cfg literal fails elaboration. (3) When
+> composing ∃-form legs, an intermediate config's label is known only propositionally — pass `hl₁`,
+> never `rfl`, as the downstream leg's label hypothesis.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
