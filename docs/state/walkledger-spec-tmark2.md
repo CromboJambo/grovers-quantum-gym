@@ -160,6 +160,53 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    > @7 threads from entry, cf. inc 7's `orbit_26_nonempty` lift) + the R-phase consumption side
    > (R_DRIVER(155) orbit eating the seeded markers).
 
+   > **Amendment (2027-01-01, inc 9 grounding — probe-stk7-geometry): the POST_S seeding route is NOT the walk's seeding route.** Scan-authoritative orbit dump of cfgWP(false) (lean/probe-stk7-geometry.lean; visits(89)=1, visits(130)=3 = B+1 with B=2):
+   >
+   > ```
+   > ^361  POST_S(89):  @4=ff @7=ff @10=[f]   mode bit FALSE → dual-fuel branch (→87 GENFUEL build)
+   > ^679  B DRIVER(130): pops BRUN item 1 (@7: ff→f) → some → SKELETON_B(131)
+   > ^680-^730  B cell unit: [117→118→119]×6 (FUSED_B register drain) → 120 FIN_C → 121×5 RESTORE_S
+   >            → 122×7 NEWCTR → 123..126 → 127×7 → 128 → 129×7 (O/head-digit drain) → back to 130
+   > ^731  B DRIVER visit 2: pops BRUN item 2 (@7: f→[]) → some → second cell unit
+   > ^783  B DRIVER visit 3: @7 empty → NONE branch → seeds @4 := true::ff, goto R-BRANCH(132)
+   > ^784  R-BRANCH(132): @4=tff (seeded)
+   > ^793→^1028  R_DRIVER(155) consumes markers one per cell: tff→ff→f→[] (3 = T+1 cells)
+   > ^1028+ exhaustion → BASE_TT(156) → DRAIN(158) → halt ^1498
+   > ```
+   >
+   > **Consequences:**
+   > 1. POST_S(89) is visited ONCE per orbit (A-region dispatch hub in name only); both inc-8 handoff
+   >    gates FAIL at first arrival: @10 = [f] (mode bit false, |w|≠0 → dual-fuel branch) and @7 = ff
+   >    (BRUN undrained). The walk reaches B DRIVER(130) via the region-A exhaustion exit (^679), not
+   >    via POST_S's zero-width branch.
+   > 2. BRUN@7 drains ONLY at label 130 (δ scan: slot 7 has exactly two occurrences in WalkPhase.lean —
+   >    130's pop + the brunAtWP accessor; nothing writes it). Region B (post-A) is where draining
+   >    happens, so @7 = [] can never hold at a POST_S arrival on a general orbit (BRUN drains after A,
+   >    and the orbit never returns from B to A). `wl_post_s_bseed_tmark2` remains a true machine fact
+   >    but is non-vacuous only for the corner family (B = 0 ∧ mode bit true); it does NOT carry
+   >    cells(R)=T+1. **The "endpoint-gate discharge" item above is superseded.**
+   > 3. The general seeding fact lives at B DRIVER: *from 130 with @7 = replicate k false and @4 = t,
+   >    the orbit visits 130 exactly k+1 times — first k take the some branch (pop BRUN, one B cell
+   >    unit each, cycle-return via 131 → FUSED_B/RESTORE_S/NEWCTR/O-drain loops → 129 → 130), visit
+   >    k+1 takes the NONE branch and seeds @4 := true::t → R-BRANCH(132).* Requires: (a) B cycle-return
+   >    closure over labels {131, 117–129} with data-dependent drain-loop counts (fuel-iteration
+   >    machinery, mirror of the L-region cell-path closures J2b), (b) BRUN-drain induction over
+   >    replicate k false. Size: medium-large (the L closure took multiple updates).
+   > 4. @4 = t preservation from corridor through region A to the seeding visit is empirically confirmed
+   >    (@4=ff at ^361/^679/^783) and covered structurally by `m_touches_4_false` (writers {26,28,130,155};
+   >    none visited between POST_S and the seed).
+   >
+   > **Re-scoped remaining work for cells(R)=T+1:**
+   > - **9-seed** (new, supersedes endpoint-gate discharge): B DRIVER seeding fact above — cycle-return
+   >   closure + BRUN-drain induction. The arc's critical path.
+   > - **Item 3+4 standalone half** (unchanged, on-spec): R_DRIVER consumption orbit eating the seeded
+   >   markers → exhaustion → BASE_TT(156) → DRAIN(158) → halt (`wl_R_exit_reaches_halt`); needs item 2
+   >   (generalized R-driver pop for opaque stacks) + item 1 phase-scoped (@4 invariance over rMat
+   >   132–136, post-seeding window — empirically confirmed at ^784→^793).
+   > - Upstream composition (corridor → POST_S dual-fuel → region-A exit → 130 with @4 = t): the
+   >   region-A GENFUEL segment (^361→^679, 318 steps on cfgWP) is descent territory; its route fact
+   >   composes AFTER 9-seed and item 3+4 land.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
