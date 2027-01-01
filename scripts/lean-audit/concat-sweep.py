@@ -29,6 +29,7 @@ TARGETS = {
     "ThetaLiftMechanism": "ThetaLiftMechanism.lean",
     "DistanceSetCertificates": "DistanceSetCertificates.lean",
     "LatticeEnergyCertificates": "LatticeEnergyCertificates.lean",
+    "TensorRankCertificates": "TensorRankCertificates.lean",
 }
 
 NAME = r"[A-Za-z_][A-Za-z0-9_.'!?]*"

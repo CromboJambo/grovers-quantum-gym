@@ -1,4 +1,4 @@
-//! # Tensor Rank Geometry — exact-arithmetic checkpoints (station 0.0.1)
+//! # Tensor Rank Geometry — exact-arithmetic checkpoints (station 0.1.0)
 //!
 //! Three checkpoints from algebraic tensor geometry, every number an exact
 //! integer or rational — no floating point enters any claim:
@@ -47,12 +47,15 @@
 //!   is hard (that's the point of border rank).
 //! - Kruskal's criterion is sufficient, not necessary: failure means "not
 //!   certified by this theorem", never "non-identifiable".
+//! - Experiment 1's identity is Lean-certified (`lean/TensorRankCertificates.lean`:
+//!   tensor form by pure kernel `decide`, general bilinear correctness for all
+//!   integer inputs by `ring`); experiments 2–3 remain Rust checkpoints.
 
 pub const STATION: crate::StationMeta = crate::StationMeta {
     name: "tensor_rank_geometry",
-    version: "0.0.1",
-    formalized: false,
-    notes: "Exact-arithmetic tensor decompositions: Strassen rank-7 identity, rank/border-rank semicontinuity failure, Kruskal identifiability bounds.",
+    version: "0.1.0",
+    formalized: true,
+    notes: "Exact-arithmetic tensor decompositions: Strassen rank-7 identity (Lean-certified in TensorRankCertificates — tensor form by kernel decide, general bilinear correctness by ring), rank/border-rank semicontinuity failure, Kruskal identifiability bounds.",
 };
 
 // ═══════════════════════════ exact integer 3-tensor ═══════════════════════════
@@ -249,7 +252,7 @@ pub fn strassen_rank7_terms() -> Vec<RankOneTerm> {
             v: [0, 0, 0, 1],
             w: [-1, 1, 0, 0],
         },
-        // M6 = (c−a)(e+g) → C11
+        // M6 = (c−a)(e+f) → C11
         RankOneTerm {
             u: [-1, 0, 1, 0],
             v: [1, 1, 0, 0],

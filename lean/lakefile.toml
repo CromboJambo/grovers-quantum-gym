@@ -68,3 +68,6 @@ name = "WalkLedger"
 
 [[lean_lib]]
 name = "LatticeEnergyCertificates"
+
+[[lean_lib]]
+name = "TensorRankCertificates"
