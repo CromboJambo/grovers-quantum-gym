@@ -5101,3 +5101,32 @@ session — off critical path, still blocked/queued as recorded.
 3. ~~**Next increment**~~ — RESOLVED same session: `.cycle` (`4899a14`) + WF assembly (`d43a0e2`)
    landed; item-6 arc complete. Next frontier item: B.4 ledger bound (measure refinement riding
    the assembly's descent-order exposure).
+
+## §9.38 Owner rulings (2027-01-01)
+
+Two pending owner decisions recorded in one session (repair-ledger UPDATE 45
+session; clarify form):
+
+1. **F4 ruling (§9.37.F, :805 InNP_union)** — owner picks **RESTATE with
+   padding-invariant sub-verifier hypotheses**. Direction aligned with G5a's
+   `Verifier.pad_invariant` precedent; the theorem is kept (natural NP-union
+   closure). Work gated: off the Cook-Levin critical path, so it queues behind
+   leg 4a. Before any Lean effort, a fresh grounding pass must shape the
+   restated statement — §9.37's analysis concluded InNP as currently stated does
+   not supply full invariance, so the Verifier/InNP spec change itself needs its
+   own obligation-shape review (the pad_invariant field postdates parts of the
+   F4 analysis; whether it discharges the collision class under β_M = false is
+   exactly what the grounding pass must settle). Ruling does NOT authorize a
+   design pass on the old statement shape.
+2. **§9.17 architecture direction (:5197 SAT_in_NP evaluator)** — owner picks
+   **Rust simulator first (bank+harden)**: build the executable reference
+   implementation of the evaluator machine as evidence while Lean construction
+   continues; goal review (§9.14b wall revisit) follows the simulator. The
+   coupling grind stays closed at fragment level per §9.17's verdict — this is
+   a work-order decision, not a re-opening of the negative results.
+
+**Session track pick**: leg 4a via CookLevinBuilder M3 emission loops / step-5
+tail — the TMARK2 lifecycle arc (spec `walkledger-spec-tmark2.md`) continues at
+inc 9: endpoint-gate discharge (slot-7 writer scan along corridor 25–89 + @10
+zero-width entry anchor) then the R-phase consumption side. Both rulings above
+queue behind it.
