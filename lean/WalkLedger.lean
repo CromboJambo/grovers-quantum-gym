@@ -993,7 +993,6 @@ theorem wlDepletionL_empty : wlDepletionL (fun _ => []) = 0 := rfl
 #print axioms wlCellStageL_fused
 #print axioms wlDepletionL_empty
 
-
 -- ================= B.2 cellWork — drain-slot map + activeDrainRemainder (inc 3, §5.1:109) =====
 -- The per-stage drain-slot map design §5.1:109 calls for alongside wlCellStage. Each single-slot
 -- drain stage of the L cell cycle pops exactly one Fin 27 stack (δ-code grounded, WalkPhase.lean
@@ -1179,7 +1178,6 @@ theorem wl_e4_step (v : CCReg) (S : Fin 27 → List Bool) :
 
 #print axioms wl_e4_step
 
-
 /-- **E9 -> E10** (label 57): push the head lenPref terminator `true` onto O@18, advance to
     E10(58). Identical single-push shape to E4; second label confirming the cell-cycle step-fact
     pattern. Grounded by delta code WalkPhase.lean:610-613. -/
@@ -1189,7 +1187,6 @@ theorem wl_e9_step (v : CCReg) (S : Fin 27 → List Bool) :
   rfl
 
 #print axioms wl_e9_step
-
 
 -- ============ Cell-cycle step-facts — multi-push tag emissions (inc 3, cont.) ============
 -- E1/E2/E6/E7 push THREE constants onto the same slot O@18 before advancing. Unlike the single-push
@@ -2250,7 +2247,6 @@ theorem wl_depletion_descent_wf :
 #print axioms wl_measure_order_wf
 #print axioms wl_depletion_descent_wf
 
-
 -- ================= B.2 inc 4c — μ assembly: mode-dependent cellWork + wlMeasure ================
 -- Owner ruling (2026-12-19): μ = (phasesRemaining, fuelRemaining, cellWork) with the outer components
 -- stable and the innermost component MODE-DEPENDENT — compute loop rides `wlDepletionL` (nested WF
@@ -2380,7 +2376,6 @@ example : wlMeasure ⟨44, by decide⟩ (fun _ => []) = (5, 0, .chainStage 14 0)
 #print axioms wlCellWork
 #print axioms wlMeasure
 
-
 -- ================= B.2 inc 4d — chain-mode drain-descent measure core (owner req 3) ==============
 -- Owner ruling req 3 (local descent): prove WF descent WITHIN each mode, not a universal per-step
 -- scalar. The compute loop's nested witness (`wlDepletionL_tail_decrease` + `wl_depletion_descent_wf`)
@@ -2428,7 +2423,6 @@ example (b : Bool) (rest o : List Bool) (S : Fin 27 → List Bool) :
 
 #print axioms wlActiveDrainRemainder_slot_tail_decrease
 #print axioms wlActiveDrainRemainder_slot_tail_decrease_strict
-
 
 -- ================= B.2 inc 4e — E3/E5/E8/E10 some-case step-ties (owner descent roadmap step 1) ====
 -- Per-label some-case step-ties for the four L E-chain drain loops. Each is a CONJUNCTION of
@@ -2490,7 +2484,6 @@ theorem wl_e10_some_step_tie (v : CCReg) (b : Bool) (rest o : List Bool) (S : Fi
 #print axioms wl_e8_some_step_tie
 #print axioms wl_e10_some_step_tie
 
-
 -- ================= B.2 inc 4f — none-case advancement + stagesRemaining descent (roadmap step 2) ====
 -- When a drain loop's source exhausts, the machine advances the label and `stagesRemaining` (reverse-rank)
 -- drops. Each none-case step-tie is a CONJUNCTION of (a) the actual `walkPhaseTM.step` transition —
@@ -2540,7 +2533,6 @@ example : wlStagesRemaining ⟨59, by decide⟩ = 0 := rfl
 #print axioms wl_e3_none_step_tie
 #print axioms wl_e5_none_step_tie
 #print axioms wl_e8_none_step_tie
-
 
 -- ================= B.2 inc 4g — push-tag step-ties (roadmap step 3) =================
 -- The six unconditional within-chain push-tags E1/E2/E4/E6/E7/E9. Each push-tag step-tie is a CONJUNCTION
@@ -2637,7 +2629,6 @@ example : wlStagesRemaining ⟨58, by decide⟩ = 0 := rfl
 #print axioms wl_e7_step_tie
 #print axioms wl_e9_step_tie
 
-
 -- ================= B.2 inc 4h — RESTORE_C/RESTORE_S/NEWCTR step-ties (roadmap step 4, drains) ====
 -- The three between-cell restore/newctr drain loops. Popped-value drain loops (same idiom as E5/E10) that
 -- refill the wlDepletionL stacks from the per-cell save stacks: RESTORE_C drains Rc@24 → CONST@16,
@@ -2725,7 +2716,6 @@ theorem wl_newctr_none_step_tie (v : CCReg) (o : List Bool) (S : Fin 27 → List
 #print axioms wl_restore_s_none_step_tie
 #print axioms wl_newctr_none_step_tie
 
-
 -- ================= B.2 inc 4i — FIN/FIN_C branch step-ties (roadmap step 4, branches) ====
 -- The two carry-out branch labels FIN(44) and FIN_C(45). Each branches on a register slot — FIN on slot D
 -- (= s.2.2.2.1), FIN_C on slot E (= s.2.2.2.2) — and BOTH branches advance the label by one; only the push
@@ -2784,7 +2774,6 @@ example : ∀ S : Fin 27 → List Bool, wlFinStk S (23 : Fin 27) = false :: S (2
 #print axioms wl_fin_false_step_tie
 #print axioms wl_fin_c_true_step_tie
 #print axioms wl_fin_c_false_step_tie
-
 
 -- ================= B.2 inc 4j — DRAIN-tail step-tie (roadmap step 5) ====
 -- The DRAIN terminus label 158 (rDrain region). δ-code (WalkPhase.lean:1476-1484) is structurally identical
@@ -2849,7 +2838,6 @@ example (S : Fin 27 → List Bool) :
 
 #print axioms wl_drain_some
 #print axioms wl_drain_some_step_tie
-
 
 -- ================= B.2 inc 4k — compute-loop step-ties (roadmap step 6) ====
 -- The compute loop FUSED(41) → RETAIN(42) → COMPUTE(43) → FUSED(41) is the last cell-work mode without
@@ -2945,7 +2933,6 @@ example (S : Fin 27 → List Bool) :
 #print axioms wl_fused_passthrough_ctr_step_tie
 #print axioms wl_retain_lockstep_neutral
 #print axioms wl_compute_neutral
-
 
 -- ================= B.2 inc 4l — mode-transition ordering + first region tie (roadmap step 7) ====
 -- Step 7's first half: the MODE-TRANSITION ORDERING. Each cell-work mode exits only at the floor of its
@@ -9312,7 +9299,6 @@ theorem wl_r_chain_advance_descent (l : Fin 168) (v : CCReg) (S : Fin 27 → Lis
 #print axioms wlRChainLabel
 #print axioms wl_r_chain_advance_descent
 
-
 -- ================= B.2 inc 7b probe — rDrain drain-label descent battery (Spec 1, item 2 second leg) =================
 -- The seven rDrain chain DRAIN labels: RESTORE_C(142, Rc@24→CONST@16), RESTORE_S(143, Rs@25→STR@14),
 -- NEWCTR(144, SumC@21→Ctr@17 + carry reset on exhaustion), E3(147, lenS@23→O@18 falses),
@@ -10773,7 +10759,6 @@ theorem wl_tmark2_inv_fused {cfg cfg' : walkPhaseTM.Cfg} (h137 : cfg.l = some (1
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — RETAIN_R(138).** Any step from a label-138 config preserves slot 4: pushes at 19/22 always, plus 24 when reg.B is some, plus 25 when reg.C is some; registers preserved; → COMPUTE_R(139). Proof: 8-way register split (rcases on the A/B/C Option components), per-branch successor tower by rfl (same towers as wl_r_retain_routes_compute's branches), slot 4 by rfl. -/
 
 theorem wl_tmark2_inv_retain {cfg cfg' : walkPhaseTM.Cfg} (h138 : cfg.l = some (138 : Fin 168))
@@ -10889,7 +10874,6 @@ theorem wl_tmark2_inv_retain {cfg cfg' : walkPhaseTM.Cfg} (h138 : cfg.l = some (
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — COMPUTE_R(139).** Any step from a label-139 config preserves slot 4: the pushes touch SumS@20/lenS@23/SumC@21 only; D/E loaded from the carry-out bits; → FUSED_R(137). No register branch in δ, so the step equation is a single rfl on symbolic v with the wl_r_compute_routes_fused witness copied verbatim. -/
 
 theorem wl_tmark2_inv_compute {cfg cfg' : walkPhaseTM.Cfg} (h139 : cfg.l = some (139 : Fin 168))
@@ -10913,7 +10897,6 @@ theorem wl_tmark2_inv_compute {cfg cfg' : walkPhaseTM.Cfg} (h139 : cfg.l = some 
     Option.some.inj (Eq.trans hstep.symm hred)
   subst hc'
   rfl
-
 
 /-- **TMARK2@4 invariance — FIN_R(140).** Any step from a label-140 config preserves slot 4: the D-branch pushes true→SumS@20 + false→lenS@23 (wlFinStk) at most; → FIN_C_R(141). Proof: rcases + cases on the D carry, ride wl_r_fin_true/false (inc 5e), slot 4 by rfl. -/
 
@@ -10939,7 +10922,6 @@ theorem wl_tmark2_inv_fin_r {cfg cfg' : walkPhaseTM.Cfg} (h140 : cfg.l = some (1
       Option.some.inj (Eq.trans hstep.symm hf)
     subst hc'
     rfl
-
 
 /-- **TMARK2@4 invariance — FIN_C_R(141).** Any step from a label-141 config preserves slot 4: the E-branch pushes true→SumC@21 at most; → RESTORE_C_R(142). Proof: rcases + cases on the E carry, ride wl_r_fin_c_true/false (inc 5e), slot 4 by rfl. -/
 
@@ -10967,7 +10949,6 @@ theorem wl_tmark2_inv_fin_c_r {cfg cfg' : walkPhaseTM.Cfg} (h141 : cfg.l = some 
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — E1(145).** Cell-and tag [f,t,f] → O@18; goto E2(146). Unconditional constant push — rides wl_r_e1_step (inc 5e), slot 4 by rfl. -/
 
 theorem wl_tmark2_inv_e1 {cfg cfg' : walkPhaseTM.Cfg} (h145 : cfg.l = some (145 : Fin 168))
@@ -10982,7 +10963,6 @@ theorem wl_tmark2_inv_e1 {cfg cfg' : walkPhaseTM.Cfg} (h145 : cfg.l = some (145 
       walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
   subst hc'
   rfl
-
 
 /-- **TMARK2@4 invariance — E2(146).** tt literal [f,f,f] → O@18; goto E3(147). Unconditional constant push — rides wl_r_e2_step (inc 5e), slot 4 by rfl. -/
 
@@ -10999,7 +10979,6 @@ theorem wl_tmark2_inv_e2 {cfg cfg' : walkPhaseTM.Cfg} (h146 : cfg.l = some (146 
   subst hc'
   rfl
 
-
 /-- **TMARK2@4 invariance — E4(148).** → O@18; goto E5(149). Unconditional constant push — rides wl_r_e4_step (inc 5e), slot 4 by rfl. -/
 
 theorem wl_tmark2_inv_e4 {cfg cfg' : walkPhaseTM.Cfg} (h148 : cfg.l = some (148 : Fin 168))
@@ -11014,7 +10993,6 @@ theorem wl_tmark2_inv_e4 {cfg cfg' : walkPhaseTM.Cfg} (h148 : cfg.l = some (148 
     Option.some.inj (Eq.trans hstep.symm hf)
   subst hc'
   rfl
-
 
 /-- **TMARK2@4 invariance — E6(150).** Not tag → O@18; goto E7(151). Unconditional constant push — rides wl_r_e6_step (inc 5e), slot 4 by rfl. -/
 
@@ -11031,7 +11009,6 @@ theorem wl_tmark2_inv_e6 {cfg cfg' : walkPhaseTM.Cfg} (h150 : cfg.l = some (150 
   subst hc'
   rfl
 
-
 /-- **TMARK2@4 invariance — E7(151).** Head var tag → O@18; goto E8(152). Unconditional constant push — rides wl_r_e7_step (inc 5e), slot 4 by rfl. -/
 
 theorem wl_tmark2_inv_e7 {cfg cfg' : walkPhaseTM.Cfg} (h151 : cfg.l = some (151 : Fin 168))
@@ -11047,7 +11024,6 @@ theorem wl_tmark2_inv_e7 {cfg cfg' : walkPhaseTM.Cfg} (h151 : cfg.l = some (151 
   subst hc'
   rfl
 
-
 /-- **TMARK2@4 invariance — E9(153).** lenPref terminator t → O@18; goto E10_R(154). Unconditional constant push — rides wl_r_e9_step (inc 5e), slot 4 by rfl. -/
 
 theorem wl_tmark2_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h153 : cfg.l = some (153 : Fin 168))
@@ -11062,7 +11038,6 @@ theorem wl_tmark2_inv_e9 {cfg cfg' : walkPhaseTM.Cfg} (h153 : cfg.l = some (153 
     Option.some.inj (Eq.trans hstep.symm hf)
   subst hc'
   rfl
-
 
 /-- **TMARK2@4 invariance — RESTORE_C_R(142).** Drain pops Rc@24 → pushes b onto CONST@16 (self-loop) or advances to RESTORE_S(143); slot 4 untouched. Rides the inc 5c shaped facts via wlRCStk_eta + generalize/cases-src (inc 4s chunk-2 mechanics). -/
 
@@ -11093,7 +11068,6 @@ theorem wl_tmark2_inv_restore_c {cfg cfg' : walkPhaseTM.Cfg} (h142 : cfg.l = som
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — RESTORE_S_R(143).** Drain pops Rs@25 → pushes b onto STR@14 (self-loop) or advances to NEWCTR(144); slot 4 untouched. Rides the inc 5c shaped facts via wlRSStk_eta + generalize/cases-src. -/
 
 theorem wl_tmark2_inv_restore_s {cfg cfg' : walkPhaseTM.Cfg} (h143 : cfg.l = some (143 : Fin 168))
@@ -11122,7 +11096,6 @@ theorem wl_tmark2_inv_restore_s {cfg cfg' : walkPhaseTM.Cfg} (h143 : cfg.l = som
       Option.some.inj (Eq.trans hstep.symm hf)
     subst hc'
     rfl
-
 
 /-- **TMARK2@4 invariance — NEWCTR_R(144).** Drain pops SumC@21 → pushes b onto Ctr@17 (self-loop, carry reset on exhaustion) or advances to E1(145); slot 4 untouched. Rides the inc 5c shaped facts via wlNCStk_eta + generalize/cases-src. -/
 
@@ -11153,7 +11126,6 @@ theorem wl_tmark2_inv_newctr {cfg cfg' : walkPhaseTM.Cfg} (h144 : cfg.l = some (
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — E3(147).** Drain pops lenS@23 → pushes constant false onto O@18 (self-loop) or advances to E4(148); slot 4 untouched. Rides the inc 5c shaped facts via wlE3Stk_eta + generalize/cases-src. -/
 
 theorem wl_tmark2_inv_e3 {cfg cfg' : walkPhaseTM.Cfg} (h147 : cfg.l = some (147 : Fin 168))
@@ -11182,7 +11154,6 @@ theorem wl_tmark2_inv_e3 {cfg cfg' : walkPhaseTM.Cfg} (h147 : cfg.l = some (147 
       Option.some.inj (Eq.trans hstep.symm hf)
     subst hc'
     rfl
-
 
 /-- **TMARK2@4 invariance — E5(149).** Drain pops SumS@20 → pushes popped digit onto O@18 (self-loop) or advances to E6(150); slot 4 untouched. Rides the inc 5c shaped facts via wlE5Stk_eta + generalize/cases-src. -/
 
@@ -11213,7 +11184,6 @@ theorem wl_tmark2_inv_e5 {cfg cfg' : walkPhaseTM.Cfg} (h149 : cfg.l = some (149 
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — E8(152).** Drain pops lenH@22 → pushes constant false onto O@18 (self-loop) or advances to E9(153); slot 4 untouched. Rides the inc 5c shaped facts via wlE8Stk_eta + generalize/cases-src. -/
 
 theorem wl_tmark2_inv_e8 {cfg cfg' : walkPhaseTM.Cfg} (h152 : cfg.l = some (152 : Fin 168))
@@ -11242,7 +11212,6 @@ theorem wl_tmark2_inv_e8 {cfg cfg' : walkPhaseTM.Cfg} (h152 : cfg.l = some (152 
       Option.some.inj (Eq.trans hstep.symm hf)
     subst hc'
     rfl
-
 
 /-- **TMARK2@4 invariance — E10_R(154).** Drain pops head@19 → pushes popped digit onto O@18 (self-loop) or EXITS to R_DRIVER(155) on exhaustion; slot 4 untouched either way. Rides the inc 5c shaped facts via wlE10Stk_eta + generalize/cases-src. -/
 
@@ -11273,7 +11242,6 @@ theorem wl_tmark2_inv_e10 {cfg cfg' : walkPhaseTM.Cfg} (h154 : cfg.l = some (154
     subst hc'
     rfl
 
-
 /-- **TMARK2@4 invariance — SKEL_R(157).** Any step from a label-157 config preserves slot 4: folds the [f,t,f] and-tag onto O@18; → FUSED_R(137). Arbitrary-stack fact — rides wl_skel_r_step (inc 5a), slot 4 by rfl. With this lemma, EVERY rDrain cell-path label (137–154, 157) has per-step TMARK2@4 invariance — the battery's coverage goal; the orbit-level lift is the follow-up leg (item 4 close, inc 8c). -/
 
 theorem wl_tmark2_inv_skel_r {cfg cfg' : walkPhaseTM.Cfg} (h157 : cfg.l = some (157 : Fin 168))
@@ -11288,7 +11256,6 @@ theorem wl_tmark2_inv_skel_r {cfg cfg' : walkPhaseTM.Cfg} (h157 : cfg.l = some (
       walkPhaseTM.Cfg) := Option.some.inj (Eq.trans hstep.symm hf)
   subst hc'
   rfl
-
 
 #print axioms wl_tmark2_inv_fused
 #print axioms wl_tmark2_inv_retain
@@ -11386,7 +11353,6 @@ theorem wl_r_step_tmark2_inv {cfg cfg' : walkPhaseTM.Cfg}
   · exact wl_tmark2_inv_skel_r h157 hstep
 
 -- ---------- rDrain Lemma A: cell-path closure ----------
-
 
 /-- **rDrain cell-path closure (Lemma A).** Any step from an rDrain cell config lands in the cell
 range again or exits to R_DRIVER(155) — the only exit is E10_R(154)'s exhaustion branch. Assembled
@@ -11533,7 +11499,6 @@ theorem wl_r_cell_succ_label {cfg cfg' : walkPhaseTM.Cfg}
 
 -- ---------- rDrain successor existence ----------
 
-
 /-- **rDrain cell configs never halt.** Every wlRCellPathLabel config has an explicit some-successor —
 assembled from the same routing/descent facts as Lemma A. The existence half that the range-closure
 induction needs to keep the orbit alive at every index. Mirror of `wl_cell_succ_exists` (L). -/
@@ -11598,7 +11563,6 @@ theorem wl_r_cell_succ_exists {cfg : walkPhaseTM.Cfg} (hcell : wlRCellPathLabel 
 
 -- ---------- rDrain orbit lift ----------
 
-
 /-- **rDrain orbit-level TMARK2@4 preservation.** Along any orbit whose predecessors (indices < N)
 are all rDrain cell-path configs, the config at index N has the same slot 4 as the orbit's start —
 including the step INTO R_DRIVER(155), because the battery's hypothesis sits on the SOURCE label
@@ -11633,7 +11597,6 @@ theorem wl_r_orbit_tmark2_const {cfg : walkPhaseTM.Cfg} :
     exact htmark.trans htmark_k
 
 -- ---------- rDrain range closure up to first R_DRIVER ----------
-
 
 /-- **rDrain range closure up to first R_DRIVER.** If N is a first-reach index for R_DRIVER(155)
 from an rDrain cell config, every j ≤ N has an orbit config that is a cell-path config or carries
@@ -11673,7 +11636,6 @@ theorem wl_r_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlRC
 
 -- ---------- B unified per-step invariance (gate-free: battery lemmas carry no reg hypothesis) ----------
 
-
 /-- **Unified per-step BRUN@7 invariance over the B cell path.** One case-split on `wlBCellPathLabel`
 (compute 117–119 via Fin.eq_of_val_eq, chain 120–129 via wl_b_chain_label_cases_all, SKELETON_B 131)
 dispatching to the 14 inc 8a battery lemmas — the battery's coverage goal, packaged. Gate-free: the
@@ -11710,7 +11672,6 @@ theorem wl_b_step_brun_inv {cfg cfg' : walkPhaseTM.Cfg}
   · exact wl_brun_inv_skeleton h131 hstep
 
 -- ---------- B Lemma A: cell-path closure (GATED on reg.B = none, mirroring wl_b_cell_reaches_driver) ----------
-
 
 /-- **B cell-path closure (Lemma A), GATED on reg.B = none.** Any step from a B cell config with
 reg.B = none lands in the cell range again or exits to DRIVER_B(130). The gate feeds
@@ -11828,7 +11789,6 @@ theorem wl_b_cell_succ_label {cfg cfg' : walkPhaseTM.Cfg}
 
 -- ---------- B successor existence (GATED on reg.B = none) ----------
 
-
 /-- **B cell configs never halt (gated).** Every wlBCellPathLabel config with reg.B = none has an
 explicit some-successor — the gate feeds wl_b_fused_step_cases at FUSED_B(117) only. Mirror of
 `wl_r_cell_succ_exists`, gated like wl_b_cell_reaches_driver. -/
@@ -11885,7 +11845,6 @@ theorem wl_b_cell_succ_exists {cfg : walkPhaseTM.Cfg}
 
 -- ---------- B orbit lift (gate-free: pure slot-7 fact under the range hypothesis) ----------
 
-
 /-- **B orbit-level BRUN@7 preservation.** Along any orbit whose predecessors (indices < N) are all
 B cell-path configs, the config at index N has the same slot 7 as the orbit's start — including the
 step INTO DRIVER_B(130). Gate-free: a pure slot-7 fact under the range hypothesis, dispatching
@@ -11918,7 +11877,6 @@ theorem wl_b_orbit_brun_const {cfg : walkPhaseTM.Cfg} :
     have hbrun := wl_b_step_brun_inv hcell_c hseq
     exact hbrun.trans hbrun_k
 
-
 #print axioms wl_r_step_tmark2_inv
 #print axioms wl_r_cell_succ_label
 #print axioms wl_r_cell_succ_exists
@@ -11930,7 +11888,6 @@ theorem wl_b_orbit_brun_const {cfg : walkPhaseTM.Cfg} :
 #print axioms wl_b_orbit_brun_const
 
 -- ================= B.2 inc 8d — rMat pass-through composition (Spec 1, item 3 close) =================
-
 
 /-!
 # inc 8d probe — rMat pass-through composition (Spec 1, item 3)
@@ -12249,7 +12206,6 @@ theorem wl_rmat_reaches_driver {cfg : walkPhaseTM.Cfg} (hmat : wlRMatLabel cfg)
 
 -- ================= B.2 inc 8e — rDrain fuel iteration + unconditional exit (Spec 1, item 5, R side) =================
 
-
 /-!
 # inc 8e probe — rDrain fuel iteration + unconditional exit (Spec 1, item 5, R side)
 
@@ -12390,7 +12346,6 @@ theorem wl_R_unconditional_exit {cfg : walkPhaseTM.Cfg} (h155 : cfg.l = some (15
 #print axioms wl_R_unconditional_exit
 
 -- ================= B.2 inc 8f — B register-preservation battery + gated range closure (Spec 1, item 5 B-side unblock) =================
-
 
 /-!
 # inc 8f probe — B register-preservation battery + gated range closure (Spec 1, item 5 B-side unblock)
@@ -12840,7 +12795,6 @@ theorem wl_b_orbit_cell_upto_first_driver {cfg : walkPhaseTM.Cfg} (hcell0 : wlBC
 #print axioms wl_b_orbit_cell_upto_first_driver
 
 -- ================= B.2 inc 8g — B-side fuel iteration + rMat handoff (Spec 1, item 5 close) =================
-
 
 /-!
 # inc 8g probe — B-side fuel iteration + rMat handoff (Spec 1, item 5 close)
@@ -19302,7 +19256,6 @@ theorem wl_flip_c_reaches_3_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
 
-
 theorem wl_adv_c_reaches_5_p26 : ∀ (oa ob : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (4 : Fin 168) →
       cfg.stk (9 : Fin 27) = oa → cfg.stk (11 : Fin 27) = ob →
@@ -19436,7 +19389,6 @@ theorem wl_adv_c_reaches_5_p26 : ∀ (oa ob : List Bool),
         exact Eq.trans h1 h4
       refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
 
-
 theorem wl_fin_flip_c_reaches_3_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (5 : Fin 168) →
     ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (3 : Fin 168) ∧
       c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
@@ -19473,8 +19425,6 @@ theorem wl_fin_flip_c_reaches_3_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some 
         simpa [wlOrbit] using hp'
       rw [wl_orbit_add hp, h₃]
     exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆⟩
-
-
 
 theorem wl_qloop_reaches_7_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (3 : Fin 168) → cfg.stk (8 : Fin 27) = o →
@@ -19597,7 +19547,6 @@ theorem wl_flip_psv_reaches_32_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
-
 
 theorem wl_adv_psv_reaches_34_p26 : ∀ (oa ob : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (33 : Fin 168) →
@@ -19732,7 +19681,6 @@ theorem wl_adv_psv_reaches_34_p26 : ∀ (oa ob : List Bool),
         exact Eq.trans h1 h4
       refine ⟨k + 1, c', hcomp, hc'l, hp8, hp26⟩
 
-
 theorem wl_fin_flip_psv_reaches_32_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (34 : Fin 168) →
     ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (32 : Fin 168) ∧
       c'.stk (8 : Fin 27) = cfg.stk (8 : Fin 27) ∧
@@ -19769,7 +19717,6 @@ theorem wl_fin_flip_psv_reaches_32_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = so
         simpa [wlOrbit] using hp'
       rw [wl_orbit_add hp, h₃]
     exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₃, hp₂₆⟩
-
 
 theorem wl_psv_loop_reaches_36_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (32 : Fin 168) → cfg.stk (8 : Fin 27) = o →
@@ -19974,7 +19921,6 @@ theorem wl_adv_1_reaches_9_p26 : ∀ (oa ob : List Bool),
         exact Eq.trans h1 h4
       refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_adv_2_reaches_15_p26 : ∀ (oa ob : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (14 : Fin 168) →
       cfg.stk (9 : Fin 27) = oa → cfg.stk (11 : Fin 27) = ob →
@@ -20106,7 +20052,6 @@ theorem wl_adv_2_reaches_15_p26 : ∀ (oa ob : List Bool),
           rw [Function.iterate_add, Function.comp_apply]
         exact Eq.trans h1 h4
       refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_adv_3_reaches_21_p26 : ∀ (oa ob : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (20 : Fin 168) →
@@ -20240,7 +20185,6 @@ theorem wl_adv_3_reaches_21_p26 : ∀ (oa ob : List Bool),
         exact Eq.trans h1 h4
       refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_flip_1_reaches_11_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (10 : Fin 168) → cfg.stk (10 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (11 : Fin 168) ∧
@@ -20292,7 +20236,6 @@ theorem wl_flip_1_reaches_11_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_flip_2_reaches_17_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (16 : Fin 168) → cfg.stk (10 : Fin 27) = o →
@@ -20346,7 +20289,6 @@ theorem wl_flip_2_reaches_17_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_flip_3_reaches_23_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (22 : Fin 168) → cfg.stk (10 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (23 : Fin 168) ∧
@@ -20399,7 +20341,6 @@ theorem wl_flip_3_reaches_23_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_fin_flip_1_reaches_11_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (9 : Fin 168) →
     ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (11 : Fin 168) ∧
       c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
@@ -20436,7 +20377,6 @@ theorem wl_fin_flip_1_reaches_11_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some
       rw [wl_orbit_add hp, h₃]
     exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₂₆⟩
 
-
 theorem wl_fin_flip_2_reaches_17_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (15 : Fin 168) →
     ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (17 : Fin 168) ∧
       c'.stk (26 : Fin 27) = cfg.stk (26 : Fin 27) := by
@@ -20472,7 +20412,6 @@ theorem wl_fin_flip_2_reaches_17_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some
         simpa [wlOrbit] using hp'
       rw [wl_orbit_add hp, h₃]
     exact ⟨1 + k₂, c₃, hcomp, hc₃l, hp₂₆⟩
-
 
 theorem wl_fin_flip_3_reaches_23_p26 : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (21 : Fin 168) →
     ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (23 : Fin 168) ∧
@@ -20562,7 +20501,6 @@ theorem wl_park_pf_a_reaches_12_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_park_pf_b_reaches_13_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (12 : Fin 168) → cfg.stk (10 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (13 : Fin 168) ∧
@@ -20617,7 +20555,6 @@ theorem wl_park_pf_b_reaches_13_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_park_pt_a_reaches_18_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (17 : Fin 168) → cfg.stk (9 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (18 : Fin 168) ∧
@@ -20669,7 +20606,6 @@ theorem wl_park_pt_a_reaches_18_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_park_pt_b_reaches_19_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (18 : Fin 168) → cfg.stk (10 : Fin 27) = o →
@@ -20725,7 +20661,6 @@ theorem wl_park_pt_b_reaches_19_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_park_str_a_reaches_24_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (23 : Fin 168) → cfg.stk (9 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (24 : Fin 168) ∧
@@ -20777,7 +20712,6 @@ theorem wl_park_str_a_reaches_24_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_park_str_b_reaches_25_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (24 : Fin 168) → cfg.stk (10 : Fin 27) = o →
@@ -20833,7 +20767,6 @@ theorem wl_park_str_b_reaches_25_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_acc_drain_reaches_26_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (25 : Fin 168) → cfg.stk (9 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (26 : Fin 168) ∧
@@ -20884,7 +20817,6 @@ theorem wl_acc_drain_reaches_26_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_repair_reaches_27_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (26 : Fin 168) → cfg.stk (4 : Fin 27) = o →
@@ -20938,7 +20870,6 @@ theorem wl_repair_reaches_27_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_dup_a_reaches_28_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (27 : Fin 168) → cfg.stk (5 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (28 : Fin 168) ∧
@@ -20990,7 +20921,6 @@ theorem wl_dup_a_reaches_28_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_dup_b_reaches_29_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (28 : Fin 168) → cfg.stk (9 : Fin 27) = o →
@@ -21047,7 +20977,6 @@ theorem wl_dup_b_reaches_29_p26 : ∀ (o : List Bool),
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
 
-
 theorem wl_cp_a_reaches_30_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (29 : Fin 168) → cfg.stk (2 : Fin 27) = o →
       ∃ (k : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit k cfg = some c' ∧ c'.l = some (30 : Fin 168) ∧
@@ -21099,7 +21028,6 @@ theorem wl_cp_a_reaches_30_p26 : ∀ (o : List Bool),
         rw [Function.iterate_add, Function.comp_apply]
       exact Eq.trans h1 h4
     refine ⟨k + 1, c', hcomp, hc'l, hp26⟩
-
 
 theorem wl_cp_b_reaches_31_p26 : ∀ (o : List Bool),
     ∀ (cfg : walkPhaseTM.Cfg), cfg.l = some (30 : Fin 168) → cfg.stk (11 : Fin 27) = o →
@@ -21396,7 +21324,6 @@ transparency when the goal carries `walkPhaseTM.*` projections, so special-label
 at the term level (rfl equations + landed step facts) and the generic path's induction-on-Stmt
 lemma never sees a projection.
 -/
-
 
 /-- Structural "arm mentions stack slot 26" predicate over Stmt trees. -/
 def touches26 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
@@ -21766,7 +21693,6 @@ theorem wl_A_rfwd_empty {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87 : Fin 16
 #print axioms wl_A_rfwd_empty_aux
 #print axioms wl_A_rfwd_empty
 
-
 -- ============ A-3a compute-loop twin battery (region-A labels 61–68) ============
 -- Twin-derived from L's landed compute cluster (41–48) by Fin-168 label-token substitution
 -- (4N → 6N); shaped-stack defs reused as-is (rDrain precedent, this file :6839). The ONE hand-crafted
@@ -22091,7 +22017,6 @@ theorem wl_a_newctr_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) 
 #print axioms wl_a_newctr_some
 #print axioms wl_a_newctr_none
 
-
 -- ============ A-3b generic E-chain twin battery (region-A labels 69–78) ============
 -- Twin-derived from L's landed E-chain facts (`wl_e1_step`…`wl_e10_none`, labels 49–58) by a uniform
 -- +20 Fin-168 label offset (49→69 … 58→78); shaped-stack defs (`wlE3Stk`/`wlE5Stk`/`wlE8Stk`/`wlE10Stk`)
@@ -22369,7 +22294,6 @@ theorem wl_a_e10_none (v : CCReg) (o : List Bool) (S : Fin 27 → List Bool) :
 #print axioms wl_a_e10_some
 #print axioms wl_a_e10_none
 
-
 -- ============ A-3c-i CONST-materialization twin core (region-A labels 80–83) ============
 -- Twin-derived from L's landed materialization `_gen` facts (`wl_mat_pf_a_some_gen` … `wl_mat_pt_b_none_gen`,
 -- labels 37–40) by a uniform +43 Fin-168 label offset (37→80, 38→81, 39→82, 40→83). Hypothesis-parameterized
@@ -22484,7 +22408,6 @@ theorem wl_a_mt_b_none_gen (v : CCReg) (stk : Fin 27 → List Bool)
 #print axioms wl_a_mt_b_some_gen
 #print axioms wl_a_mt_b_none_gen
 
-
 -- ============ AW_B(88) twin of landed AW_A(87) — A-3c-ii GENFUEL-build leg ============
 -- AW_B(88) is the pass-2 orientation-restoring drain of the region-A GENFUEL build: pop SCR@11, push the
 -- popped value onto GENFUEL@10, self-loop; exhaustion → BF_B(86). Structurally identical to the landed
@@ -22519,7 +22442,6 @@ theorem wl_aw_b_none_gen (v : CCReg) (S : Fin 27 → List Bool)
 
 #print axioms wl_aw_b_some_gen
 #print axioms wl_aw_b_none_gen
-
 
 -- ============ BF_B(86) + BF_A(85) — GENFUEL-build completion (A-3c-ii hand-crafted leg) ============
 -- BF_B(86) and BF_A(85) complete the region-A GENFUEL build (order AW → BF_B → BF_A; pushes prepend, so the
@@ -23564,7 +23486,6 @@ theorem wl_a_gen_skel_step (v : CCReg) (S : Fin 27 → List Bool) :
 #print axioms wl_a_gen_mt_b_none_gen
 #print axioms wl_a_gen_skel_step
 
-
 -- ================= B.2 inc A-4a — dual-fuel sequential-phase measure (Item 2(i)) =================
 -- OWNER DECISION 2026-12-21: option (i) sequential phases. Hard gate verified PASS (transition-graph
 -- census: RUNW@1 never pushed; RFWD@6 pushed only at repair(26), unreachable from region A).
@@ -23700,7 +23621,6 @@ example : wlFuelSlot .A = none := rfl
 #print axioms wl_a_runw_drain_descent
 #print axioms wl_a_phase_transition_wf
 
-
 -- ================= B.2 inc A-4b — RUNW drain termination (Item 6 integration prerequisite) =================
 -- Analogous to wl_A_rfwd_empty_aux (RFWD@6 / AW_A 87 → AW_B 88), adapted for the second dual-fuel
 -- phase: BF_A(85) drains RUNW@1, pushing `false` onto GENFUEL@10 per step. Exit target is MAT_SEL(116).
@@ -23787,7 +23707,6 @@ theorem wl_A_runw_empty {cfg : walkPhaseTM.Cfg} (h85 : cfg.l = some (85 : Fin 16
 #print axioms wl_bf_a_exhaust_gen
 #print axioms wl_A_runw_empty_aux
 #print axioms wl_A_runw_empty
-
 
 -- ================= B.2 inc A-4c — SCR drain termination (Item 6 integration prerequisite) =================
 -- AW_B(88) drains SCR@11 → GENFUEL@10 (order-restoring pass). This is the intermediate phase between
@@ -23876,7 +23795,6 @@ theorem wl_A_scr_empty {cfg : walkPhaseTM.Cfg} (h88 : cfg.l = some (88 : Fin 168
 #print axioms wl_A_scr_empty_aux
 #print axioms wl_A_scr_empty
 
-
 -- ================= B.2 inc A-4d — A-region drain pipeline exit (Item 6 integration) =================
 -- Composes the four phases of the A-region GENFUEL-build drain pipeline into a single orbit-existence
 -- witness: from any AW_A(87) config, some orbit reaches MAT_SEL(116).
@@ -23935,7 +23853,6 @@ theorem wl_A_drain_pipeline_exit {cfg : walkPhaseTM.Cfg} (h87 : cfg.l = some (87
   exact horb₄
 
 #print axioms wl_A_drain_pipeline_exit
-
 
 -- ================= B.2 inc A-4e — A-region exit theorem (Item 6 OWNER descent obligation) =================
 -- The disjunctive exit theorem for region A: from POST_S(89), either the zero-width branch exits
@@ -24051,7 +23968,6 @@ theorem wl_a_newctr_reaches_e1 (v : CCReg) (o : List Bool) (S : Fin 27 → List 
 -- wl_orbit_label_eq_some binds intermediates as variables, drains apply at variables, right-associated
 -- peel chain (wl_A_drain_pipeline_exit pattern). Labels-only (AC-5d): no slot-10 tracking yet —
 -- that is the G1-4 cycle lemma's _pN re-run work.
-
 
 set_option maxRecDepth 8000 in
 /-- **E3 drain step, packaged (cons).** One drain step from a plain-stack config with lenS@23 =
@@ -24555,7 +24471,6 @@ theorem wl_a_e_chain_reaches_mat_sel {cfg : walkPhaseTM.Cfg}
 -- 165, MT_B SCR@11→166. Traverses compose drain → drain → skel single step (wl_orbit1_of_step_eq +
 -- A-4e `exact ⟨_, h, rfl⟩` witness pattern). Labels-only (AC-5d): GEN_MF_B/MT_B dual-push the popped
 -- bit back onto @12/@13 — fuel duplication is a G1-4 WF-measure concern, irrelevant here.
-
 
 set_option maxRecDepth 8000 in
 /-- **GEN_MF_A drain step, packaged (cons).** PF@12 = b :: rest at 162: self-loop with slot 12 = rest.
@@ -26986,7 +26901,6 @@ theorem wl_conv_chain_reaches_32_fuel : ∀ (cfg : walkPhaseTM.Cfg), cfg.l = som
 
 #print axioms wl_conv_chain_reaches_32_fuel
 
-
 -- ================= B.2 inc G1-4c REG PROBE 9b — leg-2 register battery: MAT/CTR_SEED pos-2 preservation =================
 -- Six drain sub-lemmas mirrored with `c'.var.2.1 = cfg.var.2.1` (nil witnesses carry v.2.1 through
 -- explicitly; cons cases ride the IH — endpoint unchanged by prefixing a step), composed into
@@ -27418,7 +27332,6 @@ theorem wl_mat_ctr_seed_reaches_driver_reg {cfg : walkPhaseTM.Cfg}
 #print axioms wl_mat_cluster_reaches_159_reg
 #print axioms wl_ctr_seed_reaches_59_reg
 #print axioms wl_mat_ctr_seed_reaches_driver_reg
-
 
 -- ================= B.2 inc G1-4c REG PROBE 10 — leg-1 register composition + gated assembly restatement =================
 /-!
@@ -29028,7 +28941,6 @@ theorem wl_A_gen_mt_b_scr_empty_stk10_reg {cfg : walkPhaseTM.Cfg}
       cfg'.stk (10 : Fin 27) = cfg.stk (10 : Fin 27) ∧
       cfg'.var.2.1 = cfg.var.2.1 :=
   wl_A_gen_mt_b_scr_empty_stk10_reg_aux (cfg.stk (11 : Fin 27)) cfg h165 rfl
-
 
 /-! ### Traverse mirrors: 162/164 → FUSED(61) with @10 invariant + pos-2 carried -/
 
@@ -30884,7 +30796,6 @@ theorem wl_B_fuel_iterate_tmark2 {cfg : walkPhaseTM.Cfg} (h130 : cfg.l = some (1
 #print axioms wl_B_fuel_iterate_aux_tmark2
 #print axioms wl_B_fuel_iterate_tmark2
 
-
 -- ================= B.2 inc 11d — SKEL_G(84) dispatch step facts (item-6 entry-path coverage) =================
 -- OWNERSHIP: new declarations only; original WF machinery untouched.
 -- SKEL_G is the last missing step fact on the A-region entry path:
@@ -31456,7 +31367,6 @@ theorem wl_A_entry_cc_b_scr_empty_stk10_reg {cfg : walkPhaseTM.Cfg}
       cfg'.var.2.1 = cfg.var.2.1 :=
   wl_A_entry_cc_b_scr_empty_stk10_reg_aux (cfg.stk (11 : Fin 27)) cfg h91 rfl
 
-
 /-! ### Part C — composition: ENTRY(79) → materialization → SKEL_G(84) → CC-chain → 92 -/
 
 -- Packaged ENTRY step (zero-width branch): opaque successor with label, orbit,
@@ -31576,8 +31486,6 @@ theorem wl_A_entry_path_reaches_cluster_gen (v : CCReg) (S : Fin 27 → List Boo
       by rw [wl_orbit_add horbE, wl_orbit_add horb₂, wl_orbit_add horb₃,
             wl_orbit_add horb₅]; exact horb₆,
       hl₉₂, by rw [hreg₆, hreg₅, hreg₃, hreg₂, hregE]⟩
-
-
 
 -- ================= A-entry segment closure (skeleton-stitch arc, inc 4 / J3a) =================
 --
@@ -32981,8 +32889,6 @@ theorem wl_A_se_chain_reaches_89_reg {cfg : walkPhaseTM.Cfg}
 
 end SeChain
 
-
-
 section FusedScStk10
 
 -- ============================================================================
@@ -33452,7 +33358,6 @@ theorem wl_A_span_leg_tmark2 {cfg : walkPhaseTM.Cfg} (h92 : cfg.l = some (92 : F
 #print axioms wl_a_span_upto_89
 #print axioms wl_A_span_leg_tmark2
 
-
 -- ============================================================================
 -- Skeleton-stitch assembly (skeleton-stitch arc, inc 6): CP_A(29) → POST_S(89).
 -- Full corridor carrying TMARK2@4 end-to-end, with BLANK@26 gate hypothesis
@@ -33857,8 +33762,6 @@ theorem wl_A_corridor_tmark2 {cfg : walkPhaseTM.Cfg} (h29 : cfg.l = some (29 : F
 #print axioms wl_cp_leg_tmark2_p26
 #print axioms wl_psv_leg_tmark2_p26
 #print axioms wl_A_corridor_tmark2
-
-
 
 -- ============================================================================
 -- Inc 11g-i: POST_S(89) exit leg (hA assembly, terminal corridor).
@@ -37101,3 +37004,46 @@ theorem wl_post_s_bseed_tmark2 {cfg : walkPhaseTM.Cfg} {t : List Bool}
 
 #print axioms wl_bdriver_none_step_tmark2
 #print axioms wl_post_s_bseed_tmark2
+
+-- ================= B.4 route stitch — inc 14: seeding-chain composition (POST_S → R-BRANCH seed) =================
+-- OWNERSHIP: new declarations only; original WF machinery untouched. Provenance: probe-aroute-seedchain.lean
+-- (green; axioms [propext, Classical.choice, Quot.sound]). Scoping note: inc 8 (6289654) had already
+-- landed wl_bdriver_none_step_tmark2 + wl_post_s_bseed_tmark2 (ZERO-WIDTH corner handoff — per the
+-- inc-9 grounding amendment, non-vacuous only for B=0 ∧ mode-bit-true); this section adds the
+-- GENERAL dual-fuel seeding chain composing route fact (inc 13) → B fuel iteration @4 twin (inc 13)
+-- → inc-8 shaped handoff. Conclusion minimal (l=132 ∧ @4 = true :: tmark2): nothing downstream of
+-- R-BRANCH needs pos-2/@7 read-offs, and extending inc 8's handoff would break obtain-pattern
+-- consumers. B.3 remainders scoped as named gaps in docs/state/walkledger-spec-tmark2.md inc-14
+-- amendment: Gap R-1 (orbit route 132 → 155, R-MAT cluster composition) + Gap R-2 (cell-count
+-- promotion per walkledger-cell-count-derivation.md §1 DERIVED-level gate).
+
+-- ================= Seeding-chain composition =================
+
+/-- **Seeding-chain composition — inc 14a headline.** From any POST_S(89) config with reg.B =
+none and TMARK2@4 = tmark2, some orbit reaches R-BRANCH(132) with TMARK2@4 = true :: tmark2.
+The route fact (inc 13) carries @4 through the A-region to DRIVER_B — all three fuel branches
+ungated (the dual-fuel coverage inc 8's corner handoff lacks); the B fuel iteration (inc 13)
+consumes BRUN with @4 untouched; the shaped handoff (inc 8) pushes the machine marker. R-DRIVER(155)
+will consume exactly |tmark2|+1 = T+1 markers (B.3 correspondence — Gaps R-1/R-2 in the header). -/
+theorem wl_A_post_89_seeds_r_tmark2 : ∀ (tmark2 : List Bool), ∀ (cfg : walkPhaseTM.Cfg),
+    cfg.l = some (89 : Fin 168) → cfg.var.2.1 = none → cfg.stk (4 : Fin 27) = tmark2 →
+    ∃ (N : ℕ) (c' : walkPhaseTM.Cfg), wlOrbit N cfg = some c' ∧
+      c'.l = some (132 : Fin 168) ∧ c'.stk (4 : Fin 27) = true :: tmark2 := by
+  intro tmark2 cfg h89 hnone h4
+  -- Leg 1: route fact POST_S → DRIVER_B(130), @4 + pos-2 carried (all fuel branches)
+  obtain ⟨N, c₁₃₀, horb₁, hl₁, hreg₁, h4₁⟩ := wl_A_post_89_route_tmark2 tmark2 cfg h89 hnone h4
+  -- Leg 2: B fuel iteration — BRUN consumed, @4 + pos-2 carried
+  obtain ⟨k, c₁₃₀', horb₂, hl₂, hstk₂, hreg₂, h4₂⟩ :=
+    wl_B_fuel_iterate_tmark2 hl₁ hreg₁ tmark2 h4₁
+  -- Leg 3: shaped handoff (inc 8) — one step to R-BRANCH(132), @4 := true :: t
+  obtain ⟨c₁₃₂, hstep₃, hl₃, h4₃⟩ := wl_bdriver_none_step_tmark2 hl₂ hstk₂
+  have horb₃ : wlOrbit 1 c₁₃₀' = some c₁₃₂ := wl_orbit1_of_step_eq hstep₃
+  -- @4 chain: handoff push + iteration preservation + seed value
+  have h4chain : c₁₃₂.stk (4 : Fin 27) = true :: tmark2 :=
+    h4₃.trans (congrArg (List.cons true) h4₂)
+  -- Orbit composition: N + (k + 1) steps, right-associated peels
+  have p₁ := wl_orbit_add (M := k + 1) horb₁
+  have p₂ := wl_orbit_add (M := 1) horb₂
+  refine ⟨N + (k + 1), c₁₃₂, Eq.trans p₁ (Eq.trans p₂ horb₃), hl₃, h4chain⟩
+
+#print axioms wl_A_post_89_seeds_r_tmark2

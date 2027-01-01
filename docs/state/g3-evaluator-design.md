@@ -5252,3 +5252,17 @@ real pipeline is 89 →(1 step)→ 87 →rfwd→ 88 →scr→ 86 →push→ 85 �
 (inc 14)**: compose the seeding chain (route fact + B iteration + none-step handoff → R consumption
 accounting) and scope the B.3 per-region cell-count correspondence — the last WalkLedger-side input
 to leg 4a's M3′c-2 families.
+
+**Addendum 6 (same session, post-inc-14): seeding chain landed; B.3 scoped as Gaps R-1/R-2.**
+`wl_A_post_89_seeds_r_tmark2` — POST_S(89) ∧ reg.B=none ∧ @4=t ⇒ R-BRANCH(132) with @4 = true :: t
+— spliced into WalkLedger (inc 14; probe `lean/probe-aroute-seedchain.lean`; green, axioms clean).
+Scoping discovery: inc 8 (`6289654`) had already landed the handoff lemma + a ZERO-WIDTH corner seed
+fact (`wl_post_s_bseed_tmark2`); per the inc-9 grounding the corner fact is non-vacuous only for
+B=0 ∧ mode-bit-true, so inc 14's new content is the dual-fuel coverage via route fact → B iteration
+@4 twin → inc-8 handoff. Process lesson recorded in the spec: statement-shape greps miss multi-line
+declarations — name-based greps are the reliable scoping instrument. **B.3 remainder, named**: Gap
+R-1 = orbit route 132 → 155 (R-MAT cluster composition; per-label `wl_rmat_*` battery exists, no
+orbit theorem; labels 132–154 off the writer set so @4 rides `wl_orbit_tmark2_const_nonwriters`) —
+inc 15; Gap R-2 = cell-count promotion (DERIVED-level per walkledger-cell-count-derivation.md §1),
+rides on R-1 + B.2 measure work. With R-1 landed, the seed side of cells(R)=T+1 becomes a single
+orbit fact POST_S(89) → R-DRIVER(155) with @4 = true :: tmark2.

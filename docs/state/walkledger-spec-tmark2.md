@@ -298,6 +298,38 @@ none-step handoff `wl_bdriver_none_step` with @4 := true :: t → R-region consu
 then scope the B.3 per-region cell-count correspondence (design doc §9.38 Addendum 3 item 5) — the
 last WalkLedger-side input to leg 4a's M3′c-2 families.
 
+> **Amendment (2027-01-01, inc 14 — seeding-chain composition LANDED + B.3 scoped).**
+> `wl_A_post_89_seeds_r_tmark2` spliced into WalkLedger (inc 14 section after inc 13; probe
+> provenance `lean/probe-aroute-seedchain.lean`; green, axioms [propext, Classical.choice,
+> Quot.sound]): POST_S(89) with reg.B = none ∧ TMARK2@4 = tmark2 ⇒ some orbit reaches R-BRANCH(132)
+> with @4 = true :: tmark2. Composition: route fact (inc 13, all fuel branches ungated — the
+> dual-fuel coverage inc 8's corner handoff lacks) → B fuel iteration @4 twin (inc 13) → inc-8
+> shaped handoff. **Scoping discovery**: `wl_bdriver_none_step_tmark2` already existed — inc 8
+> (`6289654`) landed it plus `wl_post_s_bseed_tmark2`, the ZERO-WIDTH seed handoff; per the inc-9
+> grounding amendment (:163–187) that corner fact is non-vacuous only for B=0 ∧ mode-bit-true, and
+> the general seeding lives at B DRIVER (inc 8g). The first probe draft collided on the handoff
+> name; resolution = consume inc 8's lemma verbatim, minimal conclusion (l=132 ∧ @4 = true :: t —
+> nothing downstream of R-BRANCH needs pos-2/@7 read-offs; extending inc 8's statement would break
+> obtain-pattern consumers). **Process lesson**: the pre-write grep for existing facts matched only
+> single-line statement shapes and missed the multi-line one — name-based greps (`grep -n "<name>"`)
+> are the reliable scoping instrument, not statement-shape patterns.
+>
+> **B.3 scoping inventory (named gaps)** — per :208–210 the count accounting is "complete except
+> orbit-route composition"; that remainder plus promotion gate:
+> - **Gap R-1**: composed orbit route 132 → 155 (R-MAT cluster: rmat_branch → pf2_a/b → pt2_a/b → …
+>   → R-DRIVER). Per-label shaped step facts exist (`wl_rmat_*` battery); no orbit-level route
+>   theorem. Labels 132–154 are all off the writer set {26, 28, 130, 155}, so @4 rides the route by
+>   `wl_orbit_tmark2_const_nonwriters` once the route exists (inc-13 B-side pattern). Next increment.
+> - **Gap R-2**: cell-count promotion (`walkledger-cell-count-derivation.md` §1 is DERIVED-level):
+>   consumption side landed existence-only (`wl_R_fuel_iterate`: 155 → @4 = []; `wl_R_unconditional_exit`:
+>   → HALTED); cells(R)=T+1 promotion needs the count lemmas riding B.2 measure / B.4 per the
+>   derivation spec's evidence gate. Rides on Gap R-1 + B.2 work; not independently grindable.
+
+**Next increment (inc 15 — Gap R-1: R-MAT cluster orbit route)**: compose the `wl_rmat_*` per-label
+step battery into an orbit-level route theorem 132 → 155 with @4 carried (orbit lift over the
+non-writer range), then the seeding chain extends end-to-end: POST_S(89) → … → R-DRIVER(155) with
+@4 = true :: tmark2 — one orbit fact away from stating cells(R)=T+1's seed side as a single theorem.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
