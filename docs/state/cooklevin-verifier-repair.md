@@ -1249,16 +1249,61 @@ is PvsNP G3**, whose standalone sorry count is exactly 5, all mapped:
 | 4 | :5197 | `SAT_in_NP` (`?sim`) | G3 evaluator machine — architecture v2 designed in `docs/state/g3-evaluator-design.md` (§9.22 amendment: the lenPref and/or scheme was dead-ended; structural child delimiters re-established the round-trip family). Multi-session build. |
 | 5 | :6180 | `NP_reduces_to_SAT` leg 4a (G5b) | TM2-computability of f = encodeFormula ∘ cookLevinFormulaPartial: formula-construction computability + poly-bound bookkeeping, routed through the same missing `TM2ComputableInPolyTime.comp`. Depends on #1's infrastructure. |
 
-**Dependency order for the campaign**: #3 (local composition, self-contained) →
-#1 (FinTM2 sequential composition with tape transfer; unblocks #5) → #5 (leg 4a) →
-#4 (evaluator machine, needs #1/#5's machinery for the reduction side) → #2
-(optional; not on any critical path). Honest scoping: none of these is a one-shot
-lemma — #1 requires building sequential composition for mathlib's FinTM2 machines
-(state routing + tape transfer between alphabets), which is the single biggest
-piece of missing infrastructure and gates both #4 and #5.
+**Dependency order — CORRECTED same day (see UPDATE 45)**: the original ranking put
+#3 first as "self-contained"; design doc §9.37 (2026-12-24 grounding, verified
+against source) falsifies that label — :805 sits on an unresolved semantic question
+(F4, tape-equivalence collision class) with a ruling request outstanding, and the
+CookLevinBuilder milestone program (§9.23) makes leg 4a (#5) reachable WITHOUT the
+mathlib comp lemma #1. Corrected order: #5 via CookLevinBuilder M3′→M4→M5 (most
+machinery landed) → #4 (blocked on architecture decision, §9.17 standing order) →
+#3 (blocked on F4 owner ruling) → #1/#2 (only if something needs them; #1's site is
+isolated).
 
 **Also recorded this pass**: the projection-convex wave-2 series closed at inc 6
 (commit `a15b6f3`) — no interaction with G3, but it consumed the queue slot that
 the Dec-15 audit had reserved for "SimpleTMToFinTM2 spec completion", which turned
 out to be already done. Wiki repair-queue sentence corrected in the same pass
 (`6b29cb3`).
+
+**UPDATE 45 (2027-01-01, machinery inventory for a PvsNP hammer session):**
+re-inventory of what exists per sorry site, ahead of any proof work.
+
+- **:6180 leg 4a (G5b) — the attackable surface.** `lean/CookLevinBuilder.lean`
+  (1815 lines, zero sorries) is a milestone-structured FinTM2 builder program per
+  §9.23: M0 skeleton + P0 count phase (`count_steps`), M1′ encoding/parser
+  round-trips (readDeltaEntry_enc, readTMHeader_enc, readPolyCoeffBlock_head,
+  readCertBlock_enc, readTimeBlock_enc + length bounds), M2′a closed parse machine
+  (`parseTM_steps`), δ-unrolled `deltaTM` (`deltaTM_steps`, `delta_block_consume`),
+  and M3′ setup region (`setupTM_steps`, Fin 7 stacks — §9.29/§9.31 rulings
+  implemented, commits dd728dd..e64ba87). Remaining: M3 emission loops (gadget
+  families) → M4 assembly (`outputsFun`) → M5 discharge leg 4a. **The :6180 comment
+  "routes through TM2ComputableInPolyTime.comp" is stale relative to the builder
+  approach**: the builder is a SINGLE FinTM2 machine computing f directly, so no
+  composition lemma is needed — #1 (:232) stays isolated and low-priority. House
+  pattern established (delta-table defs → native_decide controls → formal lemmas,
+  CookLevinControls precedent); rulings §9.29/§9.31 landed.
+- **:5197 SAT_in_NP (G3 evaluator) — NOT a proof-hammer target yet.**
+  `lean/G3Evaluator.lean` (1748 lines, zero sorries) carries the subroutine zoo
+  (headerScanTM, incTM + carry lemma, zeroTestTM, copyTM, scanLenPrefTM,
+  countLenPrefTM — shuttle-distance problem resolved R1′, layRulerTM — K5 resolved,
+  consumeRulerTM — K1 resolved, bandWriteTM — K7 storage side, Tier-1 locality
+  filters + pairEncode_local honesty guard). But the walls are documented NEGATIVE
+  results: §9.14b information-flow wall (NR1 per-index fetch, NR2 monotone-fetch
+  storage, NR3 dedup compare — preservation-vs-uniformity dilemma), K7 coupling
+  trilemma {structure survival, navigability, comparability}, and §9.17's verdict:
+  **coupling grind exhausted at fragment level**; standing order is "Rust simulator,
+  then goal review" — an architecture decision point, not a Lean-proof target.
+- **:805 InNP_union — blocked on F4 ruling (§9.37).** Provability as stated is
+  UNDETERMINED: `pairEncode` keeps c raw, so under any blank choice two certificate
+  strings agreeing after trailing-blank stripping are tape-indistinguishable, while
+  `unionVerify` routes to opaque sub-verifiers whose verdicts along the collision
+  class can be adversarial. Ruling options recorded in §9.37.F: padding-invariant
+  hypotheses / encoding change (pairEncode frozen) / retire-or-restate. Note G5a's
+  `Verifier.pad_invariant` field postdates some of the analysis but §9.37's grounding
+  reads were verified against source on 2026-12-24 and concluded InNP does not supply
+  what full invariance needs — treat the ruling as genuinely open, owner decision.
+- **:232 / :755** — unchanged: isolated (no downstream consumer) / off critical path.
+
+**Session recommendation**: hammer leg 4a via CookLevinBuilder M3 emission loops;
+put the F4 ruling and the §9.17 architecture decision to the owner as separate
+decisions; do not spend Lean effort on :805 or :5197 before those land.
