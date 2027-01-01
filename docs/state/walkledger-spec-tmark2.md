@@ -217,6 +217,34 @@ BASE_TT(156) → DRAIN(158) → halt. Plus the existence-only exit half of `cell
    >   :5197 work; ruling 2's Rust-simulator-first order governs the G3 evaluator site only. Next
    >   increment: probe-first grounding of the region-A dual-fuel route fact.
 
+**Route-stitch grounding (2027-01-01, `lean/probe-aroute-grounding.lean`)** — empirical structure
+of the POST_S(89) → DRIVER_B(130) segment, pinned fixture orbit (`cfgWP`, both blanks identical):
+
+- **POST_S(89) is visited exactly once** (^361, both blanks). The A-loop is **MAT_SEL(116)-centric**,
+  not POST_S-centric: drain pipeline (89 → 87×3 → 88×3 → 86×1 → 85×2 → 116, 10 steps) then
+  N × (GEN chain [head false→162 / true→164] → … → 166 → FUSED depletion (61–63)×k → FIN(64)/65 →
+  E-chain (66–78) → 116); exit at 116 with @10 = [] → DRIVER_B(130) (`wl_mat_sel_exit_bdriver_gen`).
+- **Consumption law**: exactly one GENFUEL@10 bit per iteration — @10 sequence
+  [f,t,t,f] → [t,t,f] → [t,f] → [f] → [] (5 MAT_SEL visits, ^371/^443/^518/^598/^678). Termination
+  measure candidate for the generic fact: **|GENFUEL@10|**.
+- **Invariants at every visit and at arrival**: reg.B (= `var.2.1`) = none (the
+  `wl_B_handoff_to_rmat` gate, discharged instance-side); TMARK2@4 = [f,f] stable end-to-end (all
+  segment labels off the writer set {26, 28, 130, 155} — including GEN-chain labels 161–166);
+  BRUN@7 intact at arrival (B fuel untouched).
+- **Arrival index**: ^679 = 361 + 318 — the exact prelude+L+A boundary of the `wp_halt_false` ledger.
+- **Pins** (native_decide GREEN, axioms [propext, Classical.choice, Quot.sound, native-decide]):
+  `aroute_post_s_entry` (^361), `aroute_mat_sel_consumption` (five-visit @10 law),
+  `aroute_arrival_130` (arrival state).
+
+**Next increment (statement shape — proposal, not yet Lean)**: generic A-loop iteration theorem in
+WalkLedger — from any POST_S(89) config with reg.B = none and TMARK2@4 = tmark2, some orbit reaches
+DRIVER_B(130) with reg.B = none ∧ TMARK2@4 preserved. Proof route: induction on |GENFUEL@10|;
+iteration step = the GEN→FUSED→E cycle closure (one bit consumed), base case =
+`wl_mat_sel_exit_bdriver_gen`. Open sub-obligations spotted during grounding: (i) δ audit of cycle
+labels {61–78, 161–166} for @10 writes (empirically none — length drops by exactly one per visit);
+(ii) FUSED-depletion sub-cycle termination (finite by stack depletion, `wl_a_fused_allnone` → FIN);
+(iii) non-writer lift over the cycle labels (interval/omega argument as in `wlNonWriter4_of_span_label`).
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
