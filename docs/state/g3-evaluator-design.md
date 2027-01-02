@@ -5300,3 +5300,18 @@ entry→CP_A(29) prelude composition (entry-anchor territory). Process lesson: p
 mirroring (generate the 45-arm mirror from the landed audit's exact lines after pre-verifying every
 δ fact against lemma conclusions) cut probe iterations to 3→2→0 / 3→0 versus inc 15's hand-rolled
 38→14→4→0.
+
+**Addendum 9 (2027-01-02, post-inc-17): entry-anchor lifecycle route — route-stitch arc complete.**
+Inc 17 landed the last route-stitch gap: `wl_entry_route_seeds_rdriver` — from any entry config
+(label 0, wlRunStk shape), the orbit passes ACC_DRAIN(25) and reaches R_DRIVER(155) with
+@4 = true :: c₂₅.stk 5 (TMARK content loaded by the DUP chain at CP_A + B-driver +1 seed). No
+intermediate gates from entry. Structure: conv-chain truncation at 25 (prefix of the landed
+wl_conv_chain_reaches_32_fuel composition — ∃-form segment compositions truncate at the segment
+landing at N) + peel/QLOOP glue + dup_loading + corridor_reg (inc 16a reg endpoint) + seeding
+end-to-end (inc 15); @26 threads by orbit_26_nonempty with cons-shape decomposed at c₂₉ for the
+corridor gate. **Every lifecycle stage of the TMARK2@4 end-to-end goal now has an orbit-level
+machine fact** (entry census → prelude repair drain → mid-walk load → B-driver seed → R consumption
+→ exhaustion → halt). Remaining for cells(R)=T+1: Gap R-2 only — cell-count promotion, rides B.2
+measure (cycle-return induction over the width-varying cycle); nothing on the WalkLedger route side
+blocks it. Probe built green on iteration 2 (one error class: dropped `t` argument in a wlBlankStk
+call).

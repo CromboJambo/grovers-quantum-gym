@@ -383,6 +383,23 @@ non-writer range), then the seeding chain extends end-to-end: POST_S(89) → …
 > lemma conclusions (δ facts A/B, SE-chain continuation patterns) cut the iteration count versus
 > inc 15's hand-rolled trajectory.
 
+> **Amendment (2027-01-02, inc 17 — entry-anchor lifecycle route LANDED).** The last route-stitch
+> gap: the seed side now runs from the walk's ENTRY with no intermediate gates. Three declarations
+> spliced after inc 16b (probe provenance `lean/probe-entry-route.lean`; green on iteration 2, axioms
+> clean): (1) `wl_conv_trunc_reaches_25` — truncation of wl_conv_chain_reaches_32_fuel's landed
+> segment composition (segs 1–15 verbatim; seg 15 lands exactly at ACC_DRAIN(25) via
+> wl_park_str_b_reaches_25_p26), @26 threading tower truncated to match; (2) `wl_entry_route_reaches_25`
+> — peel (0→3) + QLOOP (3→7) + truncation, endpoint @26 = b :: S 26 cons-shaped (PEEL_BLANK seed
+> threaded); (3) **`wl_entry_route_seeds_rdriver`** — entry ⇒ orbit passes ACC_DRAIN(25) and reaches
+> R_DRIVER(155) with @4 = true :: c₂₅.stk 5 (TMARK content loaded by the DUP chain + B-driver +1
+> seed), composing dup_loading (25→29) + corridor_reg (29→89, inc 16a) + seeding end-to-end (89→155,
+> inc 15); @26 nonemptiness threads by orbit_26_nonempty (inc 7 gate pattern), the corridor gate's
+> cons-shape from decomposing the threaded nonemptiness at c₂₉. **Every lifecycle stage of the spec's
+> end-to-end goal now has an orbit-level machine fact.** Remaining for cells(R)=T+1: Gap R-2 only
+> (cell-count promotion, rides B.2 measure). Process note: ∃-form segment compositions truncate — a
+> "stop at N" variant is the landed proof's prefix cut at the segment landing at N; one error class
+> (dropped `t` argument in the cfg₃ wlBlankStk call — tape = t per wl_entry_peel's shape).
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every
