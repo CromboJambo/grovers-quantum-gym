@@ -356,6 +356,33 @@ non-writer range), then the seeding chain extends end-to-end: POST_S(89) → …
 > composing ∃-form legs, an intermediate config's label is known only propositionally — pass `hl₁`,
 > never `rfl`, as the downstream leg's label hypothesis.
 
+> **Amendment (2027-01-02, inc 16 — Gap R-3 LANDED: full seeding route CP_A(29) → R_DRIVER(155)).**
+> Two-part increment spliced into WalkLedger (inc 16a/16b sections after inc 15; probe provenance
+> `lean/probe-corridor-reg.lean` + `lean/probe-corridor-seeds.lean`; green, axioms clean). **Gap R-3**
+> (named during inc-15 scoping): the corridor endpoint needed reg.B = none (var.2.1) to feed inc-13's
+> dual-fuel cycle iteration and inc-15's end-to-end seeding fact, but the span leg returns the
+> LEAST-REACH config and discards the reg conjunct its internal witness concludes. Resolution:
+> FUSED_SV(99) pops PSV@15 → c2 and the both-nil branch requires none, so
+> `wl_a_fused_sv_both_none`'s register conclusion establishes var.2.1 = none AT THE STEP LEVEL for
+> 99→101 (δ fact A); every SE-chain step [102,115] preserves c2 (only pop continuation in range is
+> `(h, s.2)`, writing c1 — δ fact B). Formulated as the disjunctive closure invariant
+> "c.var.2.1 = none ∨ c.l ∈ [92,100]" (`wlSpanEarlyLabel`), maintained by an audit mirror of
+> `wl_a_span_succ` (`wl_a_span_succ_regdisj`, 45 arms) and consumed by a strengthened closure
+> (`wl_a_span_upto_89_regdisj`); at the first reach of 89 the disjunct is forced left (89 < 92).
+> **inc 16a**: `wl_A_span_leg_tmark2_reg` — span leg + reg.B conjunct. **inc 16b**:
+> `wl_A_corridor_tmark2_reg` (corridor variant, segment-6 swap) + the headline
+> `wl_A_corridor_seeds_rdriver_tmark2`: CP_A(29) ∧ cons-shaped BLANK@26 ⇒ orbit to R_DRIVER(155)
+> with @4 = true :: cfg.stk 4 — **the seed side of cells(R)=T+1 is now a single orbit fact from
+> CP_A(29), no intermediate gates** (@26 ≠ [] threads by `orbit_26_nonempty`). Cell-count promotion
+> (Gap R-2) still rides B.2 measure. **Process lessons (probe iterations: 16a 3 → 2 → 0; 16b 3 → 0
+> errors):** (1) the not-early helper branch keys on the PREDECESSOR label, not the successor — arm
+> 115's 89-exit resolves ¬early(115), Or.inr. (2) `omega` cannot reduce `Fin.val` literals →
+> `decide`. (3) Application-spine parse: passing `cfg.stk (4 : Fin 27)` as an explicit argument to a
+> ∀-binder theorem needs parentheses (else the spine splits at `cfg.stk`). (4) The audit mirror was
+> generated programmatically from the landed audit's exact lines — pre-verifying every δ fact against
+> lemma conclusions (δ facts A/B, SE-chain continuation patterns) cut the iteration count versus
+> inc 15's hand-rolled trajectory.
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

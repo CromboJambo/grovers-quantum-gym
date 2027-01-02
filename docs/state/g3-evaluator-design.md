@@ -5282,3 +5282,21 @@ projections (reducible transparency) — dependent/non-dependent stack mixing ne
 or the aux-lemma idiom over non-dependent binders; ∃-form leg composition carries labels
 propositionally (`hl₁`, never `rfl`).
 
+
+**Addendum 8 (2027-01-02, post-inc-16): Gap R-3 LANDED — full seeding route from CP_A(29).**
+Addendum 7's "single orbit fact" was still gated on reg.B = none ∧ @26 ≠ [] at POST_S(89) entry.
+Inc 16 discharges both gates by construction: the reg gap (R-3) resolved via the disjunctive span
+closure invariant "c.var.2.1 = none ∨ c.l ∈ [92,100]" — FUSED_SV(99)'s exhaustion step establishes
+reg.B = none at the step level (wl_a_fused_sv_both_none's register conclusion), the SE chain [102,115]
+preserves it (only pop continuation in range writes c1), and an audit mirror of wl_a_span_succ
+carries the disjunct through the closure; at the first reach of 89 it is forced left. Landed:
+`wl_A_span_leg_tmark2_reg` (span leg + reg conjunct), `wl_A_corridor_tmark2_reg` (corridor variant,
+segment-6 swap), and the headline `wl_A_corridor_seeds_rdriver_tmark2`: CP_A(29) ∧ cons-shaped
+BLANK@26 ⇒ orbit to R_DRIVER(155) with @4 = true :: cfg.stk 4. **The seed side of cells(R)=T+1 is
+now a single orbit fact from CP_A(29) with no intermediate gates** — the @26 gate is discharged by
+the cons-shaped hypothesis (orbit_26_nonempty threads nonemptiness), the reg gate by the closure
+invariant. Remaining for cells(R)=T+1: Gap R-2 (cell-count promotion, rides B.2 measure) and the
+entry→CP_A(29) prelude composition (entry-anchor territory). Process lesson: programmatic audit
+mirroring (generate the 45-arm mirror from the landed audit's exact lines after pre-verifying every
+δ fact against lemma conclusions) cut probe iterations to 3→2→0 / 3→0 versus inc 15's hand-rolled
+38→14→4→0.
