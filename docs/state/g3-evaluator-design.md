@@ -5315,3 +5315,22 @@ machine fact** (entry census → prelude repair drain → mid-walk load → B-dr
 measure (cycle-return induction over the width-varying cycle); nothing on the WalkLedger route side
 blocks it. Probe built green on iteration 2 (one error class: dropped `t` argument in a wlBlankStk
 call).
+
+**Addendum 10 (2027-01-02, post-inc-18): slot-5 preservation battery — count-story anchor.**
+Inc 18 landed the TMARK@5 writer-set battery (`m_touches_5_false`, decide-exhaustive twin of
+`m_touches_4_false`): writer set **{27, 28, 59, 91, 99}** — DUP_A drain / DUP_B restore / L-DRIVER
+per-cell fuel pop / CC_B C0KEEP push / FUSED_SV C0KEEP pop. Two findings beyond the battery itself:
+(1) the **[0,26] preservation window** is a machine fact — TMARK@5 = entry census survives peel +
+conversion/parking + ACC_DRAIN + REPAIR untouched, anchoring inc-17's c₂₅ (c₂₅.stk 5 = entry TMARK);
+(2) the scan surfaced **slot 5 as region-L fuel**: L-DRIVER(59) pops one marker per cell visit
+(cells(L)=T; exhaustion visit → CONST_DRAIN_A(161)) — @5 is not dead weight after DUP, it's the L
+region's consumption stack, then region A reuses it as C0KEEP (CC_B/FUSED_SV balanced), then B/R
+leave it alone. Instance pins (probe-walkphase.lean, native_decide, both blanks): @5 = wpM at ^[81]
+(first visit to ACC_DRAIN(25); same step as wp_conv_exit_false) and **@4 = [t,f,f] = true :: wpM at
+^[793]** (R_DRIVER first-visit seed — §10's R entry-contract step; @5 = []). With inc 17's general
+route (@4 = true :: c₂₅.stk 5 at R_DRIVER), the cells(R)=T+1 seed count is connected end-to-end at
+instance level: TMARK@5 preserved to 25 → DUP loads @4 := wpM → corridor carries → B-driver seeds +1
+→ [t,f,f] at R entry. General promotion |c₂₅.stk 5| = T still needs range closure + entry-census
+threading along the truncation orbit (rides B.2 / Gap R-2). Scan-authoritative discipline held:
+writer set and both step indices (81, 793) came from #eval scans before pinning; all four pins
+verified green on first build.

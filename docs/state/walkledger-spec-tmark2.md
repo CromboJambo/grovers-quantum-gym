@@ -400,6 +400,24 @@ non-writer range), then the seeding chain extends end-to-end: POST_S(89) → …
 > "stop at N" variant is the landed proof's prefix cut at the segment landing at N; one error class
 > (dropped `t` argument in the cfg₃ wlBlankStk call — tape = t per wl_entry_peel's shape).
 
+> **Amendment (2027-01-02, inc 18 — slot-5 preservation battery LANDED).** The count-story anchor:
+> TMARK@5 survives the whole conversion phase untouched, and the R_DRIVER seed count is pinned at
+> instance level. Structural half (`m_touches_5_false`, twin of `m_touches_4_false`, decide-exhaustive
+> over all 168 labels; probe provenance `lean/probe-slot5-battery.lean`): slot-5 writer set =
+> **{27, 28, 59, 91, 99}** — DUP_A drain / DUP_B restore / L-DRIVER per-cell fuel pop / CC_B C0KEEP
+> push / FUSED_SV C0KEEP pop. The **[0,26] preservation window** is a machine fact: TMARK@5 = entry
+> census survives peel + conversion/parking + ACC_DRAIN + REPAIR — inc-17's c₂₅ anchor. The scan also
+> surfaced the slot-5 multiplexing timeline: @5 is **region-L fuel** (L-DRIVER(59) pops one marker per
+> cell visit, cells(L)=T; exhaustion visit sees none → CONST_DRAIN_A(161)), then region A reuses it as
+> C0KEEP (CC_B push / FUSED_SV pop, balanced), then B/R leave it alone. Instance half (pins appended to
+> `lean/probe-walkphase.lean`, native_decide, scan-authoritative, both blanks): **@5 = wpM at ^[81]**
+> (first visit to ACC_DRAIN(25) — same step as wp_conv_exit_false; @4 still WREV, @9 = bin(6) residue)
+> and **@4 = [t,f,f] = true :: wpM at ^[793]** (R_DRIVER first-visit seed — §10's R entry-contract
+> step; @5 = [] after L consumption + C0KEEP netting). Together with inc 17's general route
+> (@4 = true :: c₂₅.stk 5 at R_DRIVER), the cells(R)=T+1 seed count is connected end-to-end at
+> instance level. General promotion |c₂₅.stk 5| = T still needs range closure + entry-census threading
+> along the truncation orbit (rides B.2 / Gap R-2).
+
 ## Risks / open questions
 
 - **Slot-4 multiplexing**: WREV (entry/prelude) vs TMARK2 (rDrain fuel) share slot 4. Every

@@ -38075,3 +38075,47 @@ theorem wl_entry_route_seeds_rdriver : ∀ (j b t acc0 v S),
 #print axioms wl_conv_trunc_reaches_25
 #print axioms wl_entry_route_reaches_25
 #print axioms wl_entry_route_seeds_rdriver
+
+-- ================= B.4 inc 18: slot-5 preservation battery (TMARK@5 writer set) =================
+
+-- Twin of m_touches_4_false for TMARK@5; scan-authoritative writer set {27, 28, 59, 91, 99}
+-- (decide-exhaustive over all 168 labels). Slot-5 multiplexing timeline: entry TMARK = replicate T
+-- false → [0,26] preservation window (peel + conversion + ACC_DRAIN + REPAIR untouched — inc-17's
+-- c₂₅ anchor) → DUP_A(27) drains to SCR@9 / DUP_B(28) restores + copies to @4 for R → region L
+-- consumes @5 as fuel (L-DRIVER(59) pops one per cell visit, cells(L)=T; exhaustion visit sees none
+-- → CONST_DRAIN_A(161)) → region A multiplexes @5 as C0KEEP (CC_B(91) push / FUSED_SV(99) pop,
+-- balanced) → B/R untouched. Instance pins in probe-walkphase.lean: @5 = wpM at ^[81] (first visit
+-- to ACC_DRAIN(25)); @4 = [t,f,f] = true :: wpM at ^[793] (R_DRIVER first-visit seed — cells(R)=T+1
+-- count at instance level, both blanks). General promotion |c₂₅.stk 5| = T still needs range
+-- closure + entry-census threading (rides B.2 / Gap R-2).
+
+/-- Structural "arm mentions stack slot 5" predicate (mirror of `touches4`). -/
+def touches5 : Stmt (fun _ : Fin 27 => Bool) (Fin 168) CCReg → Bool
+  | .push k _ q => decide (k = (5 : Fin 27)) || touches5 q
+  | .peek k _ q => decide (k = (5 : Fin 27)) || touches5 q
+  | .pop k _ q => decide (k = (5 : Fin 27)) || touches5 q
+  | .load _ q => touches5 q
+  | .branch _ q₁ q₂ => touches5 q₁ || touches5 q₂
+  | .goto _ => false
+  | .halt => false
+
+/-- Per-label discharge: every arm outside {27, 28, 59, 91, 99} avoids slot 5 — the formal backing
+for the δ scan, which found exactly five `(5 : Fin 27)` occurrences in WalkPhase.lean: DUP_A(27)'s
+TMARK-drain pop (:324), DUP_B(28)'s TMARK restore push (:336), L-DRIVER(59)'s per-cell fuel pop
+(:624, cells(L)=T consumption), CC_B(91)'s C0KEEP push (:892, region-A SV-pass multiplexing), and
+FUSED_SV(99)'s C0KEEP pop (:969). Decide-exhaustive over all 168 labels. Consequence: the slot-5
+preservation window (labels 0–26 — TMARK@5 survives peel + conversion + ACC_DRAIN + REPAIR) is a
+machine fact, anchoring inc-17's entry route at c₂₅.stk 5 = entry TMARK. -/
+theorem m_touches_5_false (l' : Fin 168) (h27 : l' ≠ (27 : Fin 168))
+    (h28 : l' ≠ (28 : Fin 168)) (h59 : l' ≠ (59 : Fin 168))
+    (h91 : l' ≠ (91 : Fin 168)) (h99 : l' ≠ (99 : Fin 168)) :
+    touches5 (walkPhaseTM.m l') = false := by
+  fin_cases l'
+  all_goals
+    first
+    | decide
+    | exfalso; simp_all
+
+#print axioms m_touches_5_false
+
+#print axioms m_touches_5_false

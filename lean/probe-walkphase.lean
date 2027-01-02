@@ -736,3 +736,38 @@ theorem wp_composition_R :
     wpCountLbl false 157 = 3 ∧ wpCountLbl false 155 = 4 ∧
     wpCountLbl true 157 = 3 ∧ wpCountLbl true 155 = 4 := by
   native_decide
+-- ================= inc 18: slot-5 preservation battery pins (scan-authoritative) =================
+
+/-- **Slot-5 preservation at ACC_DRAIN(25), ^[81].** TMARK@5 = wpM survives the whole
+conversion/parking phase untouched — the [0,26] preservation window of the touches5 writer-set
+battery {27, 28, 59, 91, 99} (WalkLedger `m_touches_5_false`). @4 still holds WREV (REPAIR is
+next); same step as wp_conv_exit_false. This is inc-17's c₂₅ anchor: wl_entry_route_seeds_rdriver's
+@4 = true :: c₂₅.stk 5 becomes true :: wpM — the T+1 seed count at instance level. -/
+theorem wp_tmark_at25_false :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[81] (cfgWP false)) = some (some 25) ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[81] (cfgWP false)) = some wpM := by
+  native_decide
+
+/-- **Slot-5 preservation at ACC_DRAIN(25), blank=true.** Same step, same value — cell structure
+is blank-independent (§10). -/
+theorem wp_tmark_at25_true :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[81] (cfgWP true)) = some (some 25) ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[81] (cfgWP true)) = some wpM := by
+  native_decide
+
+/-- **R_DRIVER(155) first-visit seed, ^[793].** TMARK2@4 = [t,f,f] = true :: wpM — the B-driver +1
+machine marker over the T DUP-loaded markers: cells(R)=T+1's seed count at instance level (§10's
+R entry-contract step). TMARK@5 = [] — region L consumed it as fuel (L-DRIVER(59) pops one per
+cell visit, cells(L)=T) and region A's C0KEEP multiplexing netted out. Identical for both blanks. -/
+theorem wp_rdriver_seed_false :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP false)) = some (some 155) ∧
+    Option.map tmark2AtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP false)) = some [true, false, false] ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP false)) = some [] := by
+  native_decide
+
+/-- **R_DRIVER(155) first-visit seed, blank=true.** Same step, same values. -/
+theorem wp_rdriver_seed_true :
+    Option.map labelAtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP true)) = some (some 155) ∧
+    Option.map tmark2AtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP true)) = some [true, false, false] ∧
+    Option.map tmarkAtWP ((flip bind walkPhaseTM.step)^[793] (cfgWP true)) = some [] := by
+  native_decide
