@@ -5,6 +5,13 @@ well-founded termination measure **first**; cycle-return composition lives *insi
 driver lemmas stay independently-proven transition facts; **no step-count bound (1498) until the
 symbolic measure supports it.**
 
+> **Update (2027-01-02):** status line above is historical — termination is CLOSED
+> (`wl_walk_full_termination`, unconditional, tag `item7-baseline`) and the item-6 nested dual-fuel WF
+> arc is complete (12a/12b/12c). The remaining B.2-side work for cells(R)=T+1 (Gap R-2) is scoped in
+> §"Gap R-2 scoping" at EOF: Track 1 seed-count promotion (~2 increments, all machinery has landed
+> twins), Track 2 visit-count faithfulness (only if the visit definition is ruled required), Track 3
+> assembly.
+
 Supersedes/corrects §9.36.L.2 (`g3-evaluator-design.md:4833–4852`) where noted below. Builds on the
 landed substrate in `lean/WalkLedger.lean`: `WalkRegion` enum + `.phase` (execution order 0..6),
 `wlStride`/`wlHeadIdx` + `wl_headIdx_succ/lt`, six driver fuel-pop lemmas, `wl_entry_*`.
@@ -1357,3 +1364,99 @@ axiom check baseline (propext, Classical.choice, Quot.sound — zero sorryAx).
 
 Next: item-6 A nested dual-fuel WF (`walkledger-spec-a-dual-fuel.md`) — fills hA and makes
 `walk_terminates` unconditional. Item 7 assembly is complete modulo that slot.
+
+## Gap R-2 scoping — the B.2 measure side of cells(R)=T+1 (2027-01-02, HEAD b5a5e65)
+
+Re-derived against current WalkLedger (post route-stitch arc incs 13–18). The §9 poke's verdict
+stands — composition needs cycle-return induction "inside the measure" — but the ground has moved:
+termination is CLOSED and the WF arc is complete, so what remains is narrower and better-shaped than
+the 2026-12-18 framing suggests.
+
+### Current-state map (verified against HEAD)
+
+| Piece | State | Where |
+|---|---|---|
+| Unconditional termination | **CLOSED** | `wl_walk_full_termination` (inc 11g-xi capstone; hA discharged by `wl_A_terminates_all`, tag `item7-baseline`) |
+| Item-6 nested dual-fuel WF arc | **COMPLETE** | 12a/12b/12c — `wlAScopeTerminates_wf` exposes the descent order; remaining per that spec: "B.4 ledger bound (measure refinement)" only |
+| R consumption stack | landed (incs 8b–8e) | `wl_rdriver_some/none`, `wl_rdriver_visit_consume_gen` (full cycle driver→driver), `wl_R_fuel_iterate` (existence form: n markers ⇒ exhaustion at a driver config — **no count conjunct**), `wl_R_unconditional_exit` |
+| Seed side, general route | landed (inc 17) | `wl_entry_route_seeds_rdriver`: entry ⇒ orbit passes ACC_DRAIN(25) and reaches R_DRIVER(155) with @4 = true :: c₂₅.stk 5 |
+| Slot-5 writer set + preservation window | landed (inc 18) | `m_touches_5_false` {27,28,59,91,99}; [0,26] window machine fact; instance pins @5=wpM ^[81], @4=[t,f,f] ^[793] |
+| First-reach extraction | landed (inc 4s-5b) | `wl_orbit_least_label` + `wl_orbit_label_eq_some` |
+| Orbit-label counting machinery | **ABSENT** | `wlCountLbl` is probe-only (level 1); no WalkLedger count predicate |
+
+The `wl_R_fuel_iterate_aux` induction already traverses full cycles internally (cons case: one
+visit-consume → back at a driver config → IH on the tail), so the cycle-return *machinery* for R is
+landed in existence form. What's missing is (i) the seed-count promotion from instance to general and
+(ii) — only if cells(R) must be a visit count — the counting conjunct itself.
+
+### Gap decomposition
+
+**Track 1 — seed-count promotion (cells-as-fuel = T+1).** Generalize inc 18's pin: c₂₅.stk 5 = S 5
+(entry TMARK) along the entry→25 orbit, for arbitrary entry stack S. Pieces:
+
+- **1a. Prelude range batteries** (scan-authoritative, decide-exhaustive structural scans in the
+  touches-style): (A′) successors of labels [0,24] stay within [0,25]; (B′) no label in [26,167] has
+  a goto target in [0,24] — the prelude is a closed pipeline, nothing returns. Both are δ-structural
+  (goto-field scans), ~30–50 lines each.
+- **1b. `wl_step_preserves_tmark5` + orbit lift.** Per-step @5 equality for labels ∉ {27,28,59,91,99}
+  — rides `m_touches_5_false` (inc 18) through the `stepAux_stk4_preserved` / `stepAux_stk_26`
+  structural-induction pattern; no special-label handling needed inside [0,26] (writer set disjoint).
+  Orbit-level twin of `orbit_26_nonempty` (inc 9c-1's mechanism: one per-step δ lemma + orbit
+  induction, no leg re-runs).
+- **1c. First-reach range closure for entry→25.** Mirror of inc 4s-5a's
+  `wl_orbit_cell_upto_first_driver`: if N is the least index reaching label 25 (`wl_orbit_least_label`),
+  every j ≤ N has an orbit config at labels [0,24] ∪ {25 at N} — induction on j riding batteries A′/B′
+  + minimality. Discharges 1b's range hypothesis for the truncation orbit.
+- **1d. Seed-count headline.** Instantiate inc 17 at cfgWalkPhase via the peel pin; thread the entry
+  census (`wl_entry_tmark`: slot 5 = replicate T false) through 1b–1c to get c₂₅.stk 5 = replicate T
+  false; first-reach tie at 155 (mirror inc 9c-2's unpack dance — `wl_orbit_least_label` +
+  `Option.some.inj`, or direct orbit-additivity composition with endpoint uniqueness). Candidate:
+  `cells_R_seed_count`: ∃ N cR, wlOrbit N (cfgWalkPhase …) = some cR ∧ cR.l = some 155 ∧
+  cR.stk 4 = true :: replicate T false.
+
+Effort: ~2 increments (1a+1b; then 1c+1d). Every piece has a landed twin.
+
+**Track 2 — visit-count faithfulness (driver visits = marker count).** Needed ONLY if cells(R) must be
+defined as SKEL_R-entry / driver-some-visit count (§10's probe counted those; whether B.3's
+correspondence demands the visit definition is an open question below). Pieces:
+
+- **2a. R cell-cycle label set + range closure.** Scan-authoritative label-set determination (SKEL_R(157)
+  + E-chain twin + BASE_TT(156) — exact set to be scanned), then a `wl_cell_succ_label`-style closure
+  (L's :5185 is the template): successors stay in cycle ∪ {155, 156}.
+- **2b. Orbit-label counting predicate** — the novel piece; no WalkLedger precedent. Count of label
+  occurrences along an orbit + additivity lemmas over `wl_orbit_add` (recursive counter vs
+  List.range-filter shape — implementation choice, probe first).
+- **2c. Counting fuel iteration.** Strengthen `wl_R_fuel_iterate_aux` with a count conjunct: the
+  induction already traverses full cycles via `wl_rdriver_visit_consume_gen`; counting adds the
+  range-closure guarantee that no intermediate config sits at 155 (rides 2a), so visits = IH
+  applications + 1 per cons.
+
+Effort: ~3 increments; 2b is the only genuinely new machinery.
+
+**Track 3 — assembly.** Region-decomposition composition: `wl_walk_full_termination`'s chain waypoints
+(MAT(36) → L-DRIVER(59) → 161 → [hA] → DRIVER_B(130) → rMat(132) → R_DRIVER(155)) split the walk
+orbit; seed count at first 155 visit = T+1 (Track 1); optional visit-count bridge (Track 2). ~1
+increment once Track 1 lands. The B.4 ledger bound (the item-6 arc's stated remainder) rides here —
+separate statement, AC-5d discipline unchanged (existence only until the measure supports a bound).
+
+### Open questions (owner steer)
+
+1. **cells(R) definition for the general theorem**: fuel count (@4 markers at rDrain entry — Track 1
+   suffices) vs visit count (SKEL_R entries / driver some-visits — requires Track 2)? §10's probe
+   counted visits; if B.3's correspondence consumes that definition, Track 2 is mandatory, not
+   optional.
+2. **Quantification scope**: arbitrary entry stack S (strictly more general, no harder — Track 1
+   proves c₂₅.stk 5 = S 5 for any S) vs cfgWalkPhase instances only?
+3. **Track 2 counting predicate shape**: recursive counter vs orbit-index filter — probe-first per
+   the three-probe discipline (`termination-measure-lex.md`).
+
+### Increment proposal (numbering provisional)
+
+- **M-inc 1** — Track 1a+1b: prelude range batteries + `wl_step_preserves_tmark5` + orbit lift.
+- **M-inc 2** — Track 1c+1d: first-reach closure + `cells_R_seed_count` headline.
+- **M-inc 3** — Track 3 assembly (fuel-count form of cells(R)=T+1) + B.4 ledger-bound scoping note.
+- **M-incs 4–6** — Track 2, only on owner ruling that the visit-count definition is required.
+
+Not claimed: no count theorem lands in this scoping pass; §1's formulas stay [DERIVED] until M-inc 2
+(promotion) and — if ruled necessary — M-inc 5 (visit faithfulness) land. The step-count formulas (§4)
+stay UNRESOLVED and out of scope (AC-5d).
